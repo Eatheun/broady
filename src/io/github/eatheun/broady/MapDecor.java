@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -7,7 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
 
-/** Latar peta hiasan (jalan, taman, kanal, bundaran) untuk panel navigasi, versi terang atau gelap. */
+/** A decorative map background (roads, parks, canals, roundabouts) for the navigation panel, in a light or dark version. */
 final class MapDecor extends View {
     private Bitmap bmp;
 
@@ -59,7 +59,7 @@ final class MapDecor extends View {
         float step = h * 0.13f;
         for (float x = -w; x < 2 * w; x += step * 1.4f) c.drawLine(x, -h, x, 2 * h, p);
         for (float y = -h; y < 2 * h; y += step) c.drawLine(-w, y, 2 * w, y, p);
-        // Jalan utama: tepi lalu isi.
+        // Main roads: edge first, then fill.
         float[][] roads = {{-w, h * 0.62f, 2 * w, h * 0.62f}, {w * 0.62f, -h, w * 0.62f, 2 * h}, {-w, h * 0.18f, 2 * w, h * 0.18f}};
         for (float[] r : roads) {
             p.setColor(edge);
@@ -74,7 +74,7 @@ final class MapDecor extends View {
         p.setColor(road);
         p.setStrokeWidth(h * 0.04f);
         c.drawCircle(w * 0.86f, h * 0.68f, h * 0.15f, p);
-        // Selubung tipis supaya kotak petunjuk dan teks tetap mudah dibaca.
+        // A thin veil so the instruction box and the text stay easy to read.
         p.setStyle(Paint.Style.FILL);
         p.setColor(veil);
         c.drawRect(0, 0, w, h, p);

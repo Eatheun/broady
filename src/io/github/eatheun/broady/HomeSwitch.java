@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.AlertDialog;
 import android.content.ComponentName;
@@ -14,10 +14,10 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
 /**
- * Menjadikan GoldenDash tampilan utama, atau kembali ke launcher bawaan, tanpa komputer. Firmware NWD mengabaikan
- * pilihan "Aplikasi home" Android saat booting dan memakai property {@link #NWD_PROP}, yang hanya bisa diubah lewat
- * shell; GoldenDash mengubahnya lewat ADB headunit sendiri ({@link LocalAdb}). Di headunit lain, ADB yang sama
- * dipakai untuk set-home-activity; bila ADB tidak aktif, dibuka pengaturan "Aplikasi home" Android.
+ * Making Broady the main display, or going back to the built-in launcher, without a computer. NWD firmware ignores
+ * the Android "Home app" choice at boot and uses the {@link #NWD_PROP} property, which only a shell can change;
+ * Broady changes it through the head unit's own ADB ({@link LocalAdb}). On other head units the same ADB is used for
+ * set-home-activity; when ADB is off, the Android "Home app" settings open instead.
  */
 final class HomeSwitch {
     static final String NWD_PROP = "persist.nwd.launcher.default";
@@ -36,7 +36,7 @@ final class HomeSwitch {
         }
     }
 
-    /** getprop menjalankan proses: cukup sekali per proses, firmware tidak berubah selama berjalan. */
+    /** getprop starts a process: once per process is enough, the firmware does not change while it runs. */
     private static Boolean nwd;
 
     static boolean isNwd() {
@@ -55,7 +55,7 @@ final class HomeSwitch {
         return c.getSharedPreferences("ui", Context.MODE_PRIVATE);
     }
 
-    /** {@code done} dipanggil di thread UI setelah percobaan selesai (untuk menyegarkan status di Pengaturan). */
+    /** {@code done} is called on the UI thread after the attempt finishes (to refresh the status in Settings). */
     static void makeDefault(HomeActivity a, Runnable done) {
         String me = a.getPackageName();
         String cmd = "cmd package set-home-activity " + me + "/.HomeActivity";
@@ -69,9 +69,9 @@ final class HomeSwitch {
                 (r, out) -> a.runOnUiThread(() -> {
                     done.run();
                     if (isDefault(a)) {
-                        toast(a, "GoldenDash sekarang tampilan utama");
+                        toast(a, "Broady sekarang tampilan utama");
                     } else if (!isNwd() && r != LocalAdb.DONE) {
-                        // Headunit biasa tanpa ADB: pilihan home Android sudah cukup.
+                        // An ordinary head unit without ADB: the Android home choice is enough.
                         openHomeSettings(a);
                     } else {
                         fail(a, failure(a, r));
@@ -79,14 +79,14 @@ final class HomeSwitch {
                 }));
     }
 
-    /** Kembali ke launcher bawaan; GoldenDash tetap terpasang. */
+    /** Go back to the built-in launcher; Broady stays installed. */
     static void restore(HomeActivity a, Runnable done) {
         if (!isNwd()) {
             openHomeSettings(a);
             return;
         }
         new AlertDialog.Builder(a, Ui.DIALOG)
-                .setMessage("Kembali ke launcher bawaan? GoldenDash tetap terpasang: buka dari daftar aplikasi"
+                .setMessage("Kembali ke launcher bawaan? Broady tetap terpasang: buka dari daftar aplikasi"
                         + " untuk menjadikannya tampilan utama lagi.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Kembali", (d, w) -> {
@@ -133,7 +133,7 @@ final class HomeSwitch {
         Toast.makeText(c, msg, Toast.LENGTH_LONG).show();
     }
 
-    /** Activity HOME bawaan: milik paket {@code pkg}, atau launcher lain selain GoldenDash. */
+    /** The built-in HOME activity: the one belonging to package {@code pkg}, or any launcher other than Broady. */
     private static ComponentName stockHome(Context c, String pkg) {
         ComponentName other = null;
         for (ResolveInfo r : c.getPackageManager().queryIntentActivities(

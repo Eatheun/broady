@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -8,8 +8,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Kode cuaca WMO → bentuk ikon dan teks. Weather.code adalah status bersama, jadi setiap uji menyetelnya sendiri
- * dan mengembalikan nilainya afterwards.
+ * WMO weather codes to icon shape and text. Weather.code is shared state, so every test sets its own value
+ * and puts it back afterwards.
  */
 public class WeatherTest {
 
@@ -105,7 +105,7 @@ public class WeatherTest {
     }
 
     @Test public void unlistedCodesFallBackToCloudy() {
-        // Kode di luar daftar tidak boleh membuat ikon atau teks kosong.
+        // A code outside the list must not leave the icon or the text empty.
         assertEquals(Weather.CLOUD, kindOf(4));
         assertEquals("Berawan", descOf(4));
         assertEquals(Weather.CLOUD, kindOf(44));
@@ -113,7 +113,7 @@ public class WeatherTest {
     }
 
     @Test public void snowBoundaryIsExclusiveAbove() {
-        // 78 bukan salju: batas atas 77.
+        // 78 is not snow: the upper bound is 77.
         assertEquals(Weather.RAIN, kindOf(78));
         assertEquals(Weather.SNOW, kindOf(77));
     }

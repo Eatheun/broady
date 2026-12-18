@@ -1,245 +1,213 @@
-<h1 align="center">GoldenDash</h1>
+# Broady
 
-<p align="center">
-  <img src="docs/home.png" width="49%" alt="GoldenDash tema Terang: jam, cuaca, speedometer, navigasi, pintasan, pemutar musik, slider volume dan kecerahan">
-  <img src="docs/home-dark.png" width="49%" alt="GoldenDash tema Gelap">
-</p>
+Broady is a light, free and open source launcher for Android car head units. It replaces the stock
+home screen with one dashboard: a large clock and the weather, a GPS speedometer, turn-by-turn
+instructions from the navigation app, a player card for any music app, volume and brightness
+sliders, and six shortcuts you choose. Everything is reachable with a thumb, without opening
+another app.
 
-<p align="center">
-  Launcher ringan, gratis, dan open source untuk headunit Android mobil (Android 7 atau lebih baru): tampilan kaca
-  bergaya dashboard dengan jam dan cuaca, speedometer GPS, petunjuk belokan dari Google Maps/Waze, kartu pemutar
-  untuk aplikasi musik apa pun, slider volume dan kecerahan, serta tema Terang, Gelap, atau Otomatis. Tanpa akun.
-  Dirancang untuk NWD K2401 (1280×720).
-</p>
+It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
+and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-<p align="center">
-  ⚠️ <b>Tidak resmi.</b> GoldenDash adalah launcher buatan komunitas. Tidak dibuat, didukung, maupun disahkan oleh
-  NWD atau produsen headunit mana pun.
-</p>
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is under 100 KB.
+- Needs Android 7.0 or newer. The layout is designed for a 1280x720 landscape screen and scales.
+- No account, no ads, no analytics, and no server of its own.
+- MIT licensed.
 
-<p align="center">
-  <a href="https://github.com/agungpmbd/goldendash/releases/latest"><img src="https://img.shields.io/github/v/release/agungpmbd/goldendash?label=release" alt="Release"></a>
-  <a href="https://github.com/agungpmbd/goldendash/releases"><img src="https://img.shields.io/github/downloads/agungpmbd/goldendash/total?color=1fa77a" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/agungpmbd/goldendash?color=blue" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/Android-7%2B-3DDC84?logo=android&logoColor=white" alt="Android 7+">
-  <img src="https://img.shields.io/badge/layar-1280%C3%97720-lightgrey" alt="Layar 1280x720">
-  <br>
-  <img src="https://img.shields.io/badge/APK-%C2%B190%20KB-D9B67A" alt="APK sekitar 80 KB">
-  <img src="https://img.shields.io/badge/tanpa%20library-Java%20murni-D9B67A" alt="Java murni tanpa library">
-  <img src="https://img.shields.io/badge/tema-Terang%20%7C%20Gelap%20%7C%20Otomatis-7076F0" alt="Tema Terang, Gelap, Otomatis">
-</p>
+## State today
 
-<p align="center">
-  <b>Bahasa Indonesia</b> | <a href="README.en.md">English</a>
-</p>
+This is version 0.3.0. The home screen works, it is covered by unit tests and by screenshots taken
+on an Android 10 emulator in CI, and one head unit family has unit-specific handling. The interface
+text is Indonesian. There is no published release yet, so build the APK from source.
 
-## Tentang
+Plans for other languages, accessibility, themes, custom cards and unit support are written down in
+[docs/VISION.md](docs/VISION.md), and that file marks them as plans rather than as what the app does
+now.
 
-Launcher bawaan banyak headunit Android berat, kaku, dan tidak bisa diatur. GoldenDash menggantinya dengan satu
-layar yang menampilkan semua yang dibutuhkan saat menyetir: jam, cuaca, kecepatan, petunjuk belokan, musik, volume,
-dan kecerahan. Semua bisa disentuh dengan jempol tanpa membuka aplikasi lain.
+## What is on the home screen
 
-Ditulis dengan Java murni tanpa library dan tanpa Gradle. APK-nya sekitar 90 KB. Latar digambar sekali saja, GPS
-hanya aktif saat home terlihat, dan progres lagu hanya diperbarui saat kartunya tampil, jadi CPU saat diam tetap rendah.
-
-## Fitur
-
-- **Home:** jam besar dan tanggal berbahasa Indonesia, serta cuaca dan nama kota dari lokasi GPS
-  ([Open-Meteo](https://open-meteo.com), gratis dan tanpa API key).
-- **Speedometer:** kecepatan dari GPS dengan cincin 0–140 km/j. Turun ke 0 sendiri bila sinyal GPS hilang
-  (terowongan, basement). Bisa disembunyikan (**⚙ Pengaturan › Speedometer**); petanya lalu melebar memenuhi kartu.
-- **Navigasi:** peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi GPS, dengan penanda mobil yang
-  mengikuti arah gerak (versi gelap untuk tema Gelap). Jarak dan petunjuk belokan diambil dari notifikasi navigasi
-  **Google Maps**, **Waze**, Sygic, atau OsmAnd dan tampil di atas peta. Ketuk panelnya untuk kembali ke aplikasi
-  navigasi. Garis rute Google Maps tidak bisa ditampilkan: Android tidak mengizinkan launcher biasa menampilkan
-  layar aplikasi lain.
-- **Pintasan 3×2:** terisi otomatis (Maps, Spotify, Telepon, Radio, Bluetooth, Pengaturan). Ketuk ✏️ atau tekan lama
-  sebuah ikon untuk menggantinya.
-- **Kartu pemutar:** sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi
-  musik apa pun (Spotify, YouTube Music, JOOX, radio, ...). Tombol ♡ muncul bila aplikasinya menyediakan.
-  Saat tidak ada yang diputar, tombol ▶ dan tombol **Musik** di menu membuka aplikasi yang terakhir memutar musik.
-- **Slider Volume dan Kecerahan:** ikut berubah bila diatur dari knob, tombol setir, atau sistem. Di headunit NWD,
-  volume asli diatur MCU, jadi slider menaikkan/menurunkan volume selangkah demi selangkah seperti knob.
-- **Posisi menu:** bilah menu di kiri atau kanan layar (**⚙ Pengaturan › Posisi menu**).
-- **Semua Aplikasi:** pencarian, tab Semua/Navigasi/Media/Sistem, dan grid 6×2 yang bisa digeser per halaman.
-  - Tekan lama sebuah ikon untuk menambahkannya ke pintasan, membuka info aplikasi, atau menyembunyikannya.
-  - **Atur** untuk mengurutkan A–Z atau menurut yang paling sering dibuka, dan untuk menampilkan lagi aplikasi
-    tersembunyi.
-- **Tema:** **Terang** (sutra krem keemasan), **Gelap** (lipatan biru-ungu dengan tepi bercahaya), atau
-  **Otomatis** (gelap pukul 18.00–06.00). Berganti langsung tanpa restart. Atur di **⚙ Pengaturan › Tema**.
-- **Pengaturan:** status setiap izin, masing-masing dengan tombol untuk mengaturnya.
-
-## Tangkapan layar
-
-| Terang | Gelap |
+| Card | What it does |
 |---|---|
-| ![Home](docs/home.png) | ![Home gelap](docs/home-dark.png) |
-| ![Semua Aplikasi](docs/apps.png) | ![Semua Aplikasi gelap](docs/apps-dark.png) |
-| ![Pengaturan](docs/settings.png) | ![Pengaturan gelap](docs/settings-dark.png) |
+| Clock and weather | A large clock, the date, and the current temperature with the city name. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
+| Speed and navigation | Speed from GPS on a 0-140 km/h ring. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. The panel behind it shows a live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position, with the turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications drawn over it. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
+| Shortcuts | Six app icons in a 3x2 grid. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
+| Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
+| Volume and brightness | Two sliders. They follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the slider steps the volume one step at a time like the knob does. |
 
-<sub>Diambil dari emulator Android 10 1280×720. Aplikasi yang tampil adalah aplikasi bawaan emulator.</sub>
+The sidebar holds a small clock, the WiFi and Bluetooth status, and the way to Home, Maps, music,
+All Apps and Settings. Settings puts it on the left or on the right.
 
-## Pemasangan
+**All Apps** is a searchable list with All/Navigation/Media/System tabs, a paged 6x2 grid, a mini
+player, and an Arrange menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
+an icon to add it to a shortcut, open its app info, or hide it.
 
-### Tanpa komputer (dari flashdisk)
+**Settings** holds the theme (Light, Dark, or Auto, which is dark from 18:00 to 06:00), the menu
+position (left or right), whether to show the speedometer, and a row for each permission the home
+features need, with its current status and a button to grant it.
 
-1. Unduh `goldendash-<versi>.apk` dari [Releases](https://github.com/agungpmbd/goldendash/releases/latest), lalu
-   salin ke flashdisk.
-2. Di headunit, buka APK-nya lewat file manager, ketuk **INSTALL**, lalu **OPEN**. Bila diminta, izinkan
-   pemasangan dari sumber tidak dikenal.
-3. Izinkan **Lokasi** saat diminta.
-4. Buka **⚙ Pengaturan** di GoldenDash, lalu ketuk tombol di tiap baris:
-   - **Akses notifikasi:** untuk kartu pemutar dan petunjuk belokan.
-   - **Ubah kecerahan layar:** supaya slider Kecerahan berlaku di seluruh sistem.
-   - **Jadikan tampilan utama:** supaya GoldenDash tampil setiap headunit menyala (lihat catatan NWD di bawah).
-5. Jalankan [daftar uji sebelum berkendara](#disclaimer) dalam keadaan mobil diam.
+## What works on which unit
 
-> **Firmware NWD:** saat menyala, headunit memilih launcher dari properti sistem `persist.nwd.launcher.default`,
-> bukan dari pilihan Home Android, jadi tanpa langkah ini GoldenDash kembali ke launcher bawaan tiap mobil
-> dinyalakan. Tombol **Jadikan tampilan utama** mengubah properti itu lewat ADB headunit sendiri, tanpa komputer:
-> 1. Aktifkan **USB debugging**: Pengaturan Android › Tentang perangkat › ketuk **Nomor build** 7 kali, lalu
->    **Opsi pengembang › USB debugging**.
-> 2. Ketuk **Jadikan tampilan utama** di ⚙ Pengaturan GoldenDash.
-> 3. Bila muncul **"Allow USB debugging?"**, centang **Always allow**, lalu **OK**.
->
-> Cukup sekali; pilihannya tersimpan permanen. Ketuk tombol yang sama (**Aktif**) untuk kembali ke launcher bawaan.
-> Bila muncul pesan port 5555 belum terbuka (umum di Android 11 ke atas), jalankan `adb tcpip 5555` sekali dari
-> komputer, atau pakai cara di bawah.
+Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. All positions are
+written in 1280x720 design units and scaled by `Ui.px()`, so another landscape screen keeps the same
+proportions.
 
-### Dengan ADB (disarankan untuk NWD)
+| Unit | Status |
+|---|---|
+| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and takes screenshots of all three screens in both themes on every pull request. |
+| Units running NWD K2401 firmware | The firmware the head-unit-specific code was written for. It is the only one with special handling today. |
+| Any other Android head unit | Nothing unit-specific applies, so it gets the generic Android paths: the standard Home app choice and the standard Android volume. Not tested yet. |
 
-Aktifkan USB debugging atau ADB WiFi di headunit, lalu dari komputer:
+Three places in the code are NWD-specific today:
+
+- `HomeSwitch` changes the `persist.nwd.launcher.default` system property, because NWD firmware
+  picks the launcher from that property at boot instead of from Android's Home app choice.
+- `SliderCard` and `VolumeSteps` step the MCU volume, because on that firmware the Android volume is
+  locked at maximum and the real volume is stored by the MCU.
+- `./build.sh install` sets the same property after installing, which is the computer-driven way of
+  doing what the Settings button does.
+
+Reports from other head units are welcome. [Open an issue](https://github.com/Eatheun/broady/issues)
+with the unit model, the screen size and the Android version, and leave out anything private - see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Build
+
+You need a JDK (17 or newer), an Android SDK with `build-tools` and one `platforms/android-*`
+installed, and `adb` on the PATH for installing. Point `ANDROID_HOME` at the SDK, or set `BT` and
+`JAR` by hand.
 
 ```bash
-adb connect 192.168.1.17:5555        # IP headunit Anda
+export ANDROID_HOME=/path/to/android-sdk
+./build.sh          # -> build/broady.apk
+./test.sh           # download pinned JUnit, then run the unit tests
+```
+
+`build.sh` runs aapt2, javac, d8, zipalign and apksigner directly. There is no Gradle and no wrapper
+to download. `test.sh` downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their
+SHA-256, and runs the tests in `test/`. Test code lives outside `src/`, so it never reaches the APK.
+
+### Signing
+
+A release build takes the keystore and the password file from the environment:
+
+```bash
+BROADY_KEYSTORE=/path/to/broady.jks BROADY_KEYSTORE_PASS_FILE=/path/to/pass.txt ./build.sh
+```
+
+Both must be set together, and both files must exist; setting one alone, or naming a file that is
+not there, stops the build with a clear error. The password is read into the environment and is
+never printed.
+
+With neither variable set, `build.sh` makes a throwaway development key under `.keys/` (ignored by
+git) so that a build always works, and says clearly that it is not a release key. An APK signed with
+that key cannot update an app installed with the release key.
+
+Back up your release keystore. Without the same key, a new APK cannot update an app that is already
+installed.
+
+## Install
+
+From a USB stick, without a computer:
+
+1. Copy `build/broady.apk` to the stick.
+2. On the head unit, open the APK with a file manager, tap INSTALL, then OPEN. Allow installs from
+   unknown sources if it asks.
+3. Allow Location when it asks.
+4. Open Settings in Broady and use the button on each row you need: notification access (for the
+   player card and turn instructions), modify system settings (so the brightness slider covers the
+   whole system), and make it the main display.
+5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
+
+On NWD firmware the unit picks its launcher from the `persist.nwd.launcher.default` property at boot,
+not from Android's Home choice, so without the last step Broady goes back to the stock launcher every
+time the car starts. The **make it the main display** button changes that property through the
+unit's own ADB, with no computer:
+
+1. Turn on USB debugging: Android Settings, About device, tap Build number seven times, then
+   Developer options, USB debugging.
+2. Tap the button in Broady's Settings.
+3. When "Allow USB debugging?" appears, tick "Always allow", then tap OK.
+
+Once is enough; the choice is stored. The same button (shown as active) goes back to the stock
+launcher.
+
+With ADB from a computer, which also grants the permissions in one go:
+
+```bash
+adb connect <your-head-unit-ip>:5555
 ./build.sh install
 ```
 
-`./build.sh install` memasang APK, memberikan semua izin, lalu menjadikan GoldenDash launcher default, termasuk
-properti NWD `persist.nwd.launcher.default`.
+To update, install the new APK over the old one. Settings, shortcuts and the theme are kept.
 
-**Memperbarui:** pasang APK baru di atas yang lama. Pengaturan, pintasan, dan tema tetap tersimpan.
+The application ID is `io.github.eatheun.broady`. It stays the same for good, so an update always
+installs over the app people already have.
 
-## Perangkat yang didukung
+## Permissions, and why each is needed
 
-GoldenDash butuh **Android 7.0 atau lebih baru** dan dirancang untuk layar **1280×720 landscape**. Tata letaknya
-diskalakan dari ukuran desain 1280×720, jadi layar landscape lain tetap proporsional.
+| Permission | Why |
+|---|---|
+| Fine and coarse location | The speedometer, the live map and the weather all need your position. Used on the unit only, and only while the home screen is in front. |
+| Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo. |
+| Network state | To draw the WiFi and Bluetooth status icons in the sidebar. |
+| Bluetooth | The same: the sidebar shows whether Bluetooth is on. |
+| Modify system settings | So the brightness slider changes the system brightness, not just Broady's own window. Without it the slider still works, but only for Broady's window. |
+| Notification access | To read media sessions (title, artist, cover) and the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. Other apps' notifications are not read. |
 
-| Perangkat | Layar | Android | Status |
-|---|---|---|---|
-| Emulator Android 10 | 1280×720 | 10 | ✅ diuji: semua layar, kedua tema, GPS, cuaca, slider |
-| Audioteq AQ-A9 (NWD K2401, Allwinner sun50iw10) | 1280×720 | 10 | ✅ target utama: home, pemutar, petunjuk belokan, kecerahan diuji; volume lewat MCU (0.2.0) belum diuji |
-| Peerless AI Box (Cello Audio) | layar mobil | – | ✅ dilaporkan berfungsi oleh pengguna |
-| Headunit Android lain (FYT, MTK, Rockchip, …) | 1280×720 | 7+ | ⚠️ seharusnya jalan; properti khusus NWD tidak berlaku |
-| Layar landscape lain | 800×480 ke atas | 7+ | ⚠️ diskalakan proporsional, belum diuji |
+Every one of them is optional: the screen still works without it, and the feature that needs it is
+simply unavailable. Settings shows the status of each and how to grant it.
 
-Laporan dari headunit lain sangat membantu: buka [issue](https://github.com/agungpmbd/goldendash/issues) dengan
-menyebut model, ukuran layar, dan versi Android.
+## Privacy
 
-## Perubahan pada headunit
+- No account, no ads, no analytics, and no Broady server. Nothing is collected.
+- Location stays on the unit. It is used for the speedometer and to pick the map area.
+- The map downloads 256 px tiles for the area around the car from the OpenStreetMap tile server, kept
+  in an 8 MB memory cache and a disk cache that lives 7 days and is trimmed to about 40 MB.
+- For the weather, your coordinates rounded to 4 decimals go to
+  [Open-Meteo](https://open-meteo.com), at most every 30 minutes. The city name comes from Android's
+  own Geocoder.
+- The only other network traffic is the optional USB debugging connection to the unit's own ADB,
+  which the "make it the main display" button uses and which stays on 127.0.0.1.
+- Map tiles are © OpenStreetMap contributors and the attribution is drawn on the map.
 
-Semua yang diubah GoldenDash, dan cara mengembalikannya. **GoldenDash tidak menghapus, mematikan, atau mengubah
-aplikasi lain.** Tanpa ADB, yang berubah hanya izin standar Android yang Anda berikan sendiri.
+## Checks
 
-| Perubahan | Kapan | Cara mengembalikan |
-|---|---|---|
-| Launcher default NWD `persist.nwd.launcher.default=com.goldendash.launcher` | Tombol **Jadikan tampilan utama** (lewat ADB headunit sendiri) atau `./build.sh install` | Ketuk tombol **Aktif** di baris yang sama, atau `adb shell setprop persist.nwd.launcher.default com.android.launcher` |
-| Kunci ADB GoldenDash ("Always allow") | Saat Anda mengizinkan "Allow USB debugging?" | Opsi pengembang › Cabut otorisasi USB debugging |
-| Preferensi aplikasi HOME | `./build.sh install`, atau saat Anda memilihnya di Pengaturan | Pengaturan Android › Aplikasi › Aplikasi default › Aplikasi layar utama |
-| Izin "Ubah setelan sistem" (kecerahan) | `./build.sh install`, atau saat Anda mengizinkannya | Pengaturan Android › Aplikasi › GoldenDash › Ubah setelan sistem |
-| Akses notifikasi | `./build.sh install`, atau saat Anda mengizinkannya | Pengaturan Android › Akses notifikasi › GoldenDash |
-| Kecerahan layar sistem | Saat Anda menggeser slider Kecerahan | Geser lagi, atau atur dari Pengaturan Android |
+GitHub Actions runs on every pull request and on `main`:
 
-Untuk kembali ke launcher bawaan sepenuhnya:
+- Build the APK and run the unit tests.
+- Fail if any test class ended up inside the APK.
+- Take screenshots of the three screens in both themes on an Android 10 emulator at 1280x720 and
+  upload them as an artifact.
 
-```bash
-adb shell setprop persist.nwd.launcher.default com.android.launcher
-adb shell cmd package query-activities -c android.intent.category.HOME   # cari nama launcher bawaan
-adb shell cmd package set-home-activity <paket>/<activity>
-adb uninstall com.goldendash.launcher
-```
+The workflow asks for read-only permissions and holds no secrets.
 
-## Privasi
+## Before you drive
 
-- **Tanpa akun, tanpa iklan, tanpa analitik.** Tidak ada server GoldenDash.
-- **Lokasi** dipakai di perangkat untuk speedometer. Peta mengunduh tile 256 px dari server tile OpenStreetMap untuk area
-  di sekitar mobil (±15–30 KB per tile, disimpan 7 hari di cache). Untuk cuaca, koordinat (4 desimal) dikirim ke
-  [Open-Meteo](https://open-meteo.com) paling sering tiap 30 menit, dan nama kota dicari lewat Geocoder bawaan Android.
-- **Akses notifikasi** hanya dipakai untuk membaca sesi media (judul, artis, sampul) dan notifikasi navigasi
-  Google Maps, Waze, Sygic, dan OsmAnd. Notifikasi aplikasi lain tidak dibaca, dan tidak ada yang dikirim keluar.
+Use this at your own risk. The software is provided "as it is", without any warranty (see
+[LICENSE](LICENSE)).
 
-## Build dari sumber
+> Test with the car parked. After installing Broady, check that all of these still work: the
+> reversing camera, Bluetooth phone calls, audio and the steering wheel buttons, navigation, and the
+> Home button taking you back home. Do not use the screen while the car is moving.
 
-Kebutuhan: macOS atau Linux, JDK 17, Android SDK (`build-tools` dan `platforms/android-35`) di
-`~/Library/Android/sdk` atau `$ANDROID_HOME`, dan `adb`.
+## Credits
 
-```bash
-brew install openjdk@17
-brew install --cask android-commandlinetools android-platform-tools
-export PATH=/opt/homebrew/opt/openjdk@17/bin:$PATH
-sdkmanager --sdk_root=$HOME/Library/Android/sdk "build-tools;35.0.0" "platforms;android-35"
+- [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd (MIT): the project Broady began
+  as a fork of.
+- [KlikDash](https://github.com/ashafizullah/klikdash) (MIT): the inspiration for the lightweight
+  no-Gradle launcher approach on NWD head units, its build method, the ISRG root certificates for
+  Android 7.0, and the local ADB client used by the make-it-main-display button.
+- [Material Icons](https://fonts.google.com/icons) by Google (Apache 2.0) for the interface icons.
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) (data © OpenStreetMap contributors, ODbL)
+  for the map.
+- [Open-Meteo](https://open-meteo.com) (CC BY 4.0) for the weather.
 
-./build.sh              # → build/goldendash.apk
-./build.sh install      # build + pasang + izin + launcher default
-DEVICE=1.2.3.4:5555 ./build.sh install   # bila ada lebih dari satu perangkat ADB
-```
+Broady is not affiliated with NWD, Google, Waze, Spotify or any other brand mentioned here. All
+trademarks belong to their owners.
 
-Kunci tanda tangan (`goldendash.keystore` + `.keystore-pass`) dibuat otomatis saat build pertama dan tidak ikut di
-repo. **Cadangkan keduanya**: tanpa kunci yang sama, APK baru tidak bisa memperbarui aplikasi yang sudah terpasang.
-
-**Wallpaper tema Gelap sendiri (opsional):** taruh gambar 16:9 di `res/drawable-nodpi/wall_dark.jpg` (misalnya
-1600×900), lalu build ulang. Tanpa file itu, tema Gelap memakai latar lipatan bawaan. File ini diabaikan Git.
-
-### Struktur
-
-```
-AndroidManifest.xml
-build.sh                     build + pasang tanpa Gradle (aapt2 → javac → d8 → zipalign → apksigner)
-test.sh, test/               unit test tanpa Gradle: ./test.sh (butuh curl dan sha256sum; tidak masuk APK)
-ci/, .github/workflows/      pemeriksaan GitHub: build, unit test, potret layar di emulator Android 10
-res/                         ikon vektor, tema, root sertifikat ISRG untuk Android 7.0
-src/com/goldendash/launcher/
-├── HomeActivity             Activity HOME; Home / Semua Aplikasi / Pengaturan dalam satu panggung 1280×720
-├── Ui                       satuan desain, token warna tema, panel kaca, pembuat view
-├── SilkBackground           latar Terang/Gelap (digambar sekali ke bitmap)
-├── Sidebar                  bilah kiri
-├── HomeScreen               tata letak kartu home
-├── ClockCard, WeatherIcon, Weather, Clock      jam, tanggal, cuaca
-├── DriveCard, SpeedGauge, Nav                  speedometer dan petunjuk belokan
-├── LiveMap, Tiles, TilesCache, MapDecor        peta langsung OpenStreetMap (+ cache tile), peta hiasan saat belum ada GPS
-├── ShortcutsCard, Shortcuts, AppPicker         pintasan
-├── MediaCard, MiniPlayer, Controls, Media      pemutar
-├── SliderCard, VolumeSteps  volume dan kecerahan
-├── AppsScreen, AppGrid, Apps                   Semua Aplikasi
-├── SettingsScreen           tema dan izin
-├── Loc, GpsSpeed            GPS (hanya aktif saat home di depan)
-└── NotifListener, NotifText akses notifikasi: sesi media + notifikasi navigasi
-```
-
-Semua posisi ditulis dalam satuan desain 1280×720 dan diskalakan lewat `Ui.px()`. Untuk menggeser elemen, ubah
-angka di `Ui.add(parent, view, x, y, lebar, tinggi)`. Warna kedua tema ada di `Ui.theme()`.
-
-## Disclaimer
-
-**Gunakan dengan risiko sendiri.** Perangkat lunak ini diberikan "apa adanya", tanpa jaminan apa pun
-(lihat [LICENSE](LICENSE)).
-
-> ⚠️ **Uji dulu sebelum berkendara.** Setelah memasang GoldenDash, dalam keadaan mobil diam, pastikan semua ini
-> masih berfungsi: kamera mundur, panggilan telepon Bluetooth, audio dan tombol setir, navigasi, serta kembali ke
-> home dengan tombol Home. Jangan mengoperasikan layar saat mobil berjalan.
-
-GoldenDash tidak berafiliasi dengan NWD, Google, Waze, Spotify, atau merek lain yang disebut di sini. Semua merek
-adalah milik pemiliknya masing-masing.
-
-## Terima kasih
-
-- [KlikDash](https://github.com/ashafizullah/klikdash) (MIT): inspirasi pendekatan launcher ringan tanpa Gradle
-  untuk headunit NWD, cara build, sertifikat root ISRG untuk Android 7.0, dan klien ADB lokal untuk tombol
-  Jadikan tampilan utama.
-- [Material Icons](https://fonts.google.com/icons) oleh Google (Apache 2.0) untuk ikon antarmuka.
-- [OpenStreetMap](https://www.openstreetmap.org/copyright) (data © kontributor OpenStreetMap, ODbL) untuk peta.
-- [Open-Meteo](https://open-meteo.com) (CC BY 4.0) untuk data cuaca.
-
-## Lisensi
+## Licence
 
 [MIT](LICENSE) © 2026 agungpmbd
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and report, and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is put together.

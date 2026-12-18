@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.Manifest;
 import android.content.Context;
@@ -13,7 +13,7 @@ import android.os.SystemClock;
 import java.util.ArrayList;
 import java.util.List;
 
-/** GPS untuk speedometer dan cuaca. Hanya aktif selama home di depan (lihat HomeActivity.onResume/onPause). */
+/** GPS for the speedometer and the weather. Only active while home is in front (see HomeActivity.onResume/onPause). */
 final class Loc implements LocationListener {
     interface Listener {
         void onLocation(Location l);
@@ -85,7 +85,7 @@ final class Loc implements LocationListener {
         } catch (RuntimeException ignored) { }
     }
 
-    /** Kecepatan dari fix GPS terakhir; 0 bila belum ada fix atau fix-nya sudah lebih dari 4 detik. */
+    /** Speed from the last GPS fix; 0 when there is no fix yet or the fix is more than 4 seconds old. */
     int speedKmh() {
         Location l = last;
         if (l == null) return 0;
@@ -98,7 +98,7 @@ final class Loc implements LocationListener {
     }
 
     @Override public void onLocationChanged(Location l) {
-        // Fix jaringan tidak menimpa fix GPS yang masih baru (supaya speedometer tidak sempat jatuh ke 0).
+        // A network fix does not override a still recent GPS fix (so the speedometer never drops to 0 for a moment).
         boolean gps = LocationManager.GPS_PROVIDER.equals(l.getProvider());
         if (!gps && last != null && LocationManager.GPS_PROVIDER.equals(last.getProvider()) && ageMs(last) < 10_000) return;
         last = l;
@@ -109,7 +109,7 @@ final class Loc implements LocationListener {
         for (Listener x : new ArrayList<>(listeners)) x.onLocation(last);
     }
 
-    // Wajib diimplementasikan: di Android 10 ke bawah ketiganya belum punya implementasi bawaan.
+    // Required to implement: on Android 10 and below none of the three has a built-in implementation.
     @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
 
     @Override public void onProviderEnabled(String provider) { }

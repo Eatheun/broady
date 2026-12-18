@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
@@ -20,7 +20,7 @@ import android.widget.Toast;
 
 import java.util.Date;
 
-/** Bilah kiri: jam kecil, status WiFi/Bluetooth, dan navigasi Home, Maps, musik, Semua Aplikasi, Pengaturan. */
+/** The left bar: a small clock, WiFi/Bluetooth status, and navigation to Home, Maps, music, All Apps and Settings. */
 final class Sidebar extends FrameLayout {
     interface Nav {
         void go(int screen);
@@ -41,12 +41,12 @@ final class Sidebar extends FrameLayout {
         }
     };
     private final Apps.Listener appsListener = this::loadApps;
-    /** Tombol Musik mengikuti aplikasi yang terakhir memutar musik. */
+    /** The Music button follows the app that last played music. */
     private final Media.Listener mediaListener = this::loadApps;
 
     Sidebar(Context c, final Nav nav, boolean right) {
         super(c);
-        // Sisi yang menempel ke tepi layar lebih pekat; garis tipis di sisi yang menghadap isi.
+        // The side against the screen edge is more opaque; a thin line on the side facing the content.
         setBackground(new GradientDrawable(right ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[] {Ui.SIDE_A, Ui.SIDE_B}));
         View edge = new View(c);
@@ -141,7 +141,7 @@ final class Sidebar extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
-    /** Satu tombol sidebar: ikon di atas, label di bawah; yang aktif berlatar biru muda. */
+    /** One sidebar button: icon on top, label below; the active one has a light blue background. */
     private static final class Item extends FrameLayout {
         private final FrameLayout box;
         private final ImageView icon;

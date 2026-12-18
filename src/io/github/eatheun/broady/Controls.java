@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
@@ -6,11 +6,11 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.Toast;
 
-/** Tombol sebelumnya / putar-jeda / berikutnya, dipakai kartu pemutar dan pemutar mini. */
+/** The previous / play-pause / next buttons, used by the player card and the mini player. */
 final class Controls extends FrameLayout {
     private final ImageView play;
 
-    /** Lebar total dalam satuan desain. */
+    /** Total width in design units. */
     static float width(float playSize, float iconSize, float gap) {
         return iconSize * 2 + playSize + gap * 2;
     }

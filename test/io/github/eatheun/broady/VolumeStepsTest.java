@@ -1,23 +1,23 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
 /**
- * Langkah volume MCU. SliderCard hanya menjalankan efeknya; urutan dan keputusan diuji di sini tanpa Android.
+ * The MCU volume steps. SliderCard only runs their effects; the order and the decisions are tested here without Android.
  */
 public class VolumeStepsTest {
 
-    /** Nilai "via" yang tersimpan di preferensi pengguna, jadi angkanya tidak boleh berubah. */
+    /** The "via" value stored in the user preferences, so its number must not change. */
     private static final int UNKNOWN = 0, KEY = 1, ADJUST = 2;
 
-    /** Sebelum batas atas pernah dipelajari, slider memakai maksimum 40. */
+    /** Before the upper limit has ever been learned, the slider uses a maximum of 40. */
     @Test public void defaultMaximumIsForty() {
         assertEquals(40, VolumeSteps.mcuMax(VolumeSteps.DEFAULT_MAX, 0));
     }
 
-    /** mcuMax: maksimum tersimpan, tapi tidak pernah di bawah nilai MCU sekarang (dan minimal 1). */
+    /** mcuMax: the stored maximum, but never below the current MCU value (and at least 1). */
     @Test public void maxNeverDropsBelowCurrentOrOne() {
         assertEquals(40, VolumeSteps.mcuMax(40, 0));
         assertEquals(55, VolumeSteps.mcuMax(40, 55));
@@ -26,14 +26,14 @@ public class VolumeStepsTest {
         assertEquals(1, VolumeSteps.mcuMax(-5, -5));
     }
 
-    /** Tanpa target tidak ada yang dikirim. */
+    /** With no target nothing is sent. */
     @Test public void noTargetSendsNothing() {
         VolumeSteps s = new VolumeSteps();
         s.step(0, UNKNOWN);
         assertEquals(VolumeSteps.Action.DONE, s.action);
     }
 
-    /** Target tercapai atau MCU belum terbaca: berhenti. */
+    /** The target is reached or the MCU has not been read: stop. */
     @Test public void stopsAtTargetAndWhenMcuIsUnreadable() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);
@@ -46,7 +46,7 @@ public class VolumeStepsTest {
         assertEquals(VolumeSteps.Action.DONE, t.action);
     }
 
-    /** Langkah pertama memakai tombol volume dan naik selama target di atas nilai sekarang. */
+    /** The first step uses the volume keys and rises while the target is above the current value. */
     @Test public void firstStepUsesTheVolumeKeys() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);
@@ -57,7 +57,7 @@ public class VolumeStepsTest {
         assertEquals(true, s.waiting());
     }
 
-    /** Menurun bila target di bawah nilai sekarang. */
+    /** It falls when the target is below the current value. */
     @Test public void stepsDownTowardsALowerTarget() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(5);
@@ -66,33 +66,33 @@ public class VolumeStepsTest {
         assertEquals(false, s.up);
     }
 
-    /** Cara yang berhasil diingat supaya langkah berikutnya memakainya lagi. */
+    /** The method that worked is remembered so the next step uses it again. */
     @Test public void remembersTheMethodThatWorked() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);
         s.step(0, UNKNOWN);
         assertEquals(UNKNOWN, s.rememberVia);
 
-        // MCU bergerak 0 -> 5 lewat tombol volume: cara itu terbukti.
+        // The MCU moved 0 -> 5 through the volume keys: that method is proven.
         s.step(5, UNKNOWN);
         assertEquals(KEY, s.rememberVia);
         assertEquals(KEY, s.via);
     }
 
-    /** Headunit yang hanya menurut pada adjustStreamVolume: cara itulah yang diingat, bukan tombol volume. */
+    /** A head unit that only obeys adjustStreamVolume: that method is remembered, not the volume keys. */
     @Test public void remembersAdjustWhenOnlyAdjustWorked() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);
         s.step(0, UNKNOWN);
         s.step(0, UNKNOWN);
 
-        // MCU baru bergerak 0 -> 5 setelah adjustStreamVolume.
+        // The MCU only moved 0 -> 5 after adjustStreamVolume.
         s.step(5, UNKNOWN);
         assertEquals(ADJUST, s.rememberVia);
         assertEquals(ADJUST, s.via);
     }
 
-    /** Setelah aplikasi dibuka ulang, cara yang tersimpan langsung dipakai tanpa mencoba tombol volume dulu. */
+    /** After the app is reopened, the stored method is used straight away without trying the volume keys first. */
     @Test public void usesTheSavedMethodFromTheFirstStep() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);
@@ -101,7 +101,7 @@ public class VolumeStepsTest {
         assertEquals(ADJUST, s.via);
     }
 
-    /** adjustStreamVolume yang tersimpan lalu berhenti bergerak berarti sudah di batas, bukan gagal. */
+    /** A stored adjustStreamVolume that then stops moving means it is at the limit, not that it failed. */
     @Test public void savedAdjustThatStopsMovingIsAtTheLimit() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(30);
@@ -111,7 +111,7 @@ public class VolumeStepsTest {
         assertEquals(25, s.learnMax);
     }
 
-    /** Cara yang sudah tercatat tidak perlu dicatat ulang. */
+    /** A method already recorded does not need recording again. */
     @Test public void doesNotRememberAKnownMethodAgain() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);
@@ -121,20 +121,20 @@ public class VolumeStepsTest {
         assertEquals(UNKNOWN, s.rememberVia);
     }
 
-    /** Tombol volume tidak mengubah MCU: cara kedua (adjustStreamVolume) dicoba. */
+    /** The volume keys do not change the MCU: the second method (adjustStreamVolume) is tried. */
     @Test public void fallsBackToAdjustWhenKeysDoNothing() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);
         s.step(0, UNKNOWN);
         assertEquals(KEY, s.via);
 
-        // MCU tidak bergerak sama sekali.
+        // The MCU does not move at all.
         s.step(0, UNKNOWN);
         assertEquals(VolumeSteps.Action.SEND, s.action);
         assertEquals(ADJUST, s.via);
     }
 
-    /** Dua-duanya gagal: menyerah dan kembali ke tombol untuk percobaan berikutnya. */
+    /** Both fail: give up and go back to the keys for the next attempt. */
     @Test public void givesUpWhenNothingWorks() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);
@@ -144,18 +144,18 @@ public class VolumeStepsTest {
 
         s.step(0, UNKNOWN);
         assertEquals(VolumeSteps.Action.GIVE_UP, s.action);
-        // Setelah menyerah tidak ada langkah yang dikirim lagi.
+        // After giving up no more steps are sent.
         s.step(0, UNKNOWN);
         assertEquals(VolumeSteps.Action.DONE, s.action);
 
-        // Target baru mulai lagi dari tombol volume.
+        // A new target starts again from the volume keys.
         s.setTarget(20);
         s.step(0, UNKNOWN);
         assertEquals(VolumeSteps.Action.SEND, s.action);
         assertEquals(KEY, s.via);
     }
 
-    /** Cara diketahui tapi volume berhenti bergerak: batas atas MCU dipelajari. */
+    /** A known method but the volume stops moving: the MCU upper limit is learned. */
     @Test public void learnsTheMaximumWhenVolumeStopsRising() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(30);
@@ -167,7 +167,7 @@ public class VolumeStepsTest {
         assertEquals(25, s.learnMax);
     }
 
-    /** Batas bawah belajar: 10 dicatat sebagai maksimum, 9 tidak. */
+    /** The learning floor: 10 is recorded as the maximum, 9 is not. */
     @Test public void learnsAMaximumOnlyFromTenUp() {
         VolumeSteps ten = new VolumeSteps();
         ten.setTarget(30);
@@ -184,7 +184,7 @@ public class VolumeStepsTest {
         assertEquals(-1, nine.learnMax);
     }
 
-    /** Menurun ke batas bawah: nilai sekarang bukan maksimum, jadi tidak dicatat. */
+    /** Falling to the floor: the current value is not the maximum, so it is not recorded. */
     @Test public void doesNotLearnAMaximumWhenSteppingDown() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(5);
@@ -194,7 +194,7 @@ public class VolumeStepsTest {
         assertEquals(-1, s.learnMax);
     }
 
-    /** Reset membatalkan langkah yang sedang menunggu. */
+    /** Reset cancels the step that is waiting. */
     @Test public void resetCancelsAPendingStep() {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(20);

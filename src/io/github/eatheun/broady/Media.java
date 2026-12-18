@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Sesi media yang sedang aktif (Spotify, YouTube Music, radio, ...) untuk kartu pemutar dan pemutar mini.
- * Daftar sesi aplikasi lain hanya bisa dibaca bila NotifListener diberi akses notifikasi.
+ * The media session that is currently active (Spotify, YouTube Music, radio, ...) for the player card and the mini player.
+ * The session list of other apps can only be read when NotifListener has notification access.
  */
 final class Media implements MediaSessionManager.OnActiveSessionsChangedListener {
     interface Listener {
@@ -38,7 +38,7 @@ final class Media implements MediaSessionManager.OnActiveSessionsChangedListener
 
     private final MediaController.Callback cb = new MediaController.Callback() {
         @Override public void onPlaybackStateChanged(PlaybackState state) {
-            // Yang ini berhenti: barangkali aplikasi lain sedang memutar.
+            // This one stopped: perhaps another app is playing.
             if (!playing()) start();
             changed();
         }
@@ -78,7 +78,7 @@ final class Media implements MediaSessionManager.OnActiveSessionsChangedListener
         listeners.remove(l);
     }
 
-    /** Mulai mengamati sesi (aman dipanggil berulang, misalnya tiap onResume). */
+    /** Start watching the sessions (safe to call repeatedly, for example on every onResume). */
     void start() {
         if (!allowed(ctx)) {
             setCur(null);
@@ -136,7 +136,7 @@ final class Media implements MediaSessionManager.OnActiveSessionsChangedListener
         for (Listener l : new ArrayList<>(listeners)) l.onMediaChanged();
     }
 
-    /** Simpan aplikasi yang terakhir memutar, asal bisa dibuka dari launcher (bukan layanan Bluetooth dsb.). */
+    /** Remember the app that last played, as long as it can be opened from the launcher (not a Bluetooth service and so on). */
     private void remember(String pkg) {
         if (pkg == null || pkg.equals(lastPkg(ctx)) || Apps.get(ctx).find(pkg) == null) return;
         last = pkg;
@@ -150,8 +150,8 @@ final class Media implements MediaSessionManager.OnActiveSessionsChangedListener
     }
 
     /**
-     * Pemutar untuk tombol ▶, kartu pemutar, dan tombol Musik saat tidak ada sesi: aplikasi yang terakhir memutar
-     * musik, lalu pemutar populer, lalu aplikasi berlabel "musik" (pemutar bawaan headunit).
+     * The player for the play button, the player card, and the Music button when there is no session: the app that last
+     * played music, then a popular player, then an app labelled "music" (the head unit's built-in player).
      */
     static Apps.App player(Context c) {
         Apps a = Apps.get(c);
@@ -248,7 +248,7 @@ final class Media implements MediaSessionManager.OnActiveSessionsChangedListener
         if (cur != null) cur.getTransportControls().skipToPrevious();
     }
 
-    /** Tombol "suka" milik aplikasi pemutar (mis. Simpan ke Lagu yang Disukai di Spotify), bila ada. */
+    /** The playing app's own "like" action (for example Save to Liked Songs in Spotify), when it has one. */
     PlaybackState.CustomAction likeAction() {
         PlaybackState s = cur == null ? null : cur.getPlaybackState();
         if (s == null) return null;

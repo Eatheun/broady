@@ -1,10 +1,10 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** Kecepatan dari fix GPS: hanya fix GPS yang masih baru dan punya kecepatan yang dihitung. */
+/** Speed from a GPS fix: only a GPS fix that is still recent and has a speed counts. */
 public class GpsSpeedTest {
 
     @Test public void convertsMetresPerSecondToKmh() {
@@ -14,7 +14,7 @@ public class GpsSpeedTest {
     }
 
     @Test public void ignoresSpeedBelowTwoKmh() {
-        // 1.8 km/jam: headunit nyaris diam, speedometer harus tetap 0.
+        // 1.8 km/h: the head unit is almost still, the speedometer must stay 0.
         assertEquals(0, GpsSpeed.kmh(true, true, 0, 0.5f));
         assertEquals(2, GpsSpeed.kmh(true, true, 0, 0.6f));
     }
@@ -24,7 +24,7 @@ public class GpsSpeedTest {
     }
 
     @Test public void ignoresNonGpsFix() {
-        // Fix jaringan boleh dipakai untuk lokasi, tapi tidak untuk speedometer.
+        // A network fix may be used for location, but not for the speedometer.
         assertEquals(0, GpsSpeed.kmh(true, false, 0, 10f));
     }
 

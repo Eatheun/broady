@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -9,7 +9,7 @@ import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.view.View;
 
-/** Ikon cuaca bergaya mockup (matahari kuning, awan putih), digambar langsung tanpa aset gambar. */
+/** Weather icons in the mockup style (a yellow sun, white clouds), drawn directly with no image assets. */
 final class WeatherIcon extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -80,7 +80,7 @@ final class WeatherIcon extends View {
         c.drawPath(path, p);
     }
 
-    /** Awan dari beberapa lingkaran di atas alas membulat, dengan bayangan tipis. */
+    /** A cloud from several circles over a rounded base, with a thin shadow. */
     private void cloud(Canvas c, float l, float t, float r, float b, int color) {
         float w = r - l, h = b - t;
         path.reset();

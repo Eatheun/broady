@@ -1,11 +1,10 @@
 build/
-goldendash.keystore
-.keystore-pass
+.keys/
 .DS_Store
-# Wallpaper tema Gelap pribadi (tidak dibagikan); tanpa file ini tema Gelap memakai latar lipatan bawaan
+# Personal dark-theme wallpaper (not shared); without it the Dark theme uses the built-in fold background
 res/drawable-nodpi/wall_dark.jpg
 *.apk
-# Pustaka dan keluaran unit test: diunduh test.sh, tidak pernah masuk APK
+# Test libraries and unit-test output: downloaded by test.sh, never part of the APK
 test/lib/
 test/out/
 shots/

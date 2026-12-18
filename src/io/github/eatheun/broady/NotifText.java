@@ -1,12 +1,12 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 /**
- * Teks notifikasi navigasi. Aturan murni tanpa Android supaya bisa diuji; {@link NotifListener} yang memakainya.
+ * Navigation notification text. Pure rules with no Android so they can be tested; {@link NotifListener} uses them.
  */
 final class NotifText {
     private NotifText() { }
 
-    /** True bila teksnya sebuah jarak, mis. "300 m", "1.5 km", "12 mi". */
+    /** True when the text is a distance, for example "300 m", "1.5 km", "12 mi". */
     static boolean isDistance(String s) {
         return s.matches("^\\s*[\\d.,]+\\s?(m|km|mi|ft|yd)\\b.*");
     }

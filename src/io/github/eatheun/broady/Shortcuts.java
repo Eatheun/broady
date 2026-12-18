@@ -1,11 +1,11 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * Enam pintasan di home. Slot yang belum pernah diatur memakai aplikasi bawaan yang cocok (Maps, Spotify, Telepon,
- * Radio, Bluetooth, Pengaturan); "" berarti sengaja dikosongkan.
+ * The six shortcuts on home. A slot that was never set uses a matching default app (Maps, Spotify, Phone,
+ * Radio, Bluetooth, Settings); "" means it was deliberately left empty.
  */
 final class Shortcuts {
     static final int N = 6;

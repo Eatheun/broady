@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.Activity;
 import android.content.Context;
@@ -21,11 +21,11 @@ import android.widget.Toast;
 import java.util.Calendar;
 
 /**
- * Satuan, warna, dan pembuat view bersama. Semua posisi ditulis dalam satuan desain 1280×720 (layar NWD K2401) lalu
- * diskalakan ke layar sebenarnya, jadi tata letaknya mengikuti mockup di layar mana pun.
+ * Shared units, colours and view builders. Every position is written in 1280x720 design units (the NWD K2401 screen)
+ * and then scaled to the real screen, so the layout follows the mockup on any screen.
  *
- * Warna adalah token tema (Terang/Gelap, lihat {@link #theme}). View membaca token saat dibuat, jadi ganti tema =
- * bangun ulang tampilan (HomeActivity.applyTheme).
+ * Colours are theme tokens (Light/Dark, see {@link #theme}). Views read the tokens when they are created, so changing
+ * the theme means rebuilding the interface (HomeActivity.applyTheme).
  */
 final class Ui {
     static final float W = 1280f, H = 720f;
@@ -35,7 +35,7 @@ final class Ui {
 
     static boolean dark;
     static int TEXT, TEXT2, TEXT3, ACCENT, ACCENT_LIGHT, TRACK, OFF, LINE, STROKE, RIPPLE;
-    /** Gradasi atas/bawah: kartu, panel dalam, kolom (cari, tab, chip), kotak di atas peta, tombol putar, sidebar, item aktif. */
+    /** Top/bottom gradients: cards, inner panels, fields (search, tabs, chips), boxes over the map, the play button, the sidebar, active items. */
     static int CARD_T, CARD_B, INNER_T, INNER_B, FIELD_T, FIELD_B, OVER_T, OVER_B, BUTTON_T, BUTTON_B;
     static int SIDE_A, SIDE_B, SELECT_T, SELECT_B, SELECT_FG, CHIP, WINDOW;
     static int DIALOG;
@@ -52,7 +52,7 @@ final class Ui {
     static void theme(boolean d) {
         dark = d;
         if (d) {
-            // Gelap: kaca biru-ungu gelap di atas wallpaper, aksen periwinkle dari garis wallpaper.
+            // Dark: dark blue-violet glass over the wallpaper, with a periwinkle accent taken from the wallpaper line.
             TEXT = 0xFFF1F0F8;
             TEXT2 = 0xFFB3B2CA;
             TEXT3 = 0xFF7F7E99;
@@ -121,7 +121,7 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("theme", t).apply();
     }
 
-    /** Sidebar di kanan layar (untuk mobil yang headunit-nya lebih dekat ke tangan kanan pengemudi). */
+    /** The sidebar on the right of the screen (for cars whose head unit is closer to the driver's right hand). */
     static boolean sidebarRight(Context c) {
         return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("sidebarRight", false);
     }
@@ -130,7 +130,7 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("sidebarRight", right).apply();
     }
 
-    /** Speedometer di kartu kanan atas; bila disembunyikan, peta melebar memenuhi kartu. */
+    /** The speedometer in the top-right card; when hidden, the map widens to fill the card. */
     static boolean showSpeed(Context c) {
         return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("showSpeed", true);
     }
@@ -139,7 +139,7 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("showSpeed", show).apply();
     }
 
-    /** Tema yang seharusnya aktif sekarang; Otomatis = gelap pukul 18.00–06.00. */
+    /** The theme that should be active now; Auto means dark from 18:00 to 06:00. */
     static boolean wantDark(Context c) {
         String t = themePref(c);
         if (AUTO.equals(t)) {
@@ -195,7 +195,7 @@ final class Ui {
         return iv;
     }
 
-    /** Panel kaca: tembus pandang, lebih terang di atas, dengan tepi tipis. radius < 0 = lingkaran. */
+    /** A glass panel: translucent, brighter at the top, with a thin edge. radius < 0 means a circle. */
     static GradientDrawable glass(float radius, int top, int bottom) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {top, bottom});
         shape(g, radius);
@@ -211,12 +211,12 @@ final class Ui {
         return glass(20, INNER_T, INNER_B);
     }
 
-    /** Kolom cari, bilah tab, tombol sekunder. */
+    /** Search fields, tab bars, secondary buttons. */
     static GradientDrawable field(float radius) {
         return glass(radius, FIELD_T, FIELD_B);
     }
 
-    /** Kotak yang menumpang di atas peta. */
+    /** A box sitting on top of the map. */
     static GradientDrawable over(float radius) {
         return glass(radius, OVER_T, OVER_B);
     }
@@ -228,7 +228,7 @@ final class Ui {
         return g;
     }
 
-    /** Isian biru tombol/tab aktif. */
+    /** The blue fill of an active button or tab. */
     static GradientDrawable accent(float radius) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {ACCENT_LIGHT, ACCENT});
@@ -241,13 +241,13 @@ final class Ui {
         else g.setCornerRadius(pxf(radius));
     }
 
-    /** Efek tekan (ripple) di atas isi view. */
+    /** The press effect (ripple) over the view's content. */
     static void pressable(View v, float radius) {
         v.setForeground(new RippleDrawable(ColorStateList.valueOf(RIPPLE), null, round(WHITE, radius)));
         v.setClickable(true);
     }
 
-    /** Potong isi view menjadi persegi bersudut bulat. */
+    /** Clip the view's content into a rounded square. */
     static void clip(View v, final float radius) {
         v.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View view, Outline o) {

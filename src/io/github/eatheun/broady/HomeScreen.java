@@ -1,9 +1,9 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.Activity;
 import android.widget.FrameLayout;
 
-/** Layar Home: tata letak kartu sesuai mockup (kolom kiri 410, kolom kanan 704, dalam satuan desain). */
+/** The Home screen: card layout following the mockup (left column 410, right column 704, in design units). */
 final class HomeScreen extends FrameLayout {
     HomeScreen(Activity a) {
         super(a);

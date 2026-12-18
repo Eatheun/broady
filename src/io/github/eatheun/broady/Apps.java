@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -29,8 +29,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Daftar aplikasi terpasang beserta ikon, kategori (Navigasi/Media/Sistem), aplikasi tersembunyi, dan jumlah dibuka.
- * Dimuat di thread latar dan dimuat ulang otomatis saat ada aplikasi dipasang, diperbarui, atau dihapus.
+ * The installed app list with icons, category (Navigation/Media/System), hidden apps and open counts.
+ * Loaded on a background thread and reloaded automatically when an app is installed, updated or removed.
  */
 final class Apps {
     static final int OTHER = 0, NAV = 1, MEDIA = 2, SYSTEM = 3;
@@ -151,7 +151,7 @@ final class Apps {
         return prefs.getInt("n:" + a.key(), 0);
     }
 
-    /** Aplikasi pertama dari daftar paket yang terpasang. */
+    /** The first app from a list of installed packages. */
     App find(String... pkgs) {
         for (String p : pkgs) {
             if (p == null) continue;
@@ -165,7 +165,7 @@ final class Apps {
         return null;
     }
 
-    /** Aplikasi pertama yang labelnya memuat salah satu kata (kata pendek harus berdiri sendiri). */
+    /** The first app whose label contains one of the words (a short word must stand alone). */
     App findLabel(String... words) {
         for (String w : words) {
             for (App a : all) {
@@ -184,7 +184,7 @@ final class Apps {
         return true;
     }
 
-    /** Buka aplikasi pertama yang terpasang dari daftar paket; false bila tidak ada satu pun. */
+    /** Open the first installed app from a list of packages; false when there is none. */
     boolean launchAny(Context c, String... pkgs) {
         App a = find(pkgs);
         return a != null && launch(c, a);
@@ -238,8 +238,8 @@ final class Apps {
     }
 
     /**
-     * Ikon versi resolusi tertinggi: headunit 160 dpi biasanya memberi ikon 48 px yang buram bila dibesarkan ke ukuran
-     * grid. Bila tidak ada, pakai ikon biasa.
+     * The highest-resolution version of the icon: a 160 dpi head unit usually gives a 48 px icon that looks blurry
+     * when scaled up to grid size. Falls back to the plain icon when there is none.
      */
     private static Drawable sharpIcon(PackageManager pm, ResolveInfo ri) {
         int res = ri.getIconResource();
@@ -253,7 +253,7 @@ final class Apps {
         return ri.loadIcon(pm);
     }
 
-    /** Ikon adaptif (Android 8+) dijadikan persegi bersudut bulat seperti di mockup; ikon lama digambar apa adanya. */
+    /** Adaptive icons (Android 8+) are turned into the rounded square from the mockup; older icons are drawn as they are. */
     private static Bitmap render(Drawable d, int size) {
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
@@ -263,7 +263,7 @@ final class Apps {
             float r = size * 0.24f;
             clip.addRoundRect(0, 0, size, size, r, r, Path.Direction.CW);
             c.clipPath(clip);
-            // Lapisan adaptif 108dp, yang terlihat hanya 72dp di tengah: lebihkan 1/4 ukuran di tiap sisi.
+            // The adaptive layer is 108dp and only the middle 72dp shows: scale it up by a quarter of the size on each side.
             int o = Math.round(size * 0.25f);
             Drawable[] layers = {a.getBackground(), a.getForeground()};
             for (Drawable l : layers) {

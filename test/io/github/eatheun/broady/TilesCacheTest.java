@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -14,8 +14,8 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 
 /**
- * Aturan cache tile. Angkanya ditulis langsung dari perilaku aplikasi yang didokumentasikan di Tiles: cache 7 hari,
- * coba ulang setelah 30 detik, antrean 24 tile, disk 40 MiB yang dipangkas sampai 30 MiB.
+ * The tile cache rules. The numbers come straight from the app behaviour documented in Tiles: a 7 day cache,
+ * a retry after 30 seconds, a 24 tile queue, and a 40 MiB disk trimmed down to 30 MiB.
  */
 public class TilesCacheTest {
 
@@ -46,7 +46,7 @@ public class TilesCacheTest {
         assertTrue(c.request("a", NOW));
         assertFalse(c.request("a", NOW));
 
-        // Sedang diunduh: masih dianggap diminta.
+        // Being downloaded: it still counts as requested.
         assertEquals("a", c.next());
         assertFalse(c.request("a", NOW));
 
@@ -62,7 +62,7 @@ public class TilesCacheTest {
         for (int i = 25; i >= 2; i--) assertEquals("t" + i, c.next());
         assertNull(c.next());
 
-        // Yang terbuang boleh diminta lagi.
+        // What was dropped may be requested again.
         assertTrue(c.request("t1", NOW));
     }
 
@@ -108,7 +108,7 @@ public class TilesCacheTest {
         File[] byAge = tiles(40);
         File extra = tile("extra", 1, NOW);
         TilesCache.trim(tmp.getRoot());
-        // Sepuluh tile menyisakan 30 MiB + 1 byte, masih di atas batas, jadi satu lagi dibuang.
+        // Ten tiles leave 30 MiB + 1 byte, still over the limit, so one more is dropped.
         assertOldestDeleted(byAge, 11);
         assertTrue(extra.exists());
     }
@@ -117,7 +117,7 @@ public class TilesCacheTest {
         TilesCache.trim(new File(tmp.getRoot(), "tidak-ada"));
     }
 
-    /** n tile 1 MiB, urut dari yang terlama; urutan namanya sengaja tidak sama dengan urutan umurnya. */
+    /** n tiles of 1 MiB, oldest first; the name order is deliberately different from the age order. */
     private File[] tiles(int n) throws IOException {
         File[] byAge = new File[n];
         for (int i = 0; i < n; i++) byAge[i] = tile("t" + (100 + i * 7 % 43), MIB, NOW - (n - i) * 60_000L);

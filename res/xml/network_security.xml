@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 7.0 belum memuat root Let's Encrypt (ISRG). Root disertakan di sini; di Android yang lebih baru
-     isinya sama dengan bawaan sistem. -->
+<!-- Android 7.0 does not ship the Let's Encrypt (ISRG) root certificates. They are included here; on newer
+     Android versions the contents are the same as the system ones. -->
 <network-security-config>
     <base-config>
         <trust-anchors>

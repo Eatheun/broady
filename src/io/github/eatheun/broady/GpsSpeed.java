@@ -1,15 +1,15 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 /**
- * Kecepatan dari fix GPS. Aturan murni tanpa Android supaya bisa diuji; {@link Loc} yang membaca fix sungguhan.
+ * Speed from a GPS fix. Pure rules with no Android so they can be tested; {@link Loc} reads the real fix.
  */
 final class GpsSpeed {
-    /** Fix lebih tua dari ini dianggap basi. */
+    /** A fix older than this counts as stale. */
     static final long MAX_AGE_MS = 4000L;
 
     private GpsSpeed() { }
 
-    /** Kecepatan bulat km/jam; 0 bila fix tidak punya kecepatan, bukan dari GPS, atau sudah basi. */
+    /** Rounded speed in km/h; 0 when the fix has no speed, is not from GPS, or is stale. */
     static int kmh(boolean hasSpeed, boolean gps, long ageMs, float metresPerSecond) {
         if (!hasSpeed || !gps) return 0;
         if (ageMs > MAX_AGE_MS) return 0;

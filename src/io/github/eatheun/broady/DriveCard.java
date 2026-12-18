@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.PendingIntent;
 import android.content.Context;
@@ -15,8 +15,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Kartu kanan atas: speedometer GPS (bisa disembunyikan di Pengaturan) dan panel navigasi. Panel menampilkan peta langsung (LiveMap) di posisi GPS, dan
- * petunjuk belokan dari notifikasi navigasi Google Maps/Waze di atasnya. Ketuk untuk membuka aplikasi navigasinya.
+ * The top-right card: the GPS speedometer (which can be hidden in Settings) and the navigation panel. The panel shows a live map (LiveMap) at the GPS
+ * position, with turn-by-turn instructions from Google Maps/Waze navigation notifications drawn over it. Tap it to open the navigation app.
  */
 final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener {
     private final SpeedGauge gauge;
@@ -26,7 +26,7 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean visible;
 
-    /** Fix GPS bisa berhenti datang (terowongan, parkir basement): turunkan ke 0 tanpa menunggu fix baru. */
+    /** GPS fixes can stop arriving (a tunnel, basement parking): drop to 0 without waiting for a new fix. */
     private final Runnable stale = new Runnable() {
         @Override public void run() {
             if (gauge != null) gauge.setSpeed(Loc.get(getContext()).speedKmh());
@@ -37,7 +37,7 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
     DriveCard(Context c) {
         super(c);
         setBackground(Ui.card());
-        // Tanpa speedometer, peta mengambil seluruh lebar kartu.
+        // Without the speedometer the map takes the whole width of the card.
         float mapX = 184;
         if (Ui.showSpeed(c)) {
             FrameLayout box = Ui.add(this, new FrameLayout(c), 10, 10, 164, 250);
@@ -52,7 +52,7 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
         FrameLayout map = Ui.add(this, new FrameLayout(c), mapX, 10, mapW, 250);
         Ui.clip(map, 20);
         map.addView(new MapDecor(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        // Peta langsung menutupi peta hiasan begitu ada fix GPS.
+        // The live map covers the decorative map as soon as there is a GPS fix.
         map.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         turnBox = Ui.add(map, new FrameLayout(c), 12, 12, 300, 104);
@@ -83,7 +83,7 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
             } else {
                 turnIcon.setImageResource(R.drawable.ic_turn);
             }
-            // Ikon belokan dari Maps/Waze diwarnai biru supaya serasi dengan tema.
+            // The turn icon from Maps/Waze is tinted blue so it matches the theme.
             turnIcon.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
             turnBig.setText(Nav.primary);
             turnSmall.setText(Nav.secondary != null ? Nav.secondary : "");

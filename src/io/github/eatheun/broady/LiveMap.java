@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -12,13 +12,13 @@ import android.location.Location;
 import android.view.View;
 
 /**
- * Peta langsung di kotak navigasi: tile OpenStreetMap berpusat di posisi GPS, utara di atas, dengan penanda
- * mobil yang berputar mengikuti arah gerak. Sebelum ada fix GPS view ini transparan, jadi peta hiasan (MapDecor) di
- * belakangnya yang terlihat. Rute Google Maps tidak bisa ditampilkan di sini; petunjuk belokannya digambar DriveCard.
+ * The live map in the navigation box: OpenStreetMap tiles centred on the GPS position, north at the top, with a car
+ * marker that turns with the direction of travel. Before there is a GPS fix this view is transparent, so the decorative
+ * map (MapDecor) behind it is what shows. A Google Maps route cannot be drawn here; DriveCard draws its turn instructions.
  */
 final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     private static final int ZOOM = 16, TILE = 256;
-    /** Posisi mobil di kotak (pecahan lebar/tinggi): sedikit ke kanan bawah supaya tidak tertutup kotak petunjuk. */
+    /** The car position in the box (a fraction of width/height): slightly to the lower right so the instruction box does not cover it. */
     private static final float CAR_X = 0.62f, CAR_Y = 0.56f;
 
     private final String style = Tiles.OSM;
@@ -47,8 +47,8 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     }
 
     /**
-     * Peta gelap dari tile terang: balik warna, putar hue 180° supaya air tetap biru dan taman tetap hijau, lalu
-     * redupkan dengan sedikit rona biru-ungu agar serasi dengan tema Gelap.
+     * A dark map from light tiles: invert the colours, rotate the hue by 180 degrees so water stays blue and parks stay
+     * green, then darken it with a slight blue-violet tint so it suits the Dark theme.
      */
     private static ColorMatrix darkMatrix() {
         ColorMatrix m = new ColorMatrix(new float[] {
@@ -79,7 +79,7 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     @Override public void onLocation(Location l) {
         if (l == null) return;
         boolean moved = Double.isNaN(lat) || Math.abs(l.getLatitude() - lat) > 2e-6 || Math.abs(l.getLongitude() - lon) > 2e-6;
-        // Arah dari GPS hanya bermakna saat bergerak; saat diam pertahankan arah terakhir.
+        // A heading from GPS only means something while moving; while stopped, keep the last heading.
         boolean turn = l.hasBearing() && l.getSpeed() > 1f && Math.abs(l.getBearing() - bearing) > 3f;
         if (!moved && !turn) return;
         lat = l.getLatitude();
@@ -99,7 +99,7 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
         if (Double.isNaN(lat)) return;
         float w = getWidth(), h = getHeight(), ts = Ui.pxf(TILE);
         int n = 1 << ZOOM;
-        // Proyeksi Web Mercator: posisi dalam satuan tile.
+        // Web Mercator projection: positions in tile units.
         double rad = Math.toRadians(lat);
         double tx = (lon + 180.0) / 360.0 * n;
         double ty = (1.0 - Math.log(Math.tan(rad) + 1.0 / Math.cos(rad)) / Math.PI) / 2.0 * n;
@@ -120,7 +120,7 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
             }
         }
 
-        // Penanda mobil: lingkaran biru bertepi putih dengan panah arah gerak.
+        // The car marker: a blue circle with a white edge and an arrow for the direction of travel.
         c.drawCircle(cx, cy, Ui.pxf(24), halo);
         c.drawCircle(cx, cy, Ui.pxf(14), ring);
         c.drawCircle(cx, cy, Ui.pxf(11), dot);
@@ -141,7 +141,7 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
             c.drawCircle(cx, cy, Ui.pxf(4), arrow);
         }
 
-        // Atribusi wajib OpenStreetMap, kecil di pojok kanan atas.
+        // The required OpenStreetMap attribution, small in the top-right corner.
         float tw = attr.measureText(Tiles.ATTRIBUTION), pad = Ui.pxf(5), th = Ui.pxf(14);
         dst.set(w - tw - pad * 2 - Ui.pxf(6), Ui.pxf(6), w - Ui.pxf(6), Ui.pxf(6) + th);
         c.drawRoundRect(dst, Ui.pxf(4), Ui.pxf(4), attrBg);

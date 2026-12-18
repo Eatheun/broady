@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -13,13 +13,13 @@ import android.graphics.Shader;
 import android.view.View;
 
 /**
- * Latar layar, digambar sekali ke bitmap saat ukuran atau tema berubah, jadi tidak memakan CPU saat diam.
- * Tema Terang: kain sutra krem keemasan. Tema Gelap: wallpaper res/drawable-nodpi/wall_dark.jpg bila ada (tidak
- * ikut di repo), kalau tidak ada: lipatan kain biru-ungu gelap dengan tepi bercahaya.
- * Tiap lipatan adalah kurva Bézier yang diiris tipis-tipis dengan sorot terang dan bayangan.
+ * The screen background, drawn once into a bitmap when the size or theme changes, so it costs no CPU while idle.
+ * Light theme: golden cream silk fabric. Dark theme: the res/drawable-nodpi/wall_dark.jpg wallpaper when it is there
+ * (it is not in the repo), and when it is not: dark blue-violet fabric folds with glowing edges.
+ * Each fold is a Bezier curve sliced into thin strips with a bright highlight and a shadow.
  */
 final class SilkBackground extends View {
-    /** {y kiri, y kontrol 1, y kontrol 2, y kanan, tebal}, semuanya pecahan tinggi layar. */
+    /** {left y, control 1 y, control 2 y, right y, thickness}, all as a fraction of the screen height. */
     private static final float[][] FOLDS = {
         {0.22f, -0.34f, 0.42f, -0.26f, 0.24f},
         {0.62f, 0.02f, 0.78f, -0.06f, 0.32f},
@@ -38,7 +38,7 @@ final class SilkBackground extends View {
         render(w, h);
     }
 
-    /** Gambar ulang untuk tema yang sedang aktif. */
+    /** Redraw for the theme that is currently active. */
     void refresh() {
         render(getWidth(), getHeight());
         invalidate();
@@ -53,9 +53,9 @@ final class SilkBackground extends View {
         else if (!wallpaper(c, w, h)) silk(c, w, h, true);
     }
 
-    /** Wallpaper gelap dipotong tengah mengisi layar; false bila file wallpaper tidak disertakan saat build. */
+    /** The dark wallpaper is centre-cropped to fill the screen; false when no wallpaper file was included at build time. */
     private boolean wallpaper(Canvas c, int w, int h) {
-        // Lewat nama, bukan R.drawable.wall_dark: wallpaper opsional dan build tetap jalan tanpanya.
+        // By name, not R.drawable.wall_dark: the wallpaper is optional and the build still works without it.
         int id = getResources().getIdentifier("wall_dark", "drawable", getContext().getPackageName());
         Bitmap src = id == 0 ? null : BitmapFactory.decodeResource(getResources(), id);
         if (src == null) return false;
@@ -83,8 +83,8 @@ final class SilkBackground extends View {
         c.drawRect(0, 0, w, h, p);
         p.setShader(null);
 
-        // Tiap lipatan dipotong menjadi irisan tipis yang tidak saling menumpuk (tanpa antialias), supaya gradasinya
-        // halus tanpa garis-garis.
+        // Each fold is cut into thin slices that do not overlap (no antialiasing), so the gradient is smooth
+        // without lines.
         p.setAntiAlias(false);
         p.setStyle(Paint.Style.FILL);
         Path path = new Path();
@@ -99,7 +99,7 @@ final class SilkBackground extends View {
                 path.lineTo(x3, f[3] * h + b);
                 path.cubicTo(x2, f[2] * h + b, x1, f[1] * h + b, x0, f[0] * h + b);
                 path.close();
-                // Sorot terang di sepertiga atas lipatan, bayangan di dekat tepi bawah.
+                // A bright highlight in the top third of the fold, a shadow near the bottom edge.
                 int light = Math.round(lightMax * bump(k, 0.34f, 0.17f));
                 int shade = Math.round(shadeMax * bump(k, 0.80f, 0.14f));
                 if (light > 2) {
@@ -114,7 +114,7 @@ final class SilkBackground extends View {
         }
 
         if (!dark) return;
-        // Tepi lipatan bercahaya tipis, seperti garis periwinkle di wallpaper gelap.
+        // A thin glowing edge on the fold, like the periwinkle line in the dark wallpaper.
         p.setAntiAlias(true);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(Math.max(1.5f, h / 480f));

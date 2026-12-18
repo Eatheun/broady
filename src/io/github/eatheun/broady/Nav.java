@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.PendingIntent;
 import android.graphics.Bitmap;
@@ -6,7 +6,7 @@ import android.graphics.Bitmap;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Petunjuk belokan terakhir dari notifikasi navigasi Google Maps/Waze (diisi NotifListener). */
+/** The last turn instruction from a Google Maps/Waze navigation notification (filled in by NotifListener). */
 final class Nav {
     interface Listener {
         void onNavChanged();

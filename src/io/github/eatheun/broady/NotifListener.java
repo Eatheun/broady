@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.Notification;
 import android.graphics.Bitmap;
@@ -12,8 +12,8 @@ import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 
 /**
- * Akses notifikasi dipakai untuk dua hal saja: membaca sesi media aplikasi lain (Media) dan membaca notifikasi
- * navigasi Google Maps/Waze untuk petunjuk belokan di home (Nav). Notifikasi aplikasi lain tidak dibaca.
+ * Notification access is used for only two things: reading other apps' media sessions (Media) and reading Google
+ * Maps/Waze navigation notifications for the turn instruction on home (Nav). Other apps' notifications are not read.
  */
 public final class NotifListener extends NotificationListenerService {
     static final String[] NAV_PKGS = {"com.google.android.apps.maps", "com.waze", "com.sygic.aura", "net.osmand"};
@@ -58,7 +58,7 @@ public final class NotifListener extends NotificationListenerService {
                 String title = str(e.getCharSequence(Notification.EXTRA_TITLE));
                 String text = str(e.getCharSequence(Notification.EXTRA_TEXT));
                 if (title == null && text == null) continue;
-                // Jarak ("300 m") ditampilkan besar, petunjuknya di bawah, apa pun urutan dari aplikasinya.
+                // The distance ("300 m") is shown large and the instruction below it, whatever order the app sends them in.
                 if (text != null && NotifText.isDistance(text) && (title == null || !NotifText.isDistance(title))) {
                     String t = title;
                     title = text;

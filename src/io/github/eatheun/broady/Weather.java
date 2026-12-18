@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Cuaca sekarang dari Open-Meteo (gratis, tanpa API key) dan nama kota dari Geocoder. Diperbarui paling sering tiap
- * 30 menit atau saat pindah lebih dari 10 km; hasil terakhir disimpan supaya langsung tampil setelah headunit menyala.
+ * Current weather from Open-Meteo (free, no API key) and the city name from the Geocoder. Refreshed at most every
+ * 30 minutes or when moving more than 10 km; the last result is kept so it shows immediately after the head unit starts.
  */
 final class Weather {
     static final int NONE = -1, SUN = 0, PARTLY = 1, CLOUD = 2, FOG = 3, RAIN = 4, STORM = 5, SNOW = 6;
@@ -61,7 +61,7 @@ final class Weather {
         final boolean moved = Double.isNaN(lat) || distance(l) > 10_000;
         boolean fresh = at > 0 && at <= now && now - at < 30 * 60_000L;
         if (!moved && fresh) return;
-        // Batasi percobaan: 5 menit bila tidak pindah (mis. sedang tanpa internet), 1 menit bila sudah pindah kota.
+        // Limit the attempts: 5 minutes when not moving (for example when there is no internet), 1 minute once the city has changed.
         long gap = moved ? 60_000L : 5 * 60_000L;
         if (lastTry > 0 && Math.abs(now - lastTry) < gap) return;
         lastTry = now;
@@ -86,7 +86,7 @@ final class Weather {
             final boolean fd = d, fok = ok;
             main.post(() -> {
                 busy = false;
-                // Nama kota lama tidak boleh menempel di cuaca lokasi baru.
+                // The old city name must not stay attached to weather for a new location.
                 if (name != null) city = name;
                 else if (moved && fok) city = null;
                 if (fok) {
@@ -141,7 +141,7 @@ final class Weather {
         }
     }
 
-    /** Kode cuaca WMO → bentuk ikon. */
+    /** WMO weather code to icon shape. */
     static int kind() {
         int c = code;
         if (c < 0) return NONE;

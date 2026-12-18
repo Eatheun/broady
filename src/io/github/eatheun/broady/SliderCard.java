@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.Activity;
 import android.content.BroadcastReceiver;
@@ -27,9 +27,9 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** Kartu slider Volume dan Kecerahan. Nilainya ikut berubah bila diatur dari tempat lain (tombol fisik, sistem). */
+/** The Volume and Brightness slider card. Its value follows changes made elsewhere (physical buttons, the system). */
 final class SliderCard extends FrameLayout {
-    /** Sumber nilai 0..1 yang diatur slider. */
+    /** The 0..1 value source the slider controls. */
     interface Source {
         float get();
 
@@ -88,13 +88,13 @@ final class SliderCard extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
-    /** Volume asli di headunit NWD: nilai knob yang disimpan MCU (aplikasi biasa hanya bisa membacanya). */
+    /** The real volume on an NWD head unit: the knob value the MCU stores (an ordinary app can only read it). */
     static final String MCU_VOLUME = "mcu_system_volume";
 
     /**
-     * Volume. Di Android biasa: volume media (STREAM_MUSIC) diatur langsung. Di headunit NWD volume Android dikunci di
-     * maksimum dan volume asli ada di MCU ({@link #MCU_VOLUME}), jadi slider meniru knob; aturan langkahnya di
-     * {@link VolumeSteps}.
+     * Volume. On ordinary Android: the media volume (STREAM_MUSIC) is set directly. On an NWD head unit the Android
+     * volume is locked at maximum and the real volume is in the MCU ({@link #MCU_VOLUME}), so the slider imitates the
+     * knob; its stepping rules are in {@link VolumeSteps}.
      */
     static SliderCard volume(final Context c) {
         final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
@@ -139,7 +139,7 @@ final class SliderCard extends FrameLayout {
                 }
             }
 
-            /** Satu langkah: periksa hasil langkah sebelumnya, lalu kirim langkah berikutnya menuju target. */
+            /** One step: check the result of the previous step, then send the next step towards the target. */
             private void step() {
                 int cur = mcu();
                 steps.step(cur, prefs.getInt("via", VolumeSteps.VIA_UNKNOWN));
@@ -149,7 +149,7 @@ final class SliderCard extends FrameLayout {
                 if (steps.learnMax >= 0) prefs.edit().putInt("max", steps.learnMax).apply();
                 if (steps.action == VolumeSteps.Action.GIVE_UP) {
                     warn();
-                    // Kembalikan slider ke volume sebenarnya.
+                    // Put the slider back to the real volume.
                     if (onChange != null) onChange.run();
                 } else if (steps.action == VolumeSteps.Action.SEND) {
                     if (steps.via == VolumeSteps.VIA_KEY) {
@@ -160,7 +160,7 @@ final class SliderCard extends FrameLayout {
                     } else {
                         am.adjustStreamVolume(st, steps.up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
                     }
-                    // MCU butuh sesaat untuk memperbarui nilainya; tunggu sebelum memeriksa hasil.
+                    // The MCU needs a moment to update its value; wait before checking the result.
                     h.postDelayed(step, 250);
                 }
             }
@@ -168,7 +168,7 @@ final class SliderCard extends FrameLayout {
             private void warn() {
                 if (warned) return;
                 warned = true;
-                Toast.makeText(c, "Volume headunit ini belum bisa diatur dari GoldenDash. Pakai knob atau tombol setir.",
+                Toast.makeText(c, "Volume headunit ini belum bisa diatur dari Broady. Pakai knob atau tombol setir.",
                         Toast.LENGTH_LONG).show();
             }
 
@@ -181,11 +181,11 @@ final class SliderCard extends FrameLayout {
                         changed.run();
                     }
                 };
-                // Siaran tersembunyi tapi dipakai luas; dikirim tiap volume berubah, termasuk dari tombol setir.
+                // A hidden but widely used broadcast; sent every time the volume changes, including from the steering wheel buttons.
                 IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
                 f.addAction("com.nwd.action.VOLUME_CHANGED");
                 c.registerReceiver(rx, f);
-                // Knob NWD: nilai MCU berubah tanpa siaran volume Android.
+                // The NWD knob: the MCU value changes without an Android volume broadcast.
                 obs = new ContentObserver(h) {
                     @Override public void onChange(boolean self) {
                         changed.run();
@@ -206,8 +206,8 @@ final class SliderCard extends FrameLayout {
     }
 
     /**
-     * Kecerahan sistem butuh izin "Ubah setelan sistem" (./build.sh install memberikannya lewat ADB). Tanpa izin itu
-     * slider tetap bekerja, tapi hanya untuk jendela home, dan pengguna diarahkan sekali ke layar izinnya.
+     * System brightness needs the "Modify system settings" permission (./build.sh install grants it over ADB). Without
+     * it the slider still works, but only for the home window, and the user is pointed to its permission screen once.
      */
     static SliderCard brightness(final Activity a) {
         final ContentResolver cr = a.getContentResolver();
@@ -264,7 +264,7 @@ final class SliderCard extends FrameLayout {
         });
     }
 
-    /** Slider: jalur abu-abu, isian biru bergradasi, kenop putih. */
+    /** The slider: a grey track, a gradient blue fill, a white knob. */
     static final class Slider extends View {
         interface Listener {
             void onChange(float v);

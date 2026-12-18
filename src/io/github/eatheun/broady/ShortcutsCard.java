@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -8,7 +8,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-/** Kartu Pintasan: 3×2 aplikasi. Ketuk pensil (atau tekan lama satu ikon) untuk mengganti isinya. */
+/** The Shortcuts card: 3x2 apps. Tap the pencil (or long-press one icon) to change what is in it. */
 final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
     private final FrameLayout[] cells = new FrameLayout[Shortcuts.N];
     private final ImageView[] icons = new ImageView[Shortcuts.N];

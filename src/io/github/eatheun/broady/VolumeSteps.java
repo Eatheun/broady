@@ -1,34 +1,34 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 /**
- * Langkah volume. Di headunit NWD volume Android dikunci di maksimum dan volume asli ada di MCU, jadi slider
- * meniru knob: naik/turun selangkah demi selangkah sampai mencapai nilai tujuan. Dua cara dicoba (tombol volume,
- * lalu adjustStreamVolume); cara yang terbukti mengubah volume MCU diingat, dan batas atas MCU dipelajari saat
- * volume berhenti naik. Aturan murni tanpa Android supaya bisa diuji; {@link SliderCard} yang menjalankan
- * efeknya (AudioManager, SharedPreferences, Toast).
+ * Volume steps. On an NWD head unit the Android volume is locked at maximum and the real volume lives in the MCU, so
+ * the slider imitates the knob: up or down one step at a time until it reaches the target value. Two methods are tried
+ * (the volume keys, then adjustStreamVolume); the method proven to change the MCU volume is remembered, and the MCU
+ * upper limit is learned when the volume stops rising. Pure rules with no Android so they can be tested; {@link SliderCard}
+ * runs their effects (AudioManager, SharedPreferences, Toast).
  */
 final class VolumeSteps {
-    /** Cara mengubah volume MCU: belum diketahui, tombol volume lewat AudioManager, atau adjustStreamVolume. */
+    /** How to change the MCU volume: not known yet, the volume keys through AudioManager, or adjustStreamVolume. */
     static final int VIA_UNKNOWN = 0, VIA_KEY = 1, VIA_ADJUST = 2;
 
-    /** Batas atas MCU bawaan sebelum pernah dipelajari. */
+    /** The default MCU upper limit before it has ever been learned. */
     static final int DEFAULT_MAX = 40;
-    /** Nilai MCU minimum saat batas atas masih boleh dipelajari. */
+    /** The minimum MCU value while the upper limit may still be learned. */
     static final int LEARN_MIN = 10;
 
-    /** Keputusan satu langkah. */
+    /** The decision for one step. */
     enum Action {
-        /** Tidak ada langkah: target selesai, hilang, atau sudah tercapai. */
+        /** No step: the target is finished, gone, or already reached. */
         DONE,
-        /** Cara yang sudah diketahui tapi volume tidak bergerak: sudah di batas. */
+        /** A known method but the volume does not move: it is at the limit. */
         AT_LIMIT,
-        /** Tidak ada cara yang berhasil sama sekali. */
+        /** No method worked at all. */
         GIVE_UP,
-        /** Kirim satu langkah menuju target. */
+        /** Send one step towards the target. */
         SEND
     }
 
-    /** Nilai MCU yang dipakai slider: maksimum tersimpan, tapi tidak lebih kecil dari nilai MCU sekarang. */
+    /** The MCU value the slider uses: the stored maximum, but never lower than the current MCU value. */
     static int mcuMax(int stored, int current) {
         return Math.max(stored, Math.max(1, current));
     }
@@ -36,35 +36,35 @@ final class VolumeSteps {
     private int target = -1, before, sentVia, tryVia = VIA_KEY;
     private boolean waiting;
 
-    // Hasil langkah terakhir, hanya berlaku setelah step().
+    // The result of the last step, only meaningful after step().
     Action action;
     boolean up;
-    /** Cara yang dipakai mengirim langkah (hanya bila action == SEND). */
+    /** The method used to send the step (only when action == SEND). */
     int via;
-    /** Cara yang terbukti mengubah MCU dan belum pernah dicatat (VIA_UNKNOWN bila tidak ada). */
+    /** The method proven to change the MCU and not recorded yet (VIA_UNKNOWN when there is none). */
     int rememberVia = VIA_UNKNOWN;
-    /** Batas atas MCU baru yang dipelajari (-1 bila tidak ada). */
+    /** The newly learned MCU upper limit (-1 when there is none). */
     int learnMax = -1;
 
-    /** Sedang menunggu hasil langkah sebelumnya. */
+    /** Waiting for the result of the previous step. */
     boolean waiting() {
         return waiting;
     }
 
-    /** Setel nilai MCU tujuan. */
+    /** Set the target MCU value. */
     void setTarget(int t) {
         target = t;
     }
 
-    /** Batalkan langkah yang sedang berjalan. */
+    /** Cancel the step that is running. */
     void reset() {
         waiting = false;
         target = -1;
     }
 
     /**
-     * Satu langkah dengan nilai MCU {@code cur} sekarang dan cara tercatat {@code knownVia}. Memeriksa hasil langkah
-     * sebelumnya lebih dulu, lalu memutuskan langkah berikutnya.
+     * One step with the current MCU value {@code cur} and the recorded method {@code knownVia}. It checks the result of
+     * the previous step first, then decides the next step.
      */
     void step(int cur, int knownVia) {
         rememberVia = VIA_UNKNOWN;
@@ -72,19 +72,19 @@ final class VolumeSteps {
         if (waiting) {
             waiting = false;
             if (cur != before) {
-                // Langkah sebelumnya berhasil: ingat cara yang dipakai.
+                // The previous step worked: remember the method used.
                 if (knownVia == VIA_UNKNOWN) rememberVia = sentVia;
             } else if (knownVia == VIA_UNKNOWN && sentVia == VIA_KEY) {
-                // Tombol volume tidak mengubah MCU: coba adjustStreamVolume berikutnya.
+                // The volume keys did not change the MCU: try adjustStreamVolume next.
                 tryVia = VIA_ADJUST;
             } else if (knownVia == VIA_UNKNOWN) {
-                // Dua-duanya tidak mengubah MCU: headunit ini belum bisa diatur dari sini.
+                // Neither one changes the MCU: this head unit cannot be controlled from here yet.
                 target = -1;
                 tryVia = VIA_KEY;
                 action = Action.GIVE_UP;
                 return;
             } else {
-                // Cara sudah diketahui tapi volume tidak bergerak: sudah di batas.
+                // The method is known but the volume does not move: it is at the limit.
                 if (target > cur && cur >= LEARN_MIN) learnMax = cur;
                 target = -1;
                 action = Action.AT_LIMIT;

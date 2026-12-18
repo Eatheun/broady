@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.content.Intent;
@@ -19,14 +19,14 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-/** Kartu pemutar: sampul, aplikasi, judul, artis, progres, dan kontrol. Progres hanya berdetak saat terlihat & diputar. */
+/** The player card: cover, app, title, artist, progress and controls. Progress only ticks while it is visible and playing. */
 final class MediaCard extends FrameLayout implements Media.Listener {
     private final ImageView art, appIcon, heart;
     private final TextView appName, status, title, artist, pos, dur;
     private final Bar bar;
     private final Controls controls;
     private final Handler h = new Handler(Looper.getMainLooper());
-    /** Ikon dan nama pemutar ikut diperbarui saat aplikasi dipasang atau dihapus. */
+    /** The player icon and name are refreshed when an app is installed or removed. */
     private final Apps.Listener appsListener = this::show;
     private boolean visible;
 
@@ -125,7 +125,7 @@ final class MediaCard extends FrameLayout implements Media.Listener {
         if (visible && m.playing()) h.postDelayed(tick, 1000);
     }
 
-    /** Ikon "suka" diambil dari aplikasi pemutarnya, jadi status suka/tidak tampil sesuai aplikasi itu. */
+    /** The "like" icon comes from the playing app, so the liked or not-liked state matches that app. */
     private void showLike(Media m) {
         PlaybackState.CustomAction a = m.likeAction();
         if (a == null) return;
@@ -181,7 +181,7 @@ final class MediaCard extends FrameLayout implements Media.Listener {
         super.onDetachedFromWindow();
     }
 
-    /** Garis progres lagu. */
+    /** The track progress line. */
     static final class Bar extends View {
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float value;

@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -19,22 +19,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tile peta 256 px dari server tile OpenStreetMap (tanpa API key; tema Gelap memakai filter warna di LiveMap).
- * Mengikuti kebijakan tile OSM: User-Agent yang jelas, atribusi, dan cache, tanpa unduhan massal di muka.
- * Disimpan di memori (±8 MB, RGB_565) dan di cache disk (7 hari, maks. ±40 MB), jadi jalan yang sering dilewati
- * tidak diunduh ulang. Satu thread pengunduh; permintaan terbaru didahulukan karena mobil terus bergerak.
+ * 256 px map tiles from the OpenStreetMap tile server (no API key; the Dark theme uses the colour filter in LiveMap).
+ * It follows the OSM tile policy: a clear User-Agent, attribution and caching, with no bulk download up front.
+ * Kept in memory (about 8 MB, RGB_565) and in a disk cache (7 days, at most about 40 MB), so a road driven often is
+ * not downloaded again. One download thread; the newest request goes first because the car keeps moving.
  */
 final class Tiles {
     static final String OSM = "osm";
     static final String ATTRIBUTION = "© OpenStreetMap contributors";
-    /** Server tile per gaya; ganti di sini bila memakai penyedia lain (mis. dengan API key sendiri). */
+    /** The tile server per style; change it here when using another provider (for example one with your own API key). */
     private static final String OSM_URL = "https://tile.openstreetmap.org/";
 
     interface Listener {
         void onTile();
     }
 
-    private static final String AGENT = "GoldenDash/0.3 (+https://github.com/agungpmbd/goldendash)";
+    private static final String AGENT = "Broady/0.3.0 (+https://github.com/Eatheun/broady)";
 
     private static Tiles instance;
 
@@ -71,7 +71,7 @@ final class Tiles {
         listeners.remove(l);
     }
 
-    /** Tile dari memori, atau null sambil memintanya dari disk/jaringan (pemanggil diberi tahu lewat Listener). */
+    /** A tile from memory, or null while it is fetched from disk/network (the caller is told through the Listener). */
     Bitmap get(String style, int z, int x, int y) {
         String key = style + "/" + z + "/" + x + "/" + y;
         Bitmap b = mem.get(key);

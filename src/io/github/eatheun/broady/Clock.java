@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.content.Intent;
@@ -9,7 +9,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** Format jam dan tanggal berbahasa Indonesia, dan siaran yang menandai jam perlu digambar ulang. */
+/** Indonesian clock and date formatting, and the broadcasts that mark the time as needing a redraw. */
 final class Clock {
     private static final Locale ID = new Locale("id", "ID");
 

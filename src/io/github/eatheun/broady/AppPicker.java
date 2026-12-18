@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.AlertDialog;
 import android.content.Context;
@@ -16,7 +16,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dialog daftar aplikasi untuk memilih isi pintasan. */
+/** App list dialog used to pick a shortcut's content. */
 final class AppPicker {
     interface Pick {
         void pick(Apps.App app);

@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -6,7 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 
-/** Speedometer: cincin 270° (celah di bawah) yang terisi biru sampai 140 km/j, angka besar di tengah. */
+/** Speedometer: a 270 degree ring (a gap at the bottom) filled blue up to 140 km/h, with a large number in the middle. */
 final class SpeedGauge extends View {
     private static final float MAX = 140f;
 

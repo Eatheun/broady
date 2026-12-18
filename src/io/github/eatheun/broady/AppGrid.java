@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -17,7 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Grid aplikasi 6×2 per halaman; geser kiri/kanan untuk berpindah halaman. */
+/** A 6x2 app grid per page; swipe left/right to change page. */
 final class AppGrid extends FrameLayout {
     interface Host {
         void open(Apps.App a);
@@ -56,7 +56,7 @@ final class AppGrid extends FrameLayout {
         pageListener = l;
     }
 
-    /** Ikon dibuat ulang saat daftar aplikasi dimuat ulang (ikon/label bisa berubah setelah update). */
+    /** Icons are rebuilt when the app list is reloaded (icons and labels can change after an update). */
     void clearCache() {
         cells.clear();
     }
@@ -157,7 +157,7 @@ final class AppGrid extends FrameLayout {
                 if (!dragging && pages > 1 && Math.abs(dx) > slop) dragging = true;
                 if (dragging) {
                     float tx = startTx + dx, min = -(pages - 1) * pageWidth();
-                    // Tahan di ujung: geseran melewati halaman pertama/terakhir hanya sepertiga.
+                    // Hold at the ends: a swipe past the first/last page only moves a third of the way.
                     if (tx > 0) tx /= 3f;
                     else if (tx < min) tx = min + (tx - min) / 3f;
                     strip.setTranslationX(tx);
@@ -192,7 +192,7 @@ final class AppGrid extends FrameLayout {
         }
     }
 
-    /** Titik penanda halaman di bawah grid. */
+    /** Page indicator dots below the grid. */
     static final class Dots extends View {
         private final Paint on = new Paint(Paint.ANTI_ALIAS_FLAG), off = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int page, pages = 1;

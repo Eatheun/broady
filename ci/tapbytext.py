@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Temukan view berdasarkan teksnya di emulator, lalu ketuk titik tengahnya.
+"""Find a view by its text on the emulator, then tap its centre.
 
-Aplikasi ini menggambar seluruh antarmukanya sendiri tanpa resource-id, jadi satu-satunya
-penanda yang stabil adalah teks yang terlihat. Titik sentuh diambil dari hierarki yang
-sebenarnya, jadi skrip ini tidak peduli soal skala panggung 1280x720 atau ada tidaknya
-bilah sistem.
+The app draws its whole interface itself with no resource-ids, so the only stable
+handle is the visible text. The tap point comes from the hierarchy that is actually
+on screen, so this script does not care about the 1280x720 stage scale or about
+whether the system bars are present.
 
-Pakai: tapbytext.py <teks> [--exact]
-  --exact   cocok persis, bukan sekadar berisi
+Use: tapbytext.py <text> [--exact]
+  --exact   match exactly, not just a substring
 
-Keluar 0 bila teks ada, bukan nol bila tidak. Bila beberapa view cocok, yang paling kiri
-atas yang dipilih karena bilah menu bawaannya di tepi kiri layar.
+Exits 0 when the text is present, non-zero when it is not. When several views match,
+the top-most left one wins, because the menu bar sits at the left edge of the screen.
 """
 import re
 import subprocess
@@ -18,7 +18,7 @@ import sys
 import time
 from xml.sax.saxutils import unescape
 
-REMOTE = "/sdcard/goldendash-ui.xml"
+REMOTE = "/sdcard/broady-ui.xml"
 
 
 def adb(*args, timeout=120):
@@ -26,17 +26,17 @@ def adb(*args, timeout=120):
 
 
 def dump():
-    """Minta uiautomator menulis hierarki, lalu baca ulang sampai berhasil."""
+    """Ask uiautomator to write the hierarchy, then read it back until it works."""
     out = ""
     for _ in range(5):
-        # File lama dihapus dulu supaya hierarki basi tidak ikut terbaca.
+        # The old file is removed first so a stale hierarchy is never read back.
         adb("shell", "rm", "-f", REMOTE)
         adb("shell", "uiautomator", "dump", REMOTE)
         out = adb("exec-out", "cat", REMOTE).stdout.decode("utf-8", "replace")
         if "<hierarchy" in out:
             return out
         time.sleep(2)
-    sys.exit("uiautomator dump gagal: " + out[:300])
+    sys.exit("uiautomator dump failed: " + out[:300])
 
 
 def nodes(xml):
@@ -54,7 +54,7 @@ def nodes(xml):
 def main():
     args = sys.argv[1:]
     if not args:
-        sys.exit("pakai: tapbytext.py <teks> [--exact]")
+        sys.exit("usage: tapbytext.py <text> [--exact]")
     needle = args[0]
     exact = "--exact" in args
 
@@ -63,13 +63,13 @@ def main():
         if (text == needle) if exact else (needle in text):
             hits.append((x1, y1, x2, y2, text))
     if not hits:
-        sys.exit("teks %r tidak ada di layar" % needle)
+        sys.exit("text %r is not on screen" % needle)
 
     hits.sort(key=lambda h: (h[0], h[1]))
     x1, y1, x2, y2, text = hits[0]
     cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
     adb("shell", "input", "tap", str(cx), str(cy))
-    print("ketuk %r di %d %d" % (text, cx, cy))
+    print("tapped %r at %d %d" % (text, cx, cy))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -9,7 +9,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-/** Pemutar mini di bawah layar Semua Aplikasi. */
+/** The mini player at the bottom of the All Apps screen. */
 final class MiniPlayer extends FrameLayout implements Media.Listener {
     private final ImageView art;
     private final TextView title, artist;

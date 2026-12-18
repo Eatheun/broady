@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.provider.Settings;
@@ -28,28 +28,28 @@ import java.security.spec.RSAPublicKeySpec;
 import javax.crypto.Cipher;
 
 /**
- * Perintah shell lewat ADB headunit itu sendiri (adbd di 127.0.0.1:5555), tanpa komputer. Dipakai untuk hal yang
- * butuh hak shell, seperti property launcher NWD. Hanya bekerja bila USB debugging aktif dan adbd mendengar port 5555
- * (umum di headunit Android 10). Bila adbd meminta autentikasi, GoldenDash memakai kunci RSA-nya sendiri, yang
- * diizinkan sekali lewat dialog "Allow USB debugging?".
+ * Shell commands through the head unit's own ADB (adbd on 127.0.0.1:5555), without a computer. Used for things that
+ * need shell rights, such as the NWD launcher property. It only works when USB debugging is on and adbd listens on
+ * port 5555 (common on Android 10 head units). When adbd asks for authentication, Broady uses its own RSA key, which
+ * is allowed once through the "Allow USB debugging?" dialog.
  *
- * Protokol dan autentikasinya diadaptasi dari Tweaks.java milik KlikDash (MIT, github.com/ashafizullah/klikdash).
+ * The protocol and its authentication are adapted from KlikDash's Tweaks.java (MIT, github.com/ashafizullah/klikdash).
  */
 final class LocalAdb {
     private static final int CNXN = 0x4e584e43, OPEN = 0x4e45504f, OKAY = 0x59414b4f,
             WRTE = 0x45545257, CLSE = 0x45534c43, AUTH = 0x48545541;
     private static final int AUTH_TOKEN = 1, AUTH_SIGNATURE = 2, AUTH_RSAPUBLICKEY = 3;
 
-    /** Hasil {@link #run}. */
+    /** The result of {@link #run}. */
     static final int DONE = 0, NO_ADB = 1, NOT_ALLOWED = 2;
 
     interface Result {
         void done(int result, String output);
     }
 
-    /** adbd meminta autentikasi dan kunci GoldenDash belum (atau tidak) diizinkan. */
+    /** adbd asked for authentication and Broady's key is not (or is no longer) allowed. */
     private static final class NotAllowed extends IOException {
-        NotAllowed() { super("adbd meminta autentikasi"); }
+        NotAllowed() { super("adbd asked for authentication"); }
     }
 
     private static KeyPair key;
@@ -61,8 +61,8 @@ final class LocalAdb {
     }
 
     /**
-     * Jalankan {@code cmd} di latar. Bila adbd belum mengenal kunci GoldenDash, Android menampilkan dialog izin;
-     * {@code onAsk} dipanggil saat itu. Keduanya dipanggil di thread latar.
+     * Run {@code cmd} in the background. When adbd does not know Broady's key yet, Android shows a permission dialog;
+     * {@code onAsk} is called at that point. Both are called on a background thread.
      */
     static void run(Context c, String cmd, Runnable onAsk, Result done) {
         final File dir = c.getApplicationContext().getFilesDir();
@@ -86,14 +86,14 @@ final class LocalAdb {
             s.setSoTimeout(15000);
             DataInputStream in = new DataInputStream(s.getInputStream());
             OutputStream out = s.getOutputStream();
-            send(out, CNXN, 0x01000000, 4096, "host::goldendash\0");
+            send(out, CNXN, 0x01000000, 4096, "host::broady\0");
             connect(dir, s, in, out, onAsk);
             s.setSoTimeout(15000);
             return service(in, out, "shell:" + cmd);
         }
     }
 
-    /** Buka satu layanan adb dan kumpulkan keluarannya sampai adbd menutupnya. */
+    /** Open one adb service and collect its output until adbd closes it. */
     private static String service(DataInputStream in, OutputStream out, String service) throws IOException {
         send(out, OPEN, 1, 0, service + "\0");
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -109,8 +109,8 @@ final class LocalAdb {
     }
 
     /**
-     * Tunggu CNXN dari adbd. Bila diminta autentikasi: tanda tangani token; bila kuncinya belum dikenal, kirim kunci
-     * publiknya (Android menampilkan dialog izin) dan tunggu jawabannya hingga 60 detik.
+     * Wait for CNXN from adbd. When authentication is asked for: sign the token; when the key is not known yet, send
+     * its public key (Android shows a permission dialog) and wait for the answer for up to 60 seconds.
      */
     private static void connect(File dir, Socket s, DataInputStream in, OutputStream out, Runnable onAsk) throws IOException {
         boolean signed = false, asked = false;
@@ -120,12 +120,12 @@ final class LocalAdb {
             try {
                 m = recv(in, token);
             } catch (IOException e) {
-                // Dialog izin ditolak, dibiarkan, atau koneksi diputus adbd selama menunggu.
+                // The permission dialog was refused, ignored, or adbd closed the connection while waiting.
                 if (asked) throw new NotAllowed();
                 throw e;
             }
             if (m[0] == CNXN) return;
-            if (m[0] != AUTH || m[1] != AUTH_TOKEN) throw new IOException("balasan adbd tidak dikenal");
+            if (m[0] != AUTH || m[1] != AUTH_TOKEN) throw new IOException("unknown adbd reply");
             KeyPair k = key(dir);
             if (k == null) throw new NotAllowed();
             if (!signed) {
@@ -142,7 +142,7 @@ final class LocalAdb {
         }
     }
 
-    /** Kunci RSA 2048-bit milik GoldenDash, dibuat sekali lalu disimpan di penyimpanan aplikasi. */
+    /** Broady's own 2048-bit RSA key, created once and then kept in the app's storage. */
     private static synchronized KeyPair key(File dir) {
         if (key != null) return key;
         File f = new File(dir, "adbkey");
@@ -163,16 +163,16 @@ final class LocalAdb {
                 try (FileOutputStream o = new FileOutputStream(tmp)) {
                     o.write(k.getPrivate().getEncoded());
                 }
-                if (!tmp.renameTo(f)) throw new IOException("adbkey tidak tersimpan");
+                if (!tmp.renameTo(f)) throw new IOException("adbkey was not saved");
                 key = k;
             }
         } catch (Exception e) {
-            android.util.Log.w("GoldenDash", "adbkey", e);
+            android.util.Log.w("Broady", "adbkey", e);
         }
         return key;
     }
 
-    /** PKCS#1 v1.5 atas token 20 byte yang diperlakukan adbd sebagai hash SHA-1. */
+    /** PKCS#1 v1.5 over the 20 byte token that adbd treats as a SHA-1 hash. */
     private static byte[] sign(KeyPair k, byte[] token) throws IOException {
         byte[] block = new byte[256];
         byte[] sha1 = {0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14};
@@ -190,7 +190,7 @@ final class LocalAdb {
         }
     }
 
-    /** Format kunci publik adbd (struct RSAPublicKey mincrypt, base64) diikuti nama kunci. */
+    /** The adbd public key format (the mincrypt RSAPublicKey struct, base64) followed by the key name. */
     private static byte[] publicKey(RSAPublicKey k) {
         BigInteger n = k.getModulus(), r32 = BigInteger.ONE.shiftLeft(32);
         ByteBuffer b = ByteBuffer.allocate(4 + 4 + 256 + 256 + 4).order(ByteOrder.LITTLE_ENDIAN);
@@ -198,7 +198,7 @@ final class LocalAdb {
         putLittleEndian(b, n);
         putLittleEndian(b, BigInteger.ONE.shiftLeft(2048).modPow(BigInteger.valueOf(2), n));
         b.putInt(k.getPublicExponent().intValue());
-        return (Base64.encodeToString(b.array(), Base64.NO_WRAP) + " goldendash@" + android.os.Build.MODEL + "\0")
+        return (Base64.encodeToString(b.array(), Base64.NO_WRAP) + " broady@" + android.os.Build.MODEL + "\0")
                 .getBytes(StandardCharsets.UTF_8);
     }
 
@@ -220,7 +220,7 @@ final class LocalAdb {
         out.flush();
     }
 
-    /** {command, arg0, arg1}; payload WRTE/AUTH ditambahkan ke {@code sink}. */
+    /** {command, arg0, arg1}; a WRTE/AUTH payload is appended to {@code sink}. */
     private static int[] recv(DataInputStream in, ByteArrayOutputStream sink) throws IOException {
         byte[] raw = new byte[24];
         in.readFully(raw);

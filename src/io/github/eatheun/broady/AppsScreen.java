@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.app.AlertDialog;
 import android.content.Context;
@@ -24,7 +24,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** Layar Semua Aplikasi: cari, tab kategori, grid berhalaman, pemutar mini, dan tombol kembali ke Home. */
+/** The All Apps screen: search, category tabs, a paged grid, the mini player, and the button back to Home. */
 final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host {
     private static final String[] TABS = {"Semua", "Navigasi", "Media", "Sistem"};
     private static final int[] TAB_CAT = {-1, Apps.NAV, Apps.MEDIA, Apps.SYSTEM};
@@ -57,7 +57,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setHint("Cari aplikasi");
         search.setGravity(Gravity.CENTER_VERTICAL);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        // Tanpa ini keyboard landscape menutupi seluruh layar dengan kotak teks sendiri.
+        // Without this the landscape keyboard covers the whole screen with its own text box.
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
@@ -141,7 +141,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             out.add(a);
         }
         if (apps.prefs().getBoolean("byUse", false)) {
-            // Urutan stabil: aplikasi dengan jumlah dibuka sama tetap urut abjad.
+            // Stable order: apps with the same open count stay in alphabetical order.
             Collections.sort(out, (x, y) -> Integer.compare(apps.count(y), apps.count(x)));
         }
         grid.setApps(out, resetPage);

@@ -1,11 +1,11 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Aturan teks notifikasi navigasi: jarak ditampilkan besar, selain itu bukan jarak. */
+/** Navigation notification text rules: a distance is shown large, anything else is not a distance. */
 public class NotifTextTest {
 
     @Test public void acceptsDistanceWithUnit() {
@@ -25,7 +25,7 @@ public class NotifTextTest {
     }
 
     @Test public void acceptsTrailingText() {
-        // Aplikasi navigasi sering menempelkan sisa petunjuk di teks yang sama.
+        // Navigation apps often append the rest of the instruction to the same text.
         assertTrue(NotifText.isDistance("300 m then turn right"));
     }
 

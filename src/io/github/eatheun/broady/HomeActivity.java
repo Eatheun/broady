@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.Manifest;
 import android.app.Activity;
@@ -14,8 +14,8 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 
 /**
- * Activity HOME satu-satunya. Tiga layar (Home, Semua Aplikasi, Pengaturan) dan sidebar hidup di satu "panggung"
- * 1280×720 yang diskalakan ke layar; berpindah layar cukup mengganti visibilitas, tanpa membuka Activity baru.
+ * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
+ * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.
  */
 public final class HomeActivity extends Activity implements Sidebar.Nav {
     static final int REQ_LOC = 1;
@@ -29,7 +29,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
 
-    /** Tema Otomatis: cek tiap menit apakah sudah waktunya berganti terang/gelap. */
+    /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             applyTheme();
@@ -60,14 +60,14 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         super.onDestroy();
     }
 
-    /** Pilihan tema dari Pengaturan (Ui.LIGHT / DARK / AUTO). */
+    /** The theme choice from Settings (Ui.LIGHT / DARK / AUTO). */
     void changeTheme(String t) {
         Ui.setThemePref(this, t);
         applyTheme();
         if (settings != null) settings.refresh();
     }
 
-    /** Ganti ke tema yang seharusnya aktif, bila berbeda: gambar ulang latar dan bangun ulang semua layar. */
+    /** Switch to the theme that should be active, if it differs: redraw the background and rebuild every screen. */
     void applyTheme() {
         boolean d = Ui.wantDark(this);
         if (d == Ui.dark) return;
@@ -90,7 +90,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
             Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
     }
 
-    /** Bangun ulang seluruh tampilan untuk ukuran layar ini (sekali saat mulai, lagi hanya bila ukurannya berubah). */
+    /** Rebuild the whole interface for this screen size (once at start, again only if the size changes). */
     private void build(int w, int h) {
         if (w == builtW && h == builtH) return;
         builtW = w;
@@ -99,8 +99,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         if (stage != null) root.removeView(stage);
         stage = new FrameLayout(this);
         root.addView(stage, new FrameLayout.LayoutParams(Ui.px(Ui.W), Ui.px(Ui.H), Gravity.CENTER));
-        // Layar ditata untuk sidebar di kiri (isi mulai x=128). Sidebar di kanan: geser isi ke kiri sejauh 104
-        // (isi jadi 24..1152) dan taruh sidebar di 1172..1280, jarak tepi dan celahnya tetap sama.
+        // The screen is laid out for the sidebar on the left (content starts at x=128). Sidebar on the right: shift the
+        // content 104 to the left (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins and gaps.
         boolean right = Ui.sidebarRight(this);
         float off = right ? -SIDE_SHIFT : 0;
         home = Ui.add(stage, new HomeScreen(this), off, 0, Ui.W, Ui.H);
@@ -110,7 +110,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         go(screen);
     }
 
-    /** Pilihan posisi menu dari Pengaturan. */
+    /** The menu position choice from Settings. */
     void changeSidebar(boolean right) {
         if (right == Ui.sidebarRight(this)) return;
         Ui.setSidebarRight(this, right);
@@ -118,7 +118,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         build(root.getWidth(), root.getHeight());
     }
 
-    /** Pilihan tampilkan/sembunyikan speedometer dari Pengaturan. */
+    /** The show/hide speedometer choice from Settings. */
     void changeSpeed(boolean show) {
         if (show == Ui.showSpeed(this)) return;
         Ui.setShowSpeed(this, show);
@@ -155,7 +155,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        // Tombol HOME ditekan saat launcher sudah di depan: kembali ke layar Home.
+        // The HOME button pressed while the launcher is already in front: go back to the Home screen.
         if (Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_HOME)) go(Sidebar.HOME);
     }
 

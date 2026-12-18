@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -9,7 +9,7 @@ import android.widget.TextView;
 
 import java.util.Date;
 
-/** Kartu kiri atas: jam besar, tanggal, dan cuaca di lokasi sekarang. */
+/** The top-left card: the large clock, the date, and the weather at the current location. */
 final class ClockCard extends FrameLayout implements Loc.Listener {
     private final TextView time, date, city, temp, cond;
     private final WeatherIcon icon;

@@ -1,4 +1,4 @@
-package com.goldendash.launcher;
+package io.github.eatheun.broady;
 
 import android.content.Context;
 import android.content.Intent;
@@ -10,7 +10,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-/** Layar Pengaturan: izin yang dibutuhkan fitur home, beserta statusnya. */
+/** The Settings screen: the permissions the home features need, with their status. */
 final class SettingsScreen extends FrameLayout {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
     private static final String[] THEME_NAMES = {"Terang", "Gelap", "Otomatis"};
@@ -65,7 +65,7 @@ final class SettingsScreen extends FrameLayout {
         state(sys, false, "", "Buka");
 
         TextView ver = Ui.add(this, Ui.text(a, 15, Ui.regular, Ui.TEXT3), 140, 692, 600, 20);
-        ver.setText("GoldenDash " + version());
+        ver.setText("Broady " + version());
         refresh();
     }
 
@@ -80,7 +80,7 @@ final class SettingsScreen extends FrameLayout {
         return r;
     }
 
-    /** Tombol pilihan ke-i dari n, rata kanan dalam baris (lebar total sama dengan tombol aksi tunggal ±352). */
+    /** The i-th choice button out of n, right-aligned in the row (the same total width as a single action button, about 352). */
     private TextView choice(FrameLayout row, int i, int n, String label, View.OnClickListener click) {
         float w = n == 2 ? 172 : 112, gap = 8, start = 1100 - n * w - (n - 1) * gap;
         TextView b = Ui.add(row, Ui.text(getContext(), 18, Ui.medium, Ui.TEXT), start + i * (w + gap), BTN_Y, w, BTN_H);
