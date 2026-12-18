@@ -107,6 +107,8 @@ jobs:
           api-level: 29
           arch: x86_64
           target: google_apis
+          profile: pixel
+          emulator-build: "17187113"
           script: bash ci/screenshots.sh
 
       - name: Upload screenshots

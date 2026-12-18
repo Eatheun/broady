@@ -45,12 +45,16 @@ adb shell settings put global transition_animation_scale 0 >/dev/null
 adb shell settings put global animator_duration_scale 0 >/dev/null
 
 # ---------- layar 1280x720 landscape 160 dpi ----------
-# wm size menetapkan ukuran alami layar, jadi rotasi 0 sudah landscape; pngcheck.py memeriksa hasilnya.
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 0
 adb shell wm size "${WANT_W}x${WANT_H}"
 adb shell wm density "$DPI"
-log "layar ${WANT_W}x${WANT_H} @ ${DPI}dpi"
+applied() { adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
+size=$(applied size)
+density=$(applied density)
+[ "$size @ $density" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
+    fail "layar $size @ ${density}dpi, harus ${WANT_W}x${WANT_H} @ ${DPI}dpi"
+log "layar $size @ ${density}dpi"
 
 # ---------- pasang, izin, tanpa lokasi sungguhan ----------
 log "memasang APK"
