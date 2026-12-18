@@ -1,58 +1,139 @@
 package com.goldendash.launcher;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
-/** Aturan cache tile: umur cache, batas ukuran, dan jeda coba ulang. */
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+
+/**
+ * Aturan cache tile. Angkanya ditulis langsung dari perilaku aplikasi yang didokumentasikan di Tiles: cache 7 hari,
+ * coba ulang setelah 30 detik, antrean 24 tile, disk 40 MiB yang dipangkas sampai 30 MiB.
+ */
 public class TilesCacheTest {
 
-    private static final long DAY = 24 * 3600_000L;
+    private static final long NOW = 1_700_000_000_000L;
+    private static final long MIB = 1_048_576L;
 
-    @Test public void cacheIsFreshWithinMaxAge() {
-        long now = 1_000_000L;
-        assertTrue(TilesCache.fresh(now, now));
-        assertTrue(TilesCache.fresh(now - DAY, now));
-        assertTrue(TilesCache.fresh(now - TilesCache.MAX_AGE + 1, now));
+    @Rule public final TemporaryFolder tmp = new TemporaryFolder();
+
+    @Test public void cacheIsFreshForSevenDays() {
+        assertTrue(TilesCache.fresh(NOW, NOW));
+        assertTrue(TilesCache.fresh(NOW - 604_799_999L, NOW));
+        assertFalse(TilesCache.fresh(NOW - 604_800_000L, NOW));
     }
 
-    @Test public void cacheIsStaleAtOrAfterMaxAge() {
-        long now = 1_000_000L;
-        assertFalse(TilesCache.fresh(now - TilesCache.MAX_AGE, now));
-        assertFalse(TilesCache.fresh(now - TilesCache.MAX_AGE - 1, now));
-        assertFalse(TilesCache.fresh(now - 8 * DAY, now));
+    @Test public void newestRequestIsServedFirst() {
+        TilesCache c = new TilesCache();
+        assertTrue(c.request("a", NOW));
+        assertTrue(c.request("b", NOW));
+        assertTrue(c.request("c", NOW));
+        assertEquals("c", c.next());
+        assertEquals("b", c.next());
+        assertEquals("a", c.next());
+        assertNull(c.next());
     }
 
-    @Test public void retryIsSuppressedSoonAfterFailure() {
-        long now = 1_000_000L;
-        assertTrue(TilesCache.retrySoon(now, now));
-        assertTrue(TilesCache.retrySoon(now - 10_000, now));
-        assertTrue(TilesCache.retrySoon(now - TilesCache.RETRY + 1, now));
+    @Test public void sameTileIsNotRequestedTwiceUntilItIsDone() {
+        TilesCache c = new TilesCache();
+        assertTrue(c.request("a", NOW));
+        assertFalse(c.request("a", NOW));
+
+        // Sedang diunduh: masih dianggap diminta.
+        assertEquals("a", c.next());
+        assertFalse(c.request("a", NOW));
+
+        c.done("a", true, NOW);
+        assertTrue(c.request("a", NOW));
+        assertEquals("a", c.next());
+        assertNull(c.next());
     }
 
-    @Test public void retryIsAllowedAfterTheWait() {
-        long now = 1_000_000L;
-        assertFalse(TilesCache.retrySoon(now - TilesCache.RETRY, now));
-        assertFalse(TilesCache.retrySoon(now - 60_000, now));
+    @Test public void fullQueueDropsTheOldestRequest() {
+        TilesCache c = new TilesCache();
+        for (int i = 1; i <= 25; i++) assertTrue(c.request("t" + i, NOW));
+        for (int i = 25; i >= 2; i--) assertEquals("t" + i, c.next());
+        assertNull(c.next());
+
+        // Yang terbuang boleh diminta lagi.
+        assertTrue(c.request("t1", NOW));
     }
 
-    @Test public void queueIsTrimmedOnlyOverTheLimit() {
-        assertFalse(TilesCache.queueOver(0));
-        assertFalse(TilesCache.queueOver(TilesCache.QUEUE_MAX));
-        assertTrue(TilesCache.queueOver(TilesCache.QUEUE_MAX + 1));
+    @Test public void queueHoldsTwentyFourRequests() {
+        TilesCache c = new TilesCache();
+        for (int i = 1; i <= 24; i++) c.request("t" + i, NOW);
+        for (int i = 24; i >= 1; i--) assertEquals("t" + i, c.next());
     }
 
-    @Test public void diskIsTrimmedOnlyOverTheLimit() {
-        assertFalse(TilesCache.overDisk(TilesCache.DISK_MAX));
-        assertTrue(TilesCache.overDisk(TilesCache.DISK_MAX + 1));
+    @Test public void failedTileIsRetriedAfterThirtySeconds() {
+        TilesCache c = new TilesCache();
+        c.request("a", NOW);
+        c.next();
+        c.done("a", false, NOW);
+        assertFalse(c.request("a", NOW + 29_999));
+        assertTrue(c.request("a", NOW + 30_000));
     }
 
-    @Test public void trimmingStopsAtThreeQuartersOfTheLimit() {
-        long floor = TilesCache.DISK_MAX * 3 / 4;
-        // Pemangkasan berhenti tepat di batas 3/4, tidak lebih jauh.
-        assertFalse(TilesCache.keepTrimming(floor));
-        assertTrue(TilesCache.keepTrimming(floor + 1));
-        assertTrue(TilesCache.keepTrimming(TilesCache.DISK_MAX));
+    @Test public void successClearsAnEarlierFailure() {
+        TilesCache c = new TilesCache();
+        c.request("a", NOW);
+        c.next();
+        c.done("a", false, NOW);
+        c.request("a", NOW + 30_000);
+        c.next();
+        c.done("a", true, NOW);
+        assertTrue(c.request("a", NOW + 1));
+    }
+
+    @Test public void diskIsLeftAloneUpToFortyMebibytes() throws IOException {
+        File[] byAge = tiles(40);
+        TilesCache.trim(tmp.getRoot());
+        assertOldestDeleted(byAge, 0);
+    }
+
+    @Test public void trimDeletesOldestTilesDownToThirtyMebibytes() throws IOException {
+        File[] byAge = tiles(41);
+        TilesCache.trim(tmp.getRoot());
+        assertOldestDeleted(byAge, 11);
+    }
+
+    @Test public void oneByteOverTheLimitTrimsBelowThirtyMebibytes() throws IOException {
+        File[] byAge = tiles(40);
+        File extra = tile("extra", 1, NOW);
+        TilesCache.trim(tmp.getRoot());
+        // Sepuluh tile menyisakan 30 MiB + 1 byte, masih di atas batas, jadi satu lagi dibuang.
+        assertOldestDeleted(byAge, 11);
+        assertTrue(extra.exists());
+    }
+
+    @Test public void trimIgnoresAMissingFolder() {
+        TilesCache.trim(new File(tmp.getRoot(), "tidak-ada"));
+    }
+
+    /** n tile 1 MiB, urut dari yang terlama; urutan namanya sengaja tidak sama dengan urutan umurnya. */
+    private File[] tiles(int n) throws IOException {
+        File[] byAge = new File[n];
+        for (int i = 0; i < n; i++) byAge[i] = tile("t" + (100 + i * 7 % 43), MIB, NOW - (n - i) * 60_000L);
+        return byAge;
+    }
+
+    private File tile(String name, long size, long modified) throws IOException {
+        File f = new File(tmp.getRoot(), name);
+        try (RandomAccessFile r = new RandomAccessFile(f, "rw")) {
+            r.setLength(size);
+        }
+        assertTrue(f.setLastModified(modified));
+        return f;
+    }
+
+    private static void assertOldestDeleted(File[] byAge, int deleted) {
+        for (int i = 0; i < byAge.length; i++) assertEquals("tile ke-" + i, i >= deleted, byAge[i].exists());
     }
 }

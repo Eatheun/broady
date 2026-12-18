@@ -9,9 +9,13 @@ import org.junit.Test;
  */
 public class VolumeStepsTest {
 
-    private static final int UNKNOWN = VolumeSteps.VIA_UNKNOWN;
-    private static final int KEY = VolumeSteps.VIA_KEY;
-    private static final int ADJUST = VolumeSteps.VIA_ADJUST;
+    /** Nilai "via" yang tersimpan di preferensi pengguna, jadi angkanya tidak boleh berubah. */
+    private static final int UNKNOWN = 0, KEY = 1, ADJUST = 2;
+
+    /** Sebelum batas atas pernah dipelajari, slider memakai maksimum 40. */
+    @Test public void defaultMaximumIsForty() {
+        assertEquals(40, VolumeSteps.mcuMax(VolumeSteps.DEFAULT_MAX, 0));
+    }
 
     /** mcuMax: maksimum tersimpan, tapi tidak pernah di bawah nilai MCU sekarang (dan minimal 1). */
     @Test public void maxNeverDropsBelowCurrentOrOne() {
@@ -111,6 +115,12 @@ public class VolumeStepsTest {
         // Setelah menyerah tidak ada langkah yang dikirim lagi.
         s.step(0, UNKNOWN);
         assertEquals(VolumeSteps.Action.DONE, s.action);
+
+        // Target baru mulai lagi dari tombol volume.
+        s.setTarget(20);
+        s.step(0, UNKNOWN);
+        assertEquals(VolumeSteps.Action.SEND, s.action);
+        assertEquals(KEY, s.via);
     }
 
     /** Cara diketahui tapi volume berhenti bergerak: batas atas MCU dipelajari. */
@@ -125,14 +135,21 @@ public class VolumeStepsTest {
         assertEquals(25, s.learnMax);
     }
 
-    /** Batas bawah belajar: di bawah 10 nilai MCU tidak dicatat sebagai maksimum. */
-    @Test public void doesNotLearnAMaximumBelowTheFloor() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(30);
-        s.step(5, KEY);
-        s.step(5, KEY);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
-        assertEquals(-1, s.learnMax);
+    /** Batas bawah belajar: 10 dicatat sebagai maksimum, 9 tidak. */
+    @Test public void learnsAMaximumOnlyFromTenUp() {
+        VolumeSteps ten = new VolumeSteps();
+        ten.setTarget(30);
+        ten.step(10, KEY);
+        ten.step(10, KEY);
+        assertEquals(VolumeSteps.Action.AT_LIMIT, ten.action);
+        assertEquals(10, ten.learnMax);
+
+        VolumeSteps nine = new VolumeSteps();
+        nine.setTarget(30);
+        nine.step(9, KEY);
+        nine.step(9, KEY);
+        assertEquals(VolumeSteps.Action.AT_LIMIT, nine.action);
+        assertEquals(-1, nine.learnMax);
     }
 
     /** Menurun ke batas bawah: nilai sekarang bukan maksimum, jadi tidak dicatat. */

@@ -17,10 +17,18 @@ OUT=test/out
 
 mkdir -p "$LIB" "$OUT"
 
+command -v sha256sum >/dev/null || { echo "sha256sum tidak ditemukan; dibutuhkan untuk memeriksa pustaka test." >&2; exit 1; }
+
+check() { # check <file> <sha256>
+    echo "$2  $1" | sha256sum -c --status -- || { echo "SHA-256 salah: $1" >&2; exit 1; }
+}
+
 fetch() { # fetch <url> <file> <sha256>
     local url=$1 file=$2 sha=$3
-    [ -f "$file" ] || curl -fsSL "$url" -o "$file"
-    echo "$sha  $file" | sha256sum -c --status -- || { echo "SHA-256 salah: $file" >&2; exit 1; }
+    if [ -f "$file" ]; then check "$file" "$sha"; return; fi
+    curl -fsSL "$url" -o "$file.part"
+    check "$file.part" "$sha"
+    mv "$file.part" "$file"
 }
 
 fetch "$MAVEN/junit/junit/$JUNIT_VER/junit-$JUNIT_VER.jar" "$LIB/junit-$JUNIT_VER.jar" "$JUNIT_SHA"
@@ -48,5 +56,7 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     -d "$OUT" "$SRC/NotifText.java" "$SRC/GpsSpeed.java" "$SRC/TilesCache.java" \
     "$SRC/VolumeSteps.java" "$SRC/Weather.java" $(find test -name '*.java')
 
+TESTS=$(cd test && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g')
+[ -n "$TESTS" ] || { echo "tidak ada kelas *Test di test/." >&2; exit 1; }
 java -classpath "$OUT:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
-    org.junit.runner.JUnitCore $(cd test && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g')
+    org.junit.runner.JUnitCore $TESTS

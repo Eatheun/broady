@@ -6,9 +6,8 @@ penanda yang stabil adalah teks yang terlihat. Titik sentuh diambil dari hierark
 sebenarnya, jadi skrip ini tidak peduli soal skala panggung 1280x720 atau ada tidaknya
 bilah sistem.
 
-Pakai: tapbytext.py <teks> [--exact] [--no-tap]
+Pakai: tapbytext.py <teks> [--exact]
   --exact   cocok persis, bukan sekadar berisi
-  --no-tap  cukup periksa ada atau tidak, jangan ketuk
 
 Keluar 0 bila teks ada, bukan nol bila tidak. Bila beberapa view cocok, yang paling kiri
 atas yang dipilih karena bilah menu selalu berada di tepi kiri layar.
@@ -55,10 +54,9 @@ def nodes(xml):
 def main():
     args = sys.argv[1:]
     if not args:
-        sys.exit("pakai: tapbytext.py <teks> [--exact] [--no-tap]")
+        sys.exit("pakai: tapbytext.py <teks> [--exact]")
     needle = args[0]
     exact = "--exact" in args
-    no_tap = "--no-tap" in args
 
     hits = []
     for text, x1, y1, x2, y2 in nodes(dump()):
@@ -70,11 +68,9 @@ def main():
     hits.sort(key=lambda h: (h[0], h[1]))
     x1, y1, x2, y2, text = hits[0]
     cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
-    if no_tap:
-        print("%d %d %s" % (cx, cy, text))
-        return
     adb("shell", "input", "tap", str(cx), str(cy))
     print("ketuk %r di %d %d" % (text, cx, cy))
 
 
-main()
+if __name__ == "__main__":
+    main()

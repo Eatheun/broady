@@ -4,9 +4,10 @@
 # Alur: pasang APK, beri izin, buka aplikasi, lalu simpan gambar Home, Semua Aplikasi, dan
 # Pengaturan dalam tema Terang dan Gelap.
 #
-# Gagal bila aplikasi crash, tidak ada di depan, ukuran potret salah, atau potret kosong.
-# Perbandingan piksel dengan gambar emas belum ada; itu PR berikutnya.
-# Tidak memakai lokasi sungguhan: fix dibersihkan supaya hasilnya selalu sama.
+# Gagal bila aplikasi crash, tidak ada di depan, layarnya bukan yang dimaksud, ukuran potret salah,
+# atau potret kosong. Perbandingan piksel dengan gambar emas belum ada; itu PR berikutnya.
+# Lokasi emulator dimatikan, jadi cuaca, kota, dan peta langsung tidak ikut mengubah potret. Jam dan
+# tanggal tetap mengikuti waktu potret diambil.
 set -euo pipefail
 
 PKG=com.goldendash.launcher
@@ -20,8 +21,6 @@ ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
 APK="$ROOT/build/goldendash.apk"
 mkdir -p "$SHOTS"
-PROBE=$(mktemp "${TMPDIR:-/tmp}/goldendash-probe.XXXXXX.png")
-trap 'rm -f "$PROBE"' EXIT
 
 fail() { echo "GAGAL: $*" >&2; exit 1; }
 log() { echo "== $*"; }
@@ -46,24 +45,11 @@ adb shell settings put global transition_animation_scale 0 >/dev/null
 adb shell settings put global animator_duration_scale 0 >/dev/null
 
 # ---------- layar 1280x720 landscape 160 dpi ----------
-# Arah layar AVD belum tentu landscape, jadi beberapa rotasi dicoba sampai ukurannya pas.
-dims_of() {
-    adb exec-out screencap -p > "$PROBE" 2>/dev/null || true
-    python3 "$HERE/pnginfo.py" "$PROBE" 2>/dev/null || true
-}
-ok=0
-for rot in 1 3 0; do
-    adb shell settings put system accelerometer_rotation 0 >/dev/null
-    adb shell settings put system user_rotation "$rot" >/dev/null
-    adb shell wm size "${WANT_W}x${WANT_H}" >/dev/null
-    adb shell wm density "$DPI" >/dev/null
-    sleep 5
-    dims=$(dims_of)
-    w=${dims% *}; h=${dims#* }
-    log "rotasi $rot memberi ${w:-?} x ${h:-?}"
-    if [ "${w:-0}" = "$WANT_W" ] && [ "${h:-0}" = "$WANT_H" ]; then ok=1; break; fi
-done
-if [ "$ok" != 1 ]; then fail "ukuran layar ${w:-?} x ${h:-?}, harus ${WANT_W}x${WANT_H}"; fi
+# wm size menetapkan ukuran alami layar, jadi rotasi 0 sudah landscape; pngcheck.py memeriksa hasilnya.
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 0
+adb shell wm size "${WANT_W}x${WANT_H}"
+adb shell wm density "$DPI"
 log "layar ${WANT_W}x${WANT_H} @ ${DPI}dpi"
 
 # ---------- pasang, izin, tanpa lokasi sungguhan ----------
@@ -72,13 +58,14 @@ log "memasang APK"
 adb install -r "$APK" >/dev/null || fail "gagal memasang APK"
 
 log "memberi izin"
-adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1 || true
-adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1 || true
-adb shell appops set "$PKG" WRITE_SETTINGS allow >/dev/null 2>&1 || true
-adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" >/dev/null 2>&1 || true
+adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
+adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
+adb shell appops set "$PKG" WRITE_SETTINGS allow
+adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener"
 
-# Tanpa lokasi sungguhan: fix dibersihkan, jadi speedometer 0 dan peta kosong. Selalu sama.
-adb emu geo nul >/dev/null 2>&1 || true
+log "mematikan lokasi"
+adb shell settings put secure location_mode 0
+[ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "lokasi tidak bisa dimatikan"
 
 adb logcat -c >/dev/null 2>&1 || true
 
@@ -87,19 +74,18 @@ log "membuka aplikasi"
 adb shell am start -n "$ACT" >/dev/null 2>&1 || fail "gagal membuka $ACT"
 sleep 12
 
-in_front() {
-    adb shell dumpsys window 2>/dev/null | tr -d '\r' |
-        grep -E 'mCurrentFocus|mFocusedApp' | grep -q "$PKG"
-}
-crashed() {
-    adb logcat -d -b crash 2>/dev/null | grep -q "FATAL EXCEPTION"
-}
 check_alive() {
-    if crashed; then
-        adb logcat -d -b crash 2>/dev/null | tail -60 >&2
+    local crash window
+    crash=$(adb logcat -d -b crash)
+    if grep -qF "Process: $PKG," <<<"$crash"; then
+        tail -60 <<<"$crash" >&2
         fail "aplikasi crash"
     fi
-    if ! in_front; then fail "aplikasi tidak di depan"; fi
+    window=$(adb shell dumpsys window)
+    if ! grep -qE "mCurrentFocus=.* $PKG/$PKG\.HomeActivity\}" <<<"$window"; then
+        grep 'mCurrentFocus' <<<"$window" >&2 || true
+        fail "aplikasi tidak di depan"
+    fi
 }
 
 # Tombol dicari dari teksnya, jadi tidak perlu tahu skala panggung atau letak bilah sistem.
@@ -108,27 +94,22 @@ tap_text() {
 }
 
 # Preferensi tema dibaca sebagai bukti bahwa tombol Gelap/Terang benar-benar bekerja.
-theme_pref() {
-    adb shell "cat /data/data/$PKG/shared_prefs/ui.xml 2>/dev/null" 2>/dev/null | tr -d '\r' |
-        sed -n 's/.*name="theme" value="\([^"]*\)".*/\1/p' | head -1
-}
 check_theme() {
-    local want=$1 got=""
+    local want=$1 xml got=""
     for _ in 1 2 3 4 5; do
-        got=$(theme_pref)
+        xml=$(adb shell cat "/data/data/$PKG/shared_prefs/ui.xml" || true)
+        got=$(sed -n 's/.*<string name="theme">\([^<]*\)<.*/\1/p' <<<"$xml")
         if [ "$got" = "$want" ]; then return 0; fi
         sleep 1
     done
-    if [ -z "$got" ]; then
-        log "perhatian: preferensi tema tidak terbaca, pemeriksaan tema dilewati"
-        return 0
-    fi
+    [ -n "$got" ] || fail "preferensi tema tidak terbaca"
     fail "tema masih $got, harusnya $want"
 }
 
-shot() {
+shot() { # shot <nama> <teks yang hanya ada di layar itu>
     local file="$SHOTS/$1.png"
     check_alive
+    python3 "$HERE/expecttext.py" "$2" || fail "layar untuk potret $1 salah"
     adb exec-out screencap -p > "$file"
     python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "potret $1 bermasalah"
     log "potret $1 ($(stat -c%s "$file") byte)"
@@ -139,21 +120,20 @@ check_alive
 # ---------- tema Terang ----------
 # Aplikasi terbuka di layar Home, jadi potret pertama langsung diambil di sana.
 log "tema Terang"
-shot home-light
+shot home-light "Pintasan"
 
-tap_text "Aplikasi"; sleep 4; shot apps-light
+tap_text "Aplikasi"; sleep 4; shot apps-light "Semua Aplikasi"
 
 tap_text "Pengaturan"; sleep 4
-tap_text "Terang" --exact; sleep 4; shot settings-light
+tap_text "Terang" --exact; sleep 4; check_theme light; shot settings-light "Posisi menu"
 
 # ---------- tema Gelap ----------
 # Masih di layar Pengaturan, jadi cukup ganti tema lalu pindah layar.
 log "tema Gelap"
-tap_text "Gelap" --exact; sleep 4; check_theme dark; shot settings-dark
+tap_text "Gelap" --exact; sleep 4; check_theme dark; shot settings-dark "Posisi menu"
 
-tap_text "Home"; sleep 4; shot home-dark
+tap_text "Home"; sleep 4; shot home-dark "Pintasan"
 
-tap_text "Aplikasi"; sleep 4; shot apps-dark
+tap_text "Aplikasi"; sleep 4; shot apps-dark "Semua Aplikasi"
 
-rm -f "$PROBE"
 log "selesai: $(ls "$SHOTS"/*.png | wc -l) potret"
