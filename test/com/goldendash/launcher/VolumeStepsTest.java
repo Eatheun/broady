@@ -79,6 +79,38 @@ public class VolumeStepsTest {
         assertEquals(KEY, s.via);
     }
 
+    /** Headunit yang hanya menurut pada adjustStreamVolume: cara itulah yang diingat, bukan tombol volume. */
+    @Test public void remembersAdjustWhenOnlyAdjustWorked() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(0, UNKNOWN);
+        s.step(0, UNKNOWN);
+
+        // MCU baru bergerak 0 -> 5 setelah adjustStreamVolume.
+        s.step(5, UNKNOWN);
+        assertEquals(ADJUST, s.rememberVia);
+        assertEquals(ADJUST, s.via);
+    }
+
+    /** Setelah aplikasi dibuka ulang, cara yang tersimpan langsung dipakai tanpa mencoba tombol volume dulu. */
+    @Test public void usesTheSavedMethodFromTheFirstStep() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(0, ADJUST);
+        assertEquals(VolumeSteps.Action.SEND, s.action);
+        assertEquals(ADJUST, s.via);
+    }
+
+    /** adjustStreamVolume yang tersimpan lalu berhenti bergerak berarti sudah di batas, bukan gagal. */
+    @Test public void savedAdjustThatStopsMovingIsAtTheLimit() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(30);
+        s.step(25, ADJUST);
+        s.step(25, ADJUST);
+        assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
+        assertEquals(25, s.learnMax);
+    }
+
     /** Cara yang sudah tercatat tidak perlu dicatat ulang. */
     @Test public void doesNotRememberAKnownMethodAgain() {
         VolumeSteps s = new VolumeSteps();
