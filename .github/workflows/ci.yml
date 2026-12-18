@@ -1,0 +1,121 @@
+name: CI
+
+# Tanpa secrets dan izin baca-saja: CI hanya membangun, menguji, dan memotret.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Build-tools dan platform dipatok supaya hasil CI tidak berubah tanpa perubahan kode.
+env:
+  BT_VERSION: "35.0.0"
+  PLATFORM: "android-34"
+
+jobs:
+  build:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install pinned build-tools and platform
+        run: |
+          set -euo pipefail
+          SDKM=$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          [ -n "$SDKM" ] || { echo "sdkmanager tidak ditemukan di $ANDROID_HOME" >&2; exit 1; }
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          ANDROID_HOME="$ANDROID_HOME" \
+            BT="$ANDROID_HOME/build-tools/$BT_VERSION" \
+            JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" \
+            bash build.sh
+
+      - name: Unit tests
+        run: |
+          set -euo pipefail
+          ANDROID_HOME="$ANDROID_HOME" \
+            JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" \
+            bash test.sh
+
+      # build.sh membuat kunci tanda tangan sendiri; kunci dan sandinya tidak pernah diunggah.
+      - name: APK carries no test classes
+        run: |
+          set -euo pipefail
+          DEXDUMP="$ANDROID_HOME/build-tools/$BT_VERSION/dexdump"
+          unzip -p build/goldendash.apk classes.dex > "$RUNNER_TEMP/classes.dex"
+          "$DEXDUMP" "$RUNNER_TEMP/classes.dex" > "$RUNNER_TEMP/dexdump.txt"
+          grep 'Class descriptor' "$RUNNER_TEMP/dexdump.txt" > "$RUNNER_TEMP/classes.txt" ||
+            { echo "dexdump tidak memberi daftar kelas" >&2; exit 1; }
+          if grep -i 'test' "$RUNNER_TEMP/classes.txt" >&2; then
+            echo "APK berisi kelas test (daftar di atas)" >&2
+            exit 1
+          fi
+          echo "OK: APK tidak berisi kelas test"
+
+  screenshots:
+    name: Emulator screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install pinned build-tools and platform
+        run: |
+          set -euo pipefail
+          SDKM=$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          [ -n "$SDKM" ] || { echo "sdkmanager tidak ditemukan di $ANDROID_HOME" >&2; exit 1; }
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          ANDROID_HOME="$ANDROID_HOME" \
+            BT="$ANDROID_HOME/build-tools/$BT_VERSION" \
+            JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" \
+            bash build.sh
+
+      - name: Enable KVM
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Screenshots on an Android 10 emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 29
+          arch: x86_64
+          target: google_apis
+          profile: pixel
+          emulator-build: "17187113"
+          script: bash ci/screenshots.sh
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: screenshots
+          path: shots/*.png
+          if-no-files-found: warn
+          retention-days: 14

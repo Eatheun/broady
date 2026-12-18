@@ -195,6 +195,8 @@ repo. **Cadangkan keduanya**: tanpa kunci yang sama, APK baru tidak bisa memperb
 ```
 AndroidManifest.xml
 build.sh                     build + pasang tanpa Gradle (aapt2 → javac → d8 → zipalign → apksigner)
+test.sh, test/               unit test tanpa Gradle: ./test.sh (butuh curl dan sha256sum; tidak masuk APK)
+ci/, .github/workflows/      pemeriksaan GitHub: build, unit test, potret layar di emulator Android 10
 res/                         ikon vektor, tema, root sertifikat ISRG untuk Android 7.0
 src/com/goldendash/launcher/
 ├── HomeActivity             Activity HOME; Home / Semua Aplikasi / Pengaturan dalam satu panggung 1280×720
@@ -204,14 +206,14 @@ src/com/goldendash/launcher/
 ├── HomeScreen               tata letak kartu home
 ├── ClockCard, WeatherIcon, Weather, Clock      jam, tanggal, cuaca
 ├── DriveCard, SpeedGauge, Nav                  speedometer dan petunjuk belokan
-├── LiveMap, Tiles, MapDecor                    peta langsung OpenStreetMap (+ cache tile), peta hiasan saat belum ada GPS
+├── LiveMap, Tiles, TilesCache, MapDecor        peta langsung OpenStreetMap (+ cache tile), peta hiasan saat belum ada GPS
 ├── ShortcutsCard, Shortcuts, AppPicker         pintasan
 ├── MediaCard, MiniPlayer, Controls, Media      pemutar
-├── SliderCard               volume dan kecerahan
+├── SliderCard, VolumeSteps  volume dan kecerahan
 ├── AppsScreen, AppGrid, Apps                   Semua Aplikasi
 ├── SettingsScreen           tema dan izin
-├── Loc                      GPS (hanya aktif saat home di depan)
-└── NotifListener            akses notifikasi: sesi media + notifikasi navigasi
+├── Loc, GpsSpeed            GPS (hanya aktif saat home di depan)
+└── NotifListener, NotifText akses notifikasi: sesi media + notifikasi navigasi
 ```
 
 Semua posisi ditulis dalam satuan desain 1280×720 dan diskalakan lewat `Ui.px()`. Untuk menggeser elemen, ubah

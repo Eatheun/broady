@@ -16,13 +16,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * Tile peta 256 px dari server tile OpenStreetMap (tanpa API key; tema Gelap memakai filter warna di LiveMap).
@@ -40,8 +34,6 @@ final class Tiles {
         void onTile();
     }
 
-    private static final long MAX_AGE = 7L * 24 * 3600_000L, RETRY = 30_000L, DISK_MAX = 40L * 1024 * 1024;
-    private static final int QUEUE_MAX = 24;
     private static final String AGENT = "GoldenDash/0.3 (+https://github.com/agungpmbd/goldendash)";
 
     private static Tiles instance;
@@ -54,9 +46,7 @@ final class Tiles {
             return b.getByteCount();
         }
     };
-    private final LinkedList<String> queue = new LinkedList<>();
-    private final Set<String> pending = new HashSet<>();
-    private final Map<String, Long> failed = new HashMap<>();
+    private final TilesCache cache = new TilesCache();
     private final List<Listener> listeners = new ArrayList<>();
     private int writes;
 
@@ -86,13 +76,8 @@ final class Tiles {
         String key = style + "/" + z + "/" + x + "/" + y;
         Bitmap b = mem.get(key);
         if (b != null) return b;
-        synchronized (queue) {
-            Long f = failed.get(key);
-            if (pending.contains(key) || (f != null && System.currentTimeMillis() - f < RETRY)) return null;
-            pending.add(key);
-            queue.addFirst(key);
-            while (queue.size() > QUEUE_MAX) pending.remove(queue.removeLast());
-            queue.notify();
+        synchronized (cache) {
+            if (cache.request(key, System.currentTimeMillis())) cache.notify();
         }
         return null;
     }
@@ -100,21 +85,18 @@ final class Tiles {
     private void work() {
         while (true) {
             String key;
-            synchronized (queue) {
-                while (queue.isEmpty()) {
+            synchronized (cache) {
+                while ((key = cache.next()) == null) {
                     try {
-                        queue.wait();
+                        cache.wait();
                     } catch (InterruptedException e) {
                         return;
                     }
                 }
-                key = queue.removeFirst();
             }
             Bitmap b = load(key);
-            synchronized (queue) {
-                pending.remove(key);
-                if (b == null) failed.put(key, System.currentTimeMillis());
-                else failed.remove(key);
+            synchronized (cache) {
+                cache.done(key, b != null, System.currentTimeMillis());
             }
             if (b != null) {
                 final Bitmap fb = b;
@@ -129,7 +111,7 @@ final class Tiles {
 
     private Bitmap load(String key) {
         File f = new File(dir, key.replace('/', '_') + ".png");
-        boolean fresh = f.exists() && System.currentTimeMillis() - f.lastModified() < MAX_AGE;
+        boolean fresh = f.exists() && TilesCache.fresh(f.lastModified(), System.currentTimeMillis());
         if (fresh || (f.exists() && !online())) {
             Bitmap b = decode(f);
             if (b != null) return b;
@@ -183,22 +165,7 @@ final class Tiles {
             try (FileOutputStream out = new FileOutputStream(f)) {
                 out.write(data);
             }
-            if (++writes % 50 == 0) trim();
+            if (++writes % 50 == 0) TilesCache.trim(dir);
         } catch (Exception ignored) { }
-    }
-
-    /** Hapus tile terlama bila cache disk melebihi batas. */
-    private void trim() {
-        File[] files = dir.listFiles();
-        if (files == null) return;
-        long total = 0;
-        for (File f : files) total += f.length();
-        if (total <= DISK_MAX) return;
-        Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
-        for (File f : files) {
-            if (total <= DISK_MAX * 3 / 4) break;
-            total -= f.length();
-            if (!f.delete()) break;
-        }
     }
 }

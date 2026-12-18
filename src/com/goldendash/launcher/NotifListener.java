@@ -59,7 +59,7 @@ public final class NotifListener extends NotificationListenerService {
                 String text = str(e.getCharSequence(Notification.EXTRA_TEXT));
                 if (title == null && text == null) continue;
                 // Jarak ("300 m") ditampilkan besar, petunjuknya di bawah, apa pun urutan dari aplikasinya.
-                if (text != null && isDistance(text) && (title == null || !isDistance(title))) {
+                if (text != null && NotifText.isDistance(text) && (title == null || !NotifText.isDistance(title))) {
                     String t = title;
                     title = text;
                     text = t;
@@ -74,10 +74,6 @@ public final class NotifListener extends NotificationListenerService {
 
     private static String str(CharSequence s) {
         return TextUtils.isEmpty(s) ? null : s.toString().trim();
-    }
-
-    private static boolean isDistance(String s) {
-        return s.matches("^\\s*[\\d.,]+\\s?(m|km|mi|ft|yd)\\b.*");
     }
 
     private Bitmap largeIcon(Notification n) {
