@@ -90,8 +90,6 @@ final class SliderCard extends FrameLayout {
 
     /** Volume asli di headunit NWD: nilai knob yang disimpan MCU (aplikasi biasa hanya bisa membacanya). */
     static final String MCU_VOLUME = "mcu_system_volume";
-    /** Cara mengubah volume MCU: belum diketahui, tombol volume lewat AudioManager, atau adjustStreamVolume. */
-    static final int VIA_UNKNOWN = 0, VIA_KEY = 1, VIA_ADJUST = 2;
 
     /**
      * Volume. Di Android biasa: volume media (STREAM_MUSIC) diatur langsung. Di headunit NWD volume Android dikunci di
@@ -109,9 +107,9 @@ final class SliderCard extends FrameLayout {
             private BroadcastReceiver rx;
             private ContentObserver obs;
             private Runnable onChange;
-            private int target = -1, before, sentVia, tryVia = VIA_KEY;
-            private boolean waiting, warned;
+            private boolean warned;
 
+            private final VolumeSteps steps = new VolumeSteps();
             private final Runnable step = this::step;
 
             private int mcu() {
@@ -119,7 +117,7 @@ final class SliderCard extends FrameLayout {
             }
 
             private int mcuMax() {
-                return Math.max(prefs.getInt("max", 40), Math.max(1, mcu()));
+                return VolumeSteps.mcuMax(prefs.getInt("max", VolumeSteps.DEFAULT_MAX), mcu());
             }
 
             @Override public float get() {
@@ -135,55 +133,37 @@ final class SliderCard extends FrameLayout {
                     if (idx != am.getStreamVolume(st)) am.setStreamVolume(st, idx, 0);
                     return;
                 }
-                target = Math.round(v * mcuMax());
-                if (!waiting) {
+                steps.setTarget(Math.round(v * mcuMax()));
+                if (!steps.waiting()) {
                     h.removeCallbacks(step);
                     h.post(step);
                 }
             }
 
-            /** Satu langkah: periksa hasil langkah sebelumnya, lalu kirim langkah berikutnya menuju {@link #target}. */
+            /** Satu langkah: periksa hasil langkah sebelumnya, lalu kirim langkah berikutnya menuju target. */
             private void step() {
                 int cur = mcu();
-                int via = prefs.getInt("via", VIA_UNKNOWN);
-                if (waiting) {
-                    waiting = false;
-                    if (cur != before) {
-                        if (via == VIA_UNKNOWN) prefs.edit().putInt("via", sentVia).apply();
-                    } else if (via == VIA_UNKNOWN && sentVia == VIA_KEY) {
-                        tryVia = VIA_ADJUST;
-                    } else if (via == VIA_UNKNOWN) {
-                        target = -1;
-                        tryVia = VIA_KEY;
-                        warn();
-                        // Kembalikan slider ke volume sebenarnya.
-                        if (onChange != null) onChange.run();
-                        return;
+                steps.step(cur, prefs.getInt("via", VolumeSteps.VIA_UNKNOWN));
+                if (steps.rememberVia != VolumeSteps.VIA_UNKNOWN) {
+                    prefs.edit().putInt("via", steps.rememberVia).apply();
+                }
+                if (steps.learnMax >= 0) prefs.edit().putInt("max", steps.learnMax).apply();
+                if (steps.action == VolumeSteps.Action.GIVE_UP) {
+                    warn();
+                    // Kembalikan slider ke volume sebenarnya.
+                    if (onChange != null) onChange.run();
+                } else if (steps.action == VolumeSteps.Action.SEND) {
+                    if (steps.via == VolumeSteps.VIA_KEY) {
+                        int code = steps.up ? KeyEvent.KEYCODE_VOLUME_UP : KeyEvent.KEYCODE_VOLUME_DOWN;
+                        long now = SystemClock.uptimeMillis();
+                        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
+                        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
                     } else {
-                        // Cara sudah diketahui tapi volume tidak bergerak: sudah di batas.
-                        if (target > cur && cur >= 10) prefs.edit().putInt("max", cur).apply();
-                        target = -1;
-                        return;
+                        am.adjustStreamVolume(st, steps.up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
                     }
+                    // MCU butuh sesaat untuk memperbarui nilainya; tunggu sebelum memeriksa hasil.
+                    h.postDelayed(step, 250);
                 }
-                if (target < 0 || cur < 0 || cur == target) {
-                    target = -1;
-                    return;
-                }
-                boolean up = target > cur;
-                sentVia = via != VIA_UNKNOWN ? via : tryVia;
-                before = cur;
-                if (sentVia == VIA_KEY) {
-                    int code = up ? KeyEvent.KEYCODE_VOLUME_UP : KeyEvent.KEYCODE_VOLUME_DOWN;
-                    long now = SystemClock.uptimeMillis();
-                    am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
-                    am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
-                } else {
-                    am.adjustStreamVolume(st, up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
-                }
-                waiting = true;
-                // MCU butuh sesaat untuk memperbarui nilainya; tunggu sebelum memeriksa hasil.
-                h.postDelayed(step, 250);
             }
 
             private void warn() {
@@ -221,8 +201,7 @@ final class SliderCard extends FrameLayout {
                 rx = null;
                 obs = null;
                 h.removeCallbacks(step);
-                waiting = false;
-                target = -1;
+                steps.reset();
             }
         });
     }

@@ -88,10 +88,9 @@ final class Loc implements LocationListener {
     /** Kecepatan dari fix GPS terakhir; 0 bila belum ada fix atau fix-nya sudah lebih dari 4 detik. */
     int speedKmh() {
         Location l = last;
-        if (l == null || !l.hasSpeed() || !LocationManager.GPS_PROVIDER.equals(l.getProvider())) return 0;
-        if (ageMs(l) > 4000) return 0;
-        float kmh = l.getSpeed() * 3.6f;
-        return kmh < 2f ? 0 : Math.round(kmh);
+        if (l == null) return 0;
+        boolean gps = LocationManager.GPS_PROVIDER.equals(l.getProvider());
+        return GpsSpeed.kmh(l.hasSpeed(), gps, ageMs(l), l.getSpeed());
     }
 
     private static long ageMs(Location l) {

@@ -1,0 +1,159 @@
+package com.goldendash.launcher;
+
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+/**
+ * Langkah volume MCU. SliderCard hanya menjalankan efeknya; urutan dan keputusan diuji di sini tanpa Android.
+ */
+public class VolumeStepsTest {
+
+    private static final int UNKNOWN = VolumeSteps.VIA_UNKNOWN;
+    private static final int KEY = VolumeSteps.VIA_KEY;
+    private static final int ADJUST = VolumeSteps.VIA_ADJUST;
+
+    /** mcuMax: maksimum tersimpan, tapi tidak pernah di bawah nilai MCU sekarang (dan minimal 1). */
+    @Test public void maxNeverDropsBelowCurrentOrOne() {
+        assertEquals(40, VolumeSteps.mcuMax(40, 0));
+        assertEquals(55, VolumeSteps.mcuMax(40, 55));
+        assertEquals(10, VolumeSteps.mcuMax(10, 5));
+        assertEquals(1, VolumeSteps.mcuMax(0, 0));
+        assertEquals(1, VolumeSteps.mcuMax(-5, -5));
+    }
+
+    /** Tanpa target tidak ada yang dikirim. */
+    @Test public void noTargetSendsNothing() {
+        VolumeSteps s = new VolumeSteps();
+        s.step(0, UNKNOWN);
+        assertEquals(VolumeSteps.Action.DONE, s.action);
+    }
+
+    /** Target tercapai atau MCU belum terbaca: berhenti. */
+    @Test public void stopsAtTargetAndWhenMcuIsUnreadable() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(20, UNKNOWN);
+        assertEquals(VolumeSteps.Action.DONE, s.action);
+
+        VolumeSteps t = new VolumeSteps();
+        t.setTarget(20);
+        t.step(-1, UNKNOWN);
+        assertEquals(VolumeSteps.Action.DONE, t.action);
+    }
+
+    /** Langkah pertama memakai tombol volume dan naik selama target di atas nilai sekarang. */
+    @Test public void firstStepUsesTheVolumeKeys() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(0, UNKNOWN);
+        assertEquals(VolumeSteps.Action.SEND, s.action);
+        assertEquals(KEY, s.via);
+        assertEquals(true, s.up);
+        assertEquals(true, s.waiting());
+    }
+
+    /** Menurun bila target di bawah nilai sekarang. */
+    @Test public void stepsDownTowardsALowerTarget() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(5);
+        s.step(20, UNKNOWN);
+        assertEquals(VolumeSteps.Action.SEND, s.action);
+        assertEquals(false, s.up);
+    }
+
+    /** Cara yang berhasil diingat supaya langkah berikutnya memakainya lagi. */
+    @Test public void remembersTheMethodThatWorked() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(0, UNKNOWN);
+        assertEquals(UNKNOWN, s.rememberVia);
+
+        // MCU bergerak 0 -> 5 lewat tombol volume: cara itu terbukti.
+        s.step(5, UNKNOWN);
+        assertEquals(KEY, s.rememberVia);
+        assertEquals(KEY, s.via);
+    }
+
+    /** Cara yang sudah tercatat tidak perlu dicatat ulang. */
+    @Test public void doesNotRememberAKnownMethodAgain() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(0, KEY);
+        assertEquals(KEY, s.via);
+        s.step(5, KEY);
+        assertEquals(UNKNOWN, s.rememberVia);
+    }
+
+    /** Tombol volume tidak mengubah MCU: cara kedua (adjustStreamVolume) dicoba. */
+    @Test public void fallsBackToAdjustWhenKeysDoNothing() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(0, UNKNOWN);
+        assertEquals(KEY, s.via);
+
+        // MCU tidak bergerak sama sekali.
+        s.step(0, UNKNOWN);
+        assertEquals(VolumeSteps.Action.SEND, s.action);
+        assertEquals(ADJUST, s.via);
+    }
+
+    /** Dua-duanya gagal: menyerah dan kembali ke tombol untuk percobaan berikutnya. */
+    @Test public void givesUpWhenNothingWorks() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(0, UNKNOWN);
+        s.step(0, UNKNOWN);
+        assertEquals(ADJUST, s.via);
+
+        s.step(0, UNKNOWN);
+        assertEquals(VolumeSteps.Action.GIVE_UP, s.action);
+        // Setelah menyerah tidak ada langkah yang dikirim lagi.
+        s.step(0, UNKNOWN);
+        assertEquals(VolumeSteps.Action.DONE, s.action);
+    }
+
+    /** Cara diketahui tapi volume berhenti bergerak: batas atas MCU dipelajari. */
+    @Test public void learnsTheMaximumWhenVolumeStopsRising() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(30);
+        s.step(25, KEY);
+        assertEquals(VolumeSteps.Action.SEND, s.action);
+
+        s.step(25, KEY);
+        assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
+        assertEquals(25, s.learnMax);
+    }
+
+    /** Batas bawah belajar: di bawah 10 nilai MCU tidak dicatat sebagai maksimum. */
+    @Test public void doesNotLearnAMaximumBelowTheFloor() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(30);
+        s.step(5, KEY);
+        s.step(5, KEY);
+        assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
+        assertEquals(-1, s.learnMax);
+    }
+
+    /** Menurun ke batas bawah: nilai sekarang bukan maksimum, jadi tidak dicatat. */
+    @Test public void doesNotLearnAMaximumWhenSteppingDown() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(5);
+        s.step(20, KEY);
+        s.step(20, KEY);
+        assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
+        assertEquals(-1, s.learnMax);
+    }
+
+    /** Reset membatalkan langkah yang sedang menunggu. */
+    @Test public void resetCancelsAPendingStep() {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(20);
+        s.step(0, UNKNOWN);
+        assertEquals(true, s.waiting());
+        s.reset();
+        assertEquals(false, s.waiting());
+        s.step(0, UNKNOWN);
+        assertEquals(VolumeSteps.Action.DONE, s.action);
+    }
+}

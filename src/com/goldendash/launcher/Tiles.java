@@ -40,8 +40,6 @@ final class Tiles {
         void onTile();
     }
 
-    private static final long MAX_AGE = 7L * 24 * 3600_000L, RETRY = 30_000L, DISK_MAX = 40L * 1024 * 1024;
-    private static final int QUEUE_MAX = 24;
     private static final String AGENT = "GoldenDash/0.3 (+https://github.com/agungpmbd/goldendash)";
 
     private static Tiles instance;
@@ -88,10 +86,10 @@ final class Tiles {
         if (b != null) return b;
         synchronized (queue) {
             Long f = failed.get(key);
-            if (pending.contains(key) || (f != null && System.currentTimeMillis() - f < RETRY)) return null;
+            if (pending.contains(key) || (f != null && TilesCache.retrySoon(f, System.currentTimeMillis()))) return null;
             pending.add(key);
             queue.addFirst(key);
-            while (queue.size() > QUEUE_MAX) pending.remove(queue.removeLast());
+            while (TilesCache.queueOver(queue.size())) pending.remove(queue.removeLast());
             queue.notify();
         }
         return null;
@@ -129,7 +127,7 @@ final class Tiles {
 
     private Bitmap load(String key) {
         File f = new File(dir, key.replace('/', '_') + ".png");
-        boolean fresh = f.exists() && System.currentTimeMillis() - f.lastModified() < MAX_AGE;
+        boolean fresh = f.exists() && TilesCache.fresh(f.lastModified(), System.currentTimeMillis());
         if (fresh || (f.exists() && !online())) {
             Bitmap b = decode(f);
             if (b != null) return b;
@@ -193,10 +191,10 @@ final class Tiles {
         if (files == null) return;
         long total = 0;
         for (File f : files) total += f.length();
-        if (total <= DISK_MAX) return;
+        if (!TilesCache.overDisk(total)) return;
         Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
         for (File f : files) {
-            if (total <= DISK_MAX * 3 / 4) break;
+            if (!TilesCache.keepTrimming(total)) break;
             total -= f.length();
             if (!f.delete()) break;
         }
