@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 
-# Build-tools dan platform dipatok sama seperti mesin pengembangan (35.0.0 dan android-34).
+# Build-tools dan platform dipatok supaya hasil CI tidak berubah tanpa perubahan kode.
 env:
   BT_VERSION: "35.0.0"
   PLATFORM: "android-34"

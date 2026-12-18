@@ -63,7 +63,7 @@ final class VolumeSteps {
     }
 
     /**
-     * Satu langkah dengan nilai MCU {@code cur} sekarang dan cara tercatat {@code via}. Memeriksa hasil langkah
+     * Satu langkah dengan nilai MCU {@code cur} sekarang dan cara tercatat {@code knownVia}. Memeriksa hasil langkah
      * sebelumnya lebih dulu, lalu memutuskan langkah berikutnya.
      */
     void step(int cur, int knownVia) {

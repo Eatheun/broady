@@ -10,7 +10,7 @@ Pakai: tapbytext.py <teks> [--exact]
   --exact   cocok persis, bukan sekadar berisi
 
 Keluar 0 bila teks ada, bukan nol bila tidak. Bila beberapa view cocok, yang paling kiri
-atas yang dipilih karena bilah menu selalu berada di tepi kiri layar.
+atas yang dipilih karena bilah menu bawaannya di tepi kiri layar.
 """
 import re
 import subprocess

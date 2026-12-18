@@ -93,9 +93,8 @@ final class SliderCard extends FrameLayout {
 
     /**
      * Volume. Di Android biasa: volume media (STREAM_MUSIC) diatur langsung. Di headunit NWD volume Android dikunci di
-     * maksimum dan volume asli ada di MCU ({@link #MCU_VOLUME}), jadi slider meniru knob: naik/turun selangkah demi
-     * selangkah sampai mencapai nilai tujuan. Dua cara dicoba (tombol volume, lalu adjustStreamVolume); cara yang
-     * terbukti mengubah volume MCU diingat. Batas atas MCU dipelajari saat volume berhenti naik.
+     * maksimum dan volume asli ada di MCU ({@link #MCU_VOLUME}), jadi slider meniru knob; aturan langkahnya di
+     * {@link VolumeSteps}.
      */
     static SliderCard volume(final Context c) {
         final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
