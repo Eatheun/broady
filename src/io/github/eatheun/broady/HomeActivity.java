@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -12,6 +13,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+
+import java.util.Locale;
 
 /**
  * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
@@ -28,6 +31,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     private AppsScreen apps;
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
+    /** The locale the resources point at now, and the unit's own locale the screens were built for. */
+    private Locale shown, unit;
 
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -38,6 +43,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        applyLocale();
+        Ui.loadDisplay(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.theme(Ui.wantDark(this));
         windowColors();
@@ -64,6 +71,39 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     void changeTheme(String t) {
         Ui.setThemePref(this, t);
         applyTheme();
+        if (settings != null) settings.refresh();
+    }
+
+    /** Point the resources at the chosen language so every string resolves in it. Android 10, no libraries. */
+    private void applyLocale() {
+        shown = Ui.locale(this);
+        unit = Ui.unitLocale();
+        Configuration config = new Configuration(getResources().getConfiguration());
+        config.setLocale(shown);
+        getResources().updateConfiguration(config, getResources().getDisplayMetrics());
+    }
+
+    /**
+     * The system overwrites the resources on every configuration change, so point them at the language again. When the
+     * language or the unit's own locale is a different one, sort the apps again and rebuild every screen.
+     */
+    private void syncLocale() {
+        Locale shownBefore = shown, unitBefore = unit;
+        applyLocale();
+        if (shown.equals(shownBefore) && unit.equals(unitBefore)) return;
+        Apps.get(this).reload();
+        rebuild();
+    }
+
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        syncLocale();
+    }
+
+    /** The language choice from Settings. */
+    void changeLanguage(String lang) {
+        Ui.setLangPref(this, lang);
+        syncLocale();
         if (settings != null) settings.refresh();
     }
 
@@ -95,18 +135,23 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         if (w == builtW && h == builtH) return;
         builtW = w;
         builtH = h;
+        float scrolled = stage != null && screen == Sidebar.SETTINGS ? settings.position() : 0;
         Ui.init(w, h);
+        Ui.layoutRtl = Ui.rtl(this);
         if (stage != null) root.removeView(stage);
         stage = new FrameLayout(this);
+        // Right-to-left languages mirror the whole stage.
+        stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.addView(stage, new FrameLayout.LayoutParams(Ui.px(Ui.W), Ui.px(Ui.H), Gravity.CENTER));
-        // The screen is laid out for the sidebar on the left (content starts at x=128). Sidebar on the right: shift the
-        // content 104 to the left (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins and gaps.
-        boolean right = Ui.sidebarRight(this);
-        float off = right ? -SIDE_SHIFT : 0;
+        // The screen is laid out for the sidebar at the start edge (content starts at x=128). Sidebar at the end edge: shift
+        // the content 104 towards the start (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins
+        // and gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
+        boolean right = Ui.sidebarRight(this), atEnd = right != Ui.layoutRtl;
+        float off = atEnd ? -SIDE_SHIFT : 0;
         home = Ui.add(stage, new HomeScreen(this), off, 0, Ui.W, Ui.H);
         apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
-        settings = Ui.add(stage, new SettingsScreen(this), off, 0, Ui.W, Ui.H);
-        sidebar = Ui.add(stage, new Sidebar(this, this, right), right ? Ui.W - 108 : 0, 0, 108, Ui.H);
+        settings = Ui.add(stage, new SettingsScreen(this, scrolled), off, 0, Ui.W, Ui.H);
+        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - 108 : 0, 0, 108, Ui.H);
         go(screen);
     }
 
@@ -126,12 +171,56 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         build(root.getWidth(), root.getHeight());
     }
 
+    /** The speed unit choice from Settings: rebuild so the speedometer reads in the new unit. */
+    void changeSpeedUnit(boolean kmh) {
+        Ui.setSpeedUnitKmh(this, kmh);
+        rebuild();
+    }
+
+    /** The text size choice from Settings. */
+    void changeTextSize(String size) {
+        Ui.setTextScale(this, size);
+        Ui.fontScale = Ui.textScale(this);
+        rebuild();
+    }
+
+    /** The reduced motion choice from Settings. */
+    void changeMotion(boolean on) {
+        Ui.setReducedMotion(this, on);
+        Ui.reduceMotion = on;
+        rebuild();
+    }
+
+    /** The high-contrast choice from Settings: recompute the theme colours and rebuild every screen. */
+    void changeContrast(boolean on) {
+        Ui.setHighContrast(this, on);
+        Ui.contrast = on;
+        Ui.theme(Ui.wantDark(this));
+        windowColors();
+        backdrop.refresh();
+        if (stage != null) {
+            builtW = builtH = 0;
+            build(root.getWidth(), root.getHeight());
+        }
+        if (settings != null) settings.refresh();
+    }
+
+    /** Rebuild every screen and refresh Settings; used when a setting changes how the views are built. */
+    private void rebuild() {
+        if (stage != null) {
+            builtW = builtH = 0;
+            build(root.getWidth(), root.getHeight());
+        }
+        if (settings != null) settings.refresh();
+    }
+
     @Override public void go(int s) {
         if (stage == null) {
             screen = s;
             return;
         }
         if (s != Sidebar.APPS) apps.hideKeyboard();
+        if (s == Sidebar.SETTINGS && screen != s) settings.scrollTo(0, 0);
         screen = s;
         home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
         apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);
@@ -142,6 +231,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     @Override protected void onResume() {
         super.onResume();
+        syncLocale();
         applyTheme();
         Loc.get(this).start();
         Media.get(this).start();

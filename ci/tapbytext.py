@@ -6,17 +6,21 @@ handle is the visible text. The tap point comes from the hierarchy that is actua
 on screen, so this script does not care about the 1280x720 stage scale or about
 whether the system bars are present.
 
+The other screen checks import dump, nodes and norm from here.
+
 Use: tapbytext.py <text> [--exact]
   --exact   match exactly, not just a substring
 
-Exits 0 when the text is present, non-zero when it is not. When several views match,
-the top-most left one wins, because the menu bar sits at the left edge of the screen.
+Whitespace is collapsed on both sides before matching, so a two-line label such as
+"All\\nApps" matches its one-line form. Exits 0 when the text is present, non-zero
+when it is not. When several views match, the top-most left one wins; the callers
+pass labels that appear once on the screen they tap on.
 """
 import re
 import subprocess
 import sys
 import time
-from xml.sax.saxutils import unescape
+import xml.etree.ElementTree as ET
 
 REMOTE = "/sdcard/broady-ui.xml"
 
@@ -39,15 +43,20 @@ def dump():
     sys.exit("uiautomator dump failed: " + out[:300])
 
 
+def norm(text):
+    """Collapse whitespace, so a two-line label matches its one-line form."""
+    return " ".join(text.split())
+
+
 def nodes(xml):
+    """The attributes of every view, with normalised text and bounds as (left, top, right, bottom)."""
     found = []
-    for tag in re.findall(r"<node\b[^>]*>", xml):
-        text = re.search(r'\btext="([^"]*)"', tag)
-        bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if not (text and bounds):
-            continue
-        x1, y1, x2, y2 = (int(v) for v in bounds.groups())
-        found.append((unescape(text.group(1)), x1, y1, x2, y2))
+    for node in ET.fromstring(xml).iter("node"):
+        view = dict(node.attrib)
+        view["text"] = norm(node.get("text", ""))
+        view["content-desc"] = norm(node.get("content-desc", ""))
+        view["bounds"] = tuple(int(v) for v in re.findall(r"-?\d+", node.get("bounds", "[0,0][0,0]")))
+        found.append(view)
     return found
 
 
@@ -55,18 +64,18 @@ def main():
     args = sys.argv[1:]
     if not args:
         sys.exit("usage: tapbytext.py <text> [--exact]")
-    needle = args[0]
+    needle = norm(args[0])
     exact = "--exact" in args
 
     hits = []
-    for text, x1, y1, x2, y2 in nodes(dump()):
+    for view in nodes(dump()):
+        text = view["text"]
         if (text == needle) if exact else (needle in text):
-            hits.append((x1, y1, x2, y2, text))
+            hits.append((view["bounds"], text))
     if not hits:
         sys.exit("text %r is not on screen" % needle)
 
-    hits.sort(key=lambda h: (h[0], h[1]))
-    x1, y1, x2, y2, text = hits[0]
+    (x1, y1, x2, y2), text = min(hits)
     cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
     adb("shell", "input", "tap", str(cx), str(cy))
     print("tapped %r at %d %d" % (text, cx, cy))

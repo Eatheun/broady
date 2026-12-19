@@ -232,7 +232,7 @@ final class Apps {
             }
             out.add(new App(cn, label, categorize(ai.applicationInfo, label), icon));
         }
-        final Collator col = Collator.getInstance(new Locale("id", "ID"));
+        final Collator col = Collator.getInstance(Ui.locale(ctx));
         Collections.sort(out, (a, b) -> col.compare(a.label, b.label));
         return out;
     }

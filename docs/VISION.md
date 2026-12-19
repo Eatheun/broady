@@ -29,20 +29,22 @@ principle wins.
 7. **Always starts.** A bad theme, card or script can never lock the user out. Whatever the user
    edits, Broady must still come up and still be able to go back to the stock launcher.
 
+## Languages and accessibility - built, screen reader pass still to be done
+
+The first plan is built: all on-screen text lives in string resources in English, with Indonesian as
+the first translation; Settings has the language choice, locale-aware dates and sorting, the km/h or
+mph choice and right-to-left layouts; every control has a spoken description, the custom slider is a
+proper adjustable control, and there is a text size option, a high-contrast theme, reduced motion
+and large touch targets. The checks fail on a missing translation or an undescribed control. What
+the app does now is described in [README.md](../README.md).
+
+A screen reader pass on a real head unit is still to be done. Until then accessibility is not fully
+checked: the automated checks only see whether a description exists, not whether it is useful.
+
 ## Plans
 
 The plan below is the order the work happens in. Each item is a separate change, and none of it is
 built yet unless the README says otherwise.
-
-### Languages and accessibility
-
-- All on-screen text moves into string resources in English, with the existing Indonesian text kept
-  as the first translation so nothing is lost.
-- A language choice in Settings, locale-aware dates and sorting, a choice of km/h or mph, and
-  right-to-left layouts.
-- Spoken descriptions for every control, the custom slider exposed as a proper adjustable control,
-  a text size option, a high-contrast theme, reduced motion, and large touch targets.
-- Checks that fail on a missing translation or an undescribed control.
 
 ### Unit support
 

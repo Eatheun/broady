@@ -42,6 +42,26 @@ mkdir -p build/classes build/dex build/gen
     --min-sdk-version 24 --target-sdk-version 29 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     --java build/gen build/res.zip
 
+# The languages Settings offers: English from res/values, then every res/values-<language> with a strings.xml.
+TAGS='"en"'
+for f in res/values-*/strings.xml; do
+    [ -f "$f" ] || continue
+    tag=$(basename "$(dirname "$f")"); tag=${tag#values-}
+    case $tag in
+        b+*) tag=${tag#b+}; tag=${tag//+/-} ;;   # b+sr+Latn -> sr-Latn
+        *) tag=${tag/-r/-} ;;                    # pt-rBR -> pt-BR
+    esac
+    TAGS="$TAGS, \"$tag\""
+done
+cat > "build/gen/$(tr . / <<<"$PKG")/Languages.java" <<EOF
+package $PKG;
+
+/** Made by build.sh from the strings.xml files in res/. */
+final class Languages {
+    static final String[] TAGS = {$TAGS};
+}
+EOF
+
 javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
     -d build/classes $(find src build/gen -name '*.java')
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')

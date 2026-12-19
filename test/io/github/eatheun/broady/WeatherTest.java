@@ -8,8 +8,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * WMO weather codes to icon shape and text. Weather.code is shared state, so every test sets its own value
- * and puts it back afterwards.
+ * WMO weather codes to icon shape and text key. Weather.code is shared state, so every test sets its own value
+ * and puts it back afterwards. descKey() returns a stable key that the interface turns into a translated string.
  */
 public class WeatherTest {
 
@@ -30,7 +30,7 @@ public class WeatherTest {
 
     private static String descOf(int code) {
         Weather.code = code;
-        return Weather.desc();
+        return Weather.descKey();
     }
 
     @Test public void noCodeMeansNone() {
@@ -40,47 +40,47 @@ public class WeatherTest {
 
     @Test public void clearAndPartlyCloudy() {
         assertEquals(Weather.SUN, kindOf(0));
-        assertEquals("Cerah", descOf(0));
+        assertEquals("clear", descOf(0));
         assertEquals(Weather.SUN, kindOf(1));
-        assertEquals("Cerah", descOf(1));
+        assertEquals("clear", descOf(1));
         assertEquals(Weather.PARTLY, kindOf(2));
-        assertEquals("Cerah berawan", descOf(2));
+        assertEquals("partly", descOf(2));
     }
 
     @Test public void overcast() {
         assertEquals(Weather.CLOUD, kindOf(3));
-        assertEquals("Berawan", descOf(3));
+        assertEquals("cloudy", descOf(3));
     }
 
     @Test public void fog() {
         assertEquals(Weather.FOG, kindOf(45));
-        assertEquals("Berkabut", descOf(45));
+        assertEquals("fog", descOf(45));
         assertEquals(Weather.FOG, kindOf(48));
-        assertEquals("Berkabut", descOf(48));
+        assertEquals("fog", descOf(48));
     }
 
     @Test public void drizzle() {
         for (int c = 51; c <= 57; c++) {
             assertEquals(Weather.RAIN, kindOf(c));
-            assertEquals("Gerimis", descOf(c));
+            assertEquals("drizzle", descOf(c));
         }
     }
 
     @Test public void drizzleStopsAtTheTopOfItsRange() {
         // 58-60 are outside the drizzle range, so they fall through to the overcast text.
-        assertEquals("Berawan", descOf(58));
-        assertEquals("Berawan", descOf(60));
+        assertEquals("cloudy", descOf(58));
+        assertEquals("cloudy", descOf(60));
     }
 
     @Test public void rainStrengths() {
-        assertEquals("Hujan ringan", descOf(61));
-        assertEquals("Hujan ringan", descOf(80));
-        assertEquals("Hujan sedang", descOf(63));
-        assertEquals("Hujan sedang", descOf(81));
-        assertEquals("Hujan lebat", descOf(65));
-        assertEquals("Hujan lebat", descOf(82));
-        assertEquals("Hujan", descOf(66));
-        assertEquals("Hujan", descOf(67));
+        assertEquals("rain_light", descOf(61));
+        assertEquals("rain_light", descOf(80));
+        assertEquals("rain_moderate", descOf(63));
+        assertEquals("rain_moderate", descOf(81));
+        assertEquals("rain_heavy", descOf(65));
+        assertEquals("rain_heavy", descOf(82));
+        assertEquals("rain", descOf(66));
+        assertEquals("rain", descOf(67));
         for (int c : new int[] {61, 63, 65, 66, 67, 80, 81, 82}) {
             assertEquals(Weather.RAIN, kindOf(c));
         }
@@ -89,27 +89,27 @@ public class WeatherTest {
     @Test public void snow() {
         for (int c = 71; c <= 77; c++) {
             assertEquals(Weather.SNOW, kindOf(c));
-            assertEquals("Salju", descOf(c));
+            assertEquals("snow", descOf(c));
         }
         assertEquals(Weather.SNOW, kindOf(85));
-        assertEquals("Salju", descOf(85));
+        assertEquals("snow", descOf(85));
         assertEquals(Weather.SNOW, kindOf(86));
-        assertEquals("Salju", descOf(86));
+        assertEquals("snow", descOf(86));
     }
 
     @Test public void storm() {
         for (int c = 95; c <= 99; c++) {
             assertEquals(Weather.STORM, kindOf(c));
-            assertEquals("Hujan petir", descOf(c));
+            assertEquals("thunder", descOf(c));
         }
     }
 
     @Test public void unlistedCodesFallBackToCloudy() {
         // A code outside the list must not leave the icon or the text empty.
         assertEquals(Weather.CLOUD, kindOf(4));
-        assertEquals("Berawan", descOf(4));
+        assertEquals("cloudy", descOf(4));
         assertEquals(Weather.CLOUD, kindOf(44));
-        assertEquals("Berawan", descOf(44));
+        assertEquals("cloudy", descOf(44));
     }
 
     @Test public void snowBoundaryIsExclusiveAbove() {

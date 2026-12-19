@@ -39,7 +39,9 @@ launcher. Use `DEVICE=<unit>:5555` when more than one ADB device is attached.
 
 That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-256, and runs every
 `*Test` class under `test/`. Test code lives outside `src/`, so it is never compiled into the APK, and
-CI fails if a test class does end up in there. The script needs `curl` and `sha256sum`.
+CI fails if a test class does end up in there. The script needs `curl`, `sha256sum` and `python3`.
+Before the unit tests it runs the string checks: every translation must have the same keys and the
+same placeholders as the default.
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
 turn instructions, GPS speed, the tile cache, the volume stepping, weather codes - can be tested
@@ -53,13 +55,19 @@ the test should fail before the change.
 GitHub Actions runs on every pull request and on `main`, with read-only permissions and no secrets:
 
 - Build the APK with a pinned JDK, build-tools and platform.
-- Run the unit tests.
+- Run the unit tests and the string checks: a missing or extra translation key or different
+  placeholders fails the run.
 - Fail if the APK contains any test class.
-- Take screenshots of the Home, All Apps and Settings screens in both themes on an Android 10
-  emulator at 1280x720, and upload them as an artifact.
+- Take screenshots of the Home, All Apps and Settings screens in English, Indonesian, the
+  right-to-left test language `ar-XB`, the dark theme, at the largest text size and in high contrast
+  on an Android 10 emulator at 1280x720, and upload them as an artifact. Fail when a clickable or
+  adjustable control has no spoken description, when the theme or Language buttons in Settings do not
+  store and show the choice, or when the right-to-left layout is wrong.
 
-The screenshot script finds buttons by the text shown on screen, so if you change an on-screen label,
-update `ci/screenshots.sh` in the same pull request or the screenshot job fails.
+The screenshot script finds buttons by reading the string resources by key (`ci/strkey.py`), so
+changing a label's wording does not break it; renaming or removing a string key does. The
+right-to-left pass uses Android's pseudo-locale `ar-XB`. The screenshot job adds it to its own APK the
+same way any language is added, with one copied file, so it never appears in a normal build.
 
 Run `./build.sh` and `./test.sh` yourself before opening a pull request. The screenshots come from
 CI, not from your machine.
@@ -74,24 +82,51 @@ CI, not from your machine.
 - **Nothing private in the repository.** No keystore, password, IP address, host name, home path,
   e-mail address or location, in code, in comments, in commits, in issues or in screenshots. The
   signing key lives outside the repository and is never committed or printed.
-- **Text on screen belongs in one place.** Today the labels are in the Java sources and they are
-  Indonesian. Do not add a new hard-coded label in a second language; say what the label should be and
-  it will move into string resources with the rest.
+- **Text on screen belongs in one place.** The labels live in `res/values/strings.xml` (English,
+  the default) and `res/values-in/strings.xml` (Indonesian). `ci/check_strings.py` fails on a
+  missing or extra key, or different placeholders. Do not add a label in Java; say what the label
+  should be and it goes into the string resources.
 - **Keep the credits.** The licence copyright line and the credits for GoldenDash, KlikDash,
   OpenStreetMap, Open-Meteo and Material Icons stay.
 
 ## Languages and accessibility
 
-Both are core requirements, so treat them as part of a change rather than as follow-up work. They
-are not all in place yet, which is exactly why a change must not move away from them:
+Both are core requirements and both are now part of the app: the interface text lives in string
+resources, Settings has the language, unit and accessibility choices, and the CI checks fail on a
+missing translation or an undescribed control. A change must not move away from them:
 
 - Do not put a user-visible string in a place that cannot be translated later, and do not assume a
   fixed locale for dates, numbers or sorting.
 - Do not assume km/h, English, or a left-to-right layout.
 - Give every control you add a spoken description, and keep the custom slider exposed as an adjustable
-  control. Check that text still fits at the largest system text size.
+  control. Check that text still fits at the largest text size.
 - Keep touch targets large and the contrast readable at arm's length. A change that makes the screen
   harder to read for anyone is a bug.
+
+## Adding a language
+
+For the app it is one file, with no Java to change:
+
+1. Copy `res/values/strings.xml` to `res/values-<tag>/strings.xml`, where `<tag>` is Android's folder
+   name for the language: `de`, `pt-rBR` for a language of one region, `b+sr+Latn` for one script.
+   Three languages keep their old code: Indonesian is `in` (not `id`), Hebrew is `iw` (not `he`) and
+   Yiddish is `ji` (not `yi`).
+2. Translate the values. Set `language_name` to the language's own name, such as `Deutsch`. Keep the
+   keys, the format placeholders (`%1$s` and so on) and the app name (`translatable="false"`)
+   unchanged; the CI check fails when a key or a placeholder differs from the default.
+
+`build.sh` finds the new file, and the language is then in the Language list in Settings. "Follow unit"
+also uses it when the unit's own locale is that language.
+
+For the README:
+
+1. Copy `README.md`, the English source, to `README.<code>.md`.
+2. Translate it, and name the new language where the text says which language the file is in.
+3. Add one link: put the new language in the row of language links at the top of every README
+   file, so each version links to all of them. In the new file its own name is the bold one, and
+   English becomes a link to `README.md`.
+
+Keep the list of supported languages in the README in step with the folders in `res/`.
 
 ## Reporting a unit
 

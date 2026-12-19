@@ -15,6 +15,10 @@ MAVEN=https://repo1.maven.org/maven2
 LIB=test/lib
 OUT=test/out
 
+# The string checks first: they are fast, need no device, and fail on a missing or extra
+# translation key or different placeholders.
+python3 ci/check_strings.py
+
 mkdir -p "$LIB" "$OUT"
 
 command -v sha256sum >/dev/null || { echo "sha256sum not found; it is needed to check the test libraries." >&2; exit 1; }
@@ -35,7 +39,7 @@ fetch "$MAVEN/junit/junit/$JUNIT_VER/junit-$JUNIT_VER.jar" "$LIB/junit-$JUNIT_VE
 fetch "$MAVEN/org/hamcrest/hamcrest-core/$HAMCREST_VER/hamcrest-core-$HAMCREST_VER.jar" \
     "$LIB/hamcrest-core-$HAMCREST_VER.jar" "$HAMCREST_SHA"
 
-# android.jar is only needed to compile: Weather still imports Android classes even though kind()/desc() are pure.
+# android.jar is only needed to compile: Weather still imports Android classes even though kind()/descKey() are pure.
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}
 JAR=${JAR:-}
 if [ -z "$JAR" ]; then
@@ -50,7 +54,7 @@ fi
 [ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms (set ANDROID_HOME)." >&2; exit 1; }
 
 SRC=src/io/github/eatheun/broady
-# Pure rule classes (no Android) plus Weather, whose kind()/desc() are pure even though the class is not.
+# Pure rule classes (no Android) plus Weather, whose kind()/descKey() are pure even though the class is not.
 rm -rf "$OUT"; mkdir -p "$OUT"
 javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
     -d "$OUT" "$SRC/NotifText.java" "$SRC/GpsSpeed.java" "$SRC/TilesCache.java" \

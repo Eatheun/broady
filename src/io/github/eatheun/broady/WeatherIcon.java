@@ -16,6 +16,8 @@ final class WeatherIcon extends View {
 
     WeatherIcon(Context c) {
         super(c);
+        // The weather text already says what this shows; the icon is decoration.
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     @Override protected void onDraw(Canvas c) {

@@ -29,6 +29,7 @@ final class ClockCard extends FrameLayout implements Loc.Listener {
         icon = Ui.add(this, new WeatherIcon(c), 24, 166, 116, 90);
         city = Ui.add(this, Ui.text(c, 18, Ui.medium, Ui.TEXT), 158, 170, 230, 24);
         temp = Ui.add(this, Ui.text(c, 46, Ui.bold, Ui.TEXT), 156, 194, 230, 52);
+        temp.setTextDirection(TEXT_DIRECTION_LTR);
         cond = Ui.add(this, Ui.text(c, 18, Ui.regular, Ui.TEXT), 158, 240, 230, 24);
         Weather.load(c);
         showTime();
@@ -38,20 +39,39 @@ final class ClockCard extends FrameLayout implements Loc.Listener {
     private void showTime() {
         Date now = new Date();
         time.setText(Clock.time(getContext(), now));
-        date.setText(Clock.date(now));
+        date.setText(Clock.date(getContext(), now));
     }
 
     private void showWeather() {
         boolean has = Weather.temp != Weather.NO_TEMP;
-        city.setText(Weather.city != null ? Weather.city : "Cuaca");
+        city.setText(Weather.city != null ? Weather.city : getContext().getString(R.string.weather_city));
         temp.setText(has ? Weather.temp + "°" : "--°");
-        String d = Weather.desc();
-        cond.setText(d != null ? d : Loc.allowed(getContext()) ? "Menunggu lokasi GPS" : "Izinkan lokasi di Pengaturan");
+        String key = Weather.descKey();
+        int text = key != null ? weatherRes(key)
+                : Loc.allowed(getContext()) ? R.string.weather_waiting_gps : R.string.weather_allow_location;
+        Ui.textIn(cond, getContext().getString(text), 18, 230);
         icon.invalidate();
     }
 
+    /** The weather key from {@link Weather#descKey()} to its string resource. */
+    private static int weatherRes(String key) {
+        switch (key) {
+            case "clear": return R.string.weather_clear;
+            case "partly": return R.string.weather_partly;
+            case "fog": return R.string.weather_fog;
+            case "drizzle": return R.string.weather_drizzle;
+            case "rain_light": return R.string.weather_rain_light;
+            case "rain_moderate": return R.string.weather_rain_moderate;
+            case "rain_heavy": return R.string.weather_rain_heavy;
+            case "rain": return R.string.weather_rain;
+            case "snow": return R.string.weather_snow;
+            case "thunder": return R.string.weather_thunder;
+            default: return R.string.weather_cloudy;
+        }
+    }
+
     @Override public void onLocation(Location l) {
-        Weather.update(getContext(), l, this::showWeather);
+        Weather.update(getContext(), l, Ui.locale(getContext()), this::showWeather);
     }
 
     @Override protected void onAttachedToWindow() {

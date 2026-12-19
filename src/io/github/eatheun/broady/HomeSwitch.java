@@ -68,11 +68,11 @@ final class HomeSwitch {
             cmd = "setprop " + NWD_PROP + " " + me + "; " + cmd;
         }
         LocalAdb.run(a, cmd, () -> a.runOnUiThread(() -> toast(a,
-                "Muncul pertanyaan \"Allow USB debugging?\": centang \"Always allow\", lalu ketuk OK.")),
+                a.getString(R.string.homeswitch_usb_prompt))),
                 (r, out) -> a.runOnUiThread(() -> {
                     done.run();
                     if (isDefault(a)) {
-                        toast(a, "Broady sekarang tampilan utama");
+                        toast(a, a.getString(R.string.homeswitch_is_default));
                     } else if (!isNwd() && r != LocalAdb.DONE) {
                         // An ordinary head unit without ADB: the Android home choice is enough.
                         openHomeSettings(a);
@@ -89,10 +89,9 @@ final class HomeSwitch {
             return;
         }
         new AlertDialog.Builder(a, Ui.DIALOG)
-                .setMessage("Kembali ke launcher bawaan? Broady tetap terpasang: buka dari daftar aplikasi"
-                        + " untuk menjadikannya tampilan utama lagi.")
-                .setNegativeButton("Batal", null)
-                .setPositiveButton("Kembali", (d, w) -> {
+                .setMessage(a.getString(R.string.homeswitch_restore_message))
+                .setNegativeButton(a.getString(R.string.action_cancel), null)
+                .setPositiveButton(a.getString(R.string.action_go_back), (d, w) -> {
                     String prev = prefs(a).getString("nwdPrev", "com.android.launcher");
                     if (prev.equals(GOLDENDASH)) prev = "com.android.launcher";
                     ComponentName stock = stockHome(a, prev);
@@ -109,26 +108,23 @@ final class HomeSwitch {
 
     private static String failure(Context c, int r) {
         if (r == LocalAdb.NOT_ALLOWED) {
-            return "Belum diizinkan. Ketuk tombolnya lagi, centang \"Always allow\" pada pertanyaan"
-                    + " \"Allow USB debugging?\", lalu ketuk OK.";
+            return c.getString(R.string.homeswitch_fail_not_allowed);
         }
         if (r == LocalAdb.NO_ADB) {
             if (!LocalAdb.debuggingOn(c)) {
-                return "ADB headunit belum aktif. Buka Pengaturan Android › Tentang perangkat, ketuk \"Nomor build\""
-                        + " 7 kali, lalu di Opsi pengembang nyalakan USB debugging. Setelah itu ketuk tombolnya lagi.";
+                return c.getString(R.string.homeswitch_fail_usb_off);
             }
-            return "USB debugging sudah aktif, tapi headunit ini belum membuka ADB untuk aplikasi (port 5555). Buka"
-                    + " sekali dari komputer dengan: adb tcpip 5555, lalu ketuk tombolnya lagi.";
+            return c.getString(R.string.homeswitch_fail_no_adb);
         }
-        return "Headunit ini menolak mengganti tampilan utama lewat ADB.";
+        return c.getString(R.string.homeswitch_fail_refused);
     }
 
     private static void fail(HomeActivity a, String msg) {
         new AlertDialog.Builder(a, Ui.DIALOG)
-                .setTitle("Belum berhasil")
+                .setTitle(a.getString(R.string.homeswitch_fail_title))
                 .setMessage(msg)
-                .setNegativeButton("Tutup", null)
-                .setPositiveButton("Opsi pengembang", (d, w) ->
+                .setNegativeButton(a.getString(R.string.action_close), null)
+                .setPositiveButton(a.getString(R.string.action_dev_options), (d, w) ->
                         Ui.start(a, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
                 .show();
     }

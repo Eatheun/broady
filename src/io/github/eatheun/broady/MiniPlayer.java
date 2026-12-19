@@ -23,7 +23,7 @@ final class MiniPlayer extends FrameLayout implements Media.Listener {
         title = Ui.add(this, Ui.text(c, 22, Ui.bold, Ui.TEXT), 102, 16, 470, 30);
         artist = Ui.add(this, Ui.text(c, 17, Ui.regular, Ui.TEXT2), 102, 52, 470, 24);
         float cw = Controls.width(62, 38, 50);
-        controls = Ui.add(this, new Controls(c, 62, 38, 50), 600, 14, cw, 62);
+        controls = Ui.add(this, new Controls(c, 62, 38, 50), 719 - cw / 2f, 14, cw, 62);
         View sep = new View(c);
         sep.setBackgroundColor(Ui.LINE);
         Ui.add(this, sep, 930, 20, 1.5f, 50);
@@ -54,8 +54,9 @@ final class MiniPlayer extends FrameLayout implements Media.Listener {
             art.setImageTintList(ColorStateList.valueOf(0xE6FFFFFF));
         }
         String t = m.has() ? m.title() : null, a = m.has() ? m.artist() : null;
-        title.setText(t != null ? t : "Tidak ada yang diputar");
-        artist.setText(a != null ? a : m.has() ? "" : "Ketuk ▶ untuk membuka pemutar musik");
+        title.setText(t != null ? t : getContext().getString(R.string.media_nothing_playing));
+        artist.setText(a != null ? a : m.has() ? "" : getContext().getString(R.string.media_tap_to_open));
+        setContentDescription(Ui.spoken(title.getText(), artist.getText(), getContext().getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
     }
 

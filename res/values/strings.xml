@@ -1,4 +1,167 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Broady</string>
+    <!-- The app name is not translated. -->
+    <string name="app_name" translatable="false">Broady</string>
+    <!-- The name of this language, in this language. The Language list in Settings shows it. -->
+    <string name="language_name">English</string>
+
+    <!-- Sidebar and screen names -->
+    <string name="nav_home">Home</string>
+    <string name="nav_maps">Maps</string>
+    <string name="nav_music">Music</string>
+    <string name="nav_apps">All\nApps</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common actions and states -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_open">Open</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_close">Close</string>
+    <string name="action_go_back">Go back</string>
+    <string name="action_make_default">Make default</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_dev_options">Developer options</string>
+    <string name="status_active">Active</string>
+    <string name="status_allowed">Allowed</string>
+    <string name="toggle_on">On</string>
+    <string name="toggle_off">Off</string>
+
+    <!-- Toasts and short messages -->
+    <string name="toast_cannot_open">Cannot be opened on this head unit</string>
+    <string name="toast_app_not_installed">App is not installed</string>
+    <string name="toast_no_music_player">No music player is installed</string>
+    <string name="toast_no_nav_app">Google Maps or Waze is not installed</string>
+    <string name="toast_play_first">Play something in a music app first</string>
+    <string name="toast_app_hidden">%1$s hidden (restore it from Manage)</string>
+    <string name="toast_added_shortcut">%1$s added to shortcuts</string>
+    <string name="toast_no_hidden">No hidden apps</string>
+    <string name="toast_volume_mcu">Broady cannot set this head unit\'s volume yet. Use the knob or steering wheel buttons.</string>
+    <string name="toast_brightness_perm">Allow \"Modify system settings\" so brightness applies in every app</string>
+
+    <!-- All Apps screen -->
+    <string name="apps_title">All Apps</string>
+    <string name="apps_search_hint">Search apps</string>
+    <string name="apps_manage">Manage</string>
+    <string name="apps_empty">No apps</string>
+    <string name="tab_all">All</string>
+    <string name="tab_nav">Navigation</string>
+    <string name="tab_media">Media</string>
+    <string name="tab_system">System</string>
+    <string name="menu_add_shortcut">Add to Shortcuts</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_hide">Hide</string>
+    <string name="replace_which">Replace which shortcut?</string>
+    <string name="shortcut_empty">Empty</string>
+    <string name="sort_az">Sort A-Z</string>
+    <string name="sort_most_used">Sort by most used</string>
+    <string name="hidden_apps_count">Hidden apps (%1$d)</string>
+    <string name="untick_to_show">Untick to show again</string>
+
+    <!-- Home screen: shortcuts -->
+    <string name="shortcuts_title">Shortcuts</string>
+    <string name="shortcuts_choose">Choose shortcut</string>
+    <string name="shortcut_add">Add</string>
+    <string name="shortcut_n">Shortcut %1$d</string>
+
+    <!-- Home screen: media card and mini player -->
+    <string name="media_music">Music</string>
+    <string name="media_player">Player</string>
+    <string name="media_allow_notif">Allow notification access</string>
+    <string name="media_tap_to_show">Tap here to show what is playing</string>
+    <string name="media_nothing_playing">Nothing playing</string>
+    <string name="media_no_music">No music yet</string>
+    <string name="media_tap_to_open">Tap ▶ to open the music player</string>
+    <string name="media_now_playing">Now Playing</string>
+    <string name="media_paused">Paused</string>
+    <string name="media_playing">Playing</string>
+
+    <!-- Home screen: navigation panel -->
+    <string name="nav_active_footer">Navigation active - tap to open</string>
+    <string name="nav_off_footer">Navigation off - tap to open Maps</string>
+    <string name="nav_need_notif">Allow notification access for turn directions</string>
+
+    <!-- Home screen: clock and weather -->
+    <string name="weather_city">Weather</string>
+    <string name="weather_waiting_gps">Waiting for GPS</string>
+    <string name="weather_allow_location">Allow location in Settings</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_partly">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Foggy</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain_light">Light rain</string>
+    <string name="weather_rain_moderate">Rain</string>
+    <string name="weather_rain_heavy">Heavy rain</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_thunder">Thunderstorm</string>
+
+    <!-- Home screen: speed and sliders -->
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="volume">Volume</string>
+    <string name="brightness">Brightness</string>
+
+    <!-- Settings screen: existing rows -->
+    <string name="settings_title">Settings</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_auto">Auto</string>
+    <string name="side_left">Left</string>
+    <string name="side_right">Right</string>
+    <string name="speed_show">Show</string>
+    <string name="speed_hide">Hide</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_desc">Golden light, dark with wallpaper, or automatic (dark from 6 pm to 6 am).</string>
+    <string name="settings_menu_pos_title">Menu position</string>
+    <string name="settings_menu_pos_desc">Menu bar on the left or right of the screen.</string>
+    <string name="settings_speedo_title">Speedometer</string>
+    <string name="settings_speedo_desc">Hide it if the car already has one; the map widens to fill the card.</string>
+    <string name="settings_make_home_title">Make home screen</string>
+    <string name="settings_make_home_desc">Shows every time the head unit starts. NWD firmware needs USB debugging on to change this (no computer).</string>
+    <string name="settings_location_title">Location (GPS)</string>
+    <string name="settings_location_desc">For the speedometer, map and weather.</string>
+    <string name="settings_notif_title">Notification access</string>
+    <string name="settings_notif_desc">For the music player and Maps/Waze directions on the home screen. Other notifications are not read.</string>
+    <string name="settings_brightness_title">Change screen brightness</string>
+    <string name="settings_brightness_desc">Makes the Brightness slider work everywhere, not only on the home screen.</string>
+    <string name="settings_android_title">Android settings</string>
+    <string name="settings_android_desc">Open the head unit system settings.</string>
+
+    <!-- Settings screen: language, units, accessibility -->
+    <string name="settings_lang_title">Language</string>
+    <string name="settings_lang_desc">The language for the interface. Follow the unit, or pick one.</string>
+    <string name="lang_follow">Follow unit</string>
+    <string name="settings_speedunit_title">Speed unit</string>
+    <string name="settings_speedunit_desc">Kilometres or miles per hour on the speedometer.</string>
+    <string name="settings_textsize_title">Text size</string>
+    <string name="settings_textsize_desc">Make the on-screen text larger or smaller.</string>
+    <string name="text_small">Small</string>
+    <string name="text_normal">Normal</string>
+    <string name="text_large">Large</string>
+    <string name="settings_contrast_title">High contrast</string>
+    <string name="settings_contrast_desc">Stronger colours and text for bright sunlight.</string>
+    <string name="settings_motion_title">Reduced motion</string>
+    <string name="settings_motion_desc">Turn off ripple and page animations.</string>
+
+    <!-- Content descriptions for controls that have no readable text -->
+    <string name="cd_edit">Edit</string>
+    <string name="cd_done">Done</string>
+    <string name="cd_prev">Previous</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_next">Next</string>
+    <string name="cd_like">Like</string>
+    <string name="cd_open_player">Open player</string>
+
+    <!-- Home switch dialogs -->
+    <string name="homeswitch_usb_prompt">When \"Allow USB debugging?\" appears, tick \"Always allow\", then tap OK.</string>
+    <string name="homeswitch_is_default">Broady is now the home screen</string>
+    <string name="homeswitch_restore_message">Go back to the original launcher? Broady stays installed: open it from the app list to make it the home screen again.</string>
+    <string name="homeswitch_fail_not_allowed">Not allowed yet. Tap the button again, tick \"Always allow\" on the \"Allow USB debugging?\" prompt, then tap OK.</string>
+    <string name="homeswitch_fail_usb_off">USB debugging is off. Open Android settings › About device, tap \"Build number\" 7 times, then turn on USB debugging in Developer options. After that, tap the button again.</string>
+    <string name="homeswitch_fail_no_adb">USB debugging is on, but this head unit has not opened ADB to apps (port 5555). Open it once from a computer with: adb tcpip 5555, then tap the button again.</string>
+    <string name="homeswitch_fail_refused">This head unit refused to change the home screen over ADB.</string>
+    <string name="homeswitch_fail_title">That did not work</string>
 </resources>

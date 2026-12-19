@@ -3,24 +3,31 @@ package io.github.eatheun.broady;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
 import android.text.format.DateFormat;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** Indonesian clock and date formatting, and the broadcasts that mark the time as needing a redraw. */
+/**
+ * Clock and date formatting in the chosen language, with 12 or 24 hours as on the unit itself, and the broadcasts that mark
+ * the time as needing a redraw.
+ */
 final class Clock {
-    private static final Locale ID = new Locale("id", "ID");
 
     private Clock() { }
 
     static String time(Context c, Date d) {
-        return new SimpleDateFormat(DateFormat.is24HourFormat(c) ? "HH:mm" : "h:mm", ID).format(d);
+        Configuration unit = new Configuration();
+        unit.setLocale(Ui.unitLocale());
+        boolean h24 = DateFormat.is24HourFormat(c.createConfigurationContext(unit));
+        return new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Ui.locale(c)).format(d);
     }
 
-    static String date(Date d) {
-        return new SimpleDateFormat("EEEE, d MMMM", ID).format(d);
+    static String date(Context c, Date d) {
+        Locale l = Ui.locale(c);
+        return new SimpleDateFormat(DateFormat.getBestDateTimePattern(l, "EEEEdMMMM"), l).format(d);
     }
 
     static IntentFilter filter() {

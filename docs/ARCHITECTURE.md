@@ -14,8 +14,8 @@ downloaded at run time except map tiles and weather.
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests and emulator screenshots on GitHub Actions
-res/                       vector icons, the theme, the network security config, ISRG roots
+ci/, .github/workflows/    build, unit tests, string checks and emulator screenshots on GitHub Actions
+res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
 ```
 
@@ -27,8 +27,9 @@ real screen. Switching screens only changes visibility, so there is no activity 
 second activity to bring back.
 
 The stage is rebuilt from scratch when the screen size changes, when the theme changes, when the menu
-position changes, and when the speedometer is shown or hidden. That is cheap because building a screen
-is only adding views, and it keeps the code free of incremental-update bugs.
+position changes, when the speedometer is shown or hidden, when the language, speed unit, text size,
+high contrast or reduced motion choice changes, and when the unit's own locale changes. That is cheap
+because building a screen is only adding views, and it keeps the code free of incremental-update bugs.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.
@@ -40,14 +41,28 @@ which scales by the smaller of the width and height ratios. The numbers in the s
 the mockup on any landscape screen.
 
 `Ui` also holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
-sets for Light or Dark. Views read the tokens when they are built, which is why changing the theme
-means rebuilding the interface rather than repainting it. The card gradients, glass panels and ripples
-are all built in `Ui`, so a card is a layout plus a few `Ui` calls.
+sets for Light or Dark, with stronger values on top when high contrast is on. Views read the tokens
+when they are built, which is why changing the theme means rebuilding the interface rather than
+repainting it. The card gradients, glass panels and ripples are all built in `Ui`, so a card is a
+layout plus a few `Ui` calls.
 
 `SilkBackground` draws the whole-screen background once into a bitmap when the size or the theme
 changes, so an idle screen costs no CPU. The Dark theme can use an optional
 `res/drawable-nodpi/wall_dark.jpg`; without that file it draws fabric folds instead. The file is
 looked up by name, not by resource id, so the build works without it and git ignores it.
+
+The interface language is a choice in shared preferences, not a system setting: `Ui.locale` reads
+it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
+from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
+them at the language again each time. A right-to-left language mirrors the layout because `Ui.at`
+measures x from the right edge and the stage is set to right-to-left. The menu bar keeps its physical
+side, and the map, the speedometer and the player controls keep their direction. The labels live in
+`res/values/strings.xml` (English, the default) with `res/values-in/strings.xml` (Indonesian) as the
+first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
+the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
+
+At the large text size, `Ui.add` lets a text box that is too low grow upwards, and `Ui.textIn` holds a
+long line back to what fits its box.
 
 ## Cards
 
@@ -84,10 +99,11 @@ them: the clock card, the drive card, the shortcuts card, the player card, and t
 
 ## Preferences
 
-User settings live in shared preferences, one file per area: `ui` (theme, menu position, speedometer,
-and the previous NWD launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort
-order and how often each app was opened), `media` (the app that played last), `volume` (the learned
-MCU maximum and method), and `weather` (the last result).
+User settings live in shared preferences, one file per area: `ui` (theme, menu position,
+speedometer, language, speed unit, text size, high contrast, reduced motion, and the previous NWD
+launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
+each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
+method), and `weather` (the last result).
 
 ## Unit-specific code
 
@@ -115,9 +131,12 @@ break and needs no device:
 - `GpsSpeed` - when a fix counts as a speed.
 - `TilesCache` - the request queue, retry delay, age and disk trimming.
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
-- `Weather` - WMO weather codes to icon shapes and text.
+- `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
 
-The screen itself is checked by the emulator screenshots in CI, not by unit tests.
+The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
+right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
+checks that fail on a missing translation or a control without a spoken description, not by unit tests.
+A screen reader pass on a real head unit is still to be done.
 
 ## Planned split
 

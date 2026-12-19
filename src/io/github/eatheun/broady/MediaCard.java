@@ -46,16 +46,19 @@ final class MediaCard extends FrameLayout implements Media.Listener {
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         appName = Ui.add(this, Ui.text(c, 17, Ui.medium, Ui.TEXT), 270, 20, 360, 22);
         status = Ui.add(this, Ui.text(c, 13, Ui.regular, Ui.TEXT2), 270, 44, 360, 18);
-        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 644, 20, 40, 40);
-        heart.setPadding(Ui.px(5), Ui.px(5), Ui.px(5), Ui.px(5));
+        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 640, 16, 48, 48);
+        heart.setPadding(Ui.px(9), Ui.px(9), Ui.px(9), Ui.px(9));
+        heart.setContentDescription(c.getString(R.string.cd_like));
         Ui.pressable(heart, -1);
         heart.setOnClickListener(v -> Media.get(c).like());
         title = Ui.add(this, Ui.text(c, 30, Ui.bold, Ui.TEXT), 224, 82, 460, 38);
         artist = Ui.add(this, Ui.text(c, 18, Ui.regular, Ui.TEXT2), 224, 124, 460, 24);
         bar = Ui.add(this, new Bar(c), 224, 160, 460, 8);
-        pos = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 224, 174, 120, 18);
-        dur = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 564, 174, 120, 18);
-        dur.setGravity(Gravity.END);
+        // The progress runs left to right in every language, so the elapsed time is always on the left.
+        boolean rtl = Ui.layoutRtl;
+        pos = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), rtl ? 564 : 224, 174, 120, 18);
+        dur = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), rtl ? 224 : 564, 174, 120, 18);
+        (rtl ? pos : dur).setGravity(Gravity.END);
         float cw = Controls.width(66, 40, 52);
         controls = Ui.add(this, new Controls(c, 66, 40, 52), 454 - cw / 2f, 188, cw, 66);
         setOnClickListener(v -> open());
@@ -90,22 +93,22 @@ final class MediaCard extends FrameLayout implements Media.Listener {
             int pad = Ui.px(8);
             appIcon.setPadding(pad, pad, pad, pad);
         }
-        appName.setText(app != null ? app.label : "Musik");
+        appName.setText(app != null ? app.label : c.getString(R.string.media_music));
         heart.setVisibility(View.GONE);
         if (!Media.allowed(c)) {
-            status.setText("Pemutar");
-            title.setText("Izinkan akses notifikasi");
-            artist.setText("Ketuk di sini supaya musik yang diputar tampil");
+            status.setText(c.getString(R.string.media_player));
+            title.setText(c.getString(R.string.media_allow_notif));
+            artist.setText(c.getString(R.string.media_tap_to_show));
             placeholderArt();
         } else if (!m.has()) {
-            status.setText("Tidak ada yang diputar");
-            title.setText("Belum ada musik");
-            artist.setText("Ketuk ▶ untuk membuka pemutar musik");
+            status.setText(c.getString(R.string.media_nothing_playing));
+            title.setText(c.getString(R.string.media_no_music));
+            artist.setText(c.getString(R.string.media_tap_to_open));
             placeholderArt();
         } else {
-            status.setText(m.playing() ? "Now Playing" : "Dijeda");
+            status.setText(m.playing() ? c.getString(R.string.media_now_playing) : c.getString(R.string.media_paused));
             String t = m.title(), a = m.artist();
-            title.setText(t != null ? t : app != null ? app.label : "Memutar");
+            title.setText(t != null ? t : app != null ? app.label : c.getString(R.string.media_playing));
             artist.setText(a != null ? a : "");
             Bitmap b = m.art();
             if (b != null) {
@@ -119,6 +122,8 @@ final class MediaCard extends FrameLayout implements Media.Listener {
             }
             showLike(m);
         }
+        setContentDescription(Ui.spoken(appName.getText(), status.getText(), title.getText(), artist.getText(),
+                c.getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
         showProgress();
         h.removeCallbacks(tick);
@@ -188,6 +193,8 @@ final class MediaCard extends FrameLayout implements Media.Listener {
 
         Bar(Context c) {
             super(c);
+            // The position and duration text already carry the progress; the line is decoration.
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             track.setColor(Ui.TRACK);
             fill.setColor(Ui.ACCENT);
         }

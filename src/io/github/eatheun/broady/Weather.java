@@ -54,7 +54,8 @@ final class Weather {
         lon = Double.longBitsToDouble(p.getLong("lon", Double.doubleToLongBits(Double.NaN)));
     }
 
-    static void update(Context c, Location l, final Runnable done) {
+    /** {@code lang} is the language for the city name; {@code done} runs on the UI thread when there is something new. */
+    static void update(Context c, Location l, final Locale lang, final Runnable done) {
         load(c);
         if (busy || l == null) return;
         long now = System.currentTimeMillis();
@@ -70,7 +71,7 @@ final class Weather {
         final double la = l.getLatitude(), lo = l.getLongitude();
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
-            final String name = geocode(app, la, lo);
+            final String name = geocode(app, lang, la, lo);
             int t = NO_TEMP, cd = -1;
             boolean d = true, ok = false;
             try {
@@ -111,10 +112,10 @@ final class Weather {
         return r[0];
     }
 
-    private static String geocode(Context c, double la, double lo) {
+    private static String geocode(Context c, Locale lang, double la, double lo) {
         if (!Geocoder.isPresent()) return null;
         try {
-            List<Address> list = new Geocoder(c, new Locale("id", "ID")).getFromLocation(la, lo, 1);
+            List<Address> list = new Geocoder(c, lang).getFromLocation(la, lo, 1);
             if (list == null || list.isEmpty()) return null;
             Address a = list.get(0);
             String n = a.getLocality();
@@ -155,21 +156,22 @@ final class Weather {
         return CLOUD;
     }
 
-    static String desc() {
+    /** WMO weather code to a stable key; the interface turns the key into a translated string. */
+    static String descKey() {
         int c = code;
         if (c < 0) return null;
-        if (c == 0) return "Cerah";
-        if (c == 1) return "Cerah";
-        if (c == 2) return "Cerah berawan";
-        if (c == 3) return "Berawan";
-        if (c == 45 || c == 48) return "Berkabut";
-        if (c >= 51 && c <= 57) return "Gerimis";
-        if (c == 61 || c == 80) return "Hujan ringan";
-        if (c == 63 || c == 81) return "Hujan sedang";
-        if (c == 65 || c == 82) return "Hujan lebat";
-        if (c == 66 || c == 67) return "Hujan";
-        if ((c >= 71 && c <= 77) || c == 85 || c == 86) return "Salju";
-        if (c >= 95) return "Hujan petir";
-        return "Berawan";
+        if (c == 0) return "clear";
+        if (c == 1) return "clear";
+        if (c == 2) return "partly";
+        if (c == 3) return "cloudy";
+        if (c == 45 || c == 48) return "fog";
+        if (c >= 51 && c <= 57) return "drizzle";
+        if (c == 61 || c == 80) return "rain_light";
+        if (c == 63 || c == 81) return "rain_moderate";
+        if (c == 65 || c == 82) return "rain_heavy";
+        if (c == 66 || c == 67) return "rain";
+        if ((c >= 71 && c <= 77) || c == 85 || c == 86) return "snow";
+        if (c >= 95) return "thunder";
+        return "cloudy";
     }
 }

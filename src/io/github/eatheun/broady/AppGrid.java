@@ -37,6 +37,8 @@ final class AppGrid extends FrameLayout {
     private final FrameLayout strip;
     private final Map<String, View> cells = new HashMap<>();
     private final int slop;
+    /** 1 when the next page lies to the right, -1 when it lies to the left (right-to-left). */
+    private final int dir = Ui.layoutRtl ? -1 : 1;
     private PageListener pageListener;
     private VelocityTracker vt;
     private int page, pages = 1;
@@ -79,7 +81,7 @@ final class AppGrid extends FrameLayout {
         cells.putAll(keep);
         if (reset || page >= pages) page = reset ? 0 : pages - 1;
         strip.animate().cancel();
-        strip.setTranslationX(-page * pageWidth());
+        strip.setTranslationX(-page * pageWidth() * dir);
         if (pageListener != null) pageListener.onPage(page, pages);
     }
 
@@ -88,6 +90,7 @@ final class AppGrid extends FrameLayout {
         if (v != null) return v;
         Context c = getContext();
         FrameLayout f = new FrameLayout(c);
+        f.setContentDescription(a.label);
         ImageView iv = Ui.add(f, new ImageView(c), 38, 0, 112, 112);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         iv.setImageBitmap(a.icon);
@@ -109,7 +112,7 @@ final class AppGrid extends FrameLayout {
 
     private void snap(int target) {
         page = Math.max(0, Math.min(pages - 1, target));
-        strip.animate().translationX(-page * pageWidth()).setDuration(220)
+        strip.animate().translationX(-page * pageWidth() * dir).setDuration(Ui.reduceMotion ? 0 : 220)
                 .setInterpolator(new DecelerateInterpolator()).start();
         if (pageListener != null) pageListener.onPage(page, pages);
     }
@@ -153,24 +156,24 @@ final class AppGrid extends FrameLayout {
                 down(e);
                 return true;
             case MotionEvent.ACTION_MOVE: {
-                float dx = e.getX() - downX;
+                float dx = (e.getX() - downX) * dir;
                 if (!dragging && pages > 1 && Math.abs(dx) > slop) dragging = true;
                 if (dragging) {
-                    float tx = startTx + dx, min = -(pages - 1) * pageWidth();
+                    float tx = startTx * dir + dx, min = -(pages - 1) * pageWidth();
                     // Hold at the ends: a swipe past the first/last page only moves a third of the way.
                     if (tx > 0) tx /= 3f;
                     else if (tx < min) tx = min + (tx - min) / 3f;
-                    strip.setTranslationX(tx);
+                    strip.setTranslationX(tx * dir);
                 }
                 return true;
             }
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 if (dragging) {
-                    float dx = e.getX() - downX, vx = 0;
+                    float dx = (e.getX() - downX) * dir, vx = 0;
                     if (vt != null) {
                         vt.computeCurrentVelocity(1000);
-                        vx = vt.getXVelocity();
+                        vx = vt.getXVelocity() * dir;
                     }
                     int target = page;
                     if (dx < -pageWidth() / 4f || vx < -800) target++;
@@ -199,6 +202,8 @@ final class AppGrid extends FrameLayout {
 
         Dots(Context c) {
             super(c);
+            // A decorative page indicator.
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             on.setColor(Ui.ACCENT);
             off.setColor(Ui.OFF);
         }
@@ -213,7 +218,8 @@ final class AppGrid extends FrameLayout {
             if (pages <= 1) return;
             float r = Ui.pxf(5), gap = Ui.pxf(12), w = pages * 2 * r + (pages - 1) * gap;
             float x = (getWidth() - w) / 2f + r, cy = getHeight() / 2f;
-            for (int i = 0; i < pages; i++, x += 2 * r + gap) c.drawCircle(x, cy, r, i == page ? on : off);
+            int at = Ui.layoutRtl ? pages - 1 - page : page;
+            for (int i = 0; i < pages; i++, x += 2 * r + gap) c.drawCircle(x, cy, r, i == at ? on : off);
         }
     }
 }

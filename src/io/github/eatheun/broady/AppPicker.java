@@ -48,7 +48,7 @@ final class AppPicker {
                 if (a == null) {
                     iv.setImageResource(R.drawable.ic_close);
                     iv.setImageTintList(ColorStateList.valueOf(Ui.TEXT2));
-                    tv.setText("Kosongkan");
+                    tv.setText(c.getString(R.string.action_clear));
                 } else {
                     iv.setImageTintList(null);
                     iv.setImageBitmap(a.icon);
@@ -60,7 +60,7 @@ final class AppPicker {
         new AlertDialog.Builder(c, Ui.DIALOG)
                 .setTitle(title)
                 .setAdapter(adapter, (d, which) -> pick.pick(list.get(which)))
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(c.getString(R.string.action_cancel), null)
                 .show();
     }
 
@@ -75,11 +75,12 @@ final class AppPicker {
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         row.addView(iv, new LinearLayout.LayoutParams(Ui.px(48), Ui.px(48)));
         TextView tv = new TextView(c);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(20));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(20) * Ui.fontScale);
         tv.setTextColor(Ui.TEXT);
         tv.setSingleLine(true);
+        tv.setGravity(Ui.textStart());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.leftMargin = Ui.px(18);
+        lp.setMarginStart(Ui.px(18));
         row.addView(tv, lp);
         return row;
     }
