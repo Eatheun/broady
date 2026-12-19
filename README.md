@@ -1,5 +1,7 @@
 # Broady
 
+**English** | [Bahasa Indonesia](README.id.md)
+
 Broady is a light, free and open source launcher for Android car head units. It replaces the stock
 home screen with one dashboard: a large clock and the weather, a GPS speedometer, turn-by-turn
 instructions from the navigation app, a player card for any music app, volume and brightness
@@ -9,7 +11,7 @@ another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is under 100 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is under 120 KB.
 - Needs Android 7.0 or newer. The layout is designed for a 1280x720 landscape screen and scales.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
@@ -19,40 +21,58 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 This is version 0.3.0. The home screen works, and one head unit family has unit-specific handling.
 Unit tests cover the rule classes (GPS speed, turn distance, map tile cache, volume steps and
 weather codes); the screens themselves are checked with screenshots taken on an Android 10 emulator
-in CI. The interface text is Indonesian. There is no published release yet, so build the APK from
-source.
+in CI. The interface is English by default, and Bahasa Indonesia is the first translation; see
+[Languages and accessibility](#languages-and-accessibility) below. There is no published release
+yet, so build the APK from source.
 
-Plans for other languages, accessibility, themes, custom cards and unit support are written down in
-[docs/VISION.md](docs/VISION.md), and that file marks them as plans rather than as what the app does
-now.
+Plans for themes, custom cards and unit support are written down in [docs/VISION.md](docs/VISION.md),
+and that file marks them as plans rather than as what the app does now.
 
 ## What is on the home screen
 
-The interface is Indonesian, so this file gives the on-screen label in brackets after the English
-name.
+Names below are the English on-screen labels; the interface language is a choice in Settings, as
+described under [Languages and accessibility](#languages-and-accessibility).
 
 | Card | What it does |
 |---|---|
 | Clock and weather | A large clock, the date, and the current temperature with the city name. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
-| Speed and navigation | Speed from GPS on a 0-140 km/h ring. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. The panel behind it shows a live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position, with the turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications drawn over it. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
-| Shortcuts (**Pintasan**) | Six app icons in a 3x2 grid. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
-| Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button (**Musik**) open the app that played music last, or a fallback player when none is recorded. |
-| Volume and brightness (**Volume**, **Kecerahan**) | Two sliders. They follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the slider steps the volume one step at a time like the knob does. |
+| Speed and navigation | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. The panel behind it shows a live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position, with the turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications drawn over it. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
+| Shortcuts | Six app icons in a 3x2 grid. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
+| Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
+| Volume and brightness | Two sliders. They follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the slider steps the volume one step at a time like the knob does. |
 
-The sidebar holds a small clock, the WiFi and Bluetooth status, and the way to Home (**Home**), Maps
-(**Maps**), music (**Musik**, or the name of your music app once Broady finds one), All Apps (**Semua
-Aplikasi**) and Settings (**Pengaturan**). Settings puts it on the left or on the right.
+The sidebar holds a small clock, the WiFi and Bluetooth status, and the way to Home, Maps, music
+(or the name of your music app once Broady finds one), All Apps and Settings. Settings puts it on
+the left or on the right.
 
-**All Apps** (**Semua Aplikasi**) is a searchable list with All (**Semua**), Navigation
-(**Navigasi**), Media (**Media**) and System (**Sistem**) tabs, a paged 6x2 grid, a mini player, and
-an Arrange menu (**Atur**) that sorts A-Z or by most opened and brings hidden apps back. Long-press
-an icon to add it to a shortcut (**Tambahkan ke Pintasan**), open its app info (**Info aplikasi**),
-or hide it (**Sembunyikan**).
+All Apps is a searchable list with All, Navigation, Media and System tabs, a paged 6x2 grid, a mini
+player, and a Manage menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
+an icon to add it to a shortcut, open its app info, or hide it.
 
-**Settings** (**Pengaturan**) holds the theme (**Tema**): Light (**Terang**), Dark (**Gelap**), or
-Auto (**Otomatis**), which is dark from 18:00 to 06:00. It also holds the menu position (**Posisi
-menu**), left (**Kiri**) or right (**Kanan**), whether to show the speedometer (**Speedometer**), and
-a row for each permission you grant yourself, with its current status and a button to grant it.
+Settings holds the theme: Light, Dark, or Auto, which is dark from 18:00 to 06:00. It also holds
+the menu position (left or right), whether to show the speedometer, the language, speed unit, text
+size, high contrast and reduced motion choices described under
+[Languages and accessibility](#languages-and-accessibility), and a row for each permission you
+grant yourself, with its current status and a button to grant it.
+
+## Languages and accessibility
+
+The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row follows the
+unit's own locale or picks one. Dates, numbers and app sorting follow the chosen locale. The speed
+unit starts from the locale - km/h, or mph in the few countries that drive on the right and read
+miles per hour - and can be changed in Settings. A right-to-left language mirrors the whole layout;
+the map and the speedometer draw on a canvas and stay put.
+
+Settings also holds the accessibility choices: text size (small, normal or large), a high-contrast
+theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
+spoken description, the volume and brightness sliders are exposed as proper adjustable controls
+with their value, and touch targets are at least 48 dp.
+
+This README is available in the same languages: this file is English and
+[README.id.md](README.id.md) is Indonesian. Adding a language - to the app or to the README - is a
+copy-one-file, translate-it, add-one-link step described in
+[CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language). A screen-reader pass on a real head unit is
+still to come; the automated checks cover spoken descriptions and translations.
 
 ## What works on which unit
 
@@ -62,7 +82,7 @@ proportions.
 
 | Unit | Status |
 |---|---|
-| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and takes screenshots of all three screens in both themes on every pull request. |
+| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of all three screens in English, Indonesian, a right-to-left test language, at the largest text size and in high contrast on every pull request. |
 | Units running NWD K2401 firmware | The firmware the head-unit-specific code was written for. It is the only one with special handling today. |
 | Any other Android head unit | Nothing unit-specific applies, so it gets the generic Android paths: the standard Home app choice and the standard Android volume. Not tested yet. |
 
@@ -90,7 +110,7 @@ installed, the `zip` and `openssl` commands, and `adb` on the PATH for installin
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 ./build.sh          # -> build/broady.apk
-./test.sh           # download pinned JUnit, then run the unit tests
+./test.sh           # run the string checks, download pinned JUnit, then run the unit tests
 ```
 
 `build.sh` runs aapt2, javac, d8, zip, zipalign and apksigner directly. There is no Gradle and no
@@ -123,22 +143,20 @@ From a USB stick, without a computer:
 2. On the head unit, open the APK with a file manager, tap INSTALL, then OPEN. Allow installs from
    unknown sources if it asks.
 3. Allow Location when it asks.
-4. Open Settings (**Pengaturan**) in Broady and use the button on each row you need:
-   - notification access (**Akses notifikasi**), for the player card and turn instructions;
-   - modify system settings (**Ubah kecerahan layar**), so the brightness slider covers the whole
-     system;
-   - make it the main display (**Jadikan tampilan utama**), so Broady shows every time the unit
-     starts.
+4. Open Settings in Broady and use the button on each row you need:
+   - notification access, for the player card and turn instructions;
+   - modify system settings, so the brightness slider covers the whole system;
+   - make it the main display, so Broady shows every time the unit starts.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
 
 On NWD firmware the unit picks its launcher from the `persist.nwd.launcher.default` property at boot,
 not from Android's Home choice, so until you make Broady the main display it goes back to the stock
-launcher every time the car starts. The button on the "make it the main display" row (**Jadikan
-tampilan utama**) changes that property through the unit's own ADB, with no computer:
+launcher every time the car starts. The button on the "make it the main display" row changes that
+property through the unit's own ADB, with no computer:
 
 1. Turn on USB debugging: Android Settings, About device, tap Build number seven times, then
    Developer options, USB debugging.
-2. Tap the button (**Jadikan utama**) on that row in Broady's Settings (**Pengaturan**).
+2. Tap the button on that row in Broady's Settings.
 3. When "Allow USB debugging?" appears, tick "Always allow", then tap OK.
 
 If a message mentions port 5555 (common on Android 11 and later), the unit has not opened its ADB to
@@ -147,8 +165,8 @@ apps. From a computer that already reaches the unit over ADB, by USB cable or wi
 appears when you switch back to the stock launcher, run `adb tcpip 5555` the same way, or use the
 commands in [the undo section](#what-broady-changes-on-the-unit-and-how-to-undo-it).
 
-Once is enough; the choice is stored. The same button, now shown as active (**Aktif**), goes back to
-the stock launcher.
+Once is enough; the choice is stored. The same button, now shown as active, goes back to the stock
+launcher.
 
 With ADB from a computer, which also grants the permissions in one go:
 
@@ -166,7 +184,7 @@ signed with the same key installs over the Broady you already have.
 
 Broady has its own application ID, so it does not update GoldenDash: it installs as a separate app
 beside it. GoldenDash's settings, shortcuts and permissions are not carried over, so set them again
-in Broady, including the "make it the main display" row (**Jadikan tampilan utama**).
+in Broady, including the "make it the main display" row.
 
 ## What Broady changes on the unit, and how to undo it
 
@@ -174,7 +192,7 @@ Broady does not remove, disable or change other apps. This is everything it chan
 
 | Change | When | How to undo it |
 |---|---|---|
-| NWD default launcher, `persist.nwd.launcher.default=io.github.eatheun.broady` | The "make it the main display" button (**Jadikan utama**), or `./build.sh install` | Tap the same button, now shown as active (**Aktif**), and confirm with Go back (**Kembali**), or run the `setprop` command below |
+| NWD default launcher, `persist.nwd.launcher.default=io.github.eatheun.broady` | The "make it the main display" button, or `./build.sh install` | Tap the same button, now shown as active, and confirm with Go back, or run the `setprop` command below |
 | Android's Home app choice | The same button, `./build.sh install`, or your own choice in Android Settings | Android Settings, Apps, Default apps, Home app |
 | Broady's ADB key | When you tick "Always allow" under "Allow USB debugging?" | Developer options, Revoke USB debugging authorizations. This also removes the computers you allowed. Turn USB debugging off too if you do not need it |
 | Location permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Permissions |
@@ -208,9 +226,9 @@ adb uninstall io.github.eatheun.broady
 
 You grant three of them yourself: location, modify system settings and notification access. Each is
 optional: the screen still works without it, and only the feature that needs it is limited or
-unavailable. Settings (**Pengaturan**) has a row for each, with its status and a button to grant it:
-**Lokasi (GPS)**, **Ubah kecerahan layar** and **Akses notifikasi**. Android grants Internet, network
-state and Bluetooth when Broady is installed, so they have no row there.
+unavailable. Settings has a row for each, with its status and a button to grant it: Location (GPS),
+Change screen brightness and Notification access. Android grants Internet, network state and
+Bluetooth when Broady is installed, so they have no row there.
 
 ## Privacy
 
@@ -227,13 +245,15 @@ state and Bluetooth when Broady is installed, so they have no row there.
 - The city name comes from Android's own Geocoder, which gets the same position and may look it up
   through a network service on the unit.
 - The only other connection is the optional USB debugging one to the unit's own ADB, which the "make
-  it the main display" button (**Jadikan utama**) uses and which stays on 127.0.0.1.
+  it the main display" button uses and which stays on 127.0.0.1.
 - Map tiles are © OpenStreetMap contributors and the attribution is drawn on the map.
 
 ## Checks
 
-GitHub Actions builds the app, runs the unit tests and takes emulator screenshots on every pull
-request and on `main`. [CONTRIBUTING.md](CONTRIBUTING.md#ci-checks) lists each check.
+GitHub Actions builds the app, runs the unit tests, fails on a missing translation or a hard-coded
+on-screen label, fails on a control without a spoken description, and takes emulator screenshots in
+several languages on every pull request and on `main`. [CONTRIBUTING.md](CONTRIBUTING.md#ci-checks)
+lists each check.
 
 ## Before you drive
 
@@ -250,7 +270,7 @@ Use this at your own risk. The software is provided "as it is", without any warr
   as a fork of.
 - [KlikDash](https://github.com/ashafizullah/klikdash) (MIT): the inspiration for the lightweight
   no-Gradle launcher approach on NWD head units, its build method, the ISRG root certificates for
-  Android 7.0, and the local ADB client used by the "make it the main display" button (**Jadikan utama**).
+  Android 7.0, and the local ADB client used by the "make it the main display" button.
 - [Material Icons](https://fonts.google.com/icons) by Google (Apache 2.0) for the interface icons.
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (data © OpenStreetMap contributors, ODbL)
   for the map.
@@ -263,5 +283,5 @@ trademarks belong to their owners.
 
 [MIT](LICENSE) © 2026 agungpmbd
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and report, and
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test, report and add a language, and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is put together.

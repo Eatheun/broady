@@ -1,0 +1,296 @@
+# Broady
+
+[English](README.md) | **Bahasa Indonesia**
+
+Broady adalah launcher yang ringan, gratis, dan open source untuk head unit Android mobil. Launcher
+ini menggantikan layar home bawaan dengan satu dasbor: jam besar dan cuaca, speedometer GPS,
+petunjuk belokan dari aplikasi navigasi, kartu pemutar untuk aplikasi musik apa pun, slider volume
+dan kecerahan, serta enam pintasan pilihan Anda. Semuanya bisa dijangkau dengan jempol tanpa
+membuka aplikasi lain.
+
+Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendash) karya agungpmbd.
+Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
+ulang.
+
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya di bawah 120 KB.
+- Butuh Android 7.0 atau lebih baru. Tata letaknya dirancang untuk layar landscape 1280x720 dan
+  terskala.
+- Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server sendiri.
+- Berlisensi MIT.
+
+## Kondisi sekarang
+
+Ini versi 0.3.0. Layar home sudah berfungsi, dan satu keluarga head unit punya penanganan khusus.
+Uji unit mencakup kelas-kelas aturan (kecepatan GPS, jarak belokan, cache tile peta, langkah
+volume, dan kode cuaca); layarnya sendiri diperiksa dengan tangkapan layar dari emulator Android 10
+di CI. Antarmukanya default English, dan Bahasa Indonesia adalah terjemahan pertamanya; lihat
+[Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas) di bawah. Belum ada rilis yang dipublikasikan,
+jadi build APK dari sumbernya.
+
+Rencana untuk tema, kartu khusus, dan dukungan unit ditulis di [docs/VISION.md](docs/VISION.md), dan
+berkas itu menandainya sebagai rencana, bukan sebagai apa yang dilakukan aplikasi sekarang.
+
+## Apa yang ada di layar home
+
+Nama di bawah adalah label layar dalam English; bahasa antarmuka adalah pilihan di Pengaturan,
+seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
+
+| Kartu | Fungsinya |
+|---|---|
+| Jam dan cuaca | Jam besar, tanggal, dan suhu saat ini dengan nama kota. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
+| Kecepatan dan navigasi | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/h atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Panel di belakangnya menampilkan peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi Anda, dengan petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd digambar di atasnya. Ketuk panelnya untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
+| Pintasan | Enam ikon aplikasi dalam grid 3x2. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. |
+| Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada yang diputar, tombol putar dan tombol Musik membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
+| Volume dan kecerahan | Dua slider. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi slider menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
+
+Bilah samping memuat jam kecil, status WiFi dan Bluetooth, serta jalan ke Home, Maps, musik (atau
+nama aplikasi musik Anda setelah Broady menemukannya), Semua Aplikasi, dan Pengaturan. Pengaturan
+meletakkannya di kiri atau kanan.
+
+Semua Aplikasi adalah daftar dengan pencarian, tab Semua, Navigasi, Media, dan Sistem, grid 6x2 yang
+bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau menurut paling sering
+dibuka serta mengembalikan aplikasi tersembunyi. Tekan lama sebuah ikon untuk menambahkannya ke
+pintasan, membuka info aplikasi, atau menyembunyikannya.
+
+Pengaturan memuat tema: Terang, Gelap, atau Otomatis (gelap dari pukul 18.00 sampai 06.00). Ia juga
+memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
+kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di
+[Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda
+berikan sendiri, dengan statusnya dan tombol untuk memberikannya.
+
+## Bahasa dan aksesibilitas
+
+Aplikasi ini membawa dua bahasa: English (default) dan Bahasa Indonesia. Di Pengaturan, baris
+Bahasa mengikuti locale unit itu sendiri atau memilih satu. Tanggal, angka, dan pengurutan aplikasi
+mengikuti locale yang dipilih. Satuan kecepatan mulai dari locale - km/j, atau mph di beberapa
+negara yang mengemudi di sisi kanan dan membaca mil per jam - dan bisa diubah di Pengaturan. Bahasa
+kanan-ke-kiri mencerminkan seluruh tata letak; peta dan speedometer digambar di kanvas dan tetap di
+tempatannya.
+
+Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (kecil, normal, atau besar), tema kontras
+tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tidak punya teks yang
+terbaca membawa deskripsi lisan, slider volume dan kecerahan dikenali sebagai kontrol adjustable
+yang benar beserta nilainya, dan target sentuh minimal 48 dp.
+
+README ini tersedia dalam bahasa yang sama: berkas ini berbahasa Indonesia dan
+[README.md](README.md) berbahasa Inggris. Menambah bahasa - untuk aplikasi maupun README - adalah
+langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan di
+[CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language). Pemeriksaan pembaca layar di head unit nyata
+masih menunggu; pemeriksaan otomatis yang ada mencakup deskripsi lisan dan terjemahan.
+
+## Unit mana yang didukung
+
+Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Semua
+posisi ditulis dalam unit desain 1280x720 dan diskalakan oleh `Ui.px()`, jadi layar landscape lain
+tetap berproporsi sama.
+
+| Unit | Status |
+|---|---|
+| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar ketiga layar dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. |
+| Unit dengan firmware NWD K2401 | Firmware tempat kode khusus head unit ditulis. Satu-satunya yang punya penanganan khusus saat ini. |
+| Head unit Android lain | Tidak ada kode khusus unit yang berlaku, jadi ia mendapat jalur Android generik: pilihan Home app standar dan volume Android standar. Belum diuji. |
+
+Semua laporan ini dibuat untuk GoldenDash, sebelum fork. Broady sendiri belum diuji di unit-unit
+ini:
+
+| Unit | Laporan untuk GoldenDash |
+|---|---|
+| Audioteq AQ-A9 (NWD K2401) | Home, pemutar, petunjuk belokan, dan kecerahan diuji. Volume MCU belum diuji. |
+| Peerless AI Box (Cello Audio) | Dilaporkan berfungsi oleh pengguna. |
+
+Penanganan NWD mencakup dua hal: memilih launcher saat boot dan volume MCU.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#unit-specific-code) menyebut di mana masing-masing
+tinggal di kode.
+
+Laporan dari head unit lain diterima. [Buka issue](https://github.com/Eatheun/broady/issues) dengan
+model unit, ukuran layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Build
+
+Anda butuh JDK (17 atau lebih baru), Android SDK dengan `build-tools` dan satu `platforms/android-*`
+terpasang, perintah `zip` dan `openssl`, serta `adb` di PATH untuk memasang. Arahkan `ANDROID_HOME`
+ke SDK.
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+./build.sh          # -> build/broady.apk
+./test.sh           # jalankan pemeriksaan string, unduh JUnit yang dipin, lalu jalankan uji unit
+```
+
+`build.sh` menjalankan aapt2, javac, d8, zip, zipalign, dan apksigner langsung. Tanpa Gradle dan
+tanpa wrapper untuk diunduh. [CONTRIBUTING.md](CONTRIBUTING.md#test) menjelaskan uji unit.
+
+### Penandatanganan
+
+Build rilis mengambil keystore dan file sandi dari environment:
+
+```bash
+BROADY_KEYSTORE=/path/to/broady.jks BROADY_KEYSTORE_PASS_FILE=/path/to/pass.txt ./build.sh
+```
+
+Keduanya harus diset bersama, dan kedua berkas harus ada; menyet salah satu saja, atau menyebut
+berkas yang tidak ada, menghentikan build dengan pesan yang jelas. Sandi dibaca ke environment dan
+tidak pernah dicetak.
+
+Bila kedua variabel tidak diset, `build.sh` membuat kunci pengembangan sementara di bawah `.keys/`
+(diabaikan oleh git) supaya build selalu bisa jalan, dan dinyatakan dengan jelas bahwa itu bukan
+kunci rilis. APK yang ditandatangani dengan kunci itu tidak bisa memperbarui aplikasi yang terpasang
+dengan kunci rilis.
+
+Cadangkan keystore rilis Anda. Tanpa kunci yang sama, APK baru tidak bisa memperbarui aplikasi yang
+sudah terpasang.
+
+## Pasang
+
+Dari USB stick, tanpa komputer:
+
+1. Salin `build/broady.apk` ke stick.
+2. Di head unit, buka APK dengan file manager, ketuk INSTALL, lalu OPEN. Izinkan pemasangan dari
+   sumber tidak dikenal bila ditanya.
+3. Izinkan Lokasi saat ditanya.
+4. Buka Pengaturan di Broady dan gunakan tombol di setiap baris yang Anda butuh:
+   - akses notifikasi, untuk kartu pemutar dan petunjuk belokan;
+   - ubah setelan sistem, supaya slider kecerahan berlaku untuk seluruh sistem;
+   - jadikan tampilan utama, supaya Broady tampil setiap kali unit menyala.
+5. Dengan mobil terparkir, jalankan pemeriksaan di [Sebelum menyetir](#sebelum-menyetir) di bawah.
+
+Pada firmware NWD, unit memilih launcher-nya dari properti `persist.nwd.launcher.default` saat
+boot, bukan dari pilihan Home Android, jadi sampai Anda menjadikan Broady tampilan utama, ia kembali
+ke launcher bawaan setiap kali mobil menyala. Tombol di baris "jadikan tampilan utama" mengubah
+properti itu lewat ADB unit sendiri, tanpa komputer:
+
+1. Nyalakan USB debugging: Pengaturan Android, Tentang perangkat, ketuk Nomor build tujuh kali,
+   lalu Opsi pengembang, USB debugging.
+2. Ketuk tombol di baris itu di Pengaturan Broady.
+3. Saat "Allow USB debugging?" muncul, centang "Always allow", lalu ketuk OK.
+
+Bila pesan menyebut port 5555 (umum di Android 11 dan setelahnya), unit belum membuka ADB-nya untuk
+aplikasi. Dari komputer yang sudah menjangkau unit lewat ADB, baik lewat kabel USB maupun wireless
+debugging, jalankan `adb tcpip 5555` sekali lalu ketuk tombolnya lagi, atau jalankan
+`./build.sh install` sebagai gantinya. Bila pesan muncul saat Anda kembali ke launcher bawaan,
+jalankan `adb tcpip 5555` dengan cara sama, atau gunakan perintah di
+[bagian pembatalan](#apa-yang-diubah-broady-di-unit-dan-cara-membatalkannya).
+
+Sekali sudah cukup; pilihannya tersimpan. Tombol yang sama, kini tampil sebagai aktif,
+mengembalikan launcher bawaan.
+
+Dengan ADB dari komputer, yang juga memberi izin sekaligus:
+
+```bash
+adb connect <your-head-unit-ip>:5555
+./build.sh install
+```
+
+Untuk memperbarui Broady, pasang APK baru di atas yang lama. Pengaturan, pintasan, dan tema tetap
+tersimpan.
+
+Application ID-nya adalah `io.github.eatheun.broady`. Nilainya tetap selamanya, jadi APK Broady
+baru yang ditandatangani dengan kunci yang sama terpasang di atas Broady yang sudah Anda punya.
+
+### Dari GoldenDash
+
+Broady punya application ID sendiri, jadi ia tidak memperbarui GoldenDash: ia terpasang sebagai
+aplikasi terpisah di sampingnya. Pengaturan, pintasan, dan izin GoldenDash tidak ikut terbawa, jadi
+atur ulang di Broady, termasuk baris "jadikan tampilan utama".
+
+## Apa yang diubah Broady di unit, dan cara membatalkannya
+
+Broady tidak menghapus, menonaktifkan, atau mengubah aplikasi lain. Ini semua yang ia ubah:
+
+| Perubahan | Kapan | Cara membatalkannya |
+|---|---|---|
+| Launcher default NWD, `persist.nwd.launcher.default=io.github.eatheun.broady` | Tombol "jadikan tampilan utama", atau `./build.sh install` | Ketuk tombol yang sama, kini tampil sebagai aktif, dan konfirmasi dengan Kembali, atau jalankan perintah `setprop` di bawah |
+| Pilihan Home app Android | Tombol yang sama, `./build.sh install`, atau pilihan Anda sendiri di Pengaturan Android | Pengaturan Android, Apps, Default apps, Home app |
+| Kunci ADB Broady | Saat Anda centang "Always allow" pada "Allow USB debugging?" | Opsi pengembang, Revoke USB debugging authorizations. Ini juga menghapus komputer yang Anda izinkan. Matikan USB debugging juga bila tidak dibutuhkan |
+| Izin lokasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Permissions |
+| Izin ubah setelan sistem | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Modify system settings |
+| Akses notifikasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Notification access, Broady |
+| Kecerahan layar sistem | Saat Anda menggeser slider kecerahan | Geser lagi, atau atur di Pengaturan Android |
+
+**Kembalikan ke launcher bawaan sebelum Anda mencopot Broady**, dan sebelum Anda mencabut kunci ADB.
+Pada firmware NWD, properti itu akan terus menyebut aplikasi yang sudah tidak ada lagi.
+
+Dari komputer, mengembalikan dan mencopot terlihat seperti ini. Baris `setprop` hanya untuk firmware
+NWD:
+
+```bash
+adb shell setprop persist.nwd.launcher.default com.android.launcher
+adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME   # cari launcher bawaan
+adb shell cmd package set-home-activity <package>/<activity>
+adb uninstall io.github.eatheun.broady
+```
+
+## Izin, dan mengapa masing-masing diperlukan
+
+| Izin | Mengapa |
+|---|---|
+| Lokasi (fine dan coarse) | Speedometer, peta langsung, dan cuaca semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
+| Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo. |
+| Status jaringan | Untuk menggambar ikon status WiFi di bilah samping, dan mengunduh tile peta hanya saat unit online. |
+| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah samping. |
+| Ubah setelan sistem | Supaya slider kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya slider tetap berfungsi, tetapi hanya untuk jendela Broady. |
+| Akses notifikasi | Untuk membaca media session (judul, artis, sampul) dan notifikasi navigasi Google Maps, Waze, Sygic, dan OsmAnd. Notifikasi aplikasi lain tidak dibaca. |
+
+Ketiga izin ini Anda berikan sendiri: lokasi, ubah setelan sistem, dan akses notifikasi. Masing-
+masing opsional: layar tetap berfungsi tanpanya, dan hanya fitur yang membutuhkannya yang terbatas
+atau tidak tersedia. Pengaturan punya satu baris untuk masing-masing, dengan statusnya dan tombol
+untuk memberikannya: Lokasi (GPS), Ubah kecerahan layar, dan Akses notifikasi. Android memberi
+Internet, status jaringan, dan Bluetooth saat Broady terpasang, jadi ketiganya tidak punya baris di
+sana.
+
+## Privasi
+
+- Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server Broady. Tidak ada yang dikumpulkan.
+- Speedometer memakai lokasi Anda di unit saja. Peta dan cuaca mengirimkannya ke layanan di bawah.
+  Keduanya mulai saat Anda mengizinkan lokasi, dan tidak ada sakelar terpisah untuk mereka; bila
+  Anda tidak mengizinkan lokasi, tidak ada yang dikirim.
+- Peta mengunduh tile 256 px untuk area sekitar mobil dari server tile OpenStreetMap, sehingga
+  server itu bisa tahu kira-kira di mana mobil berada. Tile disimpan dalam cache memori 8 MB dan
+  cache disk yang hidup 7 hari dan dipangkas ke sekitar 40 MB.
+- Untuk cuaca, koordinat Anda dibulatkan ke 4 desimal (sekitar 11 m) dikirim ke
+  [Open-Meteo](https://open-meteo.com), paling sering setiap 30 menit, atau lebih cepat saat Anda
+  bergerak lebih dari 10 km.
+- Nama kota datang dari Geocoder Android sendiri, yang mendapat posisi sama dan mungkin mencarinya
+  lewat layanan jaringan di unit.
+- Satu-satunya koneksi lain adalah koneksi USB debugging opsional ke ADB unit sendiri, yang dipakai
+  tombol "jadikan tampilan utama" dan yang tetap di 127.0.0.1.
+- Tile peta adalah © OpenStreetMap contributors dan atribusinya digambar di peta.
+
+## Pemeriksaan otomatis
+
+GitHub Actions mem-build aplikasi, menjalankan uji unit, gagal bila ada terjemahan yang hilang atau
+label layar yang di-hard-code, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil
+tangkapan layar emulator dalam beberapa bahasa di setiap pull request dan di `main`.
+[CONTRIBUTING.md](CONTRIBUTING.md#ci-checks) mendaftar setiap pemeriksaan.
+
+## Sebelum menyetir
+
+Gunakan ini dengan risiko Anda sendiri. Perangkat lunak disediakan "apa adanya", tanpa jaminan apa
+pun (lihat [LICENSE](LICENSE)).
+
+> Uji dengan mobil terparkir. Setelah memasang Broady, periksa bahwa semua ini masih berfungsi:
+> kamera mundur, panggilan telepon Bluetooth, audio dan tombol setir, navigasi, dan tombol Home
+> yang membawa Anda kembali ke home. Jangan memakai layar saat mobil bergerak.
+
+## Kredit
+
+- [GoldenDash](https://github.com/agungpmbd/goldendash) karya agungpmbd (MIT): proyek tempat Broady
+  bermula sebagai fork.
+- [KlikDash](https://github.com/ashafizullah/klikdash) (MIT): inspirasi untuk pendekatan launcher
+  ringan tanpa Gradle di head unit NWD, metode build-nya, sertifikat root ISRG untuk Android 7.0,
+  dan klien ADB lokal yang dipakai tombol "jadikan tampilan utama".
+- [Material Icons](https://fonts.google.com/icons) oleh Google (Apache 2.0) untuk ikon antarmuka.
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) (data © OpenStreetMap contributors, ODbL)
+  untuk peta.
+- [Open-Meteo](https://open-meteo.com) (CC BY 4.0) untuk cuaca.
+
+Broady tidak berafiliasi dengan NWD, Google, Waze, Spotify, atau merek lain yang disebut di sini.
+Semua merek dagang milik pemiliknya.
+
+## Lisensi
+
+[MIT](LICENSE) © 2026 agungpmbd
+
+Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk cara build, uji, lapor, dan menambah bahasa, dan
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) untuk cara kode disusun.
