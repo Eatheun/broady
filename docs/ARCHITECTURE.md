@@ -14,8 +14,8 @@ downloaded at run time except map tiles and weather.
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests and emulator screenshots on GitHub Actions
-res/                       vector icons, the theme, the network security config, ISRG roots
+ci/, .github/workflows/    build, unit tests, string checks and emulator screenshots on GitHub Actions
+res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
 ```
 
@@ -27,7 +27,8 @@ real screen. Switching screens only changes visibility, so there is no activity 
 second activity to bring back.
 
 The stage is rebuilt from scratch when the screen size changes, when the theme changes, when the menu
-position changes, and when the speedometer is shown or hidden. That is cheap because building a screen
+position changes, when the speedometer is shown or hidden, and when the language, speed unit, text
+size, high contrast or reduced motion choice changes. That is cheap because building a screen
 is only adding views, and it keeps the code free of incremental-update bugs.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
@@ -48,6 +49,13 @@ are all built in `Ui`, so a card is a layout plus a few `Ui` calls.
 changes, so an idle screen costs no CPU. The Dark theme can use an optional
 `res/drawable-nodpi/wall_dark.jpg`; without that file it draws fabric folds instead. The file is
 looked up by name, not by resource id, so the build works without it and git ignores it.
+
+The interface language is a choice in shared preferences, not a system setting: `Ui.locale` reads
+it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
+from it. A right-to-left language mirrors the layout because `Ui.at` measures x from the right edge
+and the stage is set to right-to-left; the map and the speedometer draw on a canvas and stay
+left-to-right. The labels live in `res/values/strings.xml` (English, the default) with
+`res/values-in/strings.xml` (Indonesian) as the first translation.
 
 ## Cards
 
@@ -84,10 +92,11 @@ them: the clock card, the drive card, the shortcuts card, the player card, and t
 
 ## Preferences
 
-User settings live in shared preferences, one file per area: `ui` (theme, menu position, speedometer,
-and the previous NWD launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort
-order and how often each app was opened), `media` (the app that played last), `volume` (the learned
-MCU maximum and method), and `weather` (the last result).
+User settings live in shared preferences, one file per area: `ui` (theme, menu position,
+speedometer, language, speed unit, text size, high contrast, reduced motion, and the previous NWD
+launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
+each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
+method), and `weather` (the last result).
 
 ## Unit-specific code
 
@@ -117,7 +126,10 @@ break and needs no device:
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `Weather` - WMO weather codes to icon shapes and text.
 
-The screen itself is checked by the emulator screenshots in CI, not by unit tests.
+The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
+right-to-left test language, at the largest text size and in high contrast - and by the checks that
+fail on a missing translation, a hard-coded label or a control without a spoken description, not by
+unit tests.
 
 ## Planned split
 
