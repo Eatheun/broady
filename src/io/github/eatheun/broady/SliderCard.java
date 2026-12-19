@@ -293,7 +293,7 @@ final class SliderCard extends FrameLayout {
             super(c);
             track.setColor(Ui.TRACK);
             knob.setColor(Ui.WHITE);
-            ring.setColor(0x24000000);
+            ring.setColor(Ui.contrast ? 0xFF000000 : 0x24000000);
         }
 
         void set(float v) {

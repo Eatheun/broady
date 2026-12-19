@@ -49,7 +49,7 @@ final class Ui {
 
     static float s = 1f;
     static Typeface regular = Typeface.DEFAULT, medium = Typeface.DEFAULT, bold = Typeface.DEFAULT_BOLD;
-    /** High-contrast theme on: stronger text and cards. Set from Settings before the theme is applied. */
+    /** High-contrast theme on: stronger text, cards and edges. Set from Settings before the theme is applied. */
     static boolean contrast;
     /** Reduced motion on: no ripple or page animation. Set from Settings before views are built. */
     static boolean reduceMotion;
@@ -143,6 +143,8 @@ final class Ui {
             ACCENT_LIGHT = 0xFFB9BDFF;
             FILL_T = 0xFF5F65DE;
             FILL_B = 0xFF545AD2;
+            TRACK = 0x61FFFFFF;
+            STROKE = 0xA6FFFFFF;
             CARD_T = 0xF214152A;
             CARD_B = 0xF20C0D20;
             WINDOW = 0xFF000000;
@@ -155,6 +157,8 @@ final class Ui {
             FILL_T = 0xFF2E6FE0;
             FILL_B = 0xFF0B4FC0;
             SELECT_FG = 0xFF0B4FC0;
+            TRACK = 0x70000000;
+            STROKE = 0xB3000000;
             CARD_T = 0xF5FFFFFF;
             CARD_B = 0xF0FFFFFF;
             WINDOW = 0xFFFFFFFF;
@@ -216,7 +220,7 @@ final class Ui {
         return "US".equals(region) || "GB".equals(region) || "LR".equals(region) || "MM".equals(region);
     }
 
-    /** High-contrast theme: stronger text, accent and card fill, so it reads in bright sunlight. */
+    /** High-contrast theme: stronger text, accent, card fill and edges, so it reads in bright sunlight. */
     static boolean highContrast(Context c) {
         return saved(c, "highContrast", false);
     }

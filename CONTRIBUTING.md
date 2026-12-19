@@ -120,10 +120,11 @@ also uses it when the unit's own locale is that language.
 
 For the README:
 
-1. Copy `README.id.md` to `README.<code>.md`.
-2. Translate it.
+1. Copy `README.md`, the English source, to `README.<code>.md`.
+2. Translate it, and name the new language where the text says which language the file is in.
 3. Add one link: put the new language in the row of language links at the top of every README
-   file, so each version links to all of them.
+   file, so each version links to all of them. In the new file its own name is the bold one, and
+   English becomes a link to `README.md`.
 
 Keep the list of supported languages in the README in step with the folders in `res/`.
 
