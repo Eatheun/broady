@@ -85,9 +85,9 @@ them: the clock card, the drive card, the shortcuts card, the player card, and t
 ## Preferences
 
 User settings live in shared preferences, one file per area: `ui` (theme, menu position, speedometer,
-and the previous NWD launcher property so it can be restored), `shortcuts`, `apps` (hidden apps and
-sort order), `media` (the app that played last), `volume` (the learned MCU maximum and method), and
-`weather` (the last result).
+and the previous NWD launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort
+order and how often each app was opened), `media` (the app that played last), `volume` (the learned
+MCU maximum and method), and `weather` (the last result).
 
 ## Unit-specific code
 

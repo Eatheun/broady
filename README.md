@@ -40,8 +40,8 @@ name.
 | Volume and brightness (**Volume**, **Kecerahan**) | Two sliders. They follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the slider steps the volume one step at a time like the knob does. |
 
 The sidebar holds a small clock, the WiFi and Bluetooth status, and the way to Home (**Home**), Maps
-(**Maps**), music (**Musik**), All Apps (**Semua Aplikasi**) and Settings (**Pengaturan**). Settings
-puts it on the left or on the right.
+(**Maps**), music (**Musik**, or the name of your music app once Broady finds one), All Apps (**Semua
+Aplikasi**) and Settings (**Pengaturan**). Settings puts it on the left or on the right.
 
 **All Apps** (**Semua Aplikasi**) is a searchable list with All (**Semua**), Navigation
 (**Navigasi**), Media (**Media**) and System (**Sistem**) tabs, a paged 6x2 grid, a mini player, and
@@ -74,14 +74,8 @@ units yet:
 | Audioteq AQ-A9 (NWD K2401) | Home, player, turn hints and brightness tested. MCU volume not yet tested. |
 | Peerless AI Box (Cello Audio) | Reported working by a user. |
 
-Three places in the code are NWD-specific today:
-
-- `HomeSwitch` changes the `persist.nwd.launcher.default` system property, because NWD firmware
-  picks the launcher from that property at boot instead of from Android's Home app choice.
-- `SliderCard` and `VolumeSteps` step the MCU volume, because on that firmware the Android volume is
-  locked at maximum and the real volume is stored by the MCU.
-- `./build.sh install` sets the same property after installing, which is the computer-driven way of
-  doing what the "make it the main display" button (**Jadikan utama**) in Settings does.
+The NWD handling covers two things: choosing the launcher at boot and the MCU volume.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#unit-specific-code) says where each lives in the code.
 
 Reports from other head units are welcome. [Open an issue](https://github.com/Eatheun/broady/issues)
 with the unit model, the screen size and the Android version, and leave out anything private - see
@@ -91,7 +85,7 @@ with the unit model, the screen size and the Android version, and leave out anyt
 
 You need a JDK (17 or newer), an Android SDK with `build-tools` and one `platforms/android-*`
 installed, the `zip` and `openssl` commands, and `adb` on the PATH for installing. Point
-`ANDROID_HOME` at the SDK, or set `BT` and `JAR` by hand.
+`ANDROID_HOME` at the SDK.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
@@ -100,8 +94,7 @@ export ANDROID_HOME=/path/to/android-sdk
 ```
 
 `build.sh` runs aapt2, javac, d8, zip, zipalign and apksigner directly. There is no Gradle and no
-wrapper to download. `test.sh` downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their
-SHA-256, and runs the tests in `test/`. Test code lives outside `src/`, so it never reaches the APK.
+wrapper to download. [CONTRIBUTING.md](CONTRIBUTING.md#test) describes the unit tests.
 
 ### Signing
 
@@ -239,14 +232,8 @@ state and Bluetooth when Broady is installed, so they have no row there.
 
 ## Checks
 
-GitHub Actions runs on every pull request and on `main`:
-
-- Build the APK and run the unit tests.
-- Fail if any test class ended up inside the APK.
-- Take screenshots of the three screens in both themes on an Android 10 emulator at 1280x720 and
-  upload them as an artifact.
-
-The workflow asks for read-only permissions and holds no secrets.
+GitHub Actions builds the app, runs the unit tests and takes emulator screenshots on every pull
+request and on `main`. [CONTRIBUTING.md](CONTRIBUTING.md#ci-checks) lists each check.
 
 ## Before you drive
 

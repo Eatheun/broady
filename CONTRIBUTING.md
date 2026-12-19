@@ -18,16 +18,10 @@ change that follows the plan is still a change that has to stand on its own.
 
 ## Build
 
-You need a JDK (17 or newer), an Android SDK with `build-tools` and one `platforms/android-*`, and
-the `zip` and `openssl` commands.
+[README.md](README.md#build) lists what you need, the build command and the signing options.
 
-```bash
-export ANDROID_HOME=/path/to/android-sdk
-./build.sh          # -> build/broady.apk
-```
-
-If your SDK is somewhere unusual, `BT` points at a build-tools directory and `JAR` at an
-`android.jar`:
+The build uses the newest build-tools and platform in the SDK. To pick others, point `BT` at a
+build-tools directory and `JAR` at an `android.jar`. `ANDROID_HOME` is still needed:
 
 ```bash
 ANDROID_HOME=/path/to/sdk BT=$ANDROID_HOME/build-tools/35.0.0 \
@@ -45,7 +39,7 @@ launcher. Use `DEVICE=<unit>:5555` when more than one ADB device is attached.
 
 That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-256, and runs every
 `*Test` class under `test/`. Test code lives outside `src/`, so it is never compiled into the APK, and
-CI fails if a test class does end up in there.
+CI fails if a test class does end up in there. The script needs `curl` and `sha256sum`.
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
 turn instructions, GPS speed, the tile cache, the volume stepping, weather codes - can be tested
