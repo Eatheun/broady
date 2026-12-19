@@ -90,8 +90,8 @@ with the unit model, the screen size and the Android version, and leave out anyt
 ## Build
 
 You need a JDK (17 or newer), an Android SDK with `build-tools` and one `platforms/android-*`
-installed, and `adb` on the PATH for installing. Point `ANDROID_HOME` at the SDK, or set `BT` and
-`JAR` by hand.
+installed, the `zip` and `openssl` commands, and `adb` on the PATH for installing. Point
+`ANDROID_HOME` at the SDK, or set `BT` and `JAR` by hand.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
@@ -99,8 +99,8 @@ export ANDROID_HOME=/path/to/android-sdk
 ./test.sh           # download pinned JUnit, then run the unit tests
 ```
 
-`build.sh` runs aapt2, javac, d8, zipalign and apksigner directly. There is no Gradle and no wrapper
-to download. `test.sh` downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their
+`build.sh` runs aapt2, javac, d8, zip, zipalign and apksigner directly. There is no Gradle and no
+wrapper to download. `test.sh` downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their
 SHA-256, and runs the tests in `test/`. Test code lives outside `src/`, so it never reaches the APK.
 
 ### Signing

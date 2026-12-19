@@ -6,8 +6,8 @@ How the code is put together today. Plans for a different shape are at the end o
 ## Shape
 
 One Android package, `io.github.eatheun.broady`, 35 small Java files and no libraries. There is
-no Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zipalign` and `apksigner` directly, and
-`test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
+no Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly,
+and `test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
 downloaded at run time except map tiles and weather.
 
 ```

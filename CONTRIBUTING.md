@@ -18,7 +18,8 @@ change that follows the plan is still a change that has to stand on its own.
 
 ## Build
 
-You need a JDK (17 or newer) and an Android SDK with `build-tools` and one `platforms/android-*`.
+You need a JDK (17 or newer), an Android SDK with `build-tools` and one `platforms/android-*`, and
+the `zip` and `openssl` commands.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
