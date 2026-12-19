@@ -15,6 +15,10 @@ MAVEN=https://repo1.maven.org/maven2
 LIB=test/lib
 OUT=test/out
 
+# Static checks first: they are fast, need no device, and fail on a missing or extra
+# translation key, different placeholders, or a hard-coded on-screen label.
+python3 ci/check_strings.py
+
 mkdir -p "$LIB" "$OUT"
 
 command -v sha256sum >/dev/null || { echo "sha256sum not found; it is needed to check the test libraries." >&2; exit 1; }

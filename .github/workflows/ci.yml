@@ -50,6 +50,11 @@ jobs:
             JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" \
             bash test.sh
 
+      - name: String resource checks
+        run: |
+          set -euo pipefail
+          python3 ci/check_strings.py
+
       # build.sh makes its own signing key; the key and its password are never uploaded.
       - name: APK carries no test classes
         run: |
