@@ -21,6 +21,7 @@ import java.io.InputStreamReader;
  */
 final class HomeSwitch {
     static final String NWD_PROP = "persist.nwd.launcher.default";
+    private static final String GOLDENDASH = "com.goldendash.launcher";
 
     private HomeSwitch() { }
 
@@ -61,7 +62,9 @@ final class HomeSwitch {
         String cmd = "cmd package set-home-activity " + me + "/.HomeActivity";
         if (isNwd()) {
             String cur = getprop(NWD_PROP);
-            if (!cur.isEmpty() && !cur.equals(me)) prefs(a).edit().putString("nwdPrev", cur).apply();
+            if (!cur.isEmpty() && !cur.equals(me) && !cur.equals(GOLDENDASH)) {
+                prefs(a).edit().putString("nwdPrev", cur).apply();
+            }
             cmd = "setprop " + NWD_PROP + " " + me + "; " + cmd;
         }
         LocalAdb.run(a, cmd, () -> a.runOnUiThread(() -> toast(a,
@@ -91,6 +94,7 @@ final class HomeSwitch {
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Kembali", (d, w) -> {
                     String prev = prefs(a).getString("nwdPrev", "com.android.launcher");
+                    if (prev.equals(GOLDENDASH)) prev = "com.android.launcher";
                     ComponentName stock = stockHome(a, prev);
                     String cmd = "setprop " + NWD_PROP + " " + prev
                             + (stock != null ? "; cmd package set-home-activity " + stock.flattenToShortString() : "")
@@ -133,14 +137,15 @@ final class HomeSwitch {
         Toast.makeText(c, msg, Toast.LENGTH_LONG).show();
     }
 
-    /** The built-in HOME activity: the one belonging to package {@code pkg}, or any launcher other than Broady. */
+    /** The built-in HOME activity: the one belonging to package {@code pkg}, or any launcher other than Broady and GoldenDash. */
     private static ComponentName stockHome(Context c, String pkg) {
         ComponentName other = null;
         for (ResolveInfo r : c.getPackageManager().queryIntentActivities(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)) {
             ComponentName cn = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
             if (cn.getPackageName().equals(pkg)) return cn;
-            if (other == null && !cn.getPackageName().equals(c.getPackageName())) other = cn;
+            if (other == null && !cn.getPackageName().equals(c.getPackageName())
+                    && !cn.getPackageName().equals(GOLDENDASH)) other = cn;
         }
         return other;
     }

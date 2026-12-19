@@ -1,5 +1,7 @@
 build/
 .keys/
+goldendash.keystore
+.keystore-pass
 .DS_Store
 # Personal dark-theme wallpaper (not shared); without it the Dark theme uses the built-in fold background
 res/drawable-nodpi/wall_dark.jpg

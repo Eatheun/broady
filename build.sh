@@ -74,11 +74,12 @@ else
     mkdir -p "$DEV_KEYS"
     chmod 700 "$DEV_KEYS"
     # A keystore without its password file can never be opened again, so the pair is made together.
+    REPLACED=
     if [ -f "$DEV_KEYSTORE" ] && [ ! -s "$DEV_PASS_FILE" ]; then
         rm -f "$DEV_KEYSTORE"
-        echo "The development keystore had no password file, so a new pair was made." >&2
+        REPLACED=1
     fi
-    if [ ! -f "$DEV_PASS_FILE" ]; then
+    if [ ! -s "$DEV_PASS_FILE" ]; then
         (umask 077; printf '%s' "$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-32)" > "$DEV_PASS_FILE")
     fi
     [ -s "$DEV_PASS_FILE" ] || { echo "Development keystore password file is empty: $DEV_PASS_FILE" >&2; exit 1; }
@@ -87,6 +88,9 @@ else
         (umask 077; keytool -genkeypair -keystore "$DEV_KEYSTORE" -storepass:env KS_PASS -keypass:env KS_PASS \
             -alias broady-dev -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Broady development" \
             >/dev/null 2>&1) || { echo "Could not create the development keystore at $DEV_KEYSTORE." >&2; exit 1; }
+        if [ -n "$REPLACED" ]; then
+            echo "The development keystore had no password file, so a new pair was made." >&2
+        fi
     fi
     KS=$DEV_KEYSTORE
     echo "WARNING: $KS is a throwaway development key made by build.sh, not a release key." >&2

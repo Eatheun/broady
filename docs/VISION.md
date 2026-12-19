@@ -22,8 +22,10 @@ principle wins.
    head unit should be spread through the rest of the code.
 5. **Everyone.** Every language and every ability from the first version of each feature. A feature
    shipped in one language, or without spoken descriptions, is not finished.
-6. **Private.** No tracking, and nothing leaves the unit unless the user connects it. Location stays
-   on the unit; the only network use is what the user asked for, and it is listed in the README.
+6. **Private.** No tracking, and nothing leaves the unit unless the user connects it. Today the map
+   and the weather are the exception: once location is allowed, they send the area around the car or
+   its coordinates to the services named in the README, without a separate choice. Every network use
+   is listed there.
 7. **Always starts.** A bad theme, card or script can never lock the user out. Whatever the user
    edits, Broady must still come up and still be able to go back to the stock launcher.
 

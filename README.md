@@ -26,24 +26,31 @@ now.
 
 ## What is on the home screen
 
+The interface is Indonesian, so this file gives the on-screen label in brackets after the English
+name.
+
 | Card | What it does |
 |---|---|
 | Clock and weather | A large clock, the date, and the current temperature with the city name. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
 | Speed and navigation | Speed from GPS on a 0-140 km/h ring. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. The panel behind it shows a live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position, with the turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications drawn over it. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
-| Shortcuts | Six app icons in a 3x2 grid. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
-| Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
-| Volume and brightness | Two sliders. They follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the slider steps the volume one step at a time like the knob does. |
+| Shortcuts (**Pintasan**) | Six app icons in a 3x2 grid. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
+| Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button (**Musik**) open the app that played music last, or a fallback player when none is recorded. |
+| Volume and brightness (**Volume**, **Kecerahan**) | Two sliders. They follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the slider steps the volume one step at a time like the knob does. |
 
-The sidebar holds a small clock, the WiFi and Bluetooth status, and the way to Home, Maps, music,
-All Apps and Settings. Settings puts it on the left or on the right.
+The sidebar holds a small clock, the WiFi and Bluetooth status, and the way to Home (**Home**), Maps
+(**Maps**), music (**Musik**), All Apps (**Semua Aplikasi**) and Settings (**Pengaturan**). Settings
+puts it on the left or on the right.
 
-**All Apps** is a searchable list with All/Navigation/Media/System tabs, a paged 6x2 grid, a mini
-player, and an Arrange menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
-an icon to add it to a shortcut, open its app info, or hide it.
+**All Apps** (**Semua Aplikasi**) is a searchable list with All (**Semua**), Navigation
+(**Navigasi**), Media (**Media**) and System (**Sistem**) tabs, a paged 6x2 grid, a mini player, and
+an Arrange menu (**Atur**) that sorts A-Z or by most opened and brings hidden apps back. Long-press
+an icon to add it to a shortcut (**Tambahkan ke Pintasan**), open its app info (**Info aplikasi**),
+or hide it (**Sembunyikan**).
 
-**Settings** holds the theme (Light, Dark, or Auto, which is dark from 18:00 to 06:00), the menu
-position (left or right), whether to show the speedometer, and a row for each permission the home
-features need, with its current status and a button to grant it.
+**Settings** (**Pengaturan**) holds the theme (**Tema**): Light (**Terang**), Dark (**Gelap**), or
+Auto (**Otomatis**), which is dark from 18:00 to 06:00. It also holds the menu position (**Posisi
+menu**), left (**Kiri**) or right (**Kanan**), whether to show the speedometer (**Speedometer**), and
+a row for each permission the home features need, with its current status and a button to grant it.
 
 ## What works on which unit
 
@@ -57,6 +64,14 @@ proportions.
 | Units running NWD K2401 firmware | The firmware the head-unit-specific code was written for. It is the only one with special handling today. |
 | Any other Android head unit | Nothing unit-specific applies, so it gets the generic Android paths: the standard Home app choice and the standard Android volume. Not tested yet. |
 
+These reports were made for GoldenDash, before the fork. Broady itself has not been tested on these
+units yet:
+
+| Unit | Report for GoldenDash |
+|---|---|
+| Audioteq AQ-A9 (NWD K2401) | Home, player, turn hints and brightness tested. MCU volume not yet tested. |
+| Peerless AI Box (Cello Audio) | Reported working by a user. |
+
 Three places in the code are NWD-specific today:
 
 - `HomeSwitch` changes the `persist.nwd.launcher.default` system property, because NWD firmware
@@ -64,7 +79,7 @@ Three places in the code are NWD-specific today:
 - `SliderCard` and `VolumeSteps` step the MCU volume, because on that firmware the Android volume is
   locked at maximum and the real volume is stored by the MCU.
 - `./build.sh install` sets the same property after installing, which is the computer-driven way of
-  doing what the Settings button does.
+  doing what the "make it the main display" button (**Jadikan utama**) in Settings does.
 
 Reports from other head units are welcome. [Open an issue](https://github.com/Eatheun/broady/issues)
 with the unit model, the screen size and the Android version, and leave out anything private - see
@@ -113,23 +128,26 @@ From a USB stick, without a computer:
 2. On the head unit, open the APK with a file manager, tap INSTALL, then OPEN. Allow installs from
    unknown sources if it asks.
 3. Allow Location when it asks.
-4. Open Settings in Broady and use the button on each row you need: notification access (for the
-   player card and turn instructions), modify system settings (so the brightness slider covers the
-   whole system), and make it the main display.
+4. Open Settings (**Pengaturan**) in Broady and use the button on each row you need:
+   - notification access (**Akses notifikasi**), for the player card and turn instructions;
+   - modify system settings (**Ubah kecerahan layar**), so the brightness slider covers the whole
+     system;
+   - make it the main display (**Jadikan tampilan utama**), so Broady shows every time the unit
+     starts.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
 
 On NWD firmware the unit picks its launcher from the `persist.nwd.launcher.default` property at boot,
-not from Android's Home choice, so without the last step Broady goes back to the stock launcher every
-time the car starts. The **make it the main display** button changes that property through the
-unit's own ADB, with no computer:
+not from Android's Home choice, so until you make Broady the main display it goes back to the stock
+launcher every time the car starts. The button on the "make it the main display" row (**Jadikan
+tampilan utama**) changes that property through the unit's own ADB, with no computer:
 
 1. Turn on USB debugging: Android Settings, About device, tap Build number seven times, then
    Developer options, USB debugging.
-2. Tap the button in Broady's Settings.
+2. Tap the button (**Jadikan utama**) on that row in Broady's Settings (**Pengaturan**).
 3. When "Allow USB debugging?" appears, tick "Always allow", then tap OK.
 
-Once is enough; the choice is stored. The same button (shown as active) goes back to the stock
-launcher.
+Once is enough; the choice is stored. The same button, now shown as active (**Aktif**), goes back to
+the stock launcher.
 
 With ADB from a computer, which also grants the permissions in one go:
 
@@ -138,16 +156,49 @@ adb connect <your-head-unit-ip>:5555
 ./build.sh install
 ```
 
-To update, install the new APK over the old one. Settings, shortcuts and the theme are kept.
+To update Broady, install the new APK over the old one. Settings, shortcuts and the theme are kept.
 
-The application ID is `io.github.eatheun.broady`. It stays the same for good, so an update always
-installs over the app people already have.
+The application ID is `io.github.eatheun.broady`. It stays the same for good, so a new Broady APK
+signed with the same key installs over the Broady you already have.
+
+### Coming from GoldenDash
+
+Broady has its own application ID, so it does not update GoldenDash: it installs as a separate app
+beside it. GoldenDash's settings, shortcuts and permissions are not carried over, so set them again
+in Broady, including the "make it the main display" row (**Jadikan tampilan utama**).
+
+## What Broady changes on the unit, and how to undo it
+
+Broady does not remove, disable or change other apps. This is everything it changes:
+
+| Change | When | How to undo it |
+|---|---|---|
+| NWD default launcher, `persist.nwd.launcher.default=io.github.eatheun.broady` | The "make it the main display" button (**Jadikan utama**), or `./build.sh install` | Tap the same button, now shown as active (**Aktif**), and confirm with Go back (**Kembali**), or run the `setprop` command below |
+| Android's Home app choice | The same button, `./build.sh install`, or your own choice in Android Settings | Android Settings, Apps, Default apps, Home app |
+| Broady's ADB key | When you tick "Always allow" under "Allow USB debugging?" | Developer options, Revoke USB debugging authorizations. This also removes the computers you allowed. Turn USB debugging off too if you do not need it |
+| Location permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Permissions |
+| Modify system settings permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Modify system settings |
+| Notification access | When you allow it, or `./build.sh install` | Android Settings, Notification access, Broady |
+| System screen brightness | When you move the brightness slider | Move it again, or set it in Android Settings |
+
+**Switch back to the stock launcher before you uninstall Broady**, and before you revoke the ADB key.
+On NWD firmware the property otherwise keeps naming an app that is no longer there.
+
+From a computer, switching back and uninstalling looks like this. The `setprop` line is for NWD
+firmware only:
+
+```bash
+adb shell setprop persist.nwd.launcher.default com.android.launcher
+adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME   # find the stock launcher
+adb shell cmd package set-home-activity <package>/<activity>
+adb uninstall io.github.eatheun.broady
+```
 
 ## Permissions, and why each is needed
 
 | Permission | Why |
 |---|---|
-| Fine and coarse location | The speedometer, the live map and the weather all need your position. Used on the unit only, and only while the home screen is in front. |
+| Fine and coarse location | The speedometer, the live map and the weather all need your position. It is read only while Broady is in front. The speedometer uses it on the unit only; the map and the weather send it out as described in [Privacy](#privacy). |
 | Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo. |
 | Network state | To draw the WiFi and Bluetooth status icons in the sidebar. |
 | Bluetooth | The same: the sidebar shows whether Bluetooth is on. |
@@ -160,14 +211,19 @@ simply unavailable. Settings shows the status of each and how to grant it.
 ## Privacy
 
 - No account, no ads, no analytics, and no Broady server. Nothing is collected.
-- Location stays on the unit. It is used for the speedometer and to pick the map area.
-- The map downloads 256 px tiles for the area around the car from the OpenStreetMap tile server, kept
-  in an 8 MB memory cache and a disk cache that lives 7 days and is trimmed to about 40 MB.
-- For the weather, your coordinates rounded to 4 decimals go to
-  [Open-Meteo](https://open-meteo.com), at most every 30 minutes. The city name comes from Android's
-  own Geocoder.
-- The only other network traffic is the optional USB debugging connection to the unit's own ADB,
-  which the "make it the main display" button uses and which stays on 127.0.0.1.
+- The speedometer uses your location on the unit only. The map and the weather send it to the
+  services below. They start once you allow location, and there is no separate switch for them; if you
+  do not allow location, none of it is sent.
+- The map downloads 256 px tiles for the area around the car from the OpenStreetMap tile server, so
+  that server can tell roughly where the car is. Tiles are kept in an 8 MB memory cache and a disk
+  cache that lives 7 days and is trimmed to about 40 MB.
+- For the weather, your coordinates rounded to 4 decimals (about 11 m) go to
+  [Open-Meteo](https://open-meteo.com), at most every 30 minutes, or sooner when you move more than
+  10 km.
+- The city name comes from Android's own Geocoder, which gets the same position and may look it up
+  through a network service on the unit.
+- The only other connection is the optional USB debugging one to the unit's own ADB, which the "make
+  it the main display" button (**Jadikan utama**) uses and which stays on 127.0.0.1.
 - Map tiles are © OpenStreetMap contributors and the attribution is drawn on the map.
 
 ## Checks
@@ -196,7 +252,7 @@ Use this at your own risk. The software is provided "as it is", without any warr
   as a fork of.
 - [KlikDash](https://github.com/ashafizullah/klikdash) (MIT): the inspiration for the lightweight
   no-Gradle launcher approach on NWD head units, its build method, the ISRG root certificates for
-  Android 7.0, and the local ADB client used by the make-it-main-display button.
+  Android 7.0, and the local ADB client used by the "make it the main display" button (**Jadikan utama**).
 - [Material Icons](https://fonts.google.com/icons) by Google (Apache 2.0) for the interface icons.
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (data © OpenStreetMap contributors, ODbL)
   for the map.
