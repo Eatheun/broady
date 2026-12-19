@@ -30,7 +30,6 @@ final class ClockCard extends FrameLayout implements Loc.Listener {
         city = Ui.add(this, Ui.text(c, 18, Ui.medium, Ui.TEXT), 158, 170, 230, 24);
         temp = Ui.add(this, Ui.text(c, 46, Ui.bold, Ui.TEXT), 156, 194, 230, 52);
         temp.setTextDirection(TEXT_DIRECTION_LTR);
-        temp.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         cond = Ui.add(this, Ui.text(c, 18, Ui.regular, Ui.TEXT), 158, 240, 230, 24);
         Weather.load(c);
         showTime();

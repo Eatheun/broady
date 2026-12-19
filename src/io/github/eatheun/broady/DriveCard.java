@@ -73,7 +73,7 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
         Ui.add(footer, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 14, 10, 22, 22);
         footW = mapW - 80;
         footText = Ui.add(footer, Ui.text(c, 17, Ui.medium, Ui.TEXT), 44, 0, footW, 42);
-        footText.setGravity(Gravity.CENTER_VERTICAL);
+        footText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
 
         Ui.pressable(navPanel, 20);
         navPanel.setOnClickListener(v -> openNav());

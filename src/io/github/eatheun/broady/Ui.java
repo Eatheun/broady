@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -185,18 +186,20 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("showSpeed", show).apply();
     }
 
+    /** A saved choice from Settings. A missing or damaged one is the default, so the app always starts. */
+    @SuppressWarnings("unchecked")
+    private static <T> T saved(Context c, String key, T def) {
+        Object v = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getAll().get(key);
+        return def.getClass().isInstance(v) ? (T) v : def;
+    }
+
     /** The speed unit choice: "" follows the unit's region, "kmh" or "mph" is the explicit choice. */
     static final String SPEED_FOLLOW = "", SPEED_KMH = "kmh", SPEED_MPH = "mph";
 
     /** True when the speedometer should read in km/h. Before a choice it follows the region of the unit's own system
-     *  locale, never the interface language; a damaged value falls back to km/h, so the app always starts. */
+     *  locale, never the interface language. */
     static boolean speedKmh(Context c) {
-        String u;
-        try {
-            u = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("speedUnit", SPEED_FOLLOW);
-        } catch (RuntimeException e) {
-            return true;
-        }
+        String u = saved(c, "speedUnit", SPEED_FOLLOW);
         if (SPEED_MPH.equals(u)) return false;
         if (SPEED_KMH.equals(u)) return true;
         return !usesMph(unitLocale());
@@ -214,7 +217,7 @@ final class Ui {
 
     /** High-contrast theme: stronger text, accent and card fill, so it reads in bright sunlight. */
     static boolean highContrast(Context c) {
-        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("highContrast", false);
+        return saved(c, "highContrast", false);
     }
 
     static void setHighContrast(Context c, boolean on) {
@@ -223,7 +226,7 @@ final class Ui {
 
     /** Reduced motion: no ripple or page animation. */
     static boolean reducedMotion(Context c) {
-        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("reducedMotion", false);
+        return saved(c, "reducedMotion", false);
     }
 
     static void setReducedMotion(Context c, boolean on) {
@@ -242,13 +245,10 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("textSize", size).apply();
     }
 
-    /** The text size choice: "small", "normal" (the default) or "large". A damaged value falls back to normal. */
+    /** The text size choice: "small", "normal" (the default) or "large". An unknown one is normal. */
     static String textSizePref(Context c) {
-        try {
-            return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("textSize", "normal");
-        } catch (RuntimeException e) {
-            return "normal";
-        }
+        String v = saved(c, "textSize", "normal");
+        return "small".equals(v) || "large".equals(v) ? v : "normal";
     }
 
     /** Read the display settings into the statics the view builders use. Call before building or theming. */
@@ -276,23 +276,15 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("lang", lang).apply();
     }
 
-    /** The language choice. One the app does not have, or a damaged one, follows the unit, so the app always starts. */
+    /** The language choice. One the app does not have follows the unit. */
     static String langPref(Context c) {
-        try {
-            String lang = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", LANG_FOLLOW);
-            return Arrays.asList(Languages.TAGS).contains(lang) ? lang : LANG_FOLLOW;
-        } catch (RuntimeException e) {
-            return LANG_FOLLOW;
-        }
+        String lang = saved(c, "lang", LANG_FOLLOW);
+        return Arrays.asList(Languages.TAGS).contains(lang) ? lang : LANG_FOLLOW;
     }
 
     /** True when the chosen language reads right-to-left, so the layout mirrors. */
     static boolean rtl(Context c) {
-        try {
-            return TextUtils.getLayoutDirectionFromLocale(locale(c)) == View.LAYOUT_DIRECTION_RTL;
-        } catch (RuntimeException e) {
-            return false;
-        }
+        return TextUtils.getLayoutDirectionFromLocale(locale(c)) == View.LAYOUT_DIRECTION_RTL;
     }
 
     /** The theme that should be active now; Auto means dark from 18:00 to 06:00. */
@@ -374,6 +366,11 @@ final class Ui {
         return b.toString();
     }
 
+    /** The gravity for text at the start edge of the layout; plain START follows the direction of the text instead. */
+    static int textStart() {
+        return layoutRtl ? Gravity.RIGHT : Gravity.START;
+    }
+
     static TextView text(Context c, float size, Typeface tf, int color) {
         TextView t = new TextView(c);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, pxf(size) * fontScale);
@@ -382,6 +379,7 @@ final class Ui {
         t.setIncludeFontPadding(false);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setGravity(textStart());
         return t;
     }
 

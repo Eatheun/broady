@@ -62,7 +62,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.TEXT3);
         search.setHint(c.getString(R.string.apps_search_hint));
-        search.setGravity(Gravity.CENTER_VERTICAL);
+        search.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Without this the landscape keyboard covers the whole screen with its own text box.
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
@@ -85,7 +85,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         atur.setBackground(Ui.field(22));
         Ui.add(atur, Ui.icon(c, R.drawable.ic_tune, Ui.TEXT), 16, 18, 28, 28);
         Ui.add(atur, aturText, 52, 0, 54 + more, 64);
-        aturText.setGravity(Gravity.CENTER_VERTICAL);
+        aturText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
         atur.setContentDescription(c.getString(R.string.apps_manage));
         Ui.pressable(atur, 22);
         atur.setOnClickListener(v -> arrange());

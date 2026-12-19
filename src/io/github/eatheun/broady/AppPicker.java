@@ -78,6 +78,7 @@ final class AppPicker {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(20) * Ui.fontScale);
         tv.setTextColor(Ui.TEXT);
         tv.setSingleLine(true);
+        tv.setGravity(Ui.textStart());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMarginStart(Ui.px(18));
         row.addView(tv, lp);

@@ -62,10 +62,10 @@ berikan sendiri, dengan statusnya dan tombol untuk memberikannya.
 
 Aplikasi ini membawa dua bahasa: English (default) dan Bahasa Indonesia. Di Pengaturan, baris
 Bahasa membuka daftarnya: ikuti locale unit itu sendiri, atau pilih satu bahasa menurut namanya
-sendiri. Tanggal, angka, dan pengurutan aplikasi mengikuti locale yang dipilih. Format waktu, 12 atau
-24 jam, mengikuti unit. Satuan kecepatan mulai dari wilayah yang diatur di unit itu sendiri - mph di
-Amerika Serikat, Britania Raya, Liberia, dan Myanmar, km/j di tempat lain - dan pilihan di Pengaturan
-selalu menang. Bahasa kanan-ke-kiri mencerminkan tata letak. Bilah menu tetap di sisi yang dipilih di
+sendiri. Tanggal dan pengurutan aplikasi mengikuti locale yang dipilih. Format waktu, 12 atau 24 jam,
+mengikuti unit. Satuan kecepatan mulai dari wilayah yang diatur di unit itu sendiri - mph di Amerika
+Serikat, Britania Raya, Liberia, dan Myanmar, km/j di tempat lain - dan pilihan di Pengaturan selalu
+menang. Bahasa kanan-ke-kiri mencerminkan tata letak. Bilah menu tetap di sisi yang dipilih di
 Pengaturan, dan peta, speedometer, serta kontrol pemutar tetap pada arahnya.
 
 Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (kecil, normal, atau besar), tema kontras
