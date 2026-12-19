@@ -59,8 +59,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         root.addView(backdrop, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        // The decor view carries the system-bar icon flags, and it exists only from here on.
-        navBarIcons();
         registerReceiver(tick, Clock.filter());
         if (!Loc.allowed(this)) askLocation();
     }
@@ -123,23 +121,21 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         }
     }
 
-    private void windowColors() {
-        getWindow().setBackgroundDrawable(new ColorDrawable(Ui.WINDOW));
-        getWindow().setNavigationBarColor(Ui.WINDOW);
-        navBarIcons();
-    }
-
     /**
-     * The light high-contrast theme paints the navigation bar white, and the back, home and recents icons are white
-     * too, so they all but vanish into it. Ask Android for dark system icons on that one bar (Android 8.0 and up).
-     * The other themes keep the icons they have, and the other system UI flags are left alone.
+     * The light high-contrast theme has a white window, and the back, home and recents icons are white too, so they
+     * would all but vanish into a white navigation bar. Android 8.0 and up can draw dark icons on that one bar; older
+     * versions cannot, so there the bar is black. The other themes keep the bar and icons they have, and the other
+     * system UI flags are left alone.
      */
-    private void navBarIcons() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+    private void windowColors() {
+        boolean lightContrast = !Ui.dark && Ui.contrast;
+        boolean canDarkenIcons = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
+        getWindow().setBackgroundDrawable(new ColorDrawable(Ui.WINDOW));
+        getWindow().setNavigationBarColor(lightContrast && !canDarkenIcons ? 0xFF000000 : Ui.WINDOW);
+        if (!canDarkenIcons) return;
         View decor = getWindow().getDecorView();
-        if (decor == null) return;
         int flags = decor.getSystemUiVisibility();
-        if (!Ui.dark && Ui.contrast) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if (lightContrast) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         if (flags != decor.getSystemUiVisibility()) decor.setSystemUiVisibility(flags);
     }
