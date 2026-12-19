@@ -1,6 +1,6 @@
 name: CI
 
-# Tanpa secrets dan izin baca-saja: CI hanya membangun, menguji, dan memotret.
+# No secrets and read-only permission: CI only builds, tests and takes screenshots.
 on:
   pull_request:
   push:
@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 
-# Build-tools dan platform dipatok supaya hasil CI tidak berubah tanpa perubahan kode.
+# Build-tools and the platform are pinned so CI results do not change without a code change.
 env:
   BT_VERSION: "35.0.0"
   PLATFORM: "android-34"
@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           SDKM=$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
-          [ -n "$SDKM" ] || { echo "sdkmanager tidak ditemukan di $ANDROID_HOME" >&2; exit 1; }
+          [ -n "$SDKM" ] || { echo "sdkmanager not found in $ANDROID_HOME" >&2; exit 1; }
           yes | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
 
@@ -50,20 +50,20 @@ jobs:
             JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" \
             bash test.sh
 
-      # build.sh membuat kunci tanda tangan sendiri; kunci dan sandinya tidak pernah diunggah.
+      # build.sh makes its own signing key; the key and its password are never uploaded.
       - name: APK carries no test classes
         run: |
           set -euo pipefail
           DEXDUMP="$ANDROID_HOME/build-tools/$BT_VERSION/dexdump"
-          unzip -p build/goldendash.apk classes.dex > "$RUNNER_TEMP/classes.dex"
+          unzip -p build/broady.apk classes.dex > "$RUNNER_TEMP/classes.dex"
           "$DEXDUMP" "$RUNNER_TEMP/classes.dex" > "$RUNNER_TEMP/dexdump.txt"
           grep 'Class descriptor' "$RUNNER_TEMP/dexdump.txt" > "$RUNNER_TEMP/classes.txt" ||
-            { echo "dexdump tidak memberi daftar kelas" >&2; exit 1; }
+            { echo "dexdump gave no class list" >&2; exit 1; }
           if grep -i 'test' "$RUNNER_TEMP/classes.txt" >&2; then
-            echo "APK berisi kelas test (daftar di atas)" >&2
+            echo "the APK contains test classes (listed above)" >&2
             exit 1
           fi
-          echo "OK: APK tidak berisi kelas test"
+          echo "OK: the APK contains no test classes"
 
   screenshots:
     name: Emulator screenshots
@@ -81,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           SDKM=$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
-          [ -n "$SDKM" ] || { echo "sdkmanager tidak ditemukan di $ANDROID_HOME" >&2; exit 1; }
+          [ -n "$SDKM" ] || { echo "sdkmanager not found in $ANDROID_HOME" >&2; exit 1; }
           yes | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
 

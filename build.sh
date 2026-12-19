@@ -1,20 +1,24 @@
 #!/bin/bash
-# Build GoldenDash tanpa Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
-# Pakai: ./build.sh            build saja → build/goldendash.apk
-#        ./build.sh install    build + pasang ke headunit lewat ADB, beri izin, jadikan launcher default
-#        DEVICE=192.168.1.17:5555 ./build.sh install   bila ada lebih dari satu perangkat ADB
+# Build Broady without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
+# Use: ./build.sh            build only                     -> build/broady.apk
+#        ./build.sh install    build, install on the head unit over ADB, grant permissions, make it the default launcher
+#        DEVICE=<unit-ip>:5555 ./build.sh install   when more than one ADB device is attached
+#
+# Signing: point BROADY_KEYSTORE at a keystore and BROADY_KEYSTORE_PASS_FILE at a file holding its password.
+# With neither set, this script makes a throwaway development key under .keys/ so a build always works; that key
+# is not a release key and must never be used to update an app other people installed.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PKG=com.goldendash.launcher
+PKG=io.github.eatheun.broady
 VERSION_NAME=${VERSION_NAME:-0.3.0}
 VERSION_CODE=${VERSION_CODE:-4}
 MODE=${1:-}
 
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}
-[ -d "$SDK" ] || { echo "Android SDK tidak ditemukan di $SDK (atur ANDROID_HOME)." >&2; exit 1; }
+[ -d "$SDK" ] || { echo "Android SDK not found in $SDK (set ANDROID_HOME)." >&2; exit 1; }
 
-# build-tools dan platform terbaru yang terpasang (bisa ditimpa lewat BT=... dan JAR=...)
+# Newest installed build-tools and platform (can be overridden with BT=... and JAR=...)
 if [ -z "${BT:-}" ]; then
     BT=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | tail -1); BT=${BT%/}
 fi
@@ -27,8 +31,8 @@ if [ -z "${JAR:-}" ]; then
         if [ "$n" -gt "$best" ]; then best=$n; JAR=$f; fi
     done
 fi
-[ -x "$BT/aapt2" ] || { echo "build-tools tidak ditemukan di $SDK/build-tools." >&2; exit 1; }
-[ -f "${JAR:-}" ] || { echo "platform Android tidak ditemukan di $SDK/platforms." >&2; exit 1; }
+[ -x "$BT/aapt2" ] || { echo "build-tools not found in $SDK/build-tools." >&2; exit 1; }
+[ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms." >&2; exit 1; }
 
 rm -rf build
 mkdir -p build/classes build/dex build/gen
@@ -46,38 +50,70 @@ cp build/base.apk build/unaligned.apk
 (cd build/dex && zip -q ../unaligned.apk classes.dex)
 "$BT/zipalign" -f -p 4 build/unaligned.apk build/aligned.apk
 
-# Kunci tanda tangan dibuat sekali. Cadangkan goldendash.keystore dan .keystore-pass: tanpa keduanya APK baru
-# tidak bisa memperbarui aplikasi yang sudah terpasang.
-if [ -n "${GOLDENDASH_KS_PASS:-}" ]; then
-    export KS_PASS=$GOLDENDASH_KS_PASS
-elif [ -f .keystore-pass ]; then
-    export KS_PASS=$(cat .keystore-pass)
+# Signing key. A release build takes both paths from the environment; a plain build makes a development key.
+# Back a release keystore up: without the same key a new APK cannot update an app that is already installed.
+DEV_KEYS=.keys
+DEV_KEYSTORE=$DEV_KEYS/broady-dev-keystore
+DEV_PASS_FILE=$DEV_KEYS/broady-dev-keystore-pass
+if [ -n "${BROADY_KEYSTORE:-}" ] || [ -n "${BROADY_KEYSTORE_PASS_FILE:-}" ]; then
+    if [ -z "${BROADY_KEYSTORE:-}" ]; then
+        echo "BROADY_KEYSTORE_PASS_FILE is set but BROADY_KEYSTORE is not. Set both, or neither for a development key." >&2
+        exit 1
+    fi
+    if [ -z "${BROADY_KEYSTORE_PASS_FILE:-}" ]; then
+        echo "BROADY_KEYSTORE is set but BROADY_KEYSTORE_PASS_FILE is not. Set both, or neither for a development key." >&2
+        exit 1
+    fi
+    [ -f "$BROADY_KEYSTORE" ] || { echo "Keystore not found: $BROADY_KEYSTORE" >&2; exit 1; }
+    [ -f "$BROADY_KEYSTORE_PASS_FILE" ] || { echo "Keystore password file not found: $BROADY_KEYSTORE_PASS_FILE" >&2; exit 1; }
+    [ -s "$BROADY_KEYSTORE_PASS_FILE" ] || { echo "Keystore password file is empty: $BROADY_KEYSTORE_PASS_FILE" >&2; exit 1; }
+    KS=$BROADY_KEYSTORE
+    export KS_PASS=$(cat "$BROADY_KEYSTORE_PASS_FILE")
+    echo "Signing with the release key named by BROADY_KEYSTORE."
 else
-    [ -f goldendash.keystore ] && { echo "goldendash.keystore ada tapi .keystore-pass hilang." >&2; exit 1; }
-    export KS_PASS=$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-32)
-    (umask 077; printf '%s' "$KS_PASS" > .keystore-pass)
+    mkdir -p "$DEV_KEYS"
+    chmod 700 "$DEV_KEYS"
+    # A keystore without its password file can never be opened again, so the pair is made together.
+    REPLACED=
+    if [ -f "$DEV_KEYSTORE" ] && [ ! -s "$DEV_PASS_FILE" ]; then
+        rm -f "$DEV_KEYSTORE"
+        REPLACED=1
+    fi
+    if [ ! -s "$DEV_PASS_FILE" ]; then
+        (umask 077; printf '%s' "$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-32)" > "$DEV_PASS_FILE")
+    fi
+    [ -s "$DEV_PASS_FILE" ] || { echo "Development keystore password file is empty: $DEV_PASS_FILE" >&2; exit 1; }
+    export KS_PASS=$(cat "$DEV_PASS_FILE")
+    if [ ! -f "$DEV_KEYSTORE" ]; then
+        (umask 077; keytool -genkeypair -keystore "$DEV_KEYSTORE" -storepass:env KS_PASS -keypass:env KS_PASS \
+            -alias broady-dev -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Broady development" \
+            >/dev/null 2>&1) || { echo "Could not create the development keystore at $DEV_KEYSTORE." >&2; exit 1; }
+        if [ -n "$REPLACED" ]; then
+            echo "The development keystore had no password file, so a new pair was made." >&2
+        fi
+    fi
+    KS=$DEV_KEYSTORE
+    echo "WARNING: $KS is a throwaway development key made by build.sh, not a release key." >&2
+    echo "         An APK signed with it cannot update an app installed with the release key." >&2
+    echo "         For a release set BROADY_KEYSTORE and BROADY_KEYSTORE_PASS_FILE." >&2
 fi
-if [ ! -f goldendash.keystore ]; then
-    keytool -genkeypair -keystore goldendash.keystore -storepass:env KS_PASS -keypass:env KS_PASS \
-        -alias goldendash -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GoldenDash" >/dev/null 2>&1
-    echo "Kunci baru dibuat: goldendash.keystore + .keystore-pass. Cadangkan keduanya." >&2
-fi
-"$BT/apksigner" sign --ks goldendash.keystore --ks-pass env:KS_PASS --key-pass env:KS_PASS \
-    --out build/goldendash.apk build/aligned.apk
-ls -lh build/goldendash.apk
+"$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+    --out build/broady.apk build/aligned.apk
+unset KS_PASS
+ls -lh build/broady.apk
 
 if [ "$MODE" = "install" ]; then
     ADB=(adb); [ -n "${DEVICE:-}" ] && ADB=(adb -s "$DEVICE")
-    "${ADB[@]}" install -r build/goldendash.apk
+    "${ADB[@]}" install -r build/broady.apk
     run() { "${ADB[@]}" shell "$@" || true; }
     run pm grant $PKG android.permission.ACCESS_FINE_LOCATION
     run pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
     run appops set $PKG WRITE_SETTINGS allow
     run cmd notification allow_listener $PKG/$PKG.NotifListener
-    # AOT sekarang: dexopt latar menunggu perangkat diam + dicas, headunit hampir tidak pernah begitu
+    # Ahead-of-time now: background dexopt waits for the device to be idle and charging, which a head unit almost never is
     run cmd package compile -m speed -f $PKG
     run cmd package set-home-activity $PKG/.HomeActivity
-    # Firmware NWD memilih launcher dari properti ini (kembalikan: setprop persist.nwd.launcher.default com.android.launcher)
+    # NWD firmware picks the launcher from this property (undo with: setprop persist.nwd.launcher.default com.android.launcher)
     run setprop persist.nwd.launcher.default $PKG
     run am start -a android.intent.action.MAIN -c android.intent.category.HOME
 fi

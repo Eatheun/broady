@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.goldendash.launcher">
+    package="io.github.eatheun.broady">
 
-    <!-- Speedometer dan cuaca -->
+    <!-- Speedometer, map and weather -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Cuaca (open-meteo.com) -->
+    <!-- Map tiles (openstreetmap.org) and weather (open-meteo.com) -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Ikon WiFi dan Bluetooth di sidebar -->
+    <!-- WiFi icon in the sidebar, and downloading map tiles only when online -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Bluetooth icon in the sidebar -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
-    <!-- Slider Kecerahan untuk seluruh sistem; diberikan lewat "Ubah setelan sistem" atau ./build.sh install -->
+    <!-- Brightness slider for the whole system; granted through "Modify system settings" or ./build.sh install -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
     <application
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
-        android:theme="@style/GoldenDash"
+        android:theme="@style/Broady"
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security"
         android:hardwareAccelerated="true">
@@ -38,7 +39,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Hanya untuk sesi media (kartu pemutar) dan notifikasi navigasi Maps/Waze; notifikasi lain diabaikan -->
+        <!-- Only for media sessions (the player card) and Maps/Waze navigation notifications; other notifications are ignored -->
         <service
             android:name=".NotifListener"
             android:label="@string/app_name"

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Periksa satu potret layar: ukurannya harus persis dan gambarnya tidak boleh kosong.
+"""Check one screenshot: its size must match exactly and the image must not be blank.
 
-"Kosong" di sini berarti warnanya seragam (layar polos atau hitam), bukan perbandingan
-piksel dengan gambar emas; perbandingan emas baru ikut di PR berikutnya. Dekode PNG memakai
-pustaka standar saja supaya tidak perlu memasang apa-apa di CI.
+"Blank" here means a uniform colour (a plain or black screen), not a pixel comparison with a
+golden image; golden-image comparison arrives in a later change. PNG decoding uses only the
+standard library so CI needs nothing installed.
 """
 import struct
 import sys
 import zlib
 
-# Warna berbeda minimum agar sebuah potret dianggap benar-benar menggambarkan sesuatu.
+# Minimum number of distinct colours for a screenshot to count as showing something.
 MIN_COLOURS = 32
 
 
@@ -30,7 +30,7 @@ def paeth(a, b, c):
 
 
 def rows(raw, width, height, bpp):
-    """Kembalikan tiap baris setelah filter PNG dibatalkan, satu per satu."""
+    """Yield each row after undoing the PNG filter, one at a time."""
     stride = width * bpp
     prev = bytearray(stride)
     pos = 0
@@ -55,7 +55,7 @@ def rows(raw, width, height, bpp):
                 upleft = prev[i - bpp] if i >= bpp else 0
                 line[i] = (line[i] + paeth(left, prev[i], upleft)) & 0xFF
         elif kind:
-            sys.exit("filter PNG tak dikenal: %d" % kind)
+            sys.exit("unknown PNG filter: %d" % kind)
         yield line
         prev = line
 
@@ -65,7 +65,7 @@ def main():
     with open(path, "rb") as f:
         data = f.read()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
-        sys.exit("%s: bukan PNG" % path)
+        sys.exit("%s: not a PNG" % path)
 
     width = height = depth = colour = None
     idat = []
@@ -76,12 +76,12 @@ def main():
             idat.append(body)
 
     if (width, height) != (want_w, want_h):
-        sys.exit("%s: ukuran %dx%d, harus %dx%d" % (path, width, height, want_w, want_h))
+        sys.exit("%s: size %dx%d, expected %dx%d" % (path, width, height, want_w, want_h))
     if depth != 8:
-        sys.exit("%s: bit depth %d, harus 8" % (path, depth))
+        sys.exit("%s: bit depth %d, expected 8" % (path, depth))
     bpp = {0: 1, 2: 3, 4: 2, 6: 4}.get(colour)
     if not bpp:
-        sys.exit("%s: tipe warna %d tidak didukung" % (path, colour))
+        sys.exit("%s: colour type %d is not supported" % (path, colour))
 
     raw = zlib.decompress(b"".join(idat))
     seen = set()
@@ -95,8 +95,8 @@ def main():
             break
 
     if len(seen) < MIN_COLOURS:
-        sys.exit("%s: kosong, hanya %d warna berbeda" % (path, len(seen)))
-    print("%s: %dx%d, %d warna berbeda" % (path, width, height, len(seen)))
+        sys.exit("%s: blank, only %d distinct colours" % (path, len(seen)))
+    print("%s: %dx%d, %d distinct colours" % (path, width, height, len(seen)))
 
 
 main()

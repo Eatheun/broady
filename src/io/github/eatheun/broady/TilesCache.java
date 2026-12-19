@@ -1,0 +1,64 @@
+package io.github.eatheun.broady;
+
+import java.io.File;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The tile cache rules: the request queue, age, retry delay, and disk trimming. Pure with no Android so they can be
+ * tested; {@link Tiles} runs the threads, the network and the images, and locks this object while it uses the queue.
+ */
+final class TilesCache {
+    private static final long MAX_AGE = 7L * 24 * 3600_000L, RETRY = 30_000L, DISK_MAX = 40L * 1024 * 1024;
+    private static final int QUEUE_MAX = 24;
+
+    private final LinkedList<String> queue = new LinkedList<>();
+    private final Set<String> pending = new HashSet<>();
+    private final Map<String, Long> failed = new HashMap<>();
+
+    /** Request one tile. False when it is already requested or failed recently; a full queue drops the oldest request. */
+    boolean request(String key, long now) {
+        Long f = failed.get(key);
+        if (pending.contains(key) || (f != null && now - f < RETRY)) return false;
+        pending.add(key);
+        queue.addFirst(key);
+        while (queue.size() > QUEUE_MAX) pending.remove(queue.removeLast());
+        return true;
+    }
+
+    /** The newest request, or null when the queue is empty. It still counts as requested until {@link #done}. */
+    String next() {
+        return queue.pollFirst();
+    }
+
+    /** Record the result of one tile taken through {@link #next}. */
+    void done(String key, boolean ok, long now) {
+        pending.remove(key);
+        if (ok) failed.remove(key);
+        else failed.put(key, now);
+    }
+
+    /** The cache is still worth using while MAX_AGE has not passed. */
+    static boolean fresh(long lastModified, long now) {
+        return now - lastModified < MAX_AGE;
+    }
+
+    /** Delete the oldest tiles when the disk cache is over the limit. */
+    static void trim(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        long total = 0;
+        for (File f : files) total += f.length();
+        if (total <= DISK_MAX) return;
+        Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        for (File f : files) {
+            if (total <= DISK_MAX * 3 / 4) break;
+            total -= f.length();
+            if (!f.delete()) break;
+        }
+    }
+}
