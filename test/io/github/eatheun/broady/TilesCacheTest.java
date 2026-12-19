@@ -114,7 +114,7 @@ public class TilesCacheTest {
     }
 
     @Test public void trimIgnoresAMissingFolder() {
-        TilesCache.trim(new File(tmp.getRoot(), "tidak-ada"));
+        TilesCache.trim(new File(tmp.getRoot(), "missing"));
     }
 
     /** n tiles of 1 MiB, oldest first; the name order is deliberately different from the age order. */
@@ -134,6 +134,6 @@ public class TilesCacheTest {
     }
 
     private static void assertOldestDeleted(File[] byAge, int deleted) {
-        for (int i = 0; i < byAge.length; i++) assertEquals("tile ke-" + i, i >= deleted, byAge[i].exists());
+        for (int i = 0; i < byAge.length; i++) assertEquals("tile #" + i, i >= deleted, byAge[i].exists());
     }
 }

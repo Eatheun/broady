@@ -16,9 +16,11 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 
 ## State today
 
-This is version 0.3.0. The home screen works, it is covered by unit tests and by screenshots taken
-on an Android 10 emulator in CI, and one head unit family has unit-specific handling. The interface
-text is Indonesian. There is no published release yet, so build the APK from source.
+This is version 0.3.0. The home screen works, and one head unit family has unit-specific handling.
+Unit tests cover the rule classes (GPS speed, turn distance, map tile cache, volume steps and
+weather codes); the screens themselves are checked with screenshots taken on an Android 10 emulator
+in CI. The interface text is Indonesian. There is no published release yet, so build the APK from
+source.
 
 Plans for other languages, accessibility, themes, custom cards and unit support are written down in
 [docs/VISION.md](docs/VISION.md), and that file marks them as plans rather than as what the app does
@@ -50,7 +52,7 @@ or hide it (**Sembunyikan**).
 **Settings** (**Pengaturan**) holds the theme (**Tema**): Light (**Terang**), Dark (**Gelap**), or
 Auto (**Otomatis**), which is dark from 18:00 to 06:00. It also holds the menu position (**Posisi
 menu**), left (**Kiri**) or right (**Kanan**), whether to show the speedometer (**Speedometer**), and
-a row for each permission the home features need, with its current status and a button to grant it.
+a row for each permission you grant yourself, with its current status and a button to grant it.
 
 ## What works on which unit
 
@@ -146,6 +148,12 @@ tampilan utama**) changes that property through the unit's own ADB, with no comp
 2. Tap the button (**Jadikan utama**) on that row in Broady's Settings (**Pengaturan**).
 3. When "Allow USB debugging?" appears, tick "Always allow", then tap OK.
 
+If a message mentions port 5555 (common on Android 11 and later), the unit has not opened its ADB to
+apps. From a computer that already reaches the unit over ADB, by USB cable or wireless debugging, run
+`adb tcpip 5555` once and tap the button again, or run `./build.sh install` instead. If the message
+appears when you switch back to the stock launcher, run `adb tcpip 5555` the same way, or use the
+commands in [the undo section](#what-broady-changes-on-the-unit-and-how-to-undo-it).
+
 Once is enough; the choice is stored. The same button, now shown as active (**Aktif**), goes back to
 the stock launcher.
 
@@ -200,13 +208,16 @@ adb uninstall io.github.eatheun.broady
 |---|---|
 | Fine and coarse location | The speedometer, the live map and the weather all need your position. It is read only while Broady is in front. The speedometer uses it on the unit only; the map and the weather send it out as described in [Privacy](#privacy). |
 | Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo. |
-| Network state | To draw the WiFi and Bluetooth status icons in the sidebar. |
-| Bluetooth | The same: the sidebar shows whether Bluetooth is on. |
+| Network state | To draw the WiFi status icon in the sidebar, and to download map tiles only when the unit is online. |
+| Bluetooth | To draw the Bluetooth status icon in the sidebar. |
 | Modify system settings | So the brightness slider changes the system brightness, not just Broady's own window. Without it the slider still works, but only for Broady's window. |
 | Notification access | To read media sessions (title, artist, cover) and the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. Other apps' notifications are not read. |
 
-Every one of them is optional: the screen still works without it, and the feature that needs it is
-simply unavailable. Settings shows the status of each and how to grant it.
+You grant three of them yourself: location, modify system settings and notification access. Each is
+optional: the screen still works without it, and only the feature that needs it is limited or
+unavailable. Settings (**Pengaturan**) has a row for each, with its status and a button to grant it:
+**Lokasi (GPS)**, **Ubah kecerahan layar** and **Akses notifikasi**. Android grants Internet, network
+state and Bluetooth when Broady is installed, so they have no row there.
 
 ## Privacy
 
