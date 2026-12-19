@@ -69,8 +69,8 @@ CI, not from your machine.
 - **No behaviour change unless the pull request says so.** A rename, a cleanup or a refactor keeps the
   screen looking and behaving the same.
 - **No new dependency, and no Gradle.** If a change really needs one, say why in the pull request.
-- **Keep the APK small.** The target units are flagged low memory with a 128 MB per-app limit. Optional
-  work must cost nothing when it is unused.
+- **Keep the APK small.** The NWD K2401 head unit this was written for is flagged low memory with a
+  128 MB per-app limit. Optional work must cost nothing when it is unused.
 - **Nothing private in the repository.** No keystore, password, IP address, host name, home path,
   e-mail address or location, in code, in comments, in commits, in issues or in screenshots. The
   signing key lives outside the repository and is never committed or printed.
