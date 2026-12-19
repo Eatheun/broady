@@ -199,7 +199,7 @@ final class Ui {
         }
         if (SPEED_MPH.equals(u)) return false;
         if (SPEED_KMH.equals(u)) return true;
-        return !usesMph(Resources.getSystem().getConfiguration().getLocales().get(0));
+        return !usesMph(unitLocale());
     }
 
     static void setSpeedUnitKmh(Context c, boolean kmh) {
@@ -265,6 +265,11 @@ final class Ui {
     static Locale locale(Context c) {
         String lang = langPref(c);
         return lang.equals(LANG_FOLLOW) ? Locale.getDefault() : Locale.forLanguageTag(lang);
+    }
+
+    /** The unit's own system locale, which the interface language never changes. */
+    static Locale unitLocale() {
+        return Resources.getSystem().getConfiguration().getLocales().get(0);
     }
 
     static void setLangPref(Context c, String lang) {

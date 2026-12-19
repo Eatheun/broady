@@ -31,8 +31,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     private AppsScreen apps;
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
-    /** The locale the resources point at now. */
-    private Locale shown;
+    /** The locale the resources point at now, and the unit's own locale the screens were built for. */
+    private Locale shown, unit;
 
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -77,6 +77,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     /** Point the resources at the chosen language so every string resolves in it. Android 10, no libraries. */
     private void applyLocale() {
         shown = Ui.locale(this);
+        unit = Ui.unitLocale();
         Configuration config = new Configuration(getResources().getConfiguration());
         config.setLocale(shown);
         getResources().updateConfiguration(config, getResources().getDisplayMetrics());
@@ -84,12 +85,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     /**
      * The system overwrites the resources on every configuration change, so point them at the language again. When the
-     * language itself is a different one, sort the apps for it and rebuild every screen.
+     * language or the unit's own locale is a different one, sort the apps again and rebuild every screen.
      */
     private void syncLocale() {
-        Locale before = shown;
+        Locale shownBefore = shown, unitBefore = unit;
         applyLocale();
-        if (shown.equals(before)) return;
+        if (shown.equals(shownBefore) && unit.equals(unitBefore)) return;
         Apps.get(this).reload();
         rebuild();
     }

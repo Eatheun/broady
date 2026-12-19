@@ -59,10 +59,11 @@ grant yourself, with its current status and a button to grant it.
 
 The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row opens the
 list: follow the unit's own locale, or pick a language by its own name. Dates, numbers and app
-sorting follow the chosen locale. The speed unit starts from the region set on the unit itself - mph
-in the United States, the United Kingdom, Liberia and Myanmar, km/h everywhere else - and a choice in
-Settings always wins. A right-to-left language mirrors the layout. The menu bar stays on the side
-chosen in Settings, and the map, the speedometer and the player controls keep their direction.
+sorting follow the chosen locale. The time format, 12 or 24 hours, follows the unit. The speed unit
+starts from the region set on the unit itself - mph in the United States, the United Kingdom, Liberia
+and Myanmar, km/h everywhere else - and a choice in Settings always wins. A right-to-left language
+mirrors the layout. The menu bar stays on the side chosen in Settings, and the map, the speedometer
+and the player controls keep their direction.
 
 Settings also holds the accessibility choices: text size (small, normal or large), a high-contrast
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a

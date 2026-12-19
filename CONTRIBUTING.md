@@ -109,7 +109,8 @@ For the app it is one file, with no Java to change:
 
 1. Copy `res/values/strings.xml` to `res/values-<tag>/strings.xml`, where `<tag>` is Android's folder
    name for the language: `de`, `pt-rBR` for a language of one region, `b+sr+Latn` for one script.
-   Indonesian is `in`, not `id`.
+   Three languages keep their old code: Indonesian is `in` (not `id`), Hebrew is `iw` (not `he`) and
+   Yiddish is `ji` (not `yi`).
 2. Translate the values. Set `language_name` to the language's own name, such as `Deutsch`. Keep the
    keys, the format placeholders (`%1$s` and so on) and the app name (`translatable="false"`)
    unchanged; the CI check fails when a key or a placeholder differs from the default.
