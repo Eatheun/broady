@@ -353,10 +353,12 @@ final class Ui {
     /** Show a one-line text of the given size; a larger text size is held back as far as needed to fit in w. */
     static void textIn(TextView t, String text, float size, float w) {
         t.setText(text);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, pxf(size) * fontScale);
-        float over = width(t) / w;
-        if (fontScale > 1f && over > 1f) {
-            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, pxf(size) * Math.max(1f, fontScale / over));
+        float normal = pxf(size), px = normal * fontScale;
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
+        // The width does not shrink exactly with the size, so measure again after every step.
+        while (px > normal && width(t) > w) {
+            px = Math.max(normal, px - 0.25f);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
         }
     }
 
