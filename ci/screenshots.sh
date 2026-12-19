@@ -1,12 +1,21 @@
 #!/bin/bash
 # Screenshots on an Android 10 emulator (API 29, 1280x720 landscape, 160 dpi).
 #
-# Flow: install the APK, grant permissions, open the app, then save Home, All Apps and
-# Settings in the Light and Dark themes.
+# Flow: install the APK, grant permissions, then for each pass start the app with the
+# pass's preferences and save Home, All Apps and Settings. The passes are English,
+# Indonesian, the right-to-left test language ar-XB, the largest text size, and the
+# high-contrast theme.
+#
+# Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
+# so the script works in every language without hard-coding a label. ar-XB is Android's
+# pseudo-locale and is a check only: it is written straight into the app's preferences
+# and never appears in the language choice of the app.
 #
 # Fails when the app crashes, is not in front, the screen is not the one expected, the
-# screenshot size is wrong, or the screenshot is blank. Pixel comparison against golden
-# images does not exist yet; that is a later change.
+# screenshot size is wrong, the screenshot is blank, a clickable or adjustable control
+# has no spoken description (ci/check_a11y.py), or the right-to-left layout is not
+# mirrored (ci/check_rtl.py). Pixel comparison against golden images does not exist
+# yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
 # the pictures. The clock and date still follow the time the screenshot is taken.
 set -euo pipefail
@@ -21,6 +30,8 @@ HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
 APK="$ROOT/build/broady.apk"
+EN="$ROOT/res/values/strings.xml"
+ID="$ROOT/res/values-in/strings.xml"
 mkdir -p "$SHOTS"
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
@@ -37,7 +48,7 @@ if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]
     fail "the emulator did not finish booting"
 fi
 
-# The google_apis image may be rooted; it is only used to read the theme preference as a check.
+# The google_apis image is rooted; the script needs root to write each pass's preferences.
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
 
@@ -53,7 +64,7 @@ adb shell wm density "$DPI"
 applied() { adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
 size=$(applied size)
 density=$(applied density)
-[ "$size @ $density" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
+[ "$size @ $density" = "${WANT_W}x${WANT_H} @ ${DPI}dpi" ] ||
     fail "screen is $size @ ${density}dpi, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
 log "screen $size @ ${density}dpi"
 
@@ -74,10 +85,54 @@ adb shell settings put secure location_mode 0
 
 adb logcat -c >/dev/null 2>&1 || true
 
-# ---------- open the app ----------
-log "opening the app"
-adb shell am start -n "$ACT" >/dev/null 2>&1 || fail "could not open $ACT"
-sleep 12
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+# The strings file of the pass in progress; ar-XB has no strings of its own, so it
+# reads the English file and shows the English interface in a mirrored layout.
+STRINGS=$EN
+
+# The on-screen text of a string key in the language of the current pass.
+label() { python3 "$HERE/strkey.py" "$STRINGS" "$1"; }
+
+# Write a ui preferences file in the format the app reads at start. Pure, no adb, so
+# the format can be checked without a device.
+prefs_xml() { # prefs_xml <file> [name=value ...]
+    local xml=$1 kv name value
+    shift
+    {
+        printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>"
+        printf '%s\n' "<map>"
+        for kv in "$@"; do
+            name=${kv%%=*} value=${kv#*=}
+            case $name in
+                highContrast|reducedMotion) printf '    <boolean name="%s" value="%s" />\n' "$name" "$value" ;;
+                *)                          printf '    <string name="%s">%s</string>\n' "$name" "$value" ;;
+            esac
+        done
+        printf '%s\n' "</map>"
+    } > "$xml"
+}
+
+# Stop the app, write its ui preferences, so the pass starts from a known state. The
+# app reads them at start, which is also how a missing or damaged setting is proven
+# not to stop the app. Needs adb root; the google_apis image has it.
+apply_prefs() { # apply_prefs [name=value ...]
+    local xml="$TMP/ui.xml"
+    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    adb shell "mkdir -p /data/data/$PKG/shared_prefs" >/dev/null 2>&1 || true
+    prefs_xml "$xml" "$@"
+    adb push "$xml" /sdcard/broady-pass.xml >/dev/null || fail "could not push the preferences file"
+    adb shell "cp /sdcard/broady-pass.xml /data/data/$PKG/shared_prefs/ui.xml &&
+               chmod 644 /data/data/$PKG/shared_prefs/ui.xml" ||
+        fail "could not write the preferences; adb root must work on this emulator"
+    adb shell rm -f /sdcard/broady-pass.xml >/dev/null 2>&1 || true
+}
+
+open_app() {
+    adb shell am start -n "$ACT" >/dev/null 2>&1 || fail "could not open $ACT"
+    sleep 12
+}
 
 check_alive() {
     local crash window
@@ -93,53 +148,63 @@ check_alive() {
     fi
 }
 
-# Buttons are found by their text, so the script needs neither the stage scale nor the system bar layout.
+# Buttons are found by their text, so the script needs neither the stage scale nor the
+# system bar layout. The text comes from the strings file of the current pass.
 tap_text() {
     python3 "$HERE/tapbytext.py" "$@" || fail "could not tap: $*"
 }
 
-# The theme preference is read as proof that the Light/Dark buttons really work.
-check_theme() {
-    local want=$1 xml got=""
-    for _ in 1 2 3 4 5; do
-        xml=$(adb shell cat "/data/data/$PKG/shared_prefs/ui.xml" || true)
-        got=$(sed -n 's/.*<string name="theme">\([^<]*\)<.*/\1/p' <<<"$xml")
-        if [ "$got" = "$want" ]; then return 0; fi
-        sleep 1
-    done
-    [ -n "$got" ] || fail "the theme preference could not be read"
-    fail "the theme is still $got, it must be $want"
+tap_key() { # tap_key <string key> [tapbytext flags]
+    local key=$1; shift
+    tap_text "$(label "$key")" "$@"
 }
 
-# The screen text is still Indonesian; these are the on-screen labels the script looks for.
-shot() { # shot <name> <text that only appears on that screen>
+# A clickable or adjustable control with no spoken description fails the run.
+check_a11y() {
+    python3 "$HERE/check_a11y.py" || fail "a control has no spoken description"
+}
+
+shot() { # shot <name> <string key that only appears on that screen>
     local file="$SHOTS/$1.png"
     check_alive
-    python3 "$HERE/expecttext.py" "$2" || fail "wrong screen for screenshot $1"
+    python3 "$HERE/expecttext.py" "$(label "$2")" || fail "wrong screen for screenshot $1"
     adb exec-out screencap -p > "$file"
     python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot $1 has a problem"
+    check_a11y
     log "screenshot $1 ($(stat -c%s "$file") bytes)"
 }
 
-check_alive
+take_pass() { # take_pass <name> <strings file> [preference name=value ...]
+    local name=$1
+    STRINGS=$2
+    shift 2
+    log "pass $name"
+    apply_prefs "$@"
+    open_app
+    # The app opens on the Home screen, so the first screenshot is taken right there.
+    shot "home-$name" shortcuts_title
+    tap_key nav_apps --exact
+    sleep 4
+    shot "apps-$name" apps_title
+    tap_key nav_settings --exact
+    sleep 4
+    shot "settings-$name" settings_menu_pos_title
+    if [ "$name" = arxb ]; then
+        # The sidebar sits at the start edge of the layout; in a right-to-left language
+        # the whole stage mirrors, so the sidebar must be on the right half of the screen.
+        python3 "$HERE/check_rtl.py" "$(label nav_apps)" "$WANT_W" ||
+            fail "the right-to-left layout is not mirrored"
+    fi
+}
 
-# ---------- Light theme ----------
-# The app opens on the Home screen, so the first screenshot is taken right there.
-log "Light theme"
-shot home-light "Pintasan"
+# English is the default language; Indonesian is the first translation. ar-XB is the
+# right-to-left check only. The largest text size and the high-contrast theme run in
+# English, on top of the default settings.
+take_pass en "$EN" lang=en
+take_pass in "$ID" lang=in
+take_pass arxb "$EN" lang=ar-XB
+take_pass largetext "$EN" lang=en textSize=large
+take_pass contrast "$EN" lang=en highContrast=true
 
-tap_text "Aplikasi"; sleep 4; shot apps-light "Semua Aplikasi"
-
-tap_text "Pengaturan"; sleep 4
-tap_text "Terang" --exact; sleep 4; check_theme light; shot settings-light "Posisi menu"
-
-# ---------- Dark theme ----------
-# Still on the Settings screen, so only the theme has to change before moving screens.
-log "Dark theme"
-tap_text "Gelap" --exact; sleep 4; check_theme dark; shot settings-dark "Posisi menu"
-
-tap_text "Home"; sleep 4; shot home-dark "Pintasan"
-
-tap_text "Aplikasi"; sleep 4; shot apps-dark "Semua Aplikasi"
-
+adb shell rm -f /sdcard/broady-ui.xml /sdcard/broady-a11y.xml /sdcard/broady-rtl.xml >/dev/null 2>&1 || true
 log "done: $(ls "$SHOTS"/*.png | wc -l) screenshots"

@@ -9,8 +9,10 @@ whether the system bars are present.
 Use: tapbytext.py <text> [--exact]
   --exact   match exactly, not just a substring
 
-Exits 0 when the text is present, non-zero when it is not. When several views match,
-the top-most left one wins, because the menu bar sits at the left edge of the screen.
+Whitespace is collapsed on both sides before matching, so a two-line label such as
+"All\nApps" matches its one-line form. Exits 0 when the text is present, non-zero
+when it is not. When several views match, the top-most left one wins; the callers
+pass labels that appear once on the screen they tap on.
 """
 import re
 import subprocess
@@ -39,6 +41,11 @@ def dump():
     sys.exit("uiautomator dump failed: " + out[:300])
 
 
+def norm(text):
+    """Collapse whitespace, so a two-line label matches its one-line form."""
+    return " ".join(text.split())
+
+
 def nodes(xml):
     found = []
     for tag in re.findall(r"<node\b[^>]*>", xml):
@@ -47,7 +54,7 @@ def nodes(xml):
         if not (text and bounds):
             continue
         x1, y1, x2, y2 = (int(v) for v in bounds.groups())
-        found.append((unescape(text.group(1)), x1, y1, x2, y2))
+        found.append((norm(unescape(text.group(1))), x1, y1, x2, y2))
     return found
 
 
@@ -55,7 +62,7 @@ def main():
     args = sys.argv[1:]
     if not args:
         sys.exit("usage: tapbytext.py <text> [--exact]")
-    needle = args[0]
+    needle = norm(args[0])
     exact = "--exact" in args
 
     hits = []
