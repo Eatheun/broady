@@ -23,6 +23,8 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
     private final FrameLayout turnBox;
     private final ImageView turnIcon;
     private final TextView turnBig, turnSmall, footText;
+    /** The navigation panel: the map with the turn instruction, which is tapped to open the navigation app. */
+    private final FrameLayout navPanel;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean visible;
 
@@ -49,15 +51,15 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
         }
         float mapW = 694 - mapX;
 
-        FrameLayout map = Ui.add(this, new FrameLayout(c), mapX, 10, mapW, 250);
+        navPanel = Ui.add(this, new FrameLayout(c), mapX, 10, mapW, 250);
         // The live map draws on a canvas and keeps its left-to-right shape in a right-to-left layout.
-        map.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        Ui.clip(map, 20);
-        map.addView(new MapDecor(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        navPanel.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        Ui.clip(navPanel, 20);
+        navPanel.addView(new MapDecor(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // The live map covers the decorative map as soon as there is a GPS fix.
-        map.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        navPanel.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        turnBox = Ui.add(map, new FrameLayout(c), 12, 12, 300, 104);
+        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, 104);
         turnBox.setBackground(Ui.over(18));
         turnIcon = Ui.add(turnBox, new ImageView(c), 14, 19, 66, 66);
         turnIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -66,14 +68,14 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
         turnSmall.setSingleLine(false);
         turnSmall.setMaxLines(2);
 
-        FrameLayout footer = Ui.add(map, new FrameLayout(c), 12, 196, mapW - 24, 42);
+        FrameLayout footer = Ui.add(navPanel, new FrameLayout(c), 12, 196, mapW - 24, 42);
         footer.setBackground(Ui.over(21));
         Ui.add(footer, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 14, 10, 22, 22);
         footText = Ui.add(footer, Ui.text(c, 17, Ui.medium, Ui.TEXT), 44, 0, mapW - 80, 42);
         footText.setGravity(Gravity.CENTER_VERTICAL);
 
-        Ui.pressable(map, 20);
-        map.setOnClickListener(v -> openNav());
+        Ui.pressable(navPanel, 20);
+        navPanel.setOnClickListener(v -> openNav());
         showNav();
     }
 
@@ -96,6 +98,8 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
                     ? getContext().getString(R.string.nav_off_footer)
                     : getContext().getString(R.string.nav_need_notif));
         }
+        // The panel is tapped to open the navigation app, so it carries the same spoken description.
+        navPanel.setContentDescription(footText.getText());
     }
 
     private void openNav() {
