@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -58,6 +59,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         root.addView(backdrop, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        // The decor view carries the system-bar icon flags, and it exists only from here on.
+        navBarIcons();
         registerReceiver(tick, Clock.filter());
         if (!Loc.allowed(this)) askLocation();
     }
@@ -123,6 +126,22 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     private void windowColors() {
         getWindow().setBackgroundDrawable(new ColorDrawable(Ui.WINDOW));
         getWindow().setNavigationBarColor(Ui.WINDOW);
+        navBarIcons();
+    }
+
+    /**
+     * The light high-contrast theme paints the navigation bar white, and the back, home and recents icons are white
+     * too, so they all but vanish into it. Ask Android for dark system icons on that one bar (Android 8.0 and up).
+     * The other themes keep the icons they have, and the other system UI flags are left alone.
+     */
+    private void navBarIcons() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        View decor = getWindow().getDecorView();
+        if (decor == null) return;
+        int flags = decor.getSystemUiVisibility();
+        if (!Ui.dark && Ui.contrast) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if (flags != decor.getSystemUiVisibility()) decor.setSystemUiVisibility(flags);
     }
 
     void askLocation() {
