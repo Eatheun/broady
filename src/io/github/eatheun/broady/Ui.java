@@ -42,6 +42,8 @@ final class Ui {
     /** Top/bottom gradients: cards, inner panels, fields (search, tabs, chips), boxes over the map, the play button, the sidebar, active items. */
     static int CARD_T, CARD_B, INNER_T, INNER_B, FIELD_T, FIELD_B, OVER_T, OVER_B, BUTTON_T, BUTTON_B;
     static int SIDE_A, SIDE_B, SELECT_T, SELECT_B, SELECT_FG, CHIP, WINDOW;
+    /** The accent as a fill behind white text and icons; ACCENT and ACCENT_LIGHT are for lines, icons and dots. */
+    static int FILL_T, FILL_B;
     static int DIALOG;
 
     static float s = 1f;
@@ -70,6 +72,8 @@ final class Ui {
             TEXT3 = 0xFF7F7E99;
             ACCENT = 0xFF7076F0;
             ACCENT_LIGHT = 0xFF9EA3FF;
+            FILL_T = 0xFF9EA3FF;
+            FILL_B = 0xFF7076F0;
             TRACK = 0x33FFFFFF;
             OFF = 0x4DFFFFFF;
             LINE = 0x26FFFFFF;
@@ -99,6 +103,8 @@ final class Ui {
             TEXT3 = 0xFF948C82;
             ACCENT = 0xFF1A6DEB;
             ACCENT_LIGHT = 0xFF4C93F7;
+            FILL_T = 0xFF4C93F7;
+            FILL_B = 0xFF1A6DEB;
             TRACK = 0x29000000;
             OFF = 0x4D000000;
             LINE = 0x26000000;
@@ -134,6 +140,8 @@ final class Ui {
             TEXT3 = 0xFFC9C9DA;
             ACCENT = 0xFF8A90FF;
             ACCENT_LIGHT = 0xFFB9BDFF;
+            FILL_T = 0xFF5F65DE;
+            FILL_B = 0xFF545AD2;
             CARD_T = 0xF214152A;
             CARD_B = 0xF20C0D20;
             WINDOW = 0xFF000000;
@@ -143,6 +151,8 @@ final class Ui {
             TEXT3 = 0xFF4C463E;
             ACCENT = 0xFF0B4FC0;
             ACCENT_LIGHT = 0xFF2E6FE0;
+            FILL_T = 0xFF2E6FE0;
+            FILL_B = 0xFF0B4FC0;
             CARD_T = 0xF5FFFFFF;
             CARD_B = 0xF0FFFFFF;
             WINDOW = 0xFFFFFFFF;
@@ -414,7 +424,7 @@ final class Ui {
     /** The blue fill of an active button or tab. */
     static GradientDrawable accent(float radius) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {ACCENT_LIGHT, ACCENT});
+                new int[] {FILL_T, FILL_B});
         shape(g, radius);
         return g;
     }

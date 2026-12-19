@@ -14,27 +14,31 @@ final class Controls extends FrameLayout {
     private final ImageView play;
     private final FrameLayout pb;
 
-    /** Total width in design units; previous and next are at least 48 wide. */
+    /** How far the touch target of previous and next reaches past the icon on each side. */
+    private static float pad(float iconSize) {
+        return Math.max(0, (MIN_TOUCH - iconSize) / 2f);
+    }
+
+    /** Total width in design units, from the touch target of one outer button to that of the other. */
     static float width(float playSize, float iconSize, float gap) {
-        return Math.max(iconSize, MIN_TOUCH) * 2 + playSize + gap * 2;
+        return (pad(iconSize) + iconSize + gap) * 2 + playSize;
     }
 
     Controls(Context c, float playSize, float iconSize, float gap) {
         super(c);
         // Previous and next get a 48 dp touch target with the icon centred inside it, so the icon and the
         // play button stay where they were.
-        float touch = Math.max(iconSize, MIN_TOUCH);
-        float pad = (touch - iconSize) / 2f;
-        float ty = (playSize - touch) / 2f;
+        float pad = pad(iconSize), touch = iconSize + pad * 2;
+        float ty = (playSize - touch) / 2f, playX = pad + iconSize + gap;
         // Player buttons keep their order in every language: previous on the left, next on the right.
-        float end = touch + gap + playSize + gap;
+        float end = playX + playSize + gap - pad;
         ImageView prev = Ui.add(this, Ui.icon(c, R.drawable.ic_prev, Ui.TEXT), Ui.layoutRtl ? end : 0, ty, touch, touch);
         prev.setPadding(Ui.px(pad), Ui.px(pad), Ui.px(pad), Ui.px(pad));
         prev.setContentDescription(c.getString(R.string.cd_prev));
         Ui.pressable(prev, -1);
         prev.setOnClickListener(v -> Media.get(c).prev());
 
-        pb = Ui.add(this, new FrameLayout(c), touch + gap, 0, playSize, playSize);
+        pb = Ui.add(this, new FrameLayout(c), playX, 0, playSize, playSize);
         GradientDrawable bg = Ui.glass(-1, Ui.BUTTON_T, Ui.BUTTON_B);
         pb.setBackground(bg);
         float is = playSize * 0.46f;

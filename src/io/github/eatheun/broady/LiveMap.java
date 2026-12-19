@@ -38,7 +38,7 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
         super(c);
         halo.setColor(Ui.ACCENT & 0x00FFFFFF | 0x33000000);
         ring.setColor(Ui.WHITE);
-        dot.setColor(Ui.ACCENT);
+        dot.setColor(Ui.FILL_B);
         arrow.setColor(Ui.WHITE);
         attr.setColor(Ui.dark ? 0xCCFFFFFF : 0xCC333333);
         attr.setTextSize(Ui.pxf(10) * attrScale);
