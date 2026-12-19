@@ -27,6 +27,7 @@ final class MiniPlayer extends FrameLayout implements Media.Listener {
         View sep = new View(c);
         sep.setBackgroundColor(Ui.LINE);
         Ui.add(this, sep, 930, 20, 1.5f, 50);
+        setContentDescription(c.getString(R.string.cd_open_player));
         setOnClickListener(v -> {
             Media m = Media.get(c);
             Apps.App a = m.has() ? Apps.get(c).find(m.pkg()) : null;

@@ -58,6 +58,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.TEXT3);
         search.setHint(c.getString(R.string.apps_search_hint));
+        search.setContentDescription(c.getString(R.string.apps_search_hint));
         search.setGravity(Gravity.CENTER_VERTICAL);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Without this the landscape keyboard covers the whole screen with its own text box.
@@ -82,6 +83,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         TextView aturText = Ui.add(atur, Ui.text(c, 20, Ui.medium, Ui.TEXT), 52, 0, 54, 64);
         aturText.setGravity(Gravity.CENTER_VERTICAL);
         aturText.setText(c.getString(R.string.apps_manage));
+        atur.setContentDescription(c.getString(R.string.apps_manage));
         Ui.pressable(atur, 22);
         atur.setOnClickListener(v -> arrange());
 
@@ -98,6 +100,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         for (int i = 0; i < seps.length; i++) {
             seps[i] = Ui.add(bar, new View(c), (i + 1) * TAB_W, 15, 1.5f, 26);
             seps[i].setBackgroundColor(Ui.LINE);
+            seps[i].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
         FrameLayout card = Ui.add(this, new FrameLayout(c), 128, 196, 1128, 396);
@@ -116,6 +119,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         TextView homeText = Ui.add(homeBtn, Ui.text(c, 18, Ui.medium, Ui.TEXT), 0, 58, 134, 24);
         homeText.setGravity(Gravity.CENTER_HORIZONTAL);
         homeText.setText(c.getString(R.string.nav_home));
+        homeBtn.setContentDescription(c.getString(R.string.nav_home));
         Ui.pressable(homeBtn, 26);
         homeBtn.setOnClickListener(v -> nav.go(Sidebar.HOME));
 

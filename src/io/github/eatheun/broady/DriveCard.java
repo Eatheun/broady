@@ -50,6 +50,8 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
         float mapW = 694 - mapX;
 
         FrameLayout map = Ui.add(this, new FrameLayout(c), mapX, 10, mapW, 250);
+        // The live map draws on a canvas and keeps its left-to-right shape in a right-to-left layout.
+        map.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         Ui.clip(map, 20);
         map.addView(new MapDecor(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // The live map covers the decorative map as soon as there is a GPS fix.

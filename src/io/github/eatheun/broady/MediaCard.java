@@ -46,8 +46,9 @@ final class MediaCard extends FrameLayout implements Media.Listener {
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         appName = Ui.add(this, Ui.text(c, 17, Ui.medium, Ui.TEXT), 270, 20, 360, 22);
         status = Ui.add(this, Ui.text(c, 13, Ui.regular, Ui.TEXT2), 270, 44, 360, 18);
-        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 644, 20, 40, 40);
-        heart.setPadding(Ui.px(5), Ui.px(5), Ui.px(5), Ui.px(5));
+        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 640, 16, 48, 48);
+        heart.setPadding(Ui.px(9), Ui.px(9), Ui.px(9), Ui.px(9));
+        heart.setContentDescription(c.getString(R.string.cd_like));
         Ui.pressable(heart, -1);
         heart.setOnClickListener(v -> Media.get(c).like());
         title = Ui.add(this, Ui.text(c, 30, Ui.bold, Ui.TEXT), 224, 82, 460, 38);
@@ -58,6 +59,7 @@ final class MediaCard extends FrameLayout implements Media.Listener {
         dur.setGravity(Gravity.END);
         float cw = Controls.width(66, 40, 52);
         controls = Ui.add(this, new Controls(c, 66, 40, 52), 454 - cw / 2f, 188, cw, 66);
+        setContentDescription(c.getString(R.string.cd_open_player));
         setOnClickListener(v -> open());
         show();
     }
@@ -188,6 +190,8 @@ final class MediaCard extends FrameLayout implements Media.Listener {
 
         Bar(Context c) {
             super(c);
+            // The position and duration text already carry the progress; the line is decoration.
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             track.setColor(Ui.TRACK);
             fill.setColor(Ui.ACCENT);
         }

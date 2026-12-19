@@ -14,6 +14,7 @@ import android.graphics.Paint;
 import android.graphics.Shader;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -23,7 +24,9 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -54,7 +57,11 @@ final class SliderCard extends FrameLayout {
         Ui.add(this, Ui.icon(c, icon, Ui.TEXT), 20, 25, 36, 36);
         TextView l = Ui.add(this, Ui.text(c, 16, Ui.medium, Ui.TEXT), 72, 14, 200, 22);
         l.setText(label);
-        slider = Ui.add(this, new Slider(c), 64, 38, 205, 36);
+        // A 48 dp tall touch target; the track is drawn at the same place as a 36 dp slider would be.
+        slider = Ui.add(this, new Slider(c), 64, 32, 205, 48);
+        // Spoken name and a proper adjustable role, so a screen reader can hear and move it.
+        slider.setContentDescription(label);
+        slider.setFocusable(true);
         pct = Ui.add(this, Ui.text(c, 17, Ui.medium, Ui.TEXT), 273, 40, 56, 32);
         pct.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         slider.listener = new Slider.Listener() {
@@ -306,6 +313,28 @@ final class SliderCard extends FrameLayout {
             c.drawRoundRect(x0, cy - th / 2, Math.max(x0 + th, x), cy + th / 2, th / 2, th / 2, fill);
             c.drawCircle(x, cy + Ui.pxf(1), r + Ui.pxf(1.5f), ring);
             c.drawCircle(x, cy, r, knob);
+        }
+
+        /** Report as an adjustable control with a value, so a screen reader announces it as a slider. */
+        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setClassName(SeekBar.class.getName());
+            int cur = Math.round(value * 100);
+            try {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    // Android 13 and newer carry a typed RangeInfo.
+                    info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
+                            AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 100f, cur));
+                } else {
+                    // Older Android has an integer RangeInfo that the compile platform no longer lists,
+                    // so it is reached by reflection. The value is 0..100 like the visible percent.
+                    Class<?> type = Class.forName("android.view.accessibility.AccessibilityNodeInfo$RangeInfo");
+                    info.setRangeInfo((AccessibilityNodeInfo.RangeInfo)
+                            type.getMethod("obtain", int.class, int.class, int.class).invoke(null, 0, 100, cur));
+                }
+            } catch (ReflectiveOperationException | LinkageError ignored) {
+                // The spoken name and the visible percent still describe the slider.
+            }
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {

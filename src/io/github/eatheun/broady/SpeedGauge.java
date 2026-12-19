@@ -22,6 +22,8 @@ final class SpeedGauge extends View {
 
     SpeedGauge(Context c) {
         super(c);
+        // The gauge draws on a canvas and keeps its left-to-right shape in a right-to-left layout.
+        setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         mph = !Ui.speedKmh(c);
         unitLabel = c.getString(mph ? R.string.unit_mph : R.string.unit_kmh);
         num.setTypeface(Ui.bold);

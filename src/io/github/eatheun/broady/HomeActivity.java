@@ -117,8 +117,11 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         builtW = w;
         builtH = h;
         Ui.init(w, h);
+        Ui.layoutRtl = Ui.rtl(this);
         if (stage != null) root.removeView(stage);
         stage = new FrameLayout(this);
+        // Right-to-left languages mirror the whole stage; the map and speedometer draw on a canvas and stay put.
+        stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.addView(stage, new FrameLayout.LayoutParams(Ui.px(Ui.W), Ui.px(Ui.H), Gravity.CENTER));
         // The screen is laid out for the sidebar on the left (content starts at x=128). Sidebar on the right: shift the
         // content 104 to the left (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins and gaps.

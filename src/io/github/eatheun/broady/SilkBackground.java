@@ -32,6 +32,8 @@ final class SilkBackground extends View {
 
     SilkBackground(Context c) {
         super(c);
+        // The wallpaper is decoration.
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {

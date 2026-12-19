@@ -73,6 +73,7 @@ final class Sidebar extends FrameLayout {
 
         View line = new View(c);
         line.setBackgroundColor(Ui.LINE);
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         Ui.add(this, line, 24, 562, 60, 1.5f);
 
         settings = item(c, 584, R.drawable.ic_gear, c.getString(R.string.nav_settings));
@@ -158,6 +159,7 @@ final class Sidebar extends FrameLayout {
             label.setGravity(Gravity.CENTER_HORIZONTAL);
             label.setText(text);
             Ui.add(this, label, 0, 66, 88, 34);
+            setContentDescription(text);
             Ui.pressable(this, 22);
         }
 
@@ -169,6 +171,7 @@ final class Sidebar extends FrameLayout {
             icon.setLayoutParams(Ui.at(2, 2, 48, 48));
             box.setBackground(null);
             label.setText(text);
+            setContentDescription(text);
         }
 
         void select(boolean on) {

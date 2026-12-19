@@ -88,6 +88,7 @@ final class AppGrid extends FrameLayout {
         if (v != null) return v;
         Context c = getContext();
         FrameLayout f = new FrameLayout(c);
+        f.setContentDescription(a.label);
         ImageView iv = Ui.add(f, new ImageView(c), 38, 0, 112, 112);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         iv.setImageBitmap(a.icon);
@@ -199,6 +200,8 @@ final class AppGrid extends FrameLayout {
 
         Dots(Context c) {
             super(c);
+            // A decorative page indicator.
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             on.setColor(Ui.ACCENT);
             off.setColor(Ui.OFF);
         }

@@ -49,6 +49,8 @@ final class Ui {
     static boolean reduceMotion;
     /** Text size multiplier from Settings, applied to every text built through {@link #text}. */
     static float fontScale = 1f;
+    /** True when the chosen language reads right-to-left, so {@link #at} mirrors the layout. Set before building. */
+    static boolean layoutRtl;
 
     static {
         theme(false);
@@ -312,8 +314,11 @@ final class Ui {
 
     static FrameLayout.LayoutParams at(float x, float y, float w, float h) {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, px(w)), Math.max(1, px(h)));
-        lp.leftMargin = px(x);
         lp.topMargin = px(y);
+        // Right-to-left: x is measured from the right edge, so the whole layout mirrors. The map and the
+        // speedometer draw on a canvas, which never mirrors.
+        if (layoutRtl) lp.rightMargin = px(x);
+        else lp.leftMargin = px(x);
         return lp;
     }
 

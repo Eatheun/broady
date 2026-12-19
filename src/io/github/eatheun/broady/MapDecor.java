@@ -13,6 +13,8 @@ final class MapDecor extends View {
 
     MapDecor(Context c) {
         super(c);
+        // Decoration behind the live map.
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
