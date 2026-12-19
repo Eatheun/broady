@@ -38,7 +38,7 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 | Kartu | Fungsinya |
 |---|---|
 | Jam dan cuaca | Jam besar, tanggal, dan suhu saat ini dengan nama kota. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
-| Kecepatan dan navigasi | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/h atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Panel di belakangnya menampilkan peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi Anda, dengan petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd digambar di atasnya. Ketuk panelnya untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
+| Kecepatan dan navigasi | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Panel di belakangnya menampilkan peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi Anda, dengan petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd digambar di atasnya. Ketuk panelnya untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
 | Pintasan | Enam ikon aplikasi dalam grid 3x2. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. |
 | Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada yang diputar, tombol putar dan tombol Musik membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
 | Volume dan kecerahan | Dua slider. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi slider menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
@@ -71,9 +71,9 @@ Pengaturan, dan peta, speedometer, serta kontrol pemutar tetap pada arahnya.
 Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (kecil, normal, atau besar), tema kontras
 tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tidak punya teks yang
 terbaca membawa deskripsi lisan, slider volume dan kecerahan dikenali sebagai kontrol adjustable
-yang benar beserta nilainya, dan target sentuh minimal 48 dp. Pemeriksaan otomatis hanya mencakup
-terjemahan dan deskripsi lisan. Pemeriksaan dengan pembaca layar di head unit nyata masih harus
-dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
+yang benar beserta nilainya, dan target sentuh minimal 48 dp pada layar 1280x720 dengan 160 dpi.
+Pemeriksaan otomatis hanya mencakup terjemahan dan deskripsi lisan. Pemeriksaan dengan pembaca layar
+di head unit nyata masih harus dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
 
 README ini tersedia dalam bahasa yang sama: berkas ini berbahasa Indonesia dan
 [README.md](README.md) berbahasa Inggris. Menambah bahasa - untuk aplikasi maupun README - adalah
@@ -202,7 +202,7 @@ Broady tidak menghapus, menonaktifkan, atau mengubah aplikasi lain. Ini semua ya
 
 | Perubahan | Kapan | Cara membatalkannya |
 |---|---|---|
-| Launcher default NWD, `persist.nwd.launcher.default=io.github.eatheun.broady` | Tombol "jadikan tampilan utama", atau `./build.sh install` | Ketuk tombol yang sama, kini tampil sebagai aktif, dan konfirmasi dengan Kembali, atau jalankan perintah `setprop` di bawah |
+| Launcher default NWD, `persist.nwd.launcher.default=io.github.eatheun.broady` | Tombol "Jadikan utama" di baris "Jadikan tampilan utama", atau `./build.sh install` | Ketuk tombol yang sama, kini tampil sebagai aktif, dan konfirmasi dengan Kembali, atau jalankan perintah `setprop` di bawah |
 | Pilihan Home app Android | Tombol yang sama, `./build.sh install`, atau pilihan Anda sendiri di Pengaturan Android | Pengaturan Android, Apps, Default apps, Home app |
 | Kunci ADB Broady | Saat Anda centang "Always allow" pada "Allow USB debugging?" | Opsi pengembang, Revoke USB debugging authorizations. Ini juga menghapus komputer yang Anda izinkan. Matikan USB debugging juga bila tidak dibutuhkan |
 | Izin lokasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Permissions |

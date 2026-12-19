@@ -68,9 +68,9 @@ player controls keep their direction.
 Settings also holds the accessibility choices: text size (small, normal or large), a high-contrast
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
 spoken description, the volume and brightness sliders are exposed as proper adjustable controls
-with their value, and touch targets are at least 48 dp. The automated checks cover translations and
-spoken descriptions only. A screen reader pass on a real head unit is still to be done, so treat
-accessibility as not fully checked yet.
+with their value, and touch targets are at least 48 dp on a 1280x720 screen at 160 dpi. The automated
+checks cover translations and spoken descriptions only. A screen reader pass on a real head unit is
+still to be done, so treat accessibility as not fully checked yet.
 
 This README is available in the same languages: this file is English and
 [README.id.md](README.id.md) is Indonesian. Adding a language - to the app or to the README - is a

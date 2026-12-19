@@ -27,9 +27,9 @@ real screen. Switching screens only changes visibility, so there is no activity 
 second activity to bring back.
 
 The stage is rebuilt from scratch when the screen size changes, when the theme changes, when the menu
-position changes, when the speedometer is shown or hidden, and when the language, speed unit, text
-size, high contrast or reduced motion choice changes. That is cheap because building a screen
-is only adding views, and it keeps the code free of incremental-update bugs.
+position changes, when the speedometer is shown or hidden, when the language, speed unit, text size,
+high contrast or reduced motion choice changes, and when the unit's own locale changes. That is cheap
+because building a screen is only adding views, and it keeps the code free of incremental-update bugs.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.
@@ -41,9 +41,10 @@ which scales by the smaller of the width and height ratios. The numbers in the s
 the mockup on any landscape screen.
 
 `Ui` also holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
-sets for Light or Dark. Views read the tokens when they are built, which is why changing the theme
-means rebuilding the interface rather than repainting it. The card gradients, glass panels and ripples
-are all built in `Ui`, so a card is a layout plus a few `Ui` calls.
+sets for Light or Dark, with stronger values on top when high contrast is on. Views read the tokens
+when they are built, which is why changing the theme means rebuilding the interface rather than
+repainting it. The card gradients, glass panels and ripples are all built in `Ui`, so a card is a
+layout plus a few `Ui` calls.
 
 `SilkBackground` draws the whole-screen background once into a bitmap when the size or the theme
 changes, so an idle screen costs no CPU. The Dark theme can use an optional
@@ -130,7 +131,7 @@ break and needs no device:
 - `GpsSpeed` - when a fix counts as a speed.
 - `TilesCache` - the request queue, retry delay, age and disk trimming.
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
-- `Weather` - WMO weather codes to icon shapes and text.
+- `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
