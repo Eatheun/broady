@@ -6,19 +6,24 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 
-/** Speedometer: a 270 degree ring (a gap at the bottom) filled blue up to 140 km/h, with a large number in the middle. */
+/** Speedometer: a 270 degree ring (a gap at the bottom) filled blue up to 140 km/h, with a large number in the
+ *  middle. The number reads in km/h or mph per the Settings choice; the ring always fills by the same physical speed. */
 final class SpeedGauge extends View {
     private static final float MAX = 140f;
+    private static final float KMH_TO_MPH = 0.621371f;
 
     private final Paint track = stroke(Ui.TRACK), fill = stroke(Ui.ACCENT);
     private final Paint num = new Paint(Paint.ANTI_ALIAS_FLAG), unit = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF oval = new RectF();
+    private final boolean mph;
     private final String unitLabel;
+    /** The speed in km/h; the ring fills by it and the number is shown in the chosen unit. */
     private int speed;
 
     SpeedGauge(Context c) {
         super(c);
-        unitLabel = c.getString(R.string.unit_kmh);
+        mph = !Ui.speedKmh(c);
+        unitLabel = c.getString(mph ? R.string.unit_mph : R.string.unit_kmh);
         num.setTypeface(Ui.bold);
         num.setTextSize(Ui.pxf(62));
         num.setColor(Ui.TEXT);
@@ -51,7 +56,8 @@ final class SpeedGauge extends View {
         c.drawArc(oval, 135, 270, false, track);
         float sweep = 270f * Math.min(1f, speed / MAX);
         if (sweep > 0) c.drawArc(oval, 135, sweep, false, fill);
-        c.drawText(String.valueOf(speed), cx, cy + Ui.pxf(18), num);
+        int shown = mph ? Math.round(speed * KMH_TO_MPH) : speed;
+        c.drawText(String.valueOf(shown), cx, cy + Ui.pxf(18), num);
         c.drawText(unitLabel, cx, cy + Ui.pxf(48), unit);
     }
 }

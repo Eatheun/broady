@@ -140,6 +140,33 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("showSpeed", show).apply();
     }
 
+    /** The speed unit choice: "" follows the locale, "kmh" or "mph" is the explicit choice. */
+    static final String SPEED_FOLLOW = "", SPEED_KMH = "kmh", SPEED_MPH = "mph";
+
+    /** True when the speedometer should read in km/h. Before a choice it follows the locale; a damaged value
+     *  falls back to km/h, so the app always starts. */
+    static boolean speedKmh(Context c) {
+        String u;
+        try {
+            u = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("speedUnit", SPEED_FOLLOW);
+        } catch (RuntimeException e) {
+            return true;
+        }
+        if (SPEED_MPH.equals(u)) return false;
+        if (SPEED_KMH.equals(u)) return true;
+        return !usesMph(locale(c));
+    }
+
+    static void setSpeedUnitKmh(Context c, boolean kmh) {
+        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("speedUnit", kmh ? SPEED_KMH : SPEED_MPH).apply();
+    }
+
+    /** The few places that drive on the right and read speed in miles per hour. */
+    private static boolean usesMph(Locale l) {
+        String country = l.getCountry();
+        return "US".equals(country) || "LR".equals(country) || "MM".equals(country);
+    }
+
     /** The language choice: "" follows the unit's own locale, or a BCP-47 tag such as "en" or "in". */
     static final String LANG_FOLLOW = "";
 
