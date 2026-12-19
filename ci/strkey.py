@@ -3,19 +3,27 @@
 
 The screenshot script taps buttons by their text and checks screens by their text, and that
 text depends on the language of the pass. This reads the same strings.xml file the app reads,
-so the script never hard-codes a label and works in every language.
+so the script works in every language. ci/check_strings.py uses the same reader.
 
 Android escapes inside a string: \\n newline, \\t tab, \\' quote, \\" quote, \\\\ backslash.
-XML entities (&amp; and the like) are decoded first.
 
 Use: strkey.py <strings.xml> <key>
 """
 import re
 import sys
-from xml.sax.saxutils import unescape
+import xml.etree.ElementTree as ET
 
-STRING_RE = re.compile(r'<string\s+name="([^"]+)"[^>]*>(.*?)</string>', re.S)
 ANDROID_ESCAPES = {"n": "\n", "t": "\t", "'": "'", '"': '"', "\\": "\\"}
+
+
+def read_strings(path):
+    """name -> (translatable, text) for every string in one strings.xml, with the Android escapes left in."""
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as e:
+        sys.exit("FAIL: %s is not valid XML: %s" % (path, e))
+    return {s.get("name"): (s.get("translatable") != "false", "".join(s.itertext()))
+            for s in root.iter("string")}
 
 
 def unescape_android(text):
@@ -29,13 +37,11 @@ def main():
     if len(sys.argv) != 3:
         sys.exit("usage: strkey.py <strings.xml> <key>")
     path, key = sys.argv[1], sys.argv[2]
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    for m in STRING_RE.finditer(text):
-        if m.group(1) == key:
-            sys.stdout.write(unescape_android(unescape(m.group(2))))
-            return
-    sys.exit("key %r is not in %s" % (key, path))
+    strings = read_strings(path)
+    if key not in strings:
+        sys.exit("key %r is not in %s" % (key, path))
+    sys.stdout.write(unescape_android(strings[key][1]))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,21 +1,23 @@
 #!/bin/bash
 # Screenshots on an Android 10 emulator (API 29, 1280x720 landscape, 160 dpi).
 #
-# Flow: install the APK, grant permissions, then for each pass start the app with the
-# pass's preferences and save Home, All Apps and Settings. The passes are English,
-# Indonesian, the right-to-left test language ar-XB, the largest text size, and the
-# high-contrast theme.
+# Flow: install the APK, grant permissions, then use the Settings buttons the way a user
+# does: choose Light and Dark, save the three screens in the dark theme, and change the
+# language with the Language row. After that, for each pass, start the app with the pass's
+# preferences and save Home, All Apps and Settings. The passes are English, Indonesian,
+# the right-to-left test language ar-XB, the largest text size, and the high-contrast
+# theme. Last comes the Home screen in the dark high-contrast theme.
 #
 # Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
-# so the script works in every language without hard-coding a label. ar-XB is Android's
-# pseudo-locale and is a check only: it is written straight into the app's preferences
-# and never appears in the language choice of the app.
+# so the script works in every language. ar-XB is Android's pseudo-locale and is a check
+# only. The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
+# before this build; it is not in the repository, so a normal build never offers it.
 #
 # Fails when the app crashes, is not in front, the screen is not the one expected, the
-# screenshot size is wrong, the screenshot is blank, a clickable or adjustable control
-# has no spoken description (ci/check_a11y.py), or the right-to-left layout is not
-# mirrored (ci/check_rtl.py). Pixel comparison against golden images does not exist
-# yet; that is a later change.
+# screenshot size is wrong, the screenshot is blank, a setting is not stored, a clickable
+# or adjustable control has no spoken description (ci/check_a11y.py), or the right-to-left
+# layout is wrong (ci/check_rtl.py). Pixel comparison against golden images does not
+# exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
 # the pictures. The clock and date still follow the time the screenshot is taken.
 set -euo pipefail
@@ -29,6 +31,7 @@ DPI=160
 HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
+PREFS="/data/data/$PKG/shared_prefs/ui.xml"
 APK="$ROOT/build/broady.apk"
 EN="$ROOT/res/values/strings.xml"
 ID="$ROOT/res/values-in/strings.xml"
@@ -64,7 +67,7 @@ adb shell wm density "$DPI"
 applied() { adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
 size=$(applied size)
 density=$(applied density)
-[ "$size @ $density" = "${WANT_W}x${WANT_H} @ ${DPI}dpi" ] ||
+[ "$size @ $density" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
     fail "screen is $size @ ${density}dpi, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
 log "screen $size @ ${density}dpi"
 
@@ -115,18 +118,29 @@ prefs_xml() { # prefs_xml <file> [name=value ...]
 }
 
 # Stop the app, write its ui preferences, so the pass starts from a known state. The
-# app reads them at start, which is also how a missing or damaged setting is proven
-# not to stop the app. Needs adb root; the google_apis image has it.
+# file is the one the app made itself when a Settings button was tapped, written in place
+# so it keeps its owner and the app can still store settings. Needs adb root; the
+# google_apis image has it.
 apply_prefs() { # apply_prefs [name=value ...]
     local xml="$TMP/ui.xml"
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-    adb shell "mkdir -p /data/data/$PKG/shared_prefs" >/dev/null 2>&1 || true
     prefs_xml "$xml" "$@"
     adb push "$xml" /sdcard/broady-pass.xml >/dev/null || fail "could not push the preferences file"
-    adb shell "cp /sdcard/broady-pass.xml /data/data/$PKG/shared_prefs/ui.xml &&
-               chmod 644 /data/data/$PKG/shared_prefs/ui.xml" ||
+    adb shell "cat /sdcard/broady-pass.xml > $PREFS" ||
         fail "could not write the preferences; adb root must work on this emulator"
     adb shell rm -f /sdcard/broady-pass.xml >/dev/null 2>&1 || true
+}
+
+# The stored value is read as proof that a Settings button really works.
+check_pref() { # check_pref <name> <value>
+    local xml got=""
+    for _ in 1 2 3 4 5; do
+        xml=$(adb shell cat "$PREFS" || true)
+        got=$(sed -n "s/.*<string name=\"$1\">\([^<]*\)<.*/\1/p" <<<"$xml")
+        if [ "$got" = "$2" ]; then return 0; fi
+        sleep 1
+    done
+    fail "the stored $1 is '$got', it must be '$2'"
 }
 
 open_app() {
@@ -185,26 +199,67 @@ take_pass() { # take_pass <name> <strings file> [preference name=value ...]
     shot "home-$name" shortcuts_title
     tap_key nav_apps --exact
     sleep 4
-    shot "apps-$name" apps_title
+    shot "apps-$name" tab_nav
     tap_key nav_settings --exact
     sleep 4
     shot "settings-$name" settings_menu_pos_title
-    if [ "$name" = arxb ]; then
-        # The sidebar sits at the start edge of the layout; in a right-to-left language
-        # the whole stage mirrors, so the sidebar must be on the right half of the screen.
-        python3 "$HERE/check_rtl.py" "$(label nav_apps)" "$WANT_W" ||
-            fail "the right-to-left layout is not mirrored"
-    fi
 }
 
+# The menu bar must be on the given side of a mirrored Settings screen.
+check_rtl() { # check_rtl <left|right>
+    python3 "$HERE/check_rtl.py" "$(label nav_apps)" "$1" "$(label settings_menu_pos_title)" "$WANT_W" ||
+        fail "the right-to-left layout is wrong"
+}
+
+# ---------- Settings buttons ----------
+# The first start has no stored settings: the emulator's own language, English, and the light theme.
+log "choosing the theme"
+open_app
+tap_key nav_settings --exact
+sleep 4
+tap_key theme_light --exact
+check_pref theme light
+tap_key theme_dark --exact
+check_pref theme dark
+sleep 4
+shot settings-dark settings_menu_pos_title
+tap_key nav_home --exact
+sleep 4
+shot home-dark shortcuts_title
+tap_key nav_apps --exact
+sleep 4
+shot apps-dark tab_nav
+
+log "choosing the language"
+tap_key nav_settings --exact
+sleep 4
+tap_key lang_follow --exact
+sleep 2
+STRINGS=$ID
+tap_key language_name --exact
+check_pref lang in
+sleep 4
+python3 "$HERE/expecttext.py" "$(label settings_menu_pos_title)" || fail "the Language row did not change the language"
+check_alive
+
+# ---------- passes ----------
 # English is the default language; Indonesian is the first translation. ar-XB is the
 # right-to-left check only. The largest text size and the high-contrast theme run in
 # English, on top of the default settings.
 take_pass en "$EN" lang=en
 take_pass in "$ID" lang=in
 take_pass arxb "$EN" lang=ar-XB
+check_rtl left
+tap_key side_right --exact
+sleep 4
+check_rtl right
 take_pass largetext "$EN" lang=en textSize=large
 take_pass contrast "$EN" lang=en highContrast=true
 
-adb shell rm -f /sdcard/broady-ui.xml /sdcard/broady-a11y.xml /sdcard/broady-rtl.xml >/dev/null 2>&1 || true
+log "dark high contrast"
+apply_prefs lang=en theme=dark highContrast=true
+open_app
+shot home-dark-contrast shortcuts_title
+
+adb shell rm -f /sdcard/broady-ui.xml >/dev/null 2>&1 || true
 log "done: $(ls "$SHOTS"/*.png | wc -l) screenshots"

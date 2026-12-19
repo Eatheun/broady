@@ -54,12 +54,13 @@ final class MediaCard extends FrameLayout implements Media.Listener {
         title = Ui.add(this, Ui.text(c, 30, Ui.bold, Ui.TEXT), 224, 82, 460, 38);
         artist = Ui.add(this, Ui.text(c, 18, Ui.regular, Ui.TEXT2), 224, 124, 460, 24);
         bar = Ui.add(this, new Bar(c), 224, 160, 460, 8);
-        pos = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 224, 174, 120, 18);
-        dur = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 564, 174, 120, 18);
-        dur.setGravity(Gravity.END);
+        // The progress runs left to right in every language, so the elapsed time is always on the left.
+        boolean rtl = Ui.layoutRtl;
+        pos = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), rtl ? 564 : 224, 174, 120, 18);
+        dur = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), rtl ? 224 : 564, 174, 120, 18);
+        (rtl ? pos : dur).setGravity(Gravity.END);
         float cw = Controls.width(66, 40, 52);
         controls = Ui.add(this, new Controls(c, 66, 40, 52), 454 - cw / 2f, 188, cw, 66);
-        setContentDescription(c.getString(R.string.cd_open_player));
         setOnClickListener(v -> open());
         show();
     }
@@ -121,6 +122,8 @@ final class MediaCard extends FrameLayout implements Media.Listener {
             }
             showLike(m);
         }
+        setContentDescription(Ui.spoken(appName.getText(), status.getText(), title.getText(), artist.getText(),
+                c.getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
         showProgress();
         h.removeCallbacks(tick);

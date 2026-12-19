@@ -14,7 +14,7 @@ import android.graphics.Paint;
 import android.graphics.Shader;
 import android.media.AudioManager;
 import android.net.Uri;
-import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -24,6 +24,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.SeekBar;
@@ -279,6 +280,9 @@ final class SliderCard extends FrameLayout {
             void onRelease();
         }
 
+        /** One screen reader step: a twentieth of the track, like the Android slider. */
+        private static final float STEP = 0.05f;
+
         Listener listener;
         boolean dragging;
         private float value;
@@ -294,8 +298,28 @@ final class SliderCard extends FrameLayout {
 
         void set(float v) {
             if (dragging || v == value) return;
+            show(v);
+        }
+
+        private int percent() {
+            return Math.round(value * 100);
+        }
+
+        /** Draw a new value, and tell a screen reader when the percent it speaks has changed. */
+        private void show(float v) {
+            int before = percent();
             value = v;
             invalidate();
+            if (percent() != before) sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
+        }
+
+        /** A value chosen on the slider itself, by touch or through a screen reader. */
+        private boolean choose(float v) {
+            v = Math.max(0f, Math.min(1f, v));
+            if (v == value) return false;
+            show(v);
+            if (listener != null) listener.onChange(v);
+            return true;
         }
 
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
@@ -309,32 +333,48 @@ final class SliderCard extends FrameLayout {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), cy = getHeight() / 2f, r = radius(), th = Ui.pxf(8);
             float x0 = r, x1 = w - r, x = x0 + (x1 - x0) * value;
+            if (Ui.layoutRtl) c.scale(-1, 1, w / 2f, 0);
             c.drawRoundRect(x0, cy - th / 2, x1, cy + th / 2, th / 2, th / 2, track);
             c.drawRoundRect(x0, cy - th / 2, Math.max(x0 + th, x), cy + th / 2, th / 2, th / 2, fill);
             c.drawCircle(x, cy + Ui.pxf(1), r + Ui.pxf(1.5f), ring);
             c.drawCircle(x, cy, r, knob);
         }
 
-        /** Report as an adjustable control with a value, so a screen reader announces it as a slider. */
+        /** A screen reader announces this class as a slider. */
+        @Override public CharSequence getAccessibilityClassName() {
+            return SeekBar.class.getName();
+        }
+
+        /** The value is 0..100, like the visible percent. */
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
             super.onInitializeAccessibilityNodeInfo(info);
-            info.setClassName(SeekBar.class.getName());
-            int cur = Math.round(value * 100);
-            try {
-                if (Build.VERSION.SDK_INT >= 33) {
-                    // Android 13 and newer carry a typed RangeInfo.
-                    info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
-                            AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 100f, cur));
-                } else {
-                    // Older Android has an integer RangeInfo that the compile platform no longer lists,
-                    // so it is reached by reflection. The value is 0..100 like the visible percent.
-                    Class<?> type = Class.forName("android.view.accessibility.AccessibilityNodeInfo$RangeInfo");
-                    info.setRangeInfo((AccessibilityNodeInfo.RangeInfo)
-                            type.getMethod("obtain", int.class, int.class, int.class).invoke(null, 0, 100, cur));
-                }
-            } catch (ReflectiveOperationException | LinkageError ignored) {
-                // The spoken name and the visible percent still describe the slider.
+            info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
+                    AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 100f, percent()));
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+            if (value < 1f) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+            if (value > 0f) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+        }
+
+        @Override public void onInitializeAccessibilityEvent(AccessibilityEvent e) {
+            super.onInitializeAccessibilityEvent(e);
+            e.setItemCount(100);
+            e.setCurrentItemIndex(percent());
+        }
+
+        @Override public boolean performAccessibilityAction(int action, Bundle args) {
+            float v;
+            if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
+                v = value + STEP;
+            } else if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+                v = value - STEP;
+            } else if (action == android.R.id.accessibilityActionSetProgress && args != null) {
+                v = args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value * 100) / 100f;
+            } else {
+                return super.performAccessibilityAction(action, args);
             }
+            if (!choose(v)) return false;
+            if (listener != null) listener.onRelease();
+            return true;
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -358,12 +398,9 @@ final class SliderCard extends FrameLayout {
         }
 
         private void update(float x) {
-            float r = radius(), v = (x - r) / Math.max(1f, getWidth() - 2 * r);
-            v = Math.max(0f, Math.min(1f, v));
-            if (v == value) return;
-            value = v;
-            invalidate();
-            if (listener != null) listener.onChange(v);
+            if (Ui.layoutRtl) x = getWidth() - x;
+            float r = radius();
+            choose((x - r) / Math.max(1f, getWidth() - 2 * r));
         }
     }
 }

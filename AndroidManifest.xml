@@ -19,6 +19,7 @@
         android:icon="@drawable/ic_launcher"
         android:theme="@style/Broady"
         android:allowBackup="false"
+        android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security"
         android:hardwareAccelerated="true">
 

@@ -31,6 +31,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     private AppsScreen apps;
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
+    /** The locale the resources point at now. */
+    private Locale shown;
 
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -74,18 +76,34 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     /** Point the resources at the chosen language so every string resolves in it. Android 10, no libraries. */
     private void applyLocale() {
-        Locale loc = Ui.locale(this);
+        shown = Ui.locale(this);
         Configuration config = new Configuration(getResources().getConfiguration());
-        config.setLocale(loc);
+        config.setLocale(shown);
         getResources().updateConfiguration(config, getResources().getDisplayMetrics());
     }
 
-    /** The language choice from Settings: store it, re-point the resources and rebuild every screen. */
+    /**
+     * The system overwrites the resources on every configuration change, so point them at the language again. When the
+     * language itself is a different one, sort the apps for it and rebuild every screen.
+     */
+    private void syncLocale() {
+        Locale before = shown;
+        applyLocale();
+        if (shown.equals(before)) return;
+        Apps.get(this).reload();
+        rebuild();
+    }
+
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        syncLocale();
+    }
+
+    /** The language choice from Settings. */
     void changeLanguage(String lang) {
         Ui.setLangPref(this, lang);
-        applyLocale();
-        builtW = builtH = 0;
-        build(root.getWidth(), root.getHeight());
+        syncLocale();
+        if (settings != null) settings.refresh();
     }
 
     /** Switch to the theme that should be active, if it differs: redraw the background and rebuild every screen. */
@@ -120,17 +138,18 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         Ui.layoutRtl = Ui.rtl(this);
         if (stage != null) root.removeView(stage);
         stage = new FrameLayout(this);
-        // Right-to-left languages mirror the whole stage; the map and speedometer draw on a canvas and stay put.
+        // Right-to-left languages mirror the whole stage.
         stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.addView(stage, new FrameLayout.LayoutParams(Ui.px(Ui.W), Ui.px(Ui.H), Gravity.CENTER));
-        // The screen is laid out for the sidebar on the left (content starts at x=128). Sidebar on the right: shift the
-        // content 104 to the left (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins and gaps.
-        boolean right = Ui.sidebarRight(this);
-        float off = right ? -SIDE_SHIFT : 0;
+        // The screen is laid out for the sidebar at the start edge (content starts at x=128). Sidebar at the end edge: shift
+        // the content 104 towards the start (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins
+        // and gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
+        boolean right = Ui.sidebarRight(this), atEnd = right != Ui.layoutRtl;
+        float off = atEnd ? -SIDE_SHIFT : 0;
         home = Ui.add(stage, new HomeScreen(this), off, 0, Ui.W, Ui.H);
         apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
         settings = Ui.add(stage, new SettingsScreen(this), off, 0, Ui.W, Ui.H);
-        sidebar = Ui.add(stage, new Sidebar(this, this, right), right ? Ui.W - 108 : 0, 0, 108, Ui.H);
+        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - 108 : 0, 0, 108, Ui.H);
         go(screen);
     }
 
@@ -209,6 +228,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     @Override protected void onResume() {
         super.onResume();
+        syncLocale();
         applyTheme();
         Loc.get(this).start();
         Media.get(this).start();

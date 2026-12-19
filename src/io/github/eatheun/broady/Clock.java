@@ -7,6 +7,7 @@ import android.text.format.DateFormat;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Locale;
 
 /** Clock and date formatting in the chosen language, and the broadcasts that mark the time as needing a redraw. */
 final class Clock {
@@ -18,7 +19,8 @@ final class Clock {
     }
 
     static String date(Context c, Date d) {
-        return new SimpleDateFormat("EEEE, d MMMM", Ui.locale(c)).format(d);
+        Locale l = Ui.locale(c);
+        return new SimpleDateFormat(DateFormat.getBestDateTimePattern(l, "EEEEdMMMM"), l).format(d);
     }
 
     static IntentFilter filter() {

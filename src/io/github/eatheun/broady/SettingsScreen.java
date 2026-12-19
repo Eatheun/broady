@@ -1,8 +1,10 @@
 package io.github.eatheun.broady;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -12,13 +14,14 @@ import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.Locale;
+
 /**
  * The Settings screen. It scrolls, because it now holds the language, unit and accessibility choices next to the
  * permissions the home features need. Every row is a card with a title, a one-line description and its buttons.
  */
 final class SettingsScreen extends ScrollView {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
-    private static final String[] LANGS = {Ui.LANG_FOLLOW, "en", "in"};
     private static final String[] TEXT_SIZES = {"small", "normal", "large"};
 
     private static final float ROW_H = 66, BTN_Y = 8, BTN_H = 50, STEP = 74, TOP = 96;
@@ -27,11 +30,10 @@ final class SettingsScreen extends ScrollView {
 
     private final HomeActivity act;
     private FrameLayout content;
-    private final TextView launcherBtn, locBtn, notifBtn, brightBtn;
+    private final TextView langBtn, launcherBtn, locBtn, notifBtn, brightBtn;
     private final TextView[] themeBtns = new TextView[THEMES.length];
     private final TextView[] sideBtns = new TextView[2];
     private final TextView[] speedBtns = new TextView[2];
-    private final TextView[] langBtns = new TextView[LANGS.length];
     private final TextView[] unitBtns = new TextView[2];
     private final TextView[] textSizeBtns = new TextView[TEXT_SIZES.length];
     private final TextView[] contrastBtns = new TextView[2];
@@ -45,8 +47,6 @@ final class SettingsScreen extends ScrollView {
         TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), 140, 30, 600, 60);
         title.setText(a.getString(R.string.settings_title));
 
-        String[] langNames = {a.getString(R.string.lang_follow), a.getString(R.string.lang_english),
-            a.getString(R.string.lang_indonesian)};
         String[] themeNames = {a.getString(R.string.theme_light), a.getString(R.string.theme_dark),
             a.getString(R.string.theme_auto)};
         String[] sideNames = {a.getString(R.string.side_left), a.getString(R.string.side_right)};
@@ -57,13 +57,10 @@ final class SettingsScreen extends ScrollView {
         String[] onOff = {a.getString(R.string.toggle_on), a.getString(R.string.toggle_off)};
 
         float y = TOP;
-        // Language: three wide buttons, so "Bahasa Indonesia" fits.
         FrameLayout lang = rowBox(y, a.getString(R.string.settings_lang_title),
-                a.getString(R.string.settings_lang_desc), 560);
-        for (int i = 0; i < LANGS.length; i++) {
-            final int k = i;
-            langBtns[i] = choice(lang, i, LANGS.length, 160, langNames[i], v -> act.changeLanguage(LANGS[k]));
-        }
+                a.getString(R.string.settings_lang_desc), 700);
+        langBtn = choice(lang, 0, 1, 240, languageName(Ui.langPref(a)), v -> pickLanguage());
+        langBtn.setBackground(Ui.field(26));
         FrameLayout theme = rowBox(y += STEP, a.getString(R.string.settings_theme_title),
                 a.getString(R.string.settings_theme_desc), 700);
         for (int i = 0; i < THEMES.length; i++) {
@@ -133,14 +130,38 @@ final class SettingsScreen extends ScrollView {
         refresh();
     }
 
+    /** The list of languages: follow the unit, then every language the app has, each by its own name. */
+    private void pickLanguage() {
+        String[] tags = new String[Languages.TAGS.length + 1], names = new String[tags.length];
+        tags[0] = Ui.LANG_FOLLOW;
+        System.arraycopy(Languages.TAGS, 0, tags, 1, Languages.TAGS.length);
+        for (int i = 0; i < tags.length; i++) names[i] = languageName(tags[i]);
+        new AlertDialog.Builder(act, Ui.DIALOG)
+                .setTitle(act.getString(R.string.settings_lang_title))
+                .setSingleChoiceItems(names, indexOf(tags, Ui.langPref(act)), (d, which) -> {
+                    d.dismiss();
+                    act.changeLanguage(tags[which]);
+                })
+                .setNegativeButton(act.getString(R.string.action_cancel), null)
+                .show();
+    }
+
+    private String languageName(String tag) {
+        if (tag.equals(Ui.LANG_FOLLOW)) return act.getString(R.string.lang_follow);
+        Configuration config = new Configuration();
+        config.setLocale(Locale.forLanguageTag(tag));
+        return act.createConfigurationContext(config).getString(R.string.language_name);
+    }
+
     private FrameLayout rowBox(float y, String title, String desc, float descW) {
         Context c = getContext();
         FrameLayout r = Ui.add(content, new FrameLayout(c), 128, y, 1128, ROW_H);
         r.setBackground(Ui.card());
+        r.setTag(title);
         TextView t = Ui.add(r, Ui.text(c, 21, Ui.medium, Ui.TEXT), 28, 7, 700, 28);
         t.setText(title);
         TextView d = Ui.add(r, Ui.text(c, 16, Ui.regular, Ui.TEXT2), 28, 37, descW, 22);
-        d.setText(desc);
+        Ui.textIn(d, desc, 16, descW);
         return r;
     }
 
@@ -150,6 +171,7 @@ final class SettingsScreen extends ScrollView {
         TextView b = Ui.add(row, Ui.text(getContext(), 18, Ui.medium, Ui.TEXT), start + i * (w + gap), BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
         b.setText(label);
+        describe(b);
         Ui.pressable(b, 26);
         b.setOnClickListener(click);
         return b;
@@ -164,8 +186,14 @@ final class SettingsScreen extends ScrollView {
         return b;
     }
 
+    /** A button says the title of its row first: "High contrast, On". */
+    private static void describe(TextView b) {
+        b.setContentDescription(Ui.spoken((String) ((View) b.getParent()).getTag(), b.getText()));
+    }
+
     private static void state(TextView b, boolean ok, String on, String off) {
         b.setText(ok ? on : off);
+        describe(b);
         b.setBackground(ok ? Ui.field(26) : Ui.accent(26));
         b.setTextColor(ok ? Ui.TEXT2 : Ui.WHITE);
     }
@@ -174,14 +202,15 @@ final class SettingsScreen extends ScrollView {
     private static void select(TextView[] btns, int selected) {
         for (int i = 0; i < btns.length; i++) {
             boolean on = i == selected;
+            btns[i].setSelected(on);
             btns[i].setBackground(on ? Ui.accent(26) : Ui.field(26));
             btns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
         }
     }
 
     void refresh() {
-        String lang = Ui.langPref(act);
-        select(langBtns, indexOf(LANGS, lang));
+        langBtn.setText(languageName(Ui.langPref(act)));
+        describe(langBtn);
         select(themeBtns, indexOf(THEMES, Ui.themePref(act)));
         select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);
         select(speedBtns, Ui.showSpeed(act) ? 0 : 1);

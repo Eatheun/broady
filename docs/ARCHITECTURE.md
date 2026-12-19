@@ -52,10 +52,16 @@ looked up by name, not by resource id, so the build works without it and git ign
 
 The interface language is a choice in shared preferences, not a system setting: `Ui.locale` reads
 it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
-from it. A right-to-left language mirrors the layout because `Ui.at` measures x from the right edge
-and the stage is set to right-to-left; the map and the speedometer draw on a canvas and stay
-left-to-right. The labels live in `res/values/strings.xml` (English, the default) with
-`res/values-in/strings.xml` (Indonesian) as the first translation.
+from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
+them at the language again each time. A right-to-left language mirrors the layout because `Ui.at`
+measures x from the right edge and the stage is set to right-to-left. The menu bar keeps its physical
+side, and the map, the speedometer and the player controls keep their direction. The labels live in
+`res/values/strings.xml` (English, the default) with `res/values-in/strings.xml` (Indonesian) as the
+first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
+the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
+
+At the large text size, `Ui.add` lets a text box that is too low grow upwards, and `Ui.textIn` holds a
+long line back to what fits its box.
 
 ## Cards
 
@@ -127,9 +133,9 @@ break and needs no device:
 - `Weather` - WMO weather codes to icon shapes and text.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
-right-to-left test language, at the largest text size and in high contrast - and by the checks that
-fail on a missing translation, a hard-coded label or a control without a spoken description, not by
-unit tests.
+right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
+checks that fail on a missing translation or a control without a spoken description, not by unit tests.
+A screen reader pass on a real head unit is still to be done.
 
 ## Planned split
 

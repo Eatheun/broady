@@ -43,13 +43,17 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             c.getString(R.string.tab_media), c.getString(R.string.tab_system)};
         tabs = new TextView[tabNames.length];
         seps = new View[tabNames.length - 1];
-        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), 140, 44, 580, 68);
+        TextView aturText = Ui.text(c, 20, Ui.medium, Ui.TEXT);
+        aturText.setText(c.getString(R.string.apps_manage));
+        // The Manage button is 108 wide, or wider for a longer label; the search field then moves towards the title.
+        float more = Math.max(0, Math.min(120, Ui.width(aturText) + 10 - 54));
+        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), 140, 44, 580 - more, 68);
         title.setText(c.getString(R.string.apps_title));
 
-        FrameLayout box = Ui.add(this, new FrameLayout(c), 752, 46, 382, 64);
+        FrameLayout box = Ui.add(this, new FrameLayout(c), 752 - more, 46, 382, 64);
         box.setBackground(Ui.field(32));
         Ui.add(box, Ui.icon(c, R.drawable.ic_search, Ui.TEXT), 22, 16, 32, 32);
-        search = Ui.add(box, new EditText(c), 64, 0, 300, 64);
+        search = new EditText(c);
         search.setBackground(null);
         search.setPadding(0, 0, 0, 0);
         search.setSingleLine(true);
@@ -58,11 +62,11 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.TEXT3);
         search.setHint(c.getString(R.string.apps_search_hint));
-        search.setContentDescription(c.getString(R.string.apps_search_hint));
         search.setGravity(Gravity.CENTER_VERTICAL);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Without this the landscape keyboard covers the whole screen with its own text box.
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
+        Ui.add(box, search, 64, 0, 300, 64);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
 
@@ -77,12 +81,11 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             return true;
         });
 
-        FrameLayout atur = Ui.add(this, new FrameLayout(c), 1148, 46, 108, 64);
+        FrameLayout atur = Ui.add(this, new FrameLayout(c), 1148 - more, 46, 108 + more, 64);
         atur.setBackground(Ui.field(22));
         Ui.add(atur, Ui.icon(c, R.drawable.ic_tune, Ui.TEXT), 16, 18, 28, 28);
-        TextView aturText = Ui.add(atur, Ui.text(c, 20, Ui.medium, Ui.TEXT), 52, 0, 54, 64);
+        Ui.add(atur, aturText, 52, 0, 54 + more, 64);
         aturText.setGravity(Gravity.CENTER_VERTICAL);
-        aturText.setText(c.getString(R.string.apps_manage));
         atur.setContentDescription(c.getString(R.string.apps_manage));
         Ui.pressable(atur, 22);
         atur.setOnClickListener(v -> arrange());
@@ -130,6 +133,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         tab = i;
         for (int k = 0; k < tabs.length; k++) {
             boolean on = k == i;
+            tabs[k].setSelected(on);
             tabs[k].setBackground(on ? Ui.accent(24) : null);
             tabs[k].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
         }

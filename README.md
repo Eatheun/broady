@@ -57,22 +57,24 @@ grant yourself, with its current status and a button to grant it.
 
 ## Languages and accessibility
 
-The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row follows the
-unit's own locale or picks one. Dates, numbers and app sorting follow the chosen locale. The speed
-unit starts from the locale - km/h, or mph in the few countries that drive on the right and read
-miles per hour - and can be changed in Settings. A right-to-left language mirrors the whole layout;
-the map and the speedometer draw on a canvas and stay put.
+The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row opens the
+list: follow the unit's own locale, or pick a language by its own name. Dates, numbers and app
+sorting follow the chosen locale. The speed unit starts from the region set on the unit itself - mph
+in the United States, the United Kingdom, Liberia and Myanmar, km/h everywhere else - and a choice in
+Settings always wins. A right-to-left language mirrors the layout. The menu bar stays on the side
+chosen in Settings, and the map, the speedometer and the player controls keep their direction.
 
 Settings also holds the accessibility choices: text size (small, normal or large), a high-contrast
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
 spoken description, the volume and brightness sliders are exposed as proper adjustable controls
-with their value, and touch targets are at least 48 dp.
+with their value, and touch targets are at least 48 dp. The automated checks cover translations and
+spoken descriptions only. A screen reader pass on a real head unit is still to be done, so treat
+accessibility as not fully checked yet.
 
 This README is available in the same languages: this file is English and
 [README.id.md](README.id.md) is Indonesian. Adding a language - to the app or to the README - is a
 copy-one-file, translate-it, add-one-link step described in
-[CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language). A screen-reader pass on a real head unit is
-still to come; the automated checks cover spoken descriptions and translations.
+[CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language).
 
 ## What works on which unit
 
@@ -82,7 +84,7 @@ proportions.
 
 | Unit | Status |
 |---|---|
-| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of all three screens in English, Indonesian, a right-to-left test language, at the largest text size and in high contrast on every pull request. |
+| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of all three screens in English, Indonesian, a right-to-left test language, the dark theme, at the largest text size and in high contrast on every pull request. |
 | Units running NWD K2401 firmware | The firmware the head-unit-specific code was written for. It is the only one with special handling today. |
 | Any other Android head unit | Nothing unit-specific applies, so it gets the generic Android paths: the standard Home app choice and the standard Android volume. Not tested yet. |
 
@@ -146,13 +148,13 @@ From a USB stick, without a computer:
 4. Open Settings in Broady and use the button on each row you need:
    - notification access, for the player card and turn instructions;
    - modify system settings, so the brightness slider covers the whole system;
-   - make it the main display, so Broady shows every time the unit starts.
+   - Make home screen, so Broady shows every time the unit starts.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
 
 On NWD firmware the unit picks its launcher from the `persist.nwd.launcher.default` property at boot,
-not from Android's Home choice, so until you make Broady the main display it goes back to the stock
-launcher every time the car starts. The button on the "make it the main display" row changes that
-property through the unit's own ADB, with no computer:
+not from Android's Home choice, so until you make Broady the home screen it goes back to the stock
+launcher every time the car starts. The "Make default" button on the "Make home screen" row changes
+that property through the unit's own ADB, with no computer:
 
 1. Turn on USB debugging: Android Settings, About device, tap Build number seven times, then
    Developer options, USB debugging.
@@ -184,7 +186,7 @@ signed with the same key installs over the Broady you already have.
 
 Broady has its own application ID, so it does not update GoldenDash: it installs as a separate app
 beside it. GoldenDash's settings, shortcuts and permissions are not carried over, so set them again
-in Broady, including the "make it the main display" row.
+in Broady, including the "Make home screen" row.
 
 ## What Broady changes on the unit, and how to undo it
 
@@ -192,7 +194,7 @@ Broady does not remove, disable or change other apps. This is everything it chan
 
 | Change | When | How to undo it |
 |---|---|---|
-| NWD default launcher, `persist.nwd.launcher.default=io.github.eatheun.broady` | The "make it the main display" button, or `./build.sh install` | Tap the same button, now shown as active, and confirm with Go back, or run the `setprop` command below |
+| NWD default launcher, `persist.nwd.launcher.default=io.github.eatheun.broady` | The "Make default" button on the "Make home screen" row, or `./build.sh install` | Tap the same button, now shown as active, and confirm with Go back, or run the `setprop` command below |
 | Android's Home app choice | The same button, `./build.sh install`, or your own choice in Android Settings | Android Settings, Apps, Default apps, Home app |
 | Broady's ADB key | When you tick "Always allow" under "Allow USB debugging?" | Developer options, Revoke USB debugging authorizations. This also removes the computers you allowed. Turn USB debugging off too if you do not need it |
 | Location permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Permissions |
@@ -244,16 +246,15 @@ Bluetooth when Broady is installed, so they have no row there.
   10 km.
 - The city name comes from Android's own Geocoder, which gets the same position and may look it up
   through a network service on the unit.
-- The only other connection is the optional USB debugging one to the unit's own ADB, which the "make
-  it the main display" button uses and which stays on 127.0.0.1.
+- The only other connection is the optional USB debugging one to the unit's own ADB, which the button
+  on the "Make home screen" row uses and which stays on 127.0.0.1.
 - Map tiles are © OpenStreetMap contributors and the attribution is drawn on the map.
 
 ## Checks
 
-GitHub Actions builds the app, runs the unit tests, fails on a missing translation or a hard-coded
-on-screen label, fails on a control without a spoken description, and takes emulator screenshots in
-several languages on every pull request and on `main`. [CONTRIBUTING.md](CONTRIBUTING.md#ci-checks)
-lists each check.
+GitHub Actions builds the app, runs the unit tests, fails on a missing translation, fails on a control
+without a spoken description, and takes emulator screenshots in several languages on every pull request
+and on `main`. [CONTRIBUTING.md](CONTRIBUTING.md#ci-checks) lists each check.
 
 ## Before you drive
 
@@ -270,7 +271,7 @@ Use this at your own risk. The software is provided "as it is", without any warr
   as a fork of.
 - [KlikDash](https://github.com/ashafizullah/klikdash) (MIT): the inspiration for the lightweight
   no-Gradle launcher approach on NWD head units, its build method, the ISRG root certificates for
-  Android 7.0, and the local ADB client used by the "make it the main display" button.
+  Android 7.0, and the local ADB client used by the "Make home screen" row.
 - [Material Icons](https://fonts.google.com/icons) by Google (Apache 2.0) for the interface icons.
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (data © OpenStreetMap contributors, ODbL)
   for the map.

@@ -15,8 +15,8 @@ MAVEN=https://repo1.maven.org/maven2
 LIB=test/lib
 OUT=test/out
 
-# Static checks first: they are fast, need no device, and fail on a missing or extra
-# translation key, different placeholders, or a hard-coded on-screen label.
+# The string checks first: they are fast, need no device, and fail on a missing or extra
+# translation key or different placeholders.
 python3 ci/check_strings.py
 
 mkdir -p "$LIB" "$OUT"

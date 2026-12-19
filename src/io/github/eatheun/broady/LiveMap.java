@@ -18,7 +18,7 @@ import android.view.View;
  */
 final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     private static final int ZOOM = 16, TILE = 256;
-    /** The car position in the box (a fraction of width/height): slightly to the lower right so the instruction box does not cover it. */
+    /** The car position in the box (a fraction of width/height, from the start edge): slightly low and away from the instruction box. */
     private static final float CAR_X = 0.62f, CAR_Y = 0.56f;
 
     private final String style = Tiles.OSM;
@@ -27,6 +27,7 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG), attrBg = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int base = Ui.dark ? 0xFF262A33 : 0xFFF2EFE9;
+    private final float attrScale = Math.max(1f, Ui.fontScale);
     private final RectF dst = new RectF();
     private final Path arrowPath = new Path();
     private double lat = Double.NaN, lon;
@@ -40,7 +41,7 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
         dot.setColor(Ui.ACCENT);
         arrow.setColor(Ui.WHITE);
         attr.setColor(Ui.dark ? 0xCCFFFFFF : 0xCC333333);
-        attr.setTextSize(Ui.pxf(10));
+        attr.setTextSize(Ui.pxf(10) * attrScale);
         attr.setTextAlign(Paint.Align.RIGHT);
         attrBg.setColor(Ui.dark ? 0x80000000 : 0x99FFFFFF);
         if (Ui.dark) tilePaint.setColorFilter(new ColorMatrixColorFilter(darkMatrix()));
@@ -103,7 +104,7 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
         double rad = Math.toRadians(lat);
         double tx = (lon + 180.0) / 360.0 * n;
         double ty = (1.0 - Math.log(Math.tan(rad) + 1.0 / Math.cos(rad)) / Math.PI) / 2.0 * n;
-        float cx = w * CAR_X, cy = h * CAR_Y;
+        float cx = w * (Ui.layoutRtl ? 1 - CAR_X : CAR_X), cy = h * CAR_Y;
 
         c.drawColor(base);
         Tiles tiles = Tiles.get(getContext());
@@ -141,11 +142,12 @@ final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
             c.drawCircle(cx, cy, Ui.pxf(4), arrow);
         }
 
-        // The required OpenStreetMap attribution, small in the top-right corner.
-        float tw = attr.measureText(Tiles.ATTRIBUTION), pad = Ui.pxf(5), th = Ui.pxf(14);
-        dst.set(w - tw - pad * 2 - Ui.pxf(6), Ui.pxf(6), w - Ui.pxf(6), Ui.pxf(6) + th);
+        // The required OpenStreetMap attribution, small in the top corner that the instruction box leaves free.
+        float tw = attr.measureText(Tiles.ATTRIBUTION), pad = Ui.pxf(5), th = Ui.pxf(14) * attrScale;
+        float right = Ui.layoutRtl ? Ui.pxf(6) + tw + pad * 2 : w - Ui.pxf(6);
+        dst.set(right - tw - pad * 2, Ui.pxf(6), right, Ui.pxf(6) + th);
         c.drawRoundRect(dst, Ui.pxf(4), Ui.pxf(4), attrBg);
-        c.drawText(Tiles.ATTRIBUTION, w - Ui.pxf(6) - pad, Ui.pxf(6) + th - Ui.pxf(4), attr);
+        c.drawText(Tiles.ATTRIBUTION, right - pad, Ui.pxf(6) + th - Ui.pxf(4) * attrScale, attr);
     }
 
     @Override protected void onAttachedToWindow() {

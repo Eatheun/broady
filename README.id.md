@@ -32,7 +32,7 @@ berkas itu menandainya sebagai rencana, bukan sebagai apa yang dilakukan aplikas
 
 ## Apa yang ada di layar home
 
-Nama di bawah adalah label layar dalam English; bahasa antarmuka adalah pilihan di Pengaturan,
+Nama di bawah adalah label layar dalam Bahasa Indonesia; bahasa antarmuka adalah pilihan di Pengaturan,
 seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 
 | Kartu | Fungsinya |
@@ -61,22 +61,24 @@ berikan sendiri, dengan statusnya dan tombol untuk memberikannya.
 ## Bahasa dan aksesibilitas
 
 Aplikasi ini membawa dua bahasa: English (default) dan Bahasa Indonesia. Di Pengaturan, baris
-Bahasa mengikuti locale unit itu sendiri atau memilih satu. Tanggal, angka, dan pengurutan aplikasi
-mengikuti locale yang dipilih. Satuan kecepatan mulai dari locale - km/j, atau mph di beberapa
-negara yang mengemudi di sisi kanan dan membaca mil per jam - dan bisa diubah di Pengaturan. Bahasa
-kanan-ke-kiri mencerminkan seluruh tata letak; peta dan speedometer digambar di kanvas dan tetap di
-tempatannya.
+Bahasa membuka daftarnya: ikuti locale unit itu sendiri, atau pilih satu bahasa menurut namanya
+sendiri. Tanggal, angka, dan pengurutan aplikasi mengikuti locale yang dipilih. Satuan kecepatan
+mulai dari wilayah yang diatur di unit itu sendiri - mph di Amerika Serikat, Britania Raya, Liberia,
+dan Myanmar, km/j di tempat lain - dan pilihan di Pengaturan selalu menang. Bahasa kanan-ke-kiri
+mencerminkan tata letak. Bilah menu tetap di sisi yang dipilih di Pengaturan, dan peta, speedometer,
+serta kontrol pemutar tetap pada arahnya.
 
 Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (kecil, normal, atau besar), tema kontras
 tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tidak punya teks yang
 terbaca membawa deskripsi lisan, slider volume dan kecerahan dikenali sebagai kontrol adjustable
-yang benar beserta nilainya, dan target sentuh minimal 48 dp.
+yang benar beserta nilainya, dan target sentuh minimal 48 dp. Pemeriksaan otomatis hanya mencakup
+terjemahan dan deskripsi lisan. Pemeriksaan dengan pembaca layar di head unit nyata masih harus
+dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
 
 README ini tersedia dalam bahasa yang sama: berkas ini berbahasa Indonesia dan
 [README.md](README.md) berbahasa Inggris. Menambah bahasa - untuk aplikasi maupun README - adalah
 langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan di
-[CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language). Pemeriksaan pembaca layar di head unit nyata
-masih menunggu; pemeriksaan otomatis yang ada mencakup deskripsi lisan dan terjemahan.
+[CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language).
 
 ## Unit mana yang didukung
 
@@ -86,7 +88,7 @@ tetap berproporsi sama.
 
 | Unit | Status |
 |---|---|
-| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar ketiga layar dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. |
+| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar ketiga layar dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, tema gelap, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. |
 | Unit dengan firmware NWD K2401 | Firmware tempat kode khusus head unit ditulis. Satu-satunya yang punya penanganan khusus saat ini. |
 | Head unit Android lain | Tidak ada kode khusus unit yang berlaku, jadi ia mendapat jalur Android generik: pilihan Home app standar dan volume Android standar. Belum diuji. |
 
@@ -259,9 +261,9 @@ sana.
 
 ## Pemeriksaan otomatis
 
-GitHub Actions mem-build aplikasi, menjalankan uji unit, gagal bila ada terjemahan yang hilang atau
-label layar yang di-hard-code, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil
-tangkapan layar emulator dalam beberapa bahasa di setiap pull request dan di `main`.
+GitHub Actions mem-build aplikasi, menjalankan uji unit, gagal bila ada terjemahan yang hilang, gagal
+bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar emulator dalam beberapa bahasa
+di setiap pull request dan di `main`.
 [CONTRIBUTING.md](CONTRIBUTING.md#ci-checks) mendaftar setiap pemeriksaan.
 
 ## Sebelum menyetir

@@ -60,6 +60,7 @@ final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPr
     private void setEditing(boolean on) {
         editing = on;
         edit.setImageResource(on ? R.drawable.ic_check : R.drawable.ic_edit);
+        edit.setContentDescription(getContext().getString(on ? R.string.cd_done : R.string.cd_edit));
         edit.setImageTintList(ColorStateList.valueOf(on ? Ui.ACCENT : Ui.TEXT2));
         title.setText(on ? getContext().getString(R.string.shortcuts_choose) : getContext().getString(R.string.shortcuts_title));
         for (FrameLayout cell : cells) cell.setBackground(on ? Ui.round(Ui.CHIP, 20) : null);

@@ -50,11 +50,6 @@ jobs:
             JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" \
             bash test.sh
 
-      - name: String resource checks
-        run: |
-          set -euo pipefail
-          python3 ci/check_strings.py
-
       # build.sh makes its own signing key; the key and its password are never uploaded.
       - name: APK carries no test classes
         run: |
@@ -89,6 +84,13 @@ jobs:
           [ -n "$SDKM" ] || { echo "sdkmanager not found in $ANDROID_HOME" >&2; exit 1; }
           yes | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
+
+      # Only this job's APK has the right-to-left test language. It is added the way any language is: one copied file.
+      - name: Add the right-to-left test language
+        run: |
+          set -euo pipefail
+          mkdir res/values-ar-rXB
+          sed 's|\(name="language_name">\)[^<]*|\1ar-XB|' res/values/strings.xml > res/values-ar-rXB/strings.xml
 
       - name: Build APK
         run: |

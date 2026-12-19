@@ -2,6 +2,8 @@
 <resources>
     <!-- The app name is not translated. -->
     <string name="app_name" translatable="false">Broady</string>
+    <!-- The name of this language, in this language. The Language list in Settings shows it. -->
+    <string name="language_name">English</string>
 
     <!-- Sidebar and screen names -->
     <string name="nav_home">Home</string>
@@ -131,8 +133,6 @@
     <string name="settings_lang_title">Language</string>
     <string name="settings_lang_desc">The language for the interface. Follow the unit, or pick one.</string>
     <string name="lang_follow">Follow unit</string>
-    <string name="lang_english">English</string>
-    <string name="lang_indonesian">Bahasa Indonesia</string>
     <string name="settings_speedunit_title">Speed unit</string>
     <string name="settings_speedunit_desc">Kilometres or miles per hour on the speedometer.</string>
     <string name="settings_textsize_title">Text size</string>
@@ -147,6 +147,7 @@
 
     <!-- Content descriptions for controls that have no readable text -->
     <string name="cd_edit">Edit</string>
+    <string name="cd_done">Done</string>
     <string name="cd_prev">Previous</string>
     <string name="cd_play">Play</string>
     <string name="cd_pause">Pause</string>

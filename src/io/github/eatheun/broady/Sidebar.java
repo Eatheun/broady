@@ -52,7 +52,7 @@ final class Sidebar extends FrameLayout {
         View edge = new View(c);
         edge.setBackgroundColor(Ui.STROKE);
         addView(edge, new LayoutParams(Math.max(1, Ui.px(1.5f)), ViewGroup.LayoutParams.MATCH_PARENT,
-                right ? Gravity.START : Gravity.END));
+                right ? Gravity.LEFT : Gravity.RIGHT));
 
         clock = Ui.add(this, Ui.text(c, 30, Ui.medium, Ui.TEXT), 0, 22, 108, 38);
         clock.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -82,7 +82,8 @@ final class Sidebar extends FrameLayout {
     }
 
     private Item item(Context c, float y, int icon, String label) {
-        return Ui.add(this, new Item(c, icon, label), 10, y, 88, 100);
+        float w = Ui.fontScale > 1f ? 100 : 88;
+        return Ui.add(this, new Item(c, icon, label, w), (108 - w) / 2f, y, w, 100);
     }
 
     void select(int screen) {
@@ -101,7 +102,7 @@ final class Sidebar extends FrameLayout {
     private void loadApps() {
         Apps a = Apps.get(getContext());
         Apps.App m = a.find(MAPS);
-        if (m != null) maps.app(m.icon, "Maps");
+        if (m != null) maps.app(m.icon, getContext().getString(R.string.nav_maps));
         Apps.App p = Media.player(getContext());
         if (p != null) music.app(p.icon, p.label);
     }
@@ -149,16 +150,16 @@ final class Sidebar extends FrameLayout {
         private final TextView label;
         private boolean hasApp;
 
-        Item(Context c, int res, String text) {
+        Item(Context c, int res, String text, float w) {
             super(c);
-            box = Ui.add(this, new FrameLayout(c), 18, 8, 52, 52);
+            box = Ui.add(this, new FrameLayout(c), (w - 52) / 2f, 8, 52, 52);
             icon = Ui.add(box, Ui.icon(c, res, Ui.TEXT2), 8, 8, 36, 36);
             label = Ui.text(c, 14, Ui.medium, Ui.TEXT2);
             label.setSingleLine(false);
             label.setMaxLines(2);
             label.setGravity(Gravity.CENTER_HORIZONTAL);
             label.setText(text);
-            Ui.add(this, label, 0, 66, 88, 34);
+            Ui.add(this, label, 0, 66, w, 34);
             setContentDescription(text);
             Ui.pressable(this, 22);
         }
@@ -175,6 +176,7 @@ final class Sidebar extends FrameLayout {
         }
 
         void select(boolean on) {
+            setSelected(on);
             setBackground(on ? Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B) : null);
             if (!hasApp) {
                 box.setBackground(on ? null : Ui.round(Ui.CHIP, 16));

@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.graphics.Outline;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -18,6 +20,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Locale;
 
@@ -172,11 +175,11 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("showSpeed", show).apply();
     }
 
-    /** The speed unit choice: "" follows the locale, "kmh" or "mph" is the explicit choice. */
+    /** The speed unit choice: "" follows the unit's region, "kmh" or "mph" is the explicit choice. */
     static final String SPEED_FOLLOW = "", SPEED_KMH = "kmh", SPEED_MPH = "mph";
 
-    /** True when the speedometer should read in km/h. Before a choice it follows the locale; a damaged value
-     *  falls back to km/h, so the app always starts. */
+    /** True when the speedometer should read in km/h. Before a choice it follows the region of the unit's own system
+     *  locale, never the interface language; a damaged value falls back to km/h, so the app always starts. */
     static boolean speedKmh(Context c) {
         String u;
         try {
@@ -186,17 +189,17 @@ final class Ui {
         }
         if (SPEED_MPH.equals(u)) return false;
         if (SPEED_KMH.equals(u)) return true;
-        return !usesMph(locale(c));
+        return !usesMph(Resources.getSystem().getConfiguration().getLocales().get(0));
     }
 
     static void setSpeedUnitKmh(Context c, boolean kmh) {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("speedUnit", kmh ? SPEED_KMH : SPEED_MPH).apply();
     }
 
-    /** The few places that drive on the right and read speed in miles per hour. */
-    private static boolean usesMph(Locale l) {
-        String country = l.getCountry();
-        return "US".equals(country) || "LR".equals(country) || "MM".equals(country);
+    /** The few regions that read road speed in miles per hour. */
+    private static boolean usesMph(Locale unit) {
+        String region = unit.getCountry();
+        return "US".equals(region) || "GB".equals(region) || "LR".equals(region) || "MM".equals(region);
     }
 
     /** High-contrast theme: stronger text, accent and card fill, so it reads in bright sunlight. */
@@ -217,14 +220,9 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("reducedMotion", on).apply();
     }
 
-    /** The text size choice: "small", "normal" (the default) or "large". A damaged value falls back to normal. */
+    /** The multiplier for the chosen text size. */
     static float textScale(Context c) {
-        String v;
-        try {
-            v = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("textSize", "normal");
-        } catch (RuntimeException e) {
-            return 1f;
-        }
+        String v = textSizePref(c);
         if ("small".equals(v)) return 0.9f;
         if ("large".equals(v)) return 1.2f;
         return 1f;
@@ -234,9 +232,13 @@ final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("textSize", size).apply();
     }
 
-    /** The raw text size choice, for highlighting the selected button in Settings. */
+    /** The text size choice: "small", "normal" (the default) or "large". A damaged value falls back to normal. */
     static String textSizePref(Context c) {
-        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("textSize", "normal");
+        try {
+            return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("textSize", "normal");
+        } catch (RuntimeException e) {
+            return "normal";
+        }
     }
 
     /** Read the display settings into the statics the view builders use. Call before building or theming. */
@@ -246,36 +248,27 @@ final class Ui {
         fontScale = textScale(c);
     }
 
-    /** The language choice: "" follows the unit's own locale, or a BCP-47 tag such as "en" or "in". */
+    /** The language choice: "" follows the unit's own locale, or one of the tags in {@link Languages#TAGS}. */
     static final String LANG_FOLLOW = "";
 
-    /**
-     * The language the interface uses now: the Settings choice, or the unit's own locale when following it. A
-     * missing or damaged choice falls back to the unit's locale, so the app always starts.
-     */
+    /** The language the interface uses now: the Settings choice, or the unit's own locale when following it. */
     static Locale locale(Context c) {
-        String lang;
-        try {
-            lang = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", LANG_FOLLOW);
-        } catch (RuntimeException e) {
-            return Locale.getDefault();
-        }
-        if (lang == null || lang.isEmpty()) return Locale.getDefault();
-        try {
-            Locale l = Locale.forLanguageTag(lang);
-            return l.getLanguage().isEmpty() ? Locale.getDefault() : l;
-        } catch (RuntimeException e) {
-            return Locale.getDefault();
-        }
+        String lang = langPref(c);
+        return lang.equals(LANG_FOLLOW) ? Locale.getDefault() : Locale.forLanguageTag(lang);
     }
 
     static void setLangPref(Context c, String lang) {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("lang", lang).apply();
     }
 
-    /** The raw language choice, for highlighting the selected button in Settings. */
+    /** The language choice. One the app does not have, or a damaged one, follows the unit, so the app always starts. */
     static String langPref(Context c) {
-        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", LANG_FOLLOW);
+        try {
+            String lang = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", LANG_FOLLOW);
+            return Arrays.asList(Languages.TAGS).contains(lang) ? lang : LANG_FOLLOW;
+        } catch (RuntimeException e) {
+            return LANG_FOLLOW;
+        }
     }
 
     /** True when the chosen language reads right-to-left, so the layout mirrors. */
@@ -315,16 +308,55 @@ final class Ui {
     static FrameLayout.LayoutParams at(float x, float y, float w, float h) {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, px(w)), Math.max(1, px(h)));
         lp.topMargin = px(y);
-        // Right-to-left: x is measured from the right edge, so the whole layout mirrors. The map and the
-        // speedometer draw on a canvas, which never mirrors.
+        // Right-to-left: x is measured from the right edge, so the whole layout mirrors.
         if (layoutRtl) lp.rightMargin = px(x);
         else lp.leftMargin = px(x);
         return lp;
     }
 
+    /**
+     * Place a view. At a larger text size, a text box too low for its lines grows upwards, so the last baseline stays
+     * where the layout put it. Set the number of lines before calling this.
+     */
     static <T extends View> T add(ViewGroup parent, T v, float x, float y, float w, float h) {
+        if (fontScale > 1f && v instanceof TextView) {
+            TextView t = (TextView) v;
+            Paint.FontMetrics m = t.getPaint().getFontMetrics();
+            float need = (m.descent - m.ascent) * t.getMaxLines() / s + 1;
+            if (need > h) {
+                float lift = (need - m.descent / s) * (1 - 1 / fontScale);
+                y -= lift;
+                h = Math.max(h + lift, need);
+            }
+        }
         parent.addView(v, at(x, y, w, h));
         return v;
+    }
+
+    /** The width of a one-line text in design units. */
+    static float width(TextView t) {
+        return t.getPaint().measureText(t.getText().toString()) / s;
+    }
+
+    /** Show a one-line text of the given size; a larger text size is held back as far as needed to fit in w. */
+    static void textIn(TextView t, String text, float size, float w) {
+        t.setText(text);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, pxf(size) * fontScale);
+        float over = width(t) / w;
+        if (fontScale > 1f && over > 1f) {
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, pxf(size) * Math.max(1f, fontScale / over));
+        }
+    }
+
+    /** The spoken description of a control made of several texts; empty ones are skipped. */
+    static String spoken(CharSequence... parts) {
+        StringBuilder b = new StringBuilder();
+        for (CharSequence p : parts) {
+            if (TextUtils.isEmpty(p)) continue;
+            if (b.length() > 0) b.append(", ");
+            b.append(p);
+        }
+        return b.toString();
     }
 
     static TextView text(Context c, float size, Typeface tf, int color) {

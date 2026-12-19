@@ -27,11 +27,10 @@ final class SpeedGauge extends View {
         mph = !Ui.speedKmh(c);
         unitLabel = c.getString(mph ? R.string.unit_mph : R.string.unit_kmh);
         num.setTypeface(Ui.bold);
-        num.setTextSize(Ui.pxf(62));
         num.setColor(Ui.TEXT);
         num.setTextAlign(Paint.Align.CENTER);
         unit.setTypeface(Ui.medium);
-        unit.setTextSize(Ui.pxf(18));
+        unit.setTextSize(Ui.pxf(18) * Ui.fontScale);
         unit.setColor(Ui.TEXT2);
         unit.setTextAlign(Paint.Align.CENTER);
     }
@@ -58,8 +57,12 @@ final class SpeedGauge extends View {
         c.drawArc(oval, 135, 270, false, track);
         float sweep = 270f * Math.min(1f, speed / MAX);
         if (sweep > 0) c.drawArc(oval, 135, sweep, false, fill);
-        int shown = mph ? Math.round(speed * KMH_TO_MPH) : speed;
-        c.drawText(String.valueOf(shown), cx, cy + Ui.pxf(18), num);
+        String shown = String.valueOf(mph ? Math.round(speed * KMH_TO_MPH) : speed);
+        // Three digits at the large text size are wider than the inside of the ring, so the number stops growing there.
+        float size = Ui.pxf(62) * Ui.fontScale;
+        num.setTextSize(size);
+        num.setTextSize(size * Math.min(1f, Ui.pxf(110) / num.measureText(shown)));
+        c.drawText(shown, cx, cy + Ui.pxf(18), num);
         c.drawText(unitLabel, cx, cy + Ui.pxf(48), unit);
     }
 }

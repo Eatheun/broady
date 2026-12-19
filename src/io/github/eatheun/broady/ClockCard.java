@@ -46,12 +46,9 @@ final class ClockCard extends FrameLayout implements Loc.Listener {
         city.setText(Weather.city != null ? Weather.city : getContext().getString(R.string.weather_city));
         temp.setText(has ? Weather.temp + "°" : "--°");
         String key = Weather.descKey();
-        if (key != null) {
-            cond.setText(getContext().getString(weatherRes(key)));
-        } else {
-            cond.setText(Loc.allowed(getContext()) ? getContext().getString(R.string.weather_waiting_gps)
-                    : getContext().getString(R.string.weather_allow_location));
-        }
+        int text = key != null ? weatherRes(key)
+                : Loc.allowed(getContext()) ? R.string.weather_waiting_gps : R.string.weather_allow_location;
+        Ui.textIn(cond, getContext().getString(text), 18, 230);
         icon.invalidate();
     }
 
@@ -73,7 +70,7 @@ final class ClockCard extends FrameLayout implements Loc.Listener {
     }
 
     @Override public void onLocation(Location l) {
-        Weather.update(getContext(), l, this::showWeather);
+        Weather.update(getContext(), l, Ui.locale(getContext()), this::showWeather);
     }
 
     @Override protected void onAttachedToWindow() {

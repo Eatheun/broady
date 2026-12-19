@@ -26,7 +26,9 @@ final class Controls extends FrameLayout {
         float touch = Math.max(iconSize, MIN_TOUCH);
         float pad = (touch - iconSize) / 2f;
         float ty = (playSize - touch) / 2f;
-        ImageView prev = Ui.add(this, Ui.icon(c, R.drawable.ic_prev, Ui.TEXT), 0, ty, touch, touch);
+        // Player buttons keep their order in every language: previous on the left, next on the right.
+        float end = touch + gap + playSize + gap;
+        ImageView prev = Ui.add(this, Ui.icon(c, R.drawable.ic_prev, Ui.TEXT), Ui.layoutRtl ? end : 0, ty, touch, touch);
         prev.setPadding(Ui.px(pad), Ui.px(pad), Ui.px(pad), Ui.px(pad));
         prev.setContentDescription(c.getString(R.string.cd_prev));
         Ui.pressable(prev, -1);
@@ -48,7 +50,7 @@ final class Controls extends FrameLayout {
             }
         });
 
-        ImageView next = Ui.add(this, Ui.icon(c, R.drawable.ic_next, Ui.TEXT), touch + gap + playSize + gap, ty, touch, touch);
+        ImageView next = Ui.add(this, Ui.icon(c, R.drawable.ic_next, Ui.TEXT), Ui.layoutRtl ? 0 : end, ty, touch, touch);
         next.setPadding(Ui.px(pad), Ui.px(pad), Ui.px(pad), Ui.px(pad));
         next.setContentDescription(c.getString(R.string.cd_next));
         Ui.pressable(next, -1);

@@ -75,11 +75,11 @@ final class AppPicker {
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         row.addView(iv, new LinearLayout.LayoutParams(Ui.px(48), Ui.px(48)));
         TextView tv = new TextView(c);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(20));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(20) * Ui.fontScale);
         tv.setTextColor(Ui.TEXT);
         tv.setSingleLine(true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.leftMargin = Ui.px(18);
+        lp.setMarginStart(Ui.px(18));
         row.addView(tv, lp);
         return row;
     }
