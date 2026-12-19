@@ -48,7 +48,7 @@ final class AppPicker {
                 if (a == null) {
                     iv.setImageResource(R.drawable.ic_close);
                     iv.setImageTintList(ColorStateList.valueOf(Ui.TEXT2));
-                    tv.setText("Kosongkan");
+                    tv.setText(c.getString(R.string.action_clear));
                 } else {
                     iv.setImageTintList(null);
                     iv.setImageBitmap(a.icon);
@@ -60,7 +60,7 @@ final class AppPicker {
         new AlertDialog.Builder(c, Ui.DIALOG)
                 .setTitle(title)
                 .setAdapter(adapter, (d, which) -> pick.pick(list.get(which)))
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(c.getString(R.string.action_cancel), null)
                 .show();
     }
 

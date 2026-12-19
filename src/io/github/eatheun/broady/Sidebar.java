@@ -59,23 +59,23 @@ final class Sidebar extends FrameLayout {
         wifi = Ui.add(this, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), 29, 70, 22, 22);
         bt = Ui.add(this, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), 57, 70, 22, 22);
 
-        home = item(c, 112, R.drawable.ic_home, "Home");
+        home = item(c, 112, R.drawable.ic_home, c.getString(R.string.nav_home));
         home.setOnClickListener(v -> nav.go(HOME));
-        maps = item(c, 222, R.drawable.ic_pin, "Maps");
+        maps = item(c, 222, R.drawable.ic_pin, c.getString(R.string.nav_maps));
         maps.setOnClickListener(v -> launch(MAPS));
-        music = item(c, 332, R.drawable.ic_music, "Musik");
+        music = item(c, 332, R.drawable.ic_music, c.getString(R.string.nav_music));
         music.setOnClickListener(v -> {
             if (!Media.openPlayer(getContext()))
-                Toast.makeText(getContext(), "Aplikasi pemutar musik belum terpasang", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), getContext().getString(R.string.toast_no_music_player), Toast.LENGTH_SHORT).show();
         });
-        apps = item(c, 442, R.drawable.ic_grid, "Semua\nAplikasi");
+        apps = item(c, 442, R.drawable.ic_grid, c.getString(R.string.nav_apps));
         apps.setOnClickListener(v -> nav.go(APPS));
 
         View line = new View(c);
         line.setBackgroundColor(Ui.LINE);
         Ui.add(this, line, 24, 562, 60, 1.5f);
 
-        settings = item(c, 584, R.drawable.ic_gear, "Pengaturan");
+        settings = item(c, 584, R.drawable.ic_gear, c.getString(R.string.nav_settings));
         settings.setOnClickListener(v -> nav.go(SETTINGS));
         select(HOME);
     }
@@ -94,7 +94,7 @@ final class Sidebar extends FrameLayout {
 
     private void launch(String[] pkgs) {
         if (!Apps.get(getContext()).launchAny(getContext(), pkgs))
-            Toast.makeText(getContext(), "Aplikasi belum terpasang", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), getContext().getString(R.string.toast_app_not_installed), Toast.LENGTH_SHORT).show();
     }
 
     private void loadApps() {

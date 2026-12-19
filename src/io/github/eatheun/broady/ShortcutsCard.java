@@ -21,7 +21,7 @@ final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPr
         super(c);
         setBackground(Ui.card());
         title = Ui.add(this, Ui.text(c, 22, Ui.bold, Ui.TEXT), 26, 26, 300, 30);
-        title.setText("Pintasan");
+        title.setText(c.getString(R.string.shortcuts_title));
         edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), 352, 20, 40, 40);
         edit.setPadding(Ui.px(7), Ui.px(7), Ui.px(7), Ui.px(7));
         Ui.pressable(edit, -1);
@@ -53,14 +53,14 @@ final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPr
 
     private void pick(final int slot) {
         final Context c = getContext();
-        AppPicker.show(c, "Pintasan " + (slot + 1), true, a -> Shortcuts.set(c, slot, a));
+        AppPicker.show(c, c.getString(R.string.shortcut_n, slot + 1), true, a -> Shortcuts.set(c, slot, a));
     }
 
     private void setEditing(boolean on) {
         editing = on;
         edit.setImageResource(on ? R.drawable.ic_check : R.drawable.ic_edit);
         edit.setImageTintList(ColorStateList.valueOf(on ? Ui.ACCENT : Ui.TEXT2));
-        title.setText(on ? "Pilih pintasan" : "Pintasan");
+        title.setText(on ? getContext().getString(R.string.shortcuts_choose) : getContext().getString(R.string.shortcuts_title));
         for (FrameLayout cell : cells) cell.setBackground(on ? Ui.round(Ui.CHIP, 20) : null);
     }
 
@@ -80,7 +80,7 @@ final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPr
                 iv.setBackground(Ui.round(Ui.CHIP, 20));
                 int pad = Ui.px(24);
                 iv.setPadding(pad, pad, pad, pad);
-                labels[i].setText(a != null ? a.label : "Tambah");
+                labels[i].setText(a != null ? a.label : getContext().getString(R.string.shortcut_add));
             }
         }
     }

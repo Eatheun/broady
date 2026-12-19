@@ -43,11 +43,33 @@ final class ClockCard extends FrameLayout implements Loc.Listener {
 
     private void showWeather() {
         boolean has = Weather.temp != Weather.NO_TEMP;
-        city.setText(Weather.city != null ? Weather.city : "Cuaca");
+        city.setText(Weather.city != null ? Weather.city : getContext().getString(R.string.weather_city));
         temp.setText(has ? Weather.temp + "°" : "--°");
-        String d = Weather.desc();
-        cond.setText(d != null ? d : Loc.allowed(getContext()) ? "Menunggu lokasi GPS" : "Izinkan lokasi di Pengaturan");
+        String key = Weather.descKey();
+        if (key != null) {
+            cond.setText(getContext().getString(weatherRes(key)));
+        } else {
+            cond.setText(Loc.allowed(getContext()) ? getContext().getString(R.string.weather_waiting_gps)
+                    : getContext().getString(R.string.weather_allow_location));
+        }
         icon.invalidate();
+    }
+
+    /** The weather key from {@link Weather#descKey()} to its string resource. */
+    private static int weatherRes(String key) {
+        switch (key) {
+            case "clear": return R.string.weather_clear;
+            case "partly": return R.string.weather_partly;
+            case "fog": return R.string.weather_fog;
+            case "drizzle": return R.string.weather_drizzle;
+            case "rain_light": return R.string.weather_rain_light;
+            case "rain_moderate": return R.string.weather_rain_moderate;
+            case "rain_heavy": return R.string.weather_rain_heavy;
+            case "rain": return R.string.weather_rain;
+            case "snow": return R.string.weather_snow;
+            case "thunder": return R.string.weather_thunder;
+            default: return R.string.weather_cloudy;
+        }
     }
 
     @Override public void onLocation(Location l) {

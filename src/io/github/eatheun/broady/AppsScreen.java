@@ -26,13 +26,12 @@ import java.util.Locale;
 
 /** The All Apps screen: search, category tabs, a paged grid, the mini player, and the button back to Home. */
 final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host {
-    private static final String[] TABS = {"Semua", "Navigasi", "Media", "Sistem"};
     private static final int[] TAB_CAT = {-1, Apps.NAV, Apps.MEDIA, Apps.SYSTEM};
     private static final float TAB_W = 164;
 
     private final EditText search;
-    private final TextView[] tabs = new TextView[TABS.length];
-    private final View[] seps = new View[TABS.length - 1];
+    private final TextView[] tabs;
+    private final View[] seps;
     private final AppGrid grid;
     private final AppGrid.Dots dots;
     private final TextView empty;
@@ -40,8 +39,12 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
     AppsScreen(Context c, final Sidebar.Nav nav) {
         super(c);
+        String[] tabNames = {c.getString(R.string.tab_all), c.getString(R.string.tab_nav),
+            c.getString(R.string.tab_media), c.getString(R.string.tab_system)};
+        tabs = new TextView[tabNames.length];
+        seps = new View[tabNames.length - 1];
         TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), 140, 44, 580, 68);
-        title.setText("Semua Aplikasi");
+        title.setText(c.getString(R.string.apps_title));
 
         FrameLayout box = Ui.add(this, new FrameLayout(c), 752, 46, 382, 64);
         box.setBackground(Ui.field(32));
@@ -54,7 +57,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setTypeface(Ui.regular);
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.TEXT3);
-        search.setHint("Cari aplikasi");
+        search.setHint(c.getString(R.string.apps_search_hint));
         search.setGravity(Gravity.CENTER_VERTICAL);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Without this the landscape keyboard covers the whole screen with its own text box.
@@ -78,17 +81,17 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         Ui.add(atur, Ui.icon(c, R.drawable.ic_tune, Ui.TEXT), 16, 18, 28, 28);
         TextView aturText = Ui.add(atur, Ui.text(c, 20, Ui.medium, Ui.TEXT), 52, 0, 54, 64);
         aturText.setGravity(Gravity.CENTER_VERTICAL);
-        aturText.setText("Atur");
+        aturText.setText(c.getString(R.string.apps_manage));
         Ui.pressable(atur, 22);
         atur.setOnClickListener(v -> arrange());
 
-        FrameLayout bar = Ui.add(this, new FrameLayout(c), 140, 126, TAB_W * TABS.length, 56);
+        FrameLayout bar = Ui.add(this, new FrameLayout(c), 140, 126, TAB_W * tabNames.length, 56);
         bar.setBackground(Ui.field(28));
-        for (int i = 0; i < TABS.length; i++) {
+        for (int i = 0; i < tabNames.length; i++) {
             final int k = i;
             TextView t = Ui.add(bar, Ui.text(c, 20, Ui.medium, Ui.TEXT2), i * TAB_W + 4, 4, TAB_W - 8, 48);
             t.setGravity(Gravity.CENTER);
-            t.setText(TABS[i]);
+            t.setText(tabNames[i]);
             t.setOnClickListener(v -> setTab(k));
             tabs[i] = t;
         }
@@ -103,7 +106,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         dots = Ui.add(card, new AppGrid.Dots(c), 0, 362, 1128, 20);
         empty = Ui.add(card, Ui.text(c, 20, Ui.medium, Ui.TEXT2), 0, 170, 1128, 30);
         empty.setGravity(Gravity.CENTER_HORIZONTAL);
-        empty.setText("Tidak ada aplikasi");
+        empty.setText(c.getString(R.string.apps_empty));
         grid.setOnPage(dots::set);
 
         Ui.add(this, new MiniPlayer(c), 128, 606, 980, 90);
@@ -112,7 +115,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         Ui.add(homeBtn, Ui.icon(c, R.drawable.ic_home, Ui.TEXT2), 47, 12, 40, 40);
         TextView homeText = Ui.add(homeBtn, Ui.text(c, 18, Ui.medium, Ui.TEXT), 0, 58, 134, 24);
         homeText.setGravity(Gravity.CENTER_HORIZONTAL);
-        homeText.setText("Home");
+        homeText.setText(c.getString(R.string.nav_home));
         Ui.pressable(homeBtn, 26);
         homeBtn.setOnClickListener(v -> nav.go(Sidebar.HOME));
 
@@ -162,7 +165,8 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
     @Override public void menu(final Apps.App a) {
         final Context c = getContext();
-        String[] items = {"Tambahkan ke Pintasan", "Info aplikasi", "Sembunyikan"};
+        String[] items = {c.getString(R.string.menu_add_shortcut), c.getString(R.string.menu_app_info),
+            c.getString(R.string.menu_hide)};
         new AlertDialog.Builder(c, Ui.DIALOG).setTitle(a.label).setItems(items, (d, w) -> {
             if (w == 0) {
                 addToShortcut(a);
@@ -171,7 +175,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             } else {
                 Apps.get(c).setHidden(a, true);
                 refilter(false);
-                Toast.makeText(c, a.label + " disembunyikan (kembalikan lewat Atur)", Toast.LENGTH_SHORT).show();
+                Toast.makeText(c, c.getString(R.string.toast_app_hidden, a.label), Toast.LENGTH_SHORT).show();
             }
         }).show();
     }
@@ -181,12 +185,12 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         String[] slots = new String[Shortcuts.N];
         for (int i = 0; i < slots.length; i++) {
             Apps.App cur = Shortcuts.get(c, i);
-            slots[i] = (i + 1) + ". " + (cur != null ? cur.label : "Kosong");
+            slots[i] = (i + 1) + ". " + (cur != null ? cur.label : c.getString(R.string.shortcut_empty));
         }
-        new AlertDialog.Builder(c, Ui.DIALOG).setTitle("Ganti pintasan mana?").setItems(slots, (d, w) -> {
+        new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.replace_which)).setItems(slots, (d, w) -> {
             Shortcuts.set(c, w, a);
-            Toast.makeText(c, a.label + " ditambahkan ke pintasan", Toast.LENGTH_SHORT).show();
-        }).setNegativeButton("Batal", null).show();
+            Toast.makeText(c, c.getString(R.string.toast_added_shortcut, a.label), Toast.LENGTH_SHORT).show();
+        }).setNegativeButton(c.getString(R.string.action_cancel), null).show();
     }
 
     private void arrange() {
@@ -194,11 +198,11 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         final SharedPreferences p = Apps.get(c).prefs();
         boolean byUse = p.getBoolean("byUse", false);
         String[] items = {
-            (byUse ? "" : "✓ ") + "Urutkan A–Z",
-            (byUse ? "✓ " : "") + "Urutkan paling sering dibuka",
-            "Aplikasi tersembunyi (" + Apps.get(c).hiddenApps().size() + ")",
+            (byUse ? "" : "✓ ") + c.getString(R.string.sort_az),
+            (byUse ? "✓ " : "") + c.getString(R.string.sort_most_used),
+            c.getString(R.string.hidden_apps_count, Apps.get(c).hiddenApps().size()),
         };
-        new AlertDialog.Builder(c, Ui.DIALOG).setTitle("Atur").setItems(items, (d, w) -> {
+        new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.apps_manage)).setItems(items, (d, w) -> {
             if (w < 2) {
                 p.edit().putBoolean("byUse", w == 1).apply();
                 refilter(true);
@@ -212,7 +216,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         final Context c = getContext();
         final List<Apps.App> hidden = Apps.get(c).hiddenApps();
         if (hidden.isEmpty()) {
-            Toast.makeText(c, "Tidak ada aplikasi tersembunyi", Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, c.getString(R.string.toast_no_hidden), Toast.LENGTH_SHORT).show();
             return;
         }
         String[] names = new String[hidden.size()];
@@ -221,13 +225,13 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             names[i] = hidden.get(i).label;
             keep[i] = true;
         }
-        new AlertDialog.Builder(c, Ui.DIALOG).setTitle("Hapus centang untuk menampilkan lagi")
+        new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.untick_to_show))
                 .setMultiChoiceItems(names, keep, (d, w, on) -> keep[w] = on)
-                .setPositiveButton("Simpan", (d, w) -> {
+                .setPositiveButton(c.getString(R.string.action_save), (d, w) -> {
                     for (int i = 0; i < keep.length; i++) if (!keep[i]) Apps.get(c).setHidden(hidden.get(i), false);
                     refilter(false);
                 })
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(c.getString(R.string.action_cancel), null)
                 .show();
     }
 

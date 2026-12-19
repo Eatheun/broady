@@ -13,10 +13,12 @@ final class SpeedGauge extends View {
     private final Paint track = stroke(Ui.TRACK), fill = stroke(Ui.ACCENT);
     private final Paint num = new Paint(Paint.ANTI_ALIAS_FLAG), unit = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF oval = new RectF();
+    private final String unitLabel;
     private int speed;
 
     SpeedGauge(Context c) {
         super(c);
+        unitLabel = c.getString(R.string.unit_kmh);
         num.setTypeface(Ui.bold);
         num.setTextSize(Ui.pxf(62));
         num.setColor(Ui.TEXT);
@@ -50,6 +52,6 @@ final class SpeedGauge extends View {
         float sweep = 270f * Math.min(1f, speed / MAX);
         if (sweep > 0) c.drawArc(oval, 135, sweep, false, fill);
         c.drawText(String.valueOf(speed), cx, cy + Ui.pxf(18), num);
-        c.drawText("km/j", cx, cy + Ui.pxf(48), unit);
+        c.drawText(unitLabel, cx, cy + Ui.pxf(48), unit);
     }
 }

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sidebar and screen names -->
+    <string name="nav_home">Home</string>
+    <string name="nav_maps">Maps</string>
+    <string name="nav_music">Musik</string>
+    <string name="nav_apps">Semua\nAplikasi</string>
+    <string name="nav_settings">Pengaturan</string>
+
+    <!-- Common actions and states -->
+    <string name="action_cancel">Batal</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_open">Buka</string>
+    <string name="action_allow">Izinkan</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_go_back">Kembali</string>
+    <string name="action_make_default">Jadikan utama</string>
+    <string name="action_clear">Kosongkan</string>
+    <string name="action_dev_options">Opsi pengembang</string>
+    <string name="status_active">Aktif</string>
+    <string name="status_allowed">Diizinkan</string>
+    <string name="toggle_on">Aktif</string>
+    <string name="toggle_off">Nonaktif</string>
+
+    <!-- Toasts and short messages -->
+    <string name="toast_cannot_open">Tidak bisa dibuka di headunit ini</string>
+    <string name="toast_app_not_installed">Aplikasi belum terpasang</string>
+    <string name="toast_no_music_player">Aplikasi pemutar musik belum terpasang</string>
+    <string name="toast_no_nav_app">Google Maps atau Waze belum terpasang</string>
+    <string name="toast_play_first">Putar musik dari aplikasi pemutar dulu</string>
+    <string name="toast_app_hidden">%1$s disembunyikan (kembalikan lewat Atur)</string>
+    <string name="toast_added_shortcut">%1$s ditambahkan ke pintasan</string>
+    <string name="toast_no_hidden">Tidak ada aplikasi tersembunyi</string>
+    <string name="toast_volume_mcu">Volume headunit ini belum bisa diatur dari Broady. Pakai knob atau tombol setir.</string>
+    <string name="toast_brightness_perm">Izinkan \"Ubah setelan sistem\" supaya kecerahan berlaku di semua aplikasi</string>
+
+    <!-- All Apps screen -->
+    <string name="apps_title">Semua Aplikasi</string>
+    <string name="apps_search_hint">Cari aplikasi</string>
+    <string name="apps_manage">Atur</string>
+    <string name="apps_empty">Tidak ada aplikasi</string>
+    <string name="tab_all">Semua</string>
+    <string name="tab_nav">Navigasi</string>
+    <string name="tab_media">Media</string>
+    <string name="tab_system">Sistem</string>
+    <string name="menu_add_shortcut">Tambahkan ke Pintasan</string>
+    <string name="menu_app_info">Info aplikasi</string>
+    <string name="menu_hide">Sembunyikan</string>
+    <string name="replace_which">Ganti pintasan mana?</string>
+    <string name="shortcut_empty">Kosong</string>
+    <string name="sort_az">Urutkan A-Z</string>
+    <string name="sort_most_used">Urutkan paling sering dibuka</string>
+    <string name="hidden_apps_count">Aplikasi tersembunyi (%1$d)</string>
+    <string name="untick_to_show">Hapus centang untuk menampilkan lagi</string>
+
+    <!-- Home screen: shortcuts -->
+    <string name="shortcuts_title">Pintasan</string>
+    <string name="shortcuts_choose">Pilih pintasan</string>
+    <string name="shortcut_add">Tambah</string>
+    <string name="shortcut_n">Pintasan %1$d</string>
+
+    <!-- Home screen: media card and mini player -->
+    <string name="media_music">Musik</string>
+    <string name="media_player">Pemutar</string>
+    <string name="media_allow_notif">Izinkan akses notifikasi</string>
+    <string name="media_tap_to_show">Ketuk di sini supaya musik yang diputar tampil</string>
+    <string name="media_nothing_playing">Tidak ada yang diputar</string>
+    <string name="media_no_music">Belum ada musik</string>
+    <string name="media_tap_to_open">Ketuk ▶ untuk membuka pemutar musik</string>
+    <string name="media_now_playing">Now Playing</string>
+    <string name="media_paused">Dijeda</string>
+    <string name="media_playing">Memutar</string>
+
+    <!-- Home screen: navigation panel -->
+    <string name="nav_active_footer">Navigasi aktif - ketuk untuk membuka</string>
+    <string name="nav_off_footer">Navigasi tidak aktif - ketuk untuk membuka Maps</string>
+    <string name="nav_need_notif">Izinkan akses notifikasi untuk petunjuk belokan</string>
+
+    <!-- Home screen: clock and weather -->
+    <string name="weather_city">Cuaca</string>
+    <string name="weather_waiting_gps">Menunggu lokasi GPS</string>
+    <string name="weather_allow_location">Izinkan lokasi di Pengaturan</string>
+    <string name="weather_clear">Cerah</string>
+    <string name="weather_partly">Cerah berawan</string>
+    <string name="weather_cloudy">Berawan</string>
+    <string name="weather_fog">Berkabut</string>
+    <string name="weather_drizzle">Gerimis</string>
+    <string name="weather_rain_light">Hujan ringan</string>
+    <string name="weather_rain_moderate">Hujan sedang</string>
+    <string name="weather_rain_heavy">Hujan lebat</string>
+    <string name="weather_rain">Hujan</string>
+    <string name="weather_snow">Salju</string>
+    <string name="weather_thunder">Hujan petir</string>
+
+    <!-- Home screen: speed and sliders -->
+    <string name="unit_kmh">km/j</string>
+    <string name="unit_mph">mph</string>
+    <string name="volume">Volume</string>
+    <string name="brightness">Kecerahan</string>
+
+    <!-- Settings screen: existing rows -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_auto">Otomatis</string>
+    <string name="side_left">Kiri</string>
+    <string name="side_right">Kanan</string>
+    <string name="speed_show">Tampilkan</string>
+    <string name="speed_hide">Sembunyikan</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_theme_desc">Terang keemasan, gelap dengan wallpaper, atau otomatis (gelap pukul 18.00-06.00).</string>
+    <string name="settings_menu_pos_title">Posisi menu</string>
+    <string name="settings_menu_pos_desc">Letak bilah menu: kiri atau kanan layar.</string>
+    <string name="settings_speedo_title">Speedometer</string>
+    <string name="settings_speedo_desc">Sembunyikan bila mobil sudah punya speedometer; peta melebar memenuhi kartu.</string>
+    <string name="settings_make_home_title">Jadikan tampilan utama</string>
+    <string name="settings_make_home_desc">Tetap tampil setiap headunit menyala. Di firmware NWD perlu USB debugging aktif (tanpa komputer).</string>
+    <string name="settings_location_title">Lokasi (GPS)</string>
+    <string name="settings_location_desc">Untuk speedometer, peta, dan cuaca.</string>
+    <string name="settings_notif_title">Akses notifikasi</string>
+    <string name="settings_notif_desc">Untuk pemutar musik dan petunjuk belokan Maps/Waze di home. Notifikasi aplikasi lain tidak dibaca.</string>
+    <string name="settings_brightness_title">Ubah kecerahan layar</string>
+    <string name="settings_brightness_desc">Supaya slider Kecerahan berlaku untuk seluruh sistem, bukan hanya di home.</string>
+    <string name="settings_android_title">Pengaturan Android</string>
+    <string name="settings_android_desc">Buka pengaturan sistem headunit.</string>
+
+    <!-- Settings screen: language, units, accessibility -->
+    <string name="settings_lang_title">Bahasa</string>
+    <string name="settings_lang_desc">Bahasa antarmuka. Ikuti headunit, atau pilih satu.</string>
+    <string name="lang_follow">Ikuti headunit</string>
+    <string name="lang_english">English</string>
+    <string name="lang_indonesian">Bahasa Indonesia</string>
+    <string name="settings_speedunit_title">Satuan kecepatan</string>
+    <string name="settings_speedunit_desc">Kilometer atau mil per jam pada speedometer.</string>
+    <string name="settings_textsize_title">Ukuran teks</string>
+    <string name="settings_textsize_desc">Besarkan atau kecilkan teks di layar.</string>
+    <string name="text_small">Kecil</string>
+    <string name="text_normal">Normal</string>
+    <string name="text_large">Besar</string>
+    <string name="settings_contrast_title">Kontras tinggi</string>
+    <string name="settings_contrast_desc">Warna dan teks lebih kuat untuk sinar matahari terang.</string>
+    <string name="settings_motion_title">Kurangi gerakan</string>
+    <string name="settings_motion_desc">Matikan efek riak dan animasi halaman.</string>
+
+    <!-- Content descriptions for controls that have no readable text -->
+    <string name="cd_edit">Ubah</string>
+    <string name="cd_prev">Sebelumnya</string>
+    <string name="cd_play">Putar</string>
+    <string name="cd_pause">Jeda</string>
+    <string name="cd_next">Berikutnya</string>
+    <string name="cd_like">Suka</string>
+    <string name="cd_open_player">Buka pemutar</string>
+
+    <!-- Home switch dialogs -->
+    <string name="homeswitch_usb_prompt">Muncul pertanyaan \"Allow USB debugging?\": centang \"Always allow\", lalu ketuk OK.</string>
+    <string name="homeswitch_is_default">Broady sekarang tampilan utama</string>
+    <string name="homeswitch_restore_message">Kembali ke launcher bawaan? Broady tetap terpasang: buka dari daftar aplikasi untuk menjadikannya tampilan utama lagi.</string>
+    <string name="homeswitch_fail_not_allowed">Belum diizinkan. Ketuk tombolnya lagi, centang \"Always allow\" pada pertanyaan \"Allow USB debugging?\", lalu ketuk OK.</string>
+    <string name="homeswitch_fail_usb_off">ADB headunit belum aktif. Buka Pengaturan Android › Tentang perangkat, ketuk \"Nomor build\" 7 kali, lalu di Opsi pengembang nyalakan USB debugging. Setelah itu ketuk tombolnya lagi.</string>
+    <string name="homeswitch_fail_no_adb">USB debugging sudah aktif, tapi headunit ini belum membuka ADB untuk aplikasi (port 5555). Buka sekali dari komputer dengan: adb tcpip 5555, lalu ketuk tombolnya lagi.</string>
+    <string name="homeswitch_fail_refused">Headunit ini menolak mengganti tampilan utama lewat ADB.</string>
+    <string name="homeswitch_fail_title">Belum berhasil</string>
+</resources>

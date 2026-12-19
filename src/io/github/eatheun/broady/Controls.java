@@ -33,7 +33,7 @@ final class Controls extends FrameLayout {
             if (m.has()) {
                 m.playPause();
             } else if (!Media.openPlayer(c)) {
-                Toast.makeText(c, "Putar musik dari aplikasi pemutar dulu", Toast.LENGTH_SHORT).show();
+                Toast.makeText(c, c.getString(R.string.toast_play_first), Toast.LENGTH_SHORT).show();
             }
         });
 

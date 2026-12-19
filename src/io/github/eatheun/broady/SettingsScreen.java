@@ -13,59 +13,65 @@ import android.widget.TextView;
 /** The Settings screen: the permissions the home features need, with their status. */
 final class SettingsScreen extends FrameLayout {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
-    private static final String[] THEME_NAMES = {"Terang", "Gelap", "Otomatis"};
 
-    private static final String[] SIDES = {"Kiri", "Kanan"};
-    private static final String[] SPEEDS = {"Tampilkan", "Sembunyikan"};
     private static final float ROW_H = 66, BTN_Y = 8, BTN_H = 50;
 
     private final HomeActivity act;
     private final TextView launcherBtn, locBtn, notifBtn, brightBtn;
     private final TextView[] themeBtns = new TextView[THEMES.length];
-    private final TextView[] sideBtns = new TextView[SIDES.length];
-    private final TextView[] speedBtns = new TextView[SPEEDS.length];
+    private final TextView[] sideBtns = new TextView[2];
+    private final TextView[] speedBtns = new TextView[2];
 
     SettingsScreen(HomeActivity a) {
         super(a);
         act = a;
+        String[] themeNames = {a.getString(R.string.theme_light), a.getString(R.string.theme_dark),
+            a.getString(R.string.theme_auto)};
+        String[] sideNames = {a.getString(R.string.side_left), a.getString(R.string.side_right)};
+        String[] speedNames = {a.getString(R.string.speed_show), a.getString(R.string.speed_hide)};
         TextView title = Ui.add(this, Ui.text(a, 48, Ui.bold, Ui.TEXT), 140, 30, 600, 60);
-        title.setText("Pengaturan");
+        title.setText(a.getString(R.string.settings_title));
 
         float y = 96, step = 74;
-        FrameLayout theme = rowBox(y, "Tema", "Terang keemasan, gelap dengan wallpaper, atau otomatis (gelap pukul 18.00–06.00).", 700);
+        FrameLayout theme = rowBox(y, a.getString(R.string.settings_theme_title),
+                a.getString(R.string.settings_theme_desc), 700);
         for (int i = 0; i < THEMES.length; i++) {
             final String t = THEMES[i];
-            themeBtns[i] = choice(theme, i, 3, THEME_NAMES[i], v -> act.changeTheme(t));
+            themeBtns[i] = choice(theme, i, 3, themeNames[i], v -> act.changeTheme(t));
         }
-        FrameLayout side = rowBox(y += step, "Posisi menu", "Letak bilah menu: kiri atau kanan layar.", 700);
-        for (int i = 0; i < SIDES.length; i++) {
+        FrameLayout side = rowBox(y += step, a.getString(R.string.settings_menu_pos_title),
+                a.getString(R.string.settings_menu_pos_desc), 700);
+        for (int i = 0; i < 2; i++) {
             final boolean right = i == 1;
-            sideBtns[i] = choice(side, i, 2, SIDES[i], v -> act.changeSidebar(right));
+            sideBtns[i] = choice(side, i, 2, sideNames[i], v -> act.changeSidebar(right));
         }
-        FrameLayout speed = rowBox(y += step, "Speedometer", "Sembunyikan bila mobil sudah punya speedometer; peta melebar memenuhi kartu.", 700);
-        for (int i = 0; i < SPEEDS.length; i++) {
+        FrameLayout speed = rowBox(y += step, a.getString(R.string.settings_speedo_title),
+                a.getString(R.string.settings_speedo_desc), 700);
+        for (int i = 0; i < 2; i++) {
             final boolean show = i == 0;
-            speedBtns[i] = choice(speed, i, 2, SPEEDS[i], v -> act.changeSpeed(show));
+            speedBtns[i] = choice(speed, i, 2, speedNames[i], v -> act.changeSpeed(show));
         }
-        launcherBtn = row(y += step, "Jadikan tampilan utama",
-                "Tetap tampil setiap headunit menyala. Di firmware NWD perlu USB debugging aktif (tanpa komputer).",
+        launcherBtn = row(y += step, a.getString(R.string.settings_make_home_title),
+                a.getString(R.string.settings_make_home_desc),
                 v -> {
                     if (HomeSwitch.isDefault(act)) HomeSwitch.restore(act, this::refresh);
                     else HomeSwitch.makeDefault(act, this::refresh);
                 });
-        locBtn = row(y += step, "Lokasi (GPS)", "Untuk speedometer, peta, dan cuaca.", v -> act.askLocation());
-        notifBtn = row(y += step, "Akses notifikasi",
-                "Untuk pemutar musik dan petunjuk belokan Maps/Waze di home. Notifikasi aplikasi lain tidak dibaca.",
+        locBtn = row(y += step, a.getString(R.string.settings_location_title),
+                a.getString(R.string.settings_location_desc), v -> act.askLocation());
+        notifBtn = row(y += step, a.getString(R.string.settings_notif_title),
+                a.getString(R.string.settings_notif_desc),
                 v -> Ui.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        brightBtn = row(y += step, "Ubah kecerahan layar",
-                "Supaya slider Kecerahan berlaku untuk seluruh sistem, bukan hanya di home.",
+        brightBtn = row(y += step, a.getString(R.string.settings_brightness_title),
+                a.getString(R.string.settings_brightness_desc),
                 v -> Ui.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));
-        TextView sys = row(y += step, "Pengaturan Android", "Buka pengaturan sistem headunit.",
+        TextView sys = row(y += step, a.getString(R.string.settings_android_title),
+                a.getString(R.string.settings_android_desc),
                 v -> Ui.start(act, new Intent(Settings.ACTION_SETTINGS)));
-        state(sys, false, "", "Buka");
+        state(sys, false, "", a.getString(R.string.action_open));
 
         TextView ver = Ui.add(this, Ui.text(a, 15, Ui.regular, Ui.TEXT3), 140, 692, 600, 20);
-        ver.setText("Broady " + version());
+        ver.setText(a.getString(R.string.app_name) + " " + version());
         refresh();
     }
 
@@ -114,21 +120,21 @@ final class SettingsScreen extends FrameLayout {
             themeBtns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
         }
         boolean right = Ui.sidebarRight(act);
-        for (int i = 0; i < SIDES.length; i++) {
+        for (int i = 0; i < 2; i++) {
             boolean on = (i == 1) == right;
             sideBtns[i].setBackground(on ? Ui.accent(26) : Ui.field(26));
             sideBtns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
         }
         boolean show = Ui.showSpeed(act);
-        for (int i = 0; i < SPEEDS.length; i++) {
+        for (int i = 0; i < 2; i++) {
             boolean on = (i == 0) == show;
             speedBtns[i].setBackground(on ? Ui.accent(26) : Ui.field(26));
             speedBtns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
         }
-        state(launcherBtn, HomeSwitch.isDefault(act), "Aktif", "Jadikan utama");
-        state(locBtn, Loc.allowed(act), "Diizinkan", "Izinkan");
-        state(notifBtn, Media.allowed(act), "Diizinkan", "Buka");
-        state(brightBtn, Settings.System.canWrite(act), "Diizinkan", "Izinkan");
+        state(launcherBtn, HomeSwitch.isDefault(act), act.getString(R.string.status_active), act.getString(R.string.action_make_default));
+        state(locBtn, Loc.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
+        state(notifBtn, Media.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_open));
+        state(brightBtn, Settings.System.canWrite(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
     }
 
     private String version() {

@@ -90,22 +90,22 @@ final class MediaCard extends FrameLayout implements Media.Listener {
             int pad = Ui.px(8);
             appIcon.setPadding(pad, pad, pad, pad);
         }
-        appName.setText(app != null ? app.label : "Musik");
+        appName.setText(app != null ? app.label : c.getString(R.string.media_music));
         heart.setVisibility(View.GONE);
         if (!Media.allowed(c)) {
-            status.setText("Pemutar");
-            title.setText("Izinkan akses notifikasi");
-            artist.setText("Ketuk di sini supaya musik yang diputar tampil");
+            status.setText(c.getString(R.string.media_player));
+            title.setText(c.getString(R.string.media_allow_notif));
+            artist.setText(c.getString(R.string.media_tap_to_show));
             placeholderArt();
         } else if (!m.has()) {
-            status.setText("Tidak ada yang diputar");
-            title.setText("Belum ada musik");
-            artist.setText("Ketuk ▶ untuk membuka pemutar musik");
+            status.setText(c.getString(R.string.media_nothing_playing));
+            title.setText(c.getString(R.string.media_no_music));
+            artist.setText(c.getString(R.string.media_tap_to_open));
             placeholderArt();
         } else {
-            status.setText(m.playing() ? "Now Playing" : "Dijeda");
+            status.setText(m.playing() ? c.getString(R.string.media_now_playing) : c.getString(R.string.media_paused));
             String t = m.title(), a = m.artist();
-            title.setText(t != null ? t : app != null ? app.label : "Memutar");
+            title.setText(t != null ? t : app != null ? app.label : c.getString(R.string.media_playing));
             artist.setText(a != null ? a : "");
             Bitmap b = m.art();
             if (b != null) {

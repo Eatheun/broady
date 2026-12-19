@@ -263,7 +263,7 @@ final class Ui {
             c.startActivity(i);
             return true;
         } catch (RuntimeException e) {
-            Toast.makeText(c, "Tidak bisa dibuka di headunit ini", Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, c.getString(R.string.toast_cannot_open), Toast.LENGTH_SHORT).show();
             return false;
         }
     }

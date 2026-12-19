@@ -54,8 +54,8 @@ final class MiniPlayer extends FrameLayout implements Media.Listener {
             art.setImageTintList(ColorStateList.valueOf(0xE6FFFFFF));
         }
         String t = m.has() ? m.title() : null, a = m.has() ? m.artist() : null;
-        title.setText(t != null ? t : "Tidak ada yang diputar");
-        artist.setText(a != null ? a : m.has() ? "" : "Ketuk ▶ untuk membuka pemutar musik");
+        title.setText(t != null ? t : getContext().getString(R.string.media_nothing_playing));
+        artist.setText(a != null ? a : m.has() ? "" : getContext().getString(R.string.media_tap_to_open));
         controls.setPlaying(m.playing());
     }
 

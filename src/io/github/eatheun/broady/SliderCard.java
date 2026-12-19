@@ -102,7 +102,7 @@ final class SliderCard extends FrameLayout {
         final SharedPreferences prefs = c.getSharedPreferences("volume", Context.MODE_PRIVATE);
         final Handler h = new Handler(Looper.getMainLooper());
         final int st = AudioManager.STREAM_MUSIC;
-        return new SliderCard(c, R.drawable.ic_volume, "Volume", new Source() {
+        return new SliderCard(c, R.drawable.ic_volume, c.getString(R.string.volume), new Source() {
             private BroadcastReceiver rx;
             private ContentObserver obs;
             private Runnable onChange;
@@ -168,7 +168,7 @@ final class SliderCard extends FrameLayout {
             private void warn() {
                 if (warned) return;
                 warned = true;
-                Toast.makeText(c, "Volume headunit ini belum bisa diatur dari Broady. Pakai knob atau tombol setir.",
+                Toast.makeText(c, c.getString(R.string.toast_volume_mcu),
                         Toast.LENGTH_LONG).show();
             }
 
@@ -211,7 +211,7 @@ final class SliderCard extends FrameLayout {
      */
     static SliderCard brightness(final Activity a) {
         final ContentResolver cr = a.getContentResolver();
-        return new SliderCard(a, R.drawable.ic_brightness, "Kecerahan", new Source() {
+        return new SliderCard(a, R.drawable.ic_brightness, a.getString(R.string.brightness), new Source() {
             private ContentObserver obs;
             private boolean asked;
 
@@ -243,7 +243,7 @@ final class SliderCard extends FrameLayout {
             @Override public void release() {
                 if (Settings.System.canWrite(a) || asked) return;
                 asked = true;
-                Toast.makeText(a, "Izinkan \"Ubah setelan sistem\" supaya kecerahan berlaku di semua aplikasi",
+                Toast.makeText(a, a.getString(R.string.toast_brightness_perm),
                         Toast.LENGTH_LONG).show();
                 Ui.start(a, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + a.getPackageName())));
             }

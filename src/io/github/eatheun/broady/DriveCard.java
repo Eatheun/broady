@@ -87,12 +87,12 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
             turnIcon.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
             turnBig.setText(Nav.primary);
             turnSmall.setText(Nav.secondary != null ? Nav.secondary : "");
-            footText.setText(Nav.footer != null ? Nav.footer : "Navigasi aktif · ketuk untuk membuka");
+            footText.setText(Nav.footer != null ? Nav.footer : getContext().getString(R.string.nav_active_footer));
         } else {
             turnBox.setVisibility(View.GONE);
             footText.setText(Media.allowed(getContext())
-                    ? "Navigasi tidak aktif · ketuk untuk membuka Maps"
-                    : "Izinkan akses notifikasi untuk petunjuk belokan");
+                    ? getContext().getString(R.string.nav_off_footer)
+                    : getContext().getString(R.string.nav_need_notif));
         }
     }
 
@@ -105,7 +105,7 @@ final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener 
             } catch (PendingIntent.CanceledException ignored) { }
         }
         if (!Apps.get(c).launchAny(c, Sidebar.MAPS))
-            Toast.makeText(c, "Google Maps atau Waze belum terpasang", Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, c.getString(R.string.toast_no_nav_app), Toast.LENGTH_SHORT).show();
     }
 
     @Override public void onLocation(Location l) {
