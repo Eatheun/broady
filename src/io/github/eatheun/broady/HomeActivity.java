@@ -135,6 +135,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         if (w == builtW && h == builtH) return;
         builtW = w;
         builtH = h;
+        float scrolled = stage != null && screen == Sidebar.SETTINGS ? settings.position() : 0;
         Ui.init(w, h);
         Ui.layoutRtl = Ui.rtl(this);
         if (stage != null) root.removeView(stage);
@@ -149,7 +150,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         float off = atEnd ? -SIDE_SHIFT : 0;
         home = Ui.add(stage, new HomeScreen(this), off, 0, Ui.W, Ui.H);
         apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
-        settings = Ui.add(stage, new SettingsScreen(this), off, 0, Ui.W, Ui.H);
+        settings = Ui.add(stage, new SettingsScreen(this, scrolled), off, 0, Ui.W, Ui.H);
         sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - 108 : 0, 0, 108, Ui.H);
         go(screen);
     }
@@ -219,6 +220,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
             return;
         }
         if (s != Sidebar.APPS) apps.hideKeyboard();
+        if (s == Sidebar.SETTINGS && screen != s) settings.scrollTo(0, 0);
         screen = s;
         home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
         apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);

@@ -29,6 +29,8 @@ final class SettingsScreen extends ScrollView {
     private static final float CONTENT_H = TOP + 12 * STEP + ROW_H + 42;
 
     private final HomeActivity act;
+    /** The scroll position to start at, in design units. */
+    private final float startAt;
     private FrameLayout content;
     private final TextView langBtn, launcherBtn, locBtn, notifBtn, brightBtn;
     private final TextView[] themeBtns = new TextView[THEMES.length];
@@ -39,9 +41,10 @@ final class SettingsScreen extends ScrollView {
     private final TextView[] contrastBtns = new TextView[2];
     private final TextView[] motionBtns = new TextView[2];
 
-    SettingsScreen(HomeActivity a) {
+    SettingsScreen(HomeActivity a, float startAt) {
         super(a);
         act = a;
+        this.startAt = startAt;
         content = new FrameLayout(a);
 
         TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), 140, 30, 600, 60);
@@ -128,6 +131,17 @@ final class SettingsScreen extends ScrollView {
 
         addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.px(CONTENT_H)));
         refresh();
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        boolean first = !isLaidOut();
+        super.onLayout(changed, l, t, r, b);
+        if (first) scrollTo(0, Ui.px(startAt));
+    }
+
+    /** The scroll position in design units. */
+    float position() {
+        return isLaidOut() ? getScrollY() / Ui.s : startAt;
     }
 
     /** The list of languages: follow the unit, then every language the app has, each by its own name. */

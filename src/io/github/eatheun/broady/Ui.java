@@ -154,6 +154,7 @@ final class Ui {
             ACCENT_LIGHT = 0xFF2E6FE0;
             FILL_T = 0xFF2E6FE0;
             FILL_B = 0xFF0B4FC0;
+            SELECT_FG = 0xFF0B4FC0;
             CARD_T = 0xF5FFFFFF;
             CARD_B = 0xF0FFFFFF;
             WINDOW = 0xFFFFFFFF;

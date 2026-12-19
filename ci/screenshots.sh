@@ -4,9 +4,10 @@
 # Flow: install the APK, grant permissions, then use the Settings buttons the way a user
 # does: choose Light and Dark, save the three screens in the dark theme, and change the
 # language with the Language row. After that, for each pass, start the app with the pass's
-# preferences and save Home, All Apps and Settings. The passes are English, Indonesian,
-# the right-to-left test language ar-XB, the largest text size, and the high-contrast
-# theme. Last comes the Home screen in the dark high-contrast theme.
+# preferences and save Home, All Apps and Settings. Settings is taller than the screen, so
+# it is saved twice: at the first row and, after scrolling, at the last. The passes are
+# English, Indonesian, the right-to-left test language ar-XB, the largest text size, and
+# the high-contrast theme. Last comes the Home screen in the dark high-contrast theme.
 #
 # Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
 # so the script works in every language. ar-XB is Android's pseudo-locale and is a check
@@ -14,10 +15,10 @@
 # before this build; it is not in the repository, so a normal build never offers it.
 #
 # Fails when the app crashes, is not in front, the screen is not the one expected, the
-# screenshot size is wrong, the screenshot is blank, a setting is not stored, a clickable
-# or adjustable control has no spoken description (ci/check_a11y.py), or the right-to-left
-# layout is wrong (ci/check_rtl.py). Pixel comparison against golden images does not
-# exist yet; that is a later change.
+# screenshot size is wrong, the screenshot is blank, a setting is not stored, the last
+# Settings row cannot be scrolled to, a clickable or adjustable control has no spoken
+# description (ci/check_a11y.py), or the right-to-left layout is wrong (ci/check_rtl.py).
+# Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
 # the pictures. The clock and date still follow the time the screenshot is taken.
 set -euo pipefail
@@ -188,6 +189,26 @@ shot() { # shot <name> <string key that only appears on that screen>
     log "screenshot $1 ($(stat -c%s "$file") bytes)"
 }
 
+# Swipe Settings until a row is on screen. x=640 is clear of the menu bar on either side
+# and of the buttons in the rows.
+scroll_to() { # scroll_to <string key> <swipe from y> <swipe to y>
+    local row
+    row=$(label "$1")
+    for _ in 1 2 3; do
+        adb shell input swipe 640 "$2" 640 "$3" 300
+        sleep 2
+        if python3 "$HERE/expecttext.py" "$row"; then return 0; fi
+    done
+    fail "the Settings row '$row' is not on screen after 3 swipes"
+}
+
+# Both ends of Settings; together the two pictures show every row.
+shot_settings() { # shot_settings <name>
+    shot "settings-$1" settings_menu_pos_title
+    scroll_to settings_android_title 600 120
+    shot "settings-end-$1" settings_android_title
+}
+
 take_pass() { # take_pass <name> <strings file> [preference name=value ...]
     local name=$1
     STRINGS=$2
@@ -202,7 +223,7 @@ take_pass() { # take_pass <name> <strings file> [preference name=value ...]
     shot "apps-$name" tab_nav
     tap_key nav_settings --exact
     sleep 4
-    shot "settings-$name" settings_menu_pos_title
+    shot_settings "$name"
 }
 
 # The menu bar must be on the given side of a mirrored Settings screen.
@@ -222,7 +243,7 @@ check_pref theme light
 tap_key theme_dark --exact
 check_pref theme dark
 sleep 4
-shot settings-dark settings_menu_pos_title
+shot_settings dark
 tap_key nav_home --exact
 sleep 4
 shot home-dark shortcuts_title
@@ -249,6 +270,7 @@ check_alive
 take_pass en "$EN" lang=en
 take_pass in "$ID" lang=in
 take_pass arxb "$EN" lang=ar-XB
+scroll_to settings_menu_pos_title 120 600
 check_rtl left
 tap_key side_right --exact
 sleep 4
