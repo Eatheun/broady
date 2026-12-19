@@ -7,77 +7,135 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** The Settings screen: the permissions the home features need, with their status. */
-final class SettingsScreen extends FrameLayout {
+/**
+ * The Settings screen. It scrolls, because it now holds the language, unit and accessibility choices next to the
+ * permissions the home features need. Every row is a card with a title, a one-line description and its buttons.
+ */
+final class SettingsScreen extends ScrollView {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
+    private static final String[] LANGS = {Ui.LANG_FOLLOW, "en", "in"};
+    private static final String[] TEXT_SIZES = {"small", "normal", "large"};
 
-    private static final float ROW_H = 66, BTN_Y = 8, BTN_H = 50;
+    private static final float ROW_H = 66, BTN_Y = 8, BTN_H = 50, STEP = 74, TOP = 96;
+    /** Thirteen rows, then the version line. */
+    private static final float CONTENT_H = TOP + 12 * STEP + ROW_H + 42;
 
     private final HomeActivity act;
+    private FrameLayout content;
     private final TextView launcherBtn, locBtn, notifBtn, brightBtn;
     private final TextView[] themeBtns = new TextView[THEMES.length];
     private final TextView[] sideBtns = new TextView[2];
     private final TextView[] speedBtns = new TextView[2];
+    private final TextView[] langBtns = new TextView[LANGS.length];
+    private final TextView[] unitBtns = new TextView[2];
+    private final TextView[] textSizeBtns = new TextView[TEXT_SIZES.length];
+    private final TextView[] contrastBtns = new TextView[2];
+    private final TextView[] motionBtns = new TextView[2];
 
     SettingsScreen(HomeActivity a) {
         super(a);
         act = a;
+        content = new FrameLayout(a);
+
+        TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), 140, 30, 600, 60);
+        title.setText(a.getString(R.string.settings_title));
+
+        String[] langNames = {a.getString(R.string.lang_follow), a.getString(R.string.lang_english),
+            a.getString(R.string.lang_indonesian)};
         String[] themeNames = {a.getString(R.string.theme_light), a.getString(R.string.theme_dark),
             a.getString(R.string.theme_auto)};
         String[] sideNames = {a.getString(R.string.side_left), a.getString(R.string.side_right)};
         String[] speedNames = {a.getString(R.string.speed_show), a.getString(R.string.speed_hide)};
-        TextView title = Ui.add(this, Ui.text(a, 48, Ui.bold, Ui.TEXT), 140, 30, 600, 60);
-        title.setText(a.getString(R.string.settings_title));
+        String[] unitNames = {a.getString(R.string.unit_kmh), a.getString(R.string.unit_mph)};
+        String[] textSizeNames = {a.getString(R.string.text_small), a.getString(R.string.text_normal),
+            a.getString(R.string.text_large)};
+        String[] onOff = {a.getString(R.string.toggle_on), a.getString(R.string.toggle_off)};
 
-        float y = 96, step = 74;
-        FrameLayout theme = rowBox(y, a.getString(R.string.settings_theme_title),
+        float y = TOP;
+        // Language: three wide buttons, so "Bahasa Indonesia" fits.
+        FrameLayout lang = rowBox(y, a.getString(R.string.settings_lang_title),
+                a.getString(R.string.settings_lang_desc), 560);
+        for (int i = 0; i < LANGS.length; i++) {
+            final int k = i;
+            langBtns[i] = choice(lang, i, LANGS.length, 160, langNames[i], v -> act.changeLanguage(LANGS[k]));
+        }
+        FrameLayout theme = rowBox(y += STEP, a.getString(R.string.settings_theme_title),
                 a.getString(R.string.settings_theme_desc), 700);
         for (int i = 0; i < THEMES.length; i++) {
-            final String t = THEMES[i];
-            themeBtns[i] = choice(theme, i, 3, themeNames[i], v -> act.changeTheme(t));
+            final int k = i;
+            themeBtns[i] = choice(theme, i, THEMES.length, 112, themeNames[i], v -> act.changeTheme(THEMES[k]));
         }
-        FrameLayout side = rowBox(y += step, a.getString(R.string.settings_menu_pos_title),
+        FrameLayout side = rowBox(y += STEP, a.getString(R.string.settings_menu_pos_title),
                 a.getString(R.string.settings_menu_pos_desc), 700);
         for (int i = 0; i < 2; i++) {
             final boolean right = i == 1;
-            sideBtns[i] = choice(side, i, 2, sideNames[i], v -> act.changeSidebar(right));
+            sideBtns[i] = choice(side, i, 2, 172, sideNames[i], v -> act.changeSidebar(right));
         }
-        FrameLayout speed = rowBox(y += step, a.getString(R.string.settings_speedo_title),
+        FrameLayout speed = rowBox(y += STEP, a.getString(R.string.settings_speedo_title),
                 a.getString(R.string.settings_speedo_desc), 700);
         for (int i = 0; i < 2; i++) {
             final boolean show = i == 0;
-            speedBtns[i] = choice(speed, i, 2, speedNames[i], v -> act.changeSpeed(show));
+            speedBtns[i] = choice(speed, i, 2, 172, speedNames[i], v -> act.changeSpeed(show));
         }
-        launcherBtn = row(y += step, a.getString(R.string.settings_make_home_title),
+        FrameLayout unit = rowBox(y += STEP, a.getString(R.string.settings_speedunit_title),
+                a.getString(R.string.settings_speedunit_desc), 700);
+        for (int i = 0; i < 2; i++) {
+            final boolean kmh = i == 0;
+            unitBtns[i] = choice(unit, i, 2, 172, unitNames[i], v -> act.changeSpeedUnit(kmh));
+        }
+        FrameLayout textSize = rowBox(y += STEP, a.getString(R.string.settings_textsize_title),
+                a.getString(R.string.settings_textsize_desc), 700);
+        for (int i = 0; i < TEXT_SIZES.length; i++) {
+            final int k = i;
+            textSizeBtns[i] = choice(textSize, i, TEXT_SIZES.length, 112, textSizeNames[i],
+                    v -> act.changeTextSize(TEXT_SIZES[k]));
+        }
+        FrameLayout contrast = rowBox(y += STEP, a.getString(R.string.settings_contrast_title),
+                a.getString(R.string.settings_contrast_desc), 700);
+        for (int i = 0; i < 2; i++) {
+            final boolean on = i == 0;
+            contrastBtns[i] = choice(contrast, i, 2, 172, onOff[i], v -> act.changeContrast(on));
+        }
+        FrameLayout motion = rowBox(y += STEP, a.getString(R.string.settings_motion_title),
+                a.getString(R.string.settings_motion_desc), 700);
+        for (int i = 0; i < 2; i++) {
+            final boolean on = i == 0;
+            motionBtns[i] = choice(motion, i, 2, 172, onOff[i], v -> act.changeMotion(on));
+        }
+        launcherBtn = row(y += STEP, a.getString(R.string.settings_make_home_title),
                 a.getString(R.string.settings_make_home_desc),
                 v -> {
                     if (HomeSwitch.isDefault(act)) HomeSwitch.restore(act, this::refresh);
                     else HomeSwitch.makeDefault(act, this::refresh);
                 });
-        locBtn = row(y += step, a.getString(R.string.settings_location_title),
+        locBtn = row(y += STEP, a.getString(R.string.settings_location_title),
                 a.getString(R.string.settings_location_desc), v -> act.askLocation());
-        notifBtn = row(y += step, a.getString(R.string.settings_notif_title),
+        notifBtn = row(y += STEP, a.getString(R.string.settings_notif_title),
                 a.getString(R.string.settings_notif_desc),
                 v -> Ui.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        brightBtn = row(y += step, a.getString(R.string.settings_brightness_title),
+        brightBtn = row(y += STEP, a.getString(R.string.settings_brightness_title),
                 a.getString(R.string.settings_brightness_desc),
                 v -> Ui.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));
-        TextView sys = row(y += step, a.getString(R.string.settings_android_title),
+        TextView sys = row(y += STEP, a.getString(R.string.settings_android_title),
                 a.getString(R.string.settings_android_desc),
                 v -> Ui.start(act, new Intent(Settings.ACTION_SETTINGS)));
         state(sys, false, "", a.getString(R.string.action_open));
 
-        TextView ver = Ui.add(this, Ui.text(a, 15, Ui.regular, Ui.TEXT3), 140, 692, 600, 20);
+        TextView ver = Ui.add(content, Ui.text(a, 15, Ui.regular, Ui.TEXT3), 140, y + ROW_H + 12, 600, 20);
         ver.setText(a.getString(R.string.app_name) + " " + version());
+
+        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.px(CONTENT_H)));
         refresh();
     }
 
     private FrameLayout rowBox(float y, String title, String desc, float descW) {
         Context c = getContext();
-        FrameLayout r = Ui.add(this, new FrameLayout(c), 128, y, 1128, ROW_H);
+        FrameLayout r = Ui.add(content, new FrameLayout(c), 128, y, 1128, ROW_H);
         r.setBackground(Ui.card());
         TextView t = Ui.add(r, Ui.text(c, 21, Ui.medium, Ui.TEXT), 28, 7, 700, 28);
         t.setText(title);
@@ -86,9 +144,9 @@ final class SettingsScreen extends FrameLayout {
         return r;
     }
 
-    /** The i-th choice button out of n, right-aligned in the row (the same total width as a single action button, about 352). */
-    private TextView choice(FrameLayout row, int i, int n, String label, View.OnClickListener click) {
-        float w = n == 2 ? 172 : 112, gap = 8, start = 1100 - n * w - (n - 1) * gap;
+    /** The i-th choice button out of n, right-aligned in the row. w is the button width in design units. */
+    private TextView choice(FrameLayout row, int i, int n, float w, String label, View.OnClickListener click) {
+        float gap = 8, start = 1100 - n * w - (n - 1) * gap;
         TextView b = Ui.add(row, Ui.text(getContext(), 18, Ui.medium, Ui.TEXT), start + i * (w + gap), BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
         b.setText(label);
@@ -112,29 +170,34 @@ final class SettingsScreen extends FrameLayout {
         b.setTextColor(ok ? Ui.TEXT2 : Ui.WHITE);
     }
 
+    /** Highlight the selected button of a choice group and grey out the rest. */
+    private static void select(TextView[] btns, int selected) {
+        for (int i = 0; i < btns.length; i++) {
+            boolean on = i == selected;
+            btns[i].setBackground(on ? Ui.accent(26) : Ui.field(26));
+            btns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
+        }
+    }
+
     void refresh() {
-        String cur = Ui.themePref(act);
-        for (int i = 0; i < THEMES.length; i++) {
-            boolean on = THEMES[i].equals(cur);
-            themeBtns[i].setBackground(on ? Ui.accent(26) : Ui.field(26));
-            themeBtns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
-        }
-        boolean right = Ui.sidebarRight(act);
-        for (int i = 0; i < 2; i++) {
-            boolean on = (i == 1) == right;
-            sideBtns[i].setBackground(on ? Ui.accent(26) : Ui.field(26));
-            sideBtns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
-        }
-        boolean show = Ui.showSpeed(act);
-        for (int i = 0; i < 2; i++) {
-            boolean on = (i == 0) == show;
-            speedBtns[i].setBackground(on ? Ui.accent(26) : Ui.field(26));
-            speedBtns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
-        }
+        String lang = Ui.langPref(act);
+        select(langBtns, indexOf(LANGS, lang));
+        select(themeBtns, indexOf(THEMES, Ui.themePref(act)));
+        select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);
+        select(speedBtns, Ui.showSpeed(act) ? 0 : 1);
+        select(unitBtns, Ui.speedKmh(act) ? 0 : 1);
+        select(textSizeBtns, indexOf(TEXT_SIZES, Ui.textSizePref(act)));
+        select(contrastBtns, Ui.highContrast(act) ? 0 : 1);
+        select(motionBtns, Ui.reducedMotion(act) ? 0 : 1);
         state(launcherBtn, HomeSwitch.isDefault(act), act.getString(R.string.status_active), act.getString(R.string.action_make_default));
         state(locBtn, Loc.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
         state(notifBtn, Media.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_open));
         state(brightBtn, Settings.System.canWrite(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
+    }
+
+    private static int indexOf(String[] values, String v) {
+        for (int i = 0; i < values.length; i++) if (values[i].equals(v)) return i;
+        return 0;
     }
 
     private String version() {

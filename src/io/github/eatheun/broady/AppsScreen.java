@@ -53,7 +53,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setBackground(null);
         search.setPadding(0, 0, 0, 0);
         search.setSingleLine(true);
-        search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(22));
+        search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(22) * Ui.fontScale);
         search.setTypeface(Ui.regular);
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.TEXT3);

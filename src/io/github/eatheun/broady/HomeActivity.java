@@ -42,6 +42,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         applyLocale();
+        Ui.loadDisplay(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.theme(Ui.wantDark(this));
         windowColors();
@@ -144,6 +145,49 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         Ui.setShowSpeed(this, show);
         builtW = builtH = 0;
         build(root.getWidth(), root.getHeight());
+    }
+
+    /** The speed unit choice from Settings: rebuild so the speedometer reads in the new unit. */
+    void changeSpeedUnit(boolean kmh) {
+        Ui.setSpeedUnitKmh(this, kmh);
+        rebuild();
+    }
+
+    /** The text size choice from Settings. */
+    void changeTextSize(String size) {
+        Ui.setTextScale(this, size);
+        Ui.fontScale = Ui.textScale(this);
+        rebuild();
+    }
+
+    /** The reduced motion choice from Settings. */
+    void changeMotion(boolean on) {
+        Ui.setReducedMotion(this, on);
+        Ui.reduceMotion = on;
+        rebuild();
+    }
+
+    /** The high-contrast choice from Settings: recompute the theme colours and rebuild every screen. */
+    void changeContrast(boolean on) {
+        Ui.setHighContrast(this, on);
+        Ui.contrast = on;
+        Ui.theme(Ui.wantDark(this));
+        windowColors();
+        backdrop.refresh();
+        if (stage != null) {
+            builtW = builtH = 0;
+            build(root.getWidth(), root.getHeight());
+        }
+        if (settings != null) settings.refresh();
+    }
+
+    /** Rebuild every screen and refresh Settings; used when a setting changes how the views are built. */
+    private void rebuild() {
+        if (stage != null) {
+            builtW = builtH = 0;
+            build(root.getWidth(), root.getHeight());
+        }
+        if (settings != null) settings.refresh();
     }
 
     @Override public void go(int s) {

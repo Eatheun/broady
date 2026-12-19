@@ -109,7 +109,7 @@ final class AppGrid extends FrameLayout {
 
     private void snap(int target) {
         page = Math.max(0, Math.min(pages - 1, target));
-        strip.animate().translationX(-page * pageWidth()).setDuration(220)
+        strip.animate().translationX(-page * pageWidth()).setDuration(Ui.reduceMotion ? 0 : 220)
                 .setInterpolator(new DecelerateInterpolator()).start();
         if (pageListener != null) pageListener.onPage(page, pages);
     }

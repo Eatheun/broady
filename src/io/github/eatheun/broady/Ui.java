@@ -43,6 +43,12 @@ final class Ui {
 
     static float s = 1f;
     static Typeface regular = Typeface.DEFAULT, medium = Typeface.DEFAULT, bold = Typeface.DEFAULT_BOLD;
+    /** High-contrast theme on: stronger text and cards. Set from Settings before the theme is applied. */
+    static boolean contrast;
+    /** Reduced motion on: no ripple or page animation. Set from Settings before views are built. */
+    static boolean reduceMotion;
+    /** Text size multiplier from Settings, applied to every text built through {@link #text}. */
+    static float fontScale = 1f;
 
     static {
         theme(false);
@@ -112,6 +118,30 @@ final class Ui {
             WINDOW = 0xFFE9DCCB;
             DIALOG = android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         }
+        if (contrast) boostContrast();
+    }
+
+    /** Make the current theme read with higher contrast, on top of the Light/Dark tokens. */
+    private static void boostContrast() {
+        if (dark) {
+            TEXT = 0xFFFFFFFF;
+            TEXT2 = 0xFFE9E9F2;
+            TEXT3 = 0xFFC9C9DA;
+            ACCENT = 0xFF8A90FF;
+            ACCENT_LIGHT = 0xFFB9BDFF;
+            CARD_T = 0xF214152A;
+            CARD_B = 0xF20C0D20;
+            WINDOW = 0xFF000000;
+        } else {
+            TEXT = 0xFF000000;
+            TEXT2 = 0xFF2B2721;
+            TEXT3 = 0xFF4C463E;
+            ACCENT = 0xFF0B4FC0;
+            ACCENT_LIGHT = 0xFF2E6FE0;
+            CARD_T = 0xF5FFFFFF;
+            CARD_B = 0xF0FFFFFF;
+            WINDOW = 0xFFFFFFFF;
+        }
     }
 
     static String themePref(Context c) {
@@ -167,6 +197,53 @@ final class Ui {
         return "US".equals(country) || "LR".equals(country) || "MM".equals(country);
     }
 
+    /** High-contrast theme: stronger text, accent and card fill, so it reads in bright sunlight. */
+    static boolean highContrast(Context c) {
+        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("highContrast", false);
+    }
+
+    static void setHighContrast(Context c, boolean on) {
+        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("highContrast", on).apply();
+    }
+
+    /** Reduced motion: no ripple or page animation. */
+    static boolean reducedMotion(Context c) {
+        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("reducedMotion", false);
+    }
+
+    static void setReducedMotion(Context c, boolean on) {
+        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("reducedMotion", on).apply();
+    }
+
+    /** The text size choice: "small", "normal" (the default) or "large". A damaged value falls back to normal. */
+    static float textScale(Context c) {
+        String v;
+        try {
+            v = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("textSize", "normal");
+        } catch (RuntimeException e) {
+            return 1f;
+        }
+        if ("small".equals(v)) return 0.9f;
+        if ("large".equals(v)) return 1.2f;
+        return 1f;
+    }
+
+    static void setTextScale(Context c, String size) {
+        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("textSize", size).apply();
+    }
+
+    /** The raw text size choice, for highlighting the selected button in Settings. */
+    static String textSizePref(Context c) {
+        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("textSize", "normal");
+    }
+
+    /** Read the display settings into the statics the view builders use. Call before building or theming. */
+    static void loadDisplay(Context c) {
+        contrast = highContrast(c);
+        reduceMotion = reducedMotion(c);
+        fontScale = textScale(c);
+    }
+
     /** The language choice: "" follows the unit's own locale, or a BCP-47 tag such as "en" or "in". */
     static final String LANG_FOLLOW = "";
 
@@ -192,6 +269,11 @@ final class Ui {
 
     static void setLangPref(Context c, String lang) {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("lang", lang).apply();
+    }
+
+    /** The raw language choice, for highlighting the selected button in Settings. */
+    static String langPref(Context c) {
+        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", LANG_FOLLOW);
     }
 
     /** True when the chosen language reads right-to-left, so the layout mirrors. */
@@ -242,7 +324,7 @@ final class Ui {
 
     static TextView text(Context c, float size, Typeface tf, int color) {
         TextView t = new TextView(c);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, pxf(size));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, pxf(size) * fontScale);
         t.setTypeface(tf);
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
@@ -305,9 +387,9 @@ final class Ui {
         else g.setCornerRadius(pxf(radius));
     }
 
-    /** The press effect (ripple) over the view's content. */
+    /** The press effect (ripple) over the view's content. Skipped when reduced motion is on. */
     static void pressable(View v, float radius) {
-        v.setForeground(new RippleDrawable(ColorStateList.valueOf(RIPPLE), null, round(WHITE, radius)));
+        if (!reduceMotion) v.setForeground(new RippleDrawable(ColorStateList.valueOf(RIPPLE), null, round(WHITE, radius)));
         v.setClickable(true);
     }
 
