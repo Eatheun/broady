@@ -139,8 +139,8 @@ final class Ui {
             TEXT = 0xFFFFFFFF;
             TEXT2 = 0xFFE9E9F2;
             TEXT3 = 0xFFC9C9DA;
-            ACCENT = 0xFF8A90FF;
-            ACCENT_LIGHT = 0xFFB9BDFF;
+            ACCENT = 0xFFE4E6FF;
+            ACCENT_LIGHT = 0xFFF1F2FF;
             FILL_T = 0xFF5F65DE;
             FILL_B = 0xFF545AD2;
             TRACK = 0x61FFFFFF;
@@ -152,8 +152,8 @@ final class Ui {
             TEXT = 0xFF000000;
             TEXT2 = 0xFF2B2721;
             TEXT3 = 0xFF4C463E;
-            ACCENT = 0xFF0B4FC0;
-            ACCENT_LIGHT = 0xFF2E6FE0;
+            ACCENT = 0xFF0A3480;
+            ACCENT_LIGHT = 0xFF0B3A8C;
             FILL_T = 0xFF2E6FE0;
             FILL_B = 0xFF0B4FC0;
             SELECT_FG = 0xFF0B4FC0;
