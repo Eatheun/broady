@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -12,6 +13,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+
+import java.util.Locale;
 
 /**
  * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
@@ -38,6 +41,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        applyLocale();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.theme(Ui.wantDark(this));
         windowColors();
@@ -65,6 +69,22 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         Ui.setThemePref(this, t);
         applyTheme();
         if (settings != null) settings.refresh();
+    }
+
+    /** Point the resources at the chosen language so every string resolves in it. Android 10, no libraries. */
+    private void applyLocale() {
+        Locale loc = Ui.locale(this);
+        Configuration config = new Configuration(getResources().getConfiguration());
+        config.setLocale(loc);
+        getResources().updateConfiguration(config, getResources().getDisplayMetrics());
+    }
+
+    /** The language choice from Settings: store it, re-point the resources and rebuild every screen. */
+    void changeLanguage(String lang) {
+        Ui.setLangPref(this, lang);
+        applyLocale();
+        builtW = builtH = 0;
+        build(root.getWidth(), root.getHeight());
     }
 
     /** Switch to the theme that should be active, if it differs: redraw the background and rebuild every screen. */

@@ -38,7 +38,7 @@ final class ClockCard extends FrameLayout implements Loc.Listener {
     private void showTime() {
         Date now = new Date();
         time.setText(Clock.time(getContext(), now));
-        date.setText(Clock.date(now));
+        date.setText(Clock.date(getContext(), now));
     }
 
     private void showWeather() {

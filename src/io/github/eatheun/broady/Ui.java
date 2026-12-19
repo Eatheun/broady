@@ -19,6 +19,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.Calendar;
+import java.util.Locale;
 
 /**
  * Shared units, colours and view builders. Every position is written in 1280x720 design units (the NWD K2401 screen)
@@ -137,6 +138,42 @@ final class Ui {
 
     static void setShowSpeed(Context c, boolean show) {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("showSpeed", show).apply();
+    }
+
+    /** The language choice: "" follows the unit's own locale, or a BCP-47 tag such as "en" or "in". */
+    static final String LANG_FOLLOW = "";
+
+    /**
+     * The language the interface uses now: the Settings choice, or the unit's own locale when following it. A
+     * missing or damaged choice falls back to the unit's locale, so the app always starts.
+     */
+    static Locale locale(Context c) {
+        String lang;
+        try {
+            lang = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", LANG_FOLLOW);
+        } catch (RuntimeException e) {
+            return Locale.getDefault();
+        }
+        if (lang == null || lang.isEmpty()) return Locale.getDefault();
+        try {
+            Locale l = Locale.forLanguageTag(lang);
+            return l.getLanguage().isEmpty() ? Locale.getDefault() : l;
+        } catch (RuntimeException e) {
+            return Locale.getDefault();
+        }
+    }
+
+    static void setLangPref(Context c, String lang) {
+        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("lang", lang).apply();
+    }
+
+    /** True when the chosen language reads right-to-left, so the layout mirrors. */
+    static boolean rtl(Context c) {
+        try {
+            return TextUtils.getLayoutDirectionFromLocale(locale(c)) == View.LAYOUT_DIRECTION_RTL;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** The theme that should be active now; Auto means dark from 18:00 to 06:00. */

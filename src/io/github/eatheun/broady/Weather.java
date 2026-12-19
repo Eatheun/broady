@@ -114,7 +114,7 @@ final class Weather {
     private static String geocode(Context c, double la, double lo) {
         if (!Geocoder.isPresent()) return null;
         try {
-            List<Address> list = new Geocoder(c, new Locale("id", "ID")).getFromLocation(la, lo, 1);
+            List<Address> list = new Geocoder(c, locale(c)).getFromLocation(la, lo, 1);
             if (list == null || list.isEmpty()) return null;
             Address a = list.get(0);
             String n = a.getLocality();
@@ -124,6 +124,26 @@ final class Weather {
             return n.replaceFirst("^(Kota|Kabupaten|Kab\\.|Kecamatan)\\s+", "");
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /**
+     * The language for the Geocoder: the Settings choice, or the unit's own locale. Resolved here, not through
+     * {@code Ui}, so this class stays free of the rest of the app and can be compiled and tested on its own.
+     */
+    private static Locale locale(Context c) {
+        String lang;
+        try {
+            lang = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("lang", "");
+        } catch (RuntimeException e) {
+            return Locale.getDefault();
+        }
+        if (lang == null || lang.isEmpty()) return Locale.getDefault();
+        try {
+            Locale l = Locale.forLanguageTag(lang);
+            return l.getLanguage().isEmpty() ? Locale.getDefault() : l;
+        } catch (RuntimeException e) {
+            return Locale.getDefault();
         }
     }
 
