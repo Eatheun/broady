@@ -15,6 +15,7 @@
     <string name="action_save">Simpan</string>
     <string name="action_open">Buka</string>
     <string name="action_allow">Izinkan</string>
+    <string name="level_hint">Geser ke atas atau ke bawah</string>
     <string name="action_close">Tutup</string>
     <string name="action_go_back">Kembali</string>
     <string name="action_make_default">Jadikan utama</string>

@@ -1,5 +1,6 @@
 package io.github.eatheun.broady.cards;
 
+import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -23,6 +24,7 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Weather;
+import io.github.eatheun.broady.units.Units;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -48,6 +50,7 @@ public final class TopStrip extends FrameLayout {
     private final FrameLayout[] boxes = new FrameLayout[SLOT_X.length];
     private final TextView time, date, temp, cond;
     private final ImageView wifi, bt;
+    private TextView volValue, briValue;
     private final Context c;
 
     private final BroadcastReceiver rx = new BroadcastReceiver() {
@@ -82,6 +85,9 @@ public final class TopStrip extends FrameLayout {
         temp = Ui.add(this, Ui.text(c, 28, Ui.bold, Ui.TEXT), 706, 14, 150, 34);
         cond = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 706, 48, 180, 20);
 
+        volValue = levelButton(c, 900, 108, R.drawable.ic_volume, c.getString(R.string.volume), 56, true);
+        briValue = levelButton(c, 1014, 116, R.drawable.ic_brightness, c.getString(R.string.brightness), 68, false);
+
         wifi = Ui.add(this, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), 1144, 25, 24, 24);
         bt = Ui.add(this, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), 1180, 25, 24, 24);
 
@@ -107,6 +113,17 @@ public final class TopStrip extends FrameLayout {
         }
     }
 
+    /** One top-strip button that opens the level dialog for volume or brightness. */
+    private TextView levelButton(Context c, float x, float w, int res, String label, float valueW, final boolean volume) {
+        FrameLayout box = Ui.add(this, new FrameLayout(c), x, 11, w, 52);
+        Ui.add(box, Ui.icon(c, res, Ui.TEXT2), 14, 13, 26, 26);
+        TextView v = Ui.add(box, Ui.text(c, 20, Ui.medium, Ui.TEXT), 48, 14, valueW, 26);
+        box.setContentDescription(label);
+        Ui.pressable(box, 22);
+        box.setOnClickListener(ev -> LevelDialog.show((Activity) getContext(), volume));
+        return v;
+    }
+
     private void launch(String[] pkgs) {
         if (!Apps.get(getContext()).launchAny(getContext(), pkgs))
             Toast.makeText(getContext(), getContext().getString(R.string.toast_app_not_installed), Toast.LENGTH_SHORT).show();
@@ -118,6 +135,8 @@ public final class TopStrip extends FrameLayout {
         date.setText(Clock.date(c, new Date()));
         boolean has = Weather.temp != Weather.NO_TEMP;
         temp.setText(has ? Weather.temp + "°" : "--°");
+        volValue.setText(Math.round(Units.get(c).volume(c).get() * 100) + "%");
+        briValue.setText(Math.round(Units.get(c).brightness((Activity) c).get() * 100) + "%");
         String key = Weather.descKey();
         int text = key != null ? ClockCard.weatherRes(key)
                 : Loc.allowed(c) ? R.string.weather_waiting_gps : R.string.weather_allow_location;

@@ -17,6 +17,7 @@
     <string name="action_save">Save</string>
     <string name="action_open">Open</string>
     <string name="action_allow">Allow</string>
+    <string name="level_hint">Drag up or down</string>
     <string name="action_close">Close</string>
     <string name="action_go_back">Go back</string>
     <string name="action_make_default">Make default</string>
