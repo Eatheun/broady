@@ -60,7 +60,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     }
 
     /** The weather key from {@link Weather#descKey()} to its string resource. */
-    private static int weatherRes(String key) {
+    static int weatherRes(String key) {
         switch (key) {
             case "clear": return R.string.weather_clear;
             case "partly": return R.string.weather_partly;

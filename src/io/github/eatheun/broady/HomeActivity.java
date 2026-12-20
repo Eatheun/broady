@@ -18,6 +18,7 @@ import android.widget.FrameLayout;
 import java.util.Locale;
 
 import io.github.eatheun.broady.cards.Clock;
+import io.github.eatheun.broady.cards.TopStrip;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
@@ -31,13 +32,14 @@ import io.github.eatheun.broady.ui.Ui;
  * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
  * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.
  */
-public final class HomeActivity extends Activity implements Sidebar.Nav {
+public final class HomeActivity extends Activity implements Sidebar.Nav, TopStrip.Nav {
     static final int REQ_LOC = 1;
     private static final float SIDE_SHIFT = 104;
 
     private FrameLayout root, stage;
     private SilkBackground backdrop;
     private Sidebar sidebar;
+    private TopStrip strip;
     private View home;
     private AppsScreen apps;
     private SettingsScreen settings;
@@ -177,10 +179,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         // and gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
         boolean right = Ui.sidebarRight(this), atEnd = right != Ui.layoutRtl;
         float off = atEnd ? -SIDE_SHIFT : 0;
-        home = Ui.add(stage, new HomeScreen(this, w, h), off, 0, Ui.W, Ui.H);
+        // Home has no side menu: its menu is the strip across the top, so Home uses the whole width.
+        home = Ui.add(stage, new HomeScreen(this, w, h), 0, 0, Ui.W, Ui.H);
         apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
         settings = Ui.add(stage, new SettingsScreen(this, scrolled), off, 0, Ui.W, Ui.H);
         sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - 108 : 0, 0, 108, Ui.H);
+        strip = Ui.add(stage, new TopStrip(this, this), 20, 18, 1240, 74);
         go(screen);
     }
 
@@ -255,6 +259,10 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);
         settings.setVisibility(s == Sidebar.SETTINGS ? View.VISIBLE : View.GONE);
         if (s == Sidebar.SETTINGS) settings.refresh();
+        // Home carries its menu across the top; the other two screens keep the side menu.
+        boolean onHome = s == Sidebar.HOME;
+        strip.setVisibility(onHome ? View.VISIBLE : View.GONE);
+        sidebar.setVisibility(onHome ? View.GONE : View.VISIBLE);
         sidebar.select(s);
     }
 
