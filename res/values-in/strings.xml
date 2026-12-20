@@ -150,6 +150,8 @@
     <!-- Content descriptions for controls that have no readable text -->
     <string name="cd_edit">Ubah</string>
     <string name="cd_done">Selesai</string>
+    <string name="cd_fold">Lipat pintasan</string>
+    <string name="cd_unfold">Buka pintasan</string>
     <string name="cd_prev">Sebelumnya</string>
     <string name="cd_play">Putar</string>
     <string name="cd_pause">Jeda</string>

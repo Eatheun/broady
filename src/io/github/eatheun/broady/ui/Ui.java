@@ -223,6 +223,11 @@ public final class Ui {
         return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("theme", LIGHT);
     }
 
+    /** The launcher's own settings, so the file name is not repeated around the code. */
+    public static android.content.SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("ui", Context.MODE_PRIVATE);
+    }
+
     public static void setThemePref(Context c, String t) {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("theme", t).apply();
     }

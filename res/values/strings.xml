@@ -152,6 +152,8 @@
     <!-- Content descriptions for controls that have no readable text -->
     <string name="cd_edit">Edit</string>
     <string name="cd_done">Done</string>
+    <string name="cd_fold">Fold shortcuts</string>
+    <string name="cd_unfold">Unfold shortcuts</string>
     <string name="cd_prev">Previous</string>
     <string name="cd_play">Play</string>
     <string name="cd_pause">Pause</string>
