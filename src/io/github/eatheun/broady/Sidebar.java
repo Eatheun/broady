@@ -20,6 +20,13 @@ import android.widget.Toast;
 
 import java.util.Date;
 
+import io.github.eatheun.broady.cards.Clock;
+import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.ui.Ui;
+
 /** The left bar: a small clock, WiFi/Bluetooth status, and navigation to Home, Maps, music, All Apps and Settings. */
 final class Sidebar extends FrameLayout {
     interface Nav {
@@ -27,9 +34,6 @@ final class Sidebar extends FrameLayout {
     }
 
     static final int HOME = 0, APPS = 1, SETTINGS = 2;
-    static final String[] MAPS = {"com.google.android.apps.maps", "com.waze"};
-    static final String[] MUSIC = {"com.spotify.music", "com.google.android.apps.youtube.music",
-        "com.tencent.ibg.joox", "com.apple.android.music"};
 
     private final TextView clock;
     private final ImageView wifi, bt;
@@ -51,7 +55,7 @@ final class Sidebar extends FrameLayout {
                 new int[] {Ui.SIDE_A, Ui.SIDE_B}));
         View edge = new View(c);
         edge.setBackgroundColor(Ui.STROKE);
-        addView(edge, new LayoutParams(Math.max(1, Ui.px(1.5f)), ViewGroup.LayoutParams.MATCH_PARENT,
+        addView(edge, new LayoutParams(Math.max(1, Env.px(1.5f)), ViewGroup.LayoutParams.MATCH_PARENT,
                 right ? Gravity.LEFT : Gravity.RIGHT));
 
         clock = Ui.add(this, Ui.text(c, 30, Ui.medium, Ui.TEXT), 0, 22, 108, 38);
@@ -62,7 +66,7 @@ final class Sidebar extends FrameLayout {
         home = item(c, 112, R.drawable.ic_home, c.getString(R.string.nav_home));
         home.setOnClickListener(v -> nav.go(HOME));
         maps = item(c, 222, R.drawable.ic_pin, c.getString(R.string.nav_maps));
-        maps.setOnClickListener(v -> launch(MAPS));
+        maps.setOnClickListener(v -> launch(Apps.MAPS));
         music = item(c, 332, R.drawable.ic_music, c.getString(R.string.nav_music));
         music.setOnClickListener(v -> {
             if (!Media.openPlayer(getContext()))
@@ -101,7 +105,7 @@ final class Sidebar extends FrameLayout {
 
     private void loadApps() {
         Apps a = Apps.get(getContext());
-        Apps.App m = a.find(MAPS);
+        Apps.App m = a.find(Apps.MAPS);
         if (m != null) maps.app(m.icon, getContext().getString(R.string.nav_maps));
         Apps.App p = Media.player(getContext());
         if (p != null) music.app(p.icon, p.label);

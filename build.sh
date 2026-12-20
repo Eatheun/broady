@@ -57,8 +57,8 @@ cat > "build/gen/$(tr . / <<<"$PKG")/Languages.java" <<EOF
 package $PKG;
 
 /** Made by build.sh from the strings.xml files in res/. */
-final class Languages {
-    static final String[] TAGS = {$TAGS};
+public final class Languages {
+    public static final String[] TAGS = {$TAGS};
 }
 EOF
 

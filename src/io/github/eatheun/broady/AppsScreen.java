@@ -24,6 +24,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.eatheun.broady.cards.AppGrid;
+import io.github.eatheun.broady.cards.MiniPlayer;
+import io.github.eatheun.broady.cards.Shortcuts;
+import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.ui.Ui;
+
 /** The All Apps screen: search, category tabs, a paged grid, the mini player, and the button back to Home. */
 final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host {
     private static final int[] TAB_CAT = {-1, Apps.NAV, Apps.MEDIA, Apps.SYSTEM};
@@ -179,7 +187,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             if (w == 0) {
                 addToShortcut(a);
             } else if (w == 1) {
-                Ui.start(c, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.pkg(), null)));
+                Env.start(c, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.pkg(), null)));
             } else {
                 Apps.get(c).setHidden(a, true);
                 refilter(false);

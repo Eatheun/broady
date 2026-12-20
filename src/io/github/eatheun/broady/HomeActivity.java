@@ -17,6 +17,15 @@ import android.widget.FrameLayout;
 
 import java.util.Locale;
 
+import io.github.eatheun.broady.cards.Clock;
+import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.ui.SilkBackground;
+import io.github.eatheun.broady.ui.Ui;
+
 /**
  * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
  * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.
@@ -77,7 +86,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     /** Point the resources at the chosen language so every string resolves in it. Android 10, no libraries. */
     private void applyLocale() {
-        shown = Ui.locale(this);
+        shown = Env.locale(this);
         unit = Ui.unitLocale();
         Configuration config = new Configuration(getResources().getConfiguration());
         config.setLocale(shown);
@@ -103,7 +112,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
 
     /** The language choice from Settings. */
     void changeLanguage(String lang) {
-        Ui.setLangPref(this, lang);
+        Env.setLangPref(this, lang);
         syncLocale();
         if (settings != null) settings.refresh();
     }
@@ -158,7 +167,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         stage = new FrameLayout(this);
         // Right-to-left languages mirror the whole stage.
         stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        root.addView(stage, new FrameLayout.LayoutParams(Ui.px(Ui.W), Ui.px(Ui.H), Gravity.CENTER));
+        root.addView(stage, new FrameLayout.LayoutParams(Env.px(Ui.W), Env.px(Ui.H), Gravity.CENTER));
         // The screen is laid out for the sidebar at the start edge (content starts at x=128). Sidebar at the end edge: shift
         // the content 104 towards the start (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins
         // and gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.

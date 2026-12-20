@@ -4,7 +4,8 @@ Thanks for looking at this. Broady is a small codebase on purpose: plain Java, n
 Gradle, and a screen that has to stay readable at a glance in a moving car.
 
 Read [README.md](README.md) for what the app does,
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is put together, and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is put together,
+[docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) for adding a head unit, and
 [docs/VISION.md](docs/VISION.md) for where it is going. The vision file marks its plans as plans, so a
 change that follows the plan is still a change that has to stand on its own.
 
@@ -44,8 +45,9 @@ Before the unit tests it runs the string checks: every translation must have the
 same placeholders as the default.
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
-turn instructions, GPS speed, the tile cache, the volume stepping, weather codes - can be tested
-without a device. When you add logic, put it in a class with no Android imports and test it there.
+turn instructions, GPS speed, the tile cache, the volume stepping, which unit a head unit is, the unit
+report text, weather codes - can be tested without a device. When you add logic, put it in a class
+with no Android imports and test it there.
 
 Keep the existing tests passing. A change to behaviour needs a test that shows the new behaviour, and
 the test should fail before the change.
@@ -133,6 +135,11 @@ Keep the list of supported languages in the README in step with the folders in `
 Unit reports are the most useful thing an outsider can send, because the code has to work on many
 head units and only one is covered today.
 
+The easiest one is the app's own: Settings has a "Copy unit report" button that puts a plain summary
+of the head unit on the clipboard. It is a fixed list of fields and leaves out serial numbers,
+accounts, location and network details, so it is safe to paste. Ask for it when a report lacks the
+unit's facts.
+
 [Open an issue](https://github.com/Eatheun/broady/issues) with:
 
 - the unit or head unit model, and the car it came in if that matters;
@@ -145,6 +152,8 @@ head units and only one is covered today.
 Leave out anything private: no IP addresses, no host names, no account names, no location, no serial
 numbers, no screenshots that show a parked address or a phone number. A screen recording of the app
 itself is fine; a photo of the whole car dashboard is not.
+
+Adding a unit of your own is described in [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md).
 
 ## Licence
 

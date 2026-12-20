@@ -126,6 +126,10 @@
     <string name="settings_brightness_desc">Supaya slider Kecerahan berlaku untuk seluruh sistem, bukan hanya di home.</string>
     <string name="settings_android_title">Pengaturan Android</string>
     <string name="settings_android_desc">Buka pengaturan sistem headunit.</string>
+    <string name="settings_report_title">Laporan unit</string>
+    <string name="settings_report_desc">Ringkasan headunit ini sebagai teks biasa di papan klip. Tidak ada yang dikirim.</string>
+    <string name="action_copy_unit_report">Salin laporan unit</string>
+    <string name="toast_report_copied">Laporan unit disalin</string>
 
     <!-- Settings screen: language, units, accessibility -->
     <string name="settings_lang_title">Bahasa</string>
@@ -152,6 +156,35 @@
     <string name="cd_next">Berikutnya</string>
     <string name="cd_like">Suka</string>
     <string name="cd_open_player">Buka pemutar</string>
+
+    <!-- The unit report: the fixed list of fields it may name, and why a unit was picked -->
+    <string name="report_version">Versi Broady</string>
+    <string name="report_unit">Unit</string>
+    <string name="report_why">Alasan unit ini</string>
+    <string name="report_why_property">properti firmware NWD terpasang</string>
+    <string name="report_why_mcu">nilai volume MCU ada</string>
+    <string name="report_why_generic">tidak ada nilai khusus unit yang cocok</string>
+    <string name="report_maker">Pembuat</string>
+    <string name="report_model">Model</string>
+    <string name="report_device">Perangkat</string>
+    <string name="report_board">Board</string>
+    <string name="report_android">Versi Android</string>
+    <string name="report_api">Tingkat API</string>
+    <string name="report_display">Nama build</string>
+    <string name="report_processors">Jenis prosesor</string>
+    <string name="report_screen">Ukuran layar</string>
+    <string name="report_density">Kepadatan layar</string>
+    <string name="report_memory">Memori</string>
+    <string name="report_low_memory">Penanda memori rendah</string>
+    <string name="report_volume">Volume</string>
+    <string name="report_mcu_volume">Volume MCU</string>
+    <string name="report_launcher">Properti launcher</string>
+    <string name="report_launcher_stock">launcher bawaan</string>
+    <string name="report_launcher_other">launcher lain</string>
+    <string name="report_settings">Pengaturan sistem bisa ditulis</string>
+    <string name="report_usb">USB debugging</string>
+    <string name="value_yes">ya</string>
+    <string name="value_no">tidak</string>
 
     <!-- Home switch dialogs -->
     <string name="homeswitch_usb_prompt">Muncul pertanyaan \"Allow USB debugging?\": centang \"Always allow\", lalu ketuk OK.</string>

@@ -1,0 +1,73 @@
+package io.github.eatheun.broady.cards;
+
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.Toast;
+
+import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.ui.Ui;
+
+/** The previous / play-pause / next buttons, used by the player card and the mini player. */
+public final class Controls extends FrameLayout {
+    /** The smallest touch target, in design units (48 dp on the 160 dpi target screen). */
+    private static final float MIN_TOUCH = 48;
+
+    private final ImageView play;
+    private final FrameLayout pb;
+
+    /** How far the touch target of previous and next reaches past the icon on each side. */
+    private static float pad(float iconSize) {
+        return Math.max(0, (MIN_TOUCH - iconSize) / 2f);
+    }
+
+    /** Total width in design units, from the touch target of one outer button to that of the other. */
+    public static float width(float playSize, float iconSize, float gap) {
+        return (pad(iconSize) + iconSize + gap) * 2 + playSize;
+    }
+
+    public Controls(Context c, float playSize, float iconSize, float gap) {
+        super(c);
+        // Previous and next get a 48 dp touch target with the icon centred inside it, so the icon and the
+        // play button stay where they were.
+        float pad = pad(iconSize), touch = iconSize + pad * 2;
+        float ty = (playSize - touch) / 2f, playX = pad + iconSize + gap;
+        // Player buttons keep their order in every language: previous on the left, next on the right.
+        float end = playX + playSize + gap - pad;
+        ImageView prev = Ui.add(this, Ui.icon(c, R.drawable.ic_prev, Ui.TEXT), Ui.layoutRtl ? end : 0, ty, touch, touch);
+        prev.setPadding(Env.px(pad), Env.px(pad), Env.px(pad), Env.px(pad));
+        prev.setContentDescription(c.getString(R.string.cd_prev));
+        Ui.pressable(prev, -1);
+        prev.setOnClickListener(v -> Media.get(c).prev());
+
+        pb = Ui.add(this, new FrameLayout(c), playX, 0, playSize, playSize);
+        GradientDrawable bg = Ui.glass(-1, Ui.BUTTON_T, Ui.BUTTON_B);
+        pb.setBackground(bg);
+        float is = playSize * 0.46f;
+        play = Ui.add(pb, Ui.icon(c, R.drawable.ic_play, Ui.TEXT), (playSize - is) / 2f, (playSize - is) / 2f, is, is);
+        pb.setContentDescription(c.getString(R.string.cd_play));
+        Ui.pressable(pb, -1);
+        pb.setOnClickListener(v -> {
+            Media m = Media.get(c);
+            if (m.has()) {
+                m.playPause();
+            } else if (!Media.openPlayer(c)) {
+                Toast.makeText(c, c.getString(R.string.toast_play_first), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        ImageView next = Ui.add(this, Ui.icon(c, R.drawable.ic_next, Ui.TEXT), Ui.layoutRtl ? 0 : end, ty, touch, touch);
+        next.setPadding(Env.px(pad), Env.px(pad), Env.px(pad), Env.px(pad));
+        next.setContentDescription(c.getString(R.string.cd_next));
+        Ui.pressable(next, -1);
+        next.setOnClickListener(v -> Media.get(c).next());
+    }
+
+    public void setPlaying(boolean p) {
+        play.setImageResource(p ? R.drawable.ic_pause : R.drawable.ic_play);
+        pb.setContentDescription(getContext().getString(p ? R.string.cd_pause : R.string.cd_play));
+    }
+}

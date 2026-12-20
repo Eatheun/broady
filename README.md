@@ -19,14 +19,16 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 ## State today
 
 This is version 0.3.0. The home screen works, and one head unit family has unit-specific handling.
-Unit tests cover the rule classes (GPS speed, turn distance, map tile cache, volume steps and
-weather codes); the screens themselves are checked with screenshots taken on an Android 10 emulator
-in CI. The interface is English by default, and Bahasa Indonesia is the first translation; see
-[Languages and accessibility](#languages-and-accessibility) below. There is no published release
-yet, so build the APK from source.
+Unit tests cover the pure rule classes listed in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#what-is-tested); the screens themselves are checked with
+screenshots taken on an Android 10 emulator in CI. The interface is English by default, and Bahasa
+Indonesia is the first translation; see [Languages and accessibility](#languages-and-accessibility)
+below. There is no published release yet, so build the APK from source.
 
-Plans for themes, custom cards and unit support are written down in [docs/VISION.md](docs/VISION.md),
-and that file marks them as plans rather than as what the app does now.
+The code is split into `core`, `ui`, `cards` and `units`, and unit-specific code has one home in
+`units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Plans for
+themes and custom cards are written down in [docs/VISION.md](docs/VISION.md), and that file marks
+them as plans rather than as what the app does now.
 
 ## What is on the home screen
 
@@ -80,7 +82,7 @@ copy-one-file, translate-it, add-one-link step described in
 ## What works on which unit
 
 Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. All positions are
-written in 1280x720 design units and scaled by `Ui.px()`, so another landscape screen keeps the same
+written in 1280x720 design units and scaled by `Env.px()`, so another landscape screen keeps the same
 proportions.
 
 | Unit | Status |
@@ -97,11 +99,14 @@ units yet:
 | Audioteq AQ-A9 (NWD K2401) | Home, player, turn hints and brightness tested. MCU volume not yet tested. |
 | Peerless AI Box (Cello Audio) | Reported working by a user. |
 
-The NWD handling covers two things: choosing the launcher at boot and the MCU volume.
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#unit-specific-code) says where each lives in the code.
+The NWD handling covers two things: choosing the launcher at boot and the MCU volume. Unit-specific
+code lives in one package, `units`, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) says where
+each part is; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) is the guide for another unit.
 
-Reports from other head units are welcome. [Open an issue](https://github.com/Eatheun/broady/issues)
-with the unit model, the screen size and the Android version, and leave out anything private - see
+Reports from other head units are welcome. Settings has a "Copy unit report" button that puts a plain
+summary of the head unit on the clipboard, with no location, accounts or network details in it.
+[Open an issue](https://github.com/Eatheun/broady/issues) with that report, the unit model, the
+screen size and the Android version, and leave out anything private - see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Build

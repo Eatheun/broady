@@ -4,8 +4,9 @@ Broady is a launcher for Android car head units. It started as a fork of
 [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd, and the fork and its history are
 kept. The direction below is where the project is going.
 
-Everything in the "Plans" sections is a plan, not something the app does now. What the app does now
-is described in [README.md](../README.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+Everything in the "Plans" section is a plan, not something the app does now, unless its heading says
+it is built. What the app does now is described in [README.md](../README.md) and
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Principles
 
@@ -44,18 +45,18 @@ checked: the automated checks only see whether a description exists, not whether
 ## Plans
 
 The plan below is the order the work happens in. Each item is a separate change, and none of it is
-built yet unless the README says otherwise.
+built yet unless its heading says so.
 
-### Unit support
+### Unit support - built, except the first repair
 
-- The code splits into `core` (media, location, weather, apps), `ui`, `cards` and `units`.
-- One `Unit` interface: detect, volume, brightness, make default home, system command, repairs.
-- A `GenericUnit` that works on any Android unit, and one unit implementation per real head unit
-  holding everything specific to it.
-- A document for adding a unit, plus a "copy unit report" button in Settings that leaves out
-  location, accounts and network details.
-- The first unit repair: the GPS fix repair, off by default and offered only where the matching
-  hardware is found.
+The split is built: the code is in `core` (media, location, weather, apps), `ui`, `cards` and
+`units`; one `Unit` interface covers detect, volume, brightness, make default home, system command
+and repairs; `GenericUnit` works on any Android unit and `NwdUnit` holds everything specific to the
+NWD K2401 firmware. [docs/ADDING_A_UNIT.md](ADDING_A_UNIT.md) is the guide for a second unit, and
+Settings has a "copy unit report" button that leaves out location, accounts and network details.
+
+What is not built yet is the first unit repair: the GPS fix repair, off by default and offered only
+where the matching hardware is found. `Repair` is the interface it will come through.
 
 ### Theme and layout files
 
