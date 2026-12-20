@@ -1,0 +1,111 @@
+package io.github.eatheun.broady.ui;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Reads a Broady layout file: which cards appear on the Home screen, where each one sits, and for which screen size.
+ *
+ * <p>The file is JSON, read by {@link Json}. It holds a {@code default} list of cards and any number of {@code
+ * screens}, each naming a screen size; the first screen whose size matches the real one wins, and the {@code
+ * default} list is used when no screen matches. Every card is an object with an {@code id} and the four numbers
+ * {@code x}, {@code y}, {@code w} and {@code h}, in design units on the 1280x720 stage.
+ *
+ * <p>A file that is damaged, that names a card this app does not know, or that leaves out a number is rejected whole:
+ * {@link #parse} returns null and the caller keeps the built-in layout, so a broken file shows the normal Home screen
+ * instead of a half-built one. Nothing here throws.
+ */
+public final class LayoutFile {
+    /** The format number this reader understands. */
+    public static final int FORMAT = 1;
+
+    /** One card on the Home screen: which one, and where. */
+    public static final class Card {
+        /** The card's name, as {@code HomeScreen} knows it. */
+        public final String id;
+        public final float x, y, w, h;
+
+        Card(String id, float x, float y, float w, float h) {
+            this.id = id;
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+        }
+
+        @Override public String toString() {
+            return id + " " + x + "," + y + " " + w + "x" + h;
+        }
+    }
+
+    private final List<Card> cards;
+
+    private LayoutFile(List<Card> cards) {
+        this.cards = Collections.unmodifiableList(cards);
+    }
+
+    /** The cards of this layout, in the order they are built, so later ones draw over earlier ones. */
+    public List<Card> cards() {
+        return cards;
+    }
+
+    /**
+     * The layout for a screen of {@code width} by {@code height} pixels, or null when the text is damaged, names a
+     * card this app does not know, or leaves out a number. {@code known} lists the cards the app can build.
+     */
+    public static LayoutFile parse(String text, int width, int height, String[] known) {
+        Object root = Json.parse(text);
+        if (!(root instanceof Map)) return null;
+        @SuppressWarnings("unchecked") Map<String, Object> file = (Map<String, Object>) root;
+        Object format = file.get("format");
+        if (!(format instanceof Double) || ((Double) format) != FORMAT) return null;
+        List<Card> def = cards(file.get("default"), known);
+        if (def == null) return null;
+        Object screens = file.get("screens");
+        if (screens != null) {
+            if (!(screens instanceof List)) return null;
+            for (Object screen : (List<?>) screens) {
+                if (!(screen instanceof Map)) return null;
+                @SuppressWarnings("unchecked") Map<String, Object> s = (Map<String, Object>) screen;
+                Float w = number(s.get("width")), h = number(s.get("height"));
+                // A screen must name its size; one that leaves it out is a damaged file, not a match for anything.
+                if (w == null || h == null) return null;
+                if (w != width || h != height) continue;
+                List<Card> hit = cards(s.get("cards"), known);
+                if (hit == null) return null;
+                return new LayoutFile(hit);
+            }
+        }
+        return new LayoutFile(def);
+    }
+
+    /** One card object, or null when it is malformed. */
+    private static List<Card> cards(Object list, String[] known) {
+        if (!(list instanceof List)) return null;
+        List<Card> out = new ArrayList<Card>();
+        for (Object item : (List<?>) list) {
+            if (!(item instanceof Map)) return null;
+            @SuppressWarnings("unchecked") Map<String, Object> o = (Map<String, Object>) item;
+            Object id = o.get("id");
+            if (!(id instanceof String) || !isKnown((String) id, known)) return null;
+            Float x = number(o.get("x")), y = number(o.get("y"));
+            Float w = number(o.get("w")), h = number(o.get("h"));
+            if (x == null || y == null || w == null || h == null) return null;
+            if (w <= 0 || h <= 0) return null;
+            out.add(new Card((String) id, x, y, w, h));
+        }
+        return out;
+    }
+
+    private static boolean isKnown(String id, String[] known) {
+        for (String k : known) if (k.equals(id)) return true;
+        return false;
+    }
+
+    /** A number from the file, or null when it is missing or not a number. */
+    private static Float number(Object value) {
+        return value instanceof Double ? Float.valueOf(((Double) value).floatValue()) : null;
+    }
+}
