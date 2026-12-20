@@ -38,6 +38,6 @@ public interface Unit {
     /** A shell command through the unit's own ADB. Internal only: no card, user or other app runs one. */
     void systemCommand(Context c, String cmd, Runnable onAsk, LocalAdb.Result done);
 
-    /** What this unit can repair, or an empty list. Settings shows nothing while it is empty. */
+    /** What this unit can repair, or an empty list. Settings does not read it yet; see {@link Repair}. */
     List<Repair> repairs();
 }

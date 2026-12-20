@@ -4,7 +4,7 @@ package io.github.eatheun.broady.units;
  * Volume steps. On an NWD head unit the Android volume is locked at maximum and the real volume lives in the MCU, so
  * the slider imitates the knob: up or down one step at a time until it reaches the target value. Two methods are tried
  * (the volume keys, then adjustStreamVolume); the method proven to change the MCU volume is remembered, and the MCU
- * upper limit is learned when the volume stops rising. Pure rules with no Android so they can be tested; SliderCard
+ * upper limit is learned when the volume stops rising. Pure rules with no Android so they can be tested; NwdUnit
  * runs their effects (AudioManager, SharedPreferences, Toast).
  */
 public final class VolumeSteps {

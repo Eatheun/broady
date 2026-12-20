@@ -3,7 +3,6 @@ package io.github.eatheun.broady.cards;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import io.github.eatheun.broady.Sidebar;
 import io.github.eatheun.broady.core.Apps;
 
 /**
@@ -34,9 +33,9 @@ public final class Shortcuts {
         Apps.App a;
         switch (i) {
             case 0:
-                return apps.find(Sidebar.MAPS);
+                return apps.find(Apps.MAPS);
             case 1:
-                return apps.find(Sidebar.MUSIC);
+                return apps.find(Apps.MUSIC);
             case 2:
                 a = apps.findLabel("telepon", "phone", "dialer", "panggilan");
                 return a != null ? a : apps.find("com.android.dialer", "com.google.android.dialer");

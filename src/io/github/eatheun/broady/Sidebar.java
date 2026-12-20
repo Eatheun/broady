@@ -27,15 +27,12 @@ import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Ui;
 
 /** The left bar: a small clock, WiFi/Bluetooth status, and navigation to Home, Maps, music, All Apps and Settings. */
-public final class Sidebar extends FrameLayout {
-    public interface Nav {
-        public void go(int screen);
+final class Sidebar extends FrameLayout {
+    interface Nav {
+        void go(int screen);
     }
 
-    public static final int HOME = 0, APPS = 1, SETTINGS = 2;
-    public static final String[] MAPS = {"com.google.android.apps.maps", "com.waze"};
-    public static final String[] MUSIC = {"com.spotify.music", "com.google.android.apps.youtube.music",
-        "com.tencent.ibg.joox", "com.apple.android.music"};
+    static final int HOME = 0, APPS = 1, SETTINGS = 2;
 
     private final TextView clock;
     private final ImageView wifi, bt;
@@ -50,7 +47,7 @@ public final class Sidebar extends FrameLayout {
     /** The Music button follows the app that last played music. */
     private final Media.Listener mediaListener = this::loadApps;
 
-    public Sidebar(Context c, final Nav nav, boolean right) {
+    Sidebar(Context c, final Nav nav, boolean right) {
         super(c);
         // The side against the screen edge is more opaque; a thin line on the side facing the content.
         setBackground(new GradientDrawable(right ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT,
@@ -68,7 +65,7 @@ public final class Sidebar extends FrameLayout {
         home = item(c, 112, R.drawable.ic_home, c.getString(R.string.nav_home));
         home.setOnClickListener(v -> nav.go(HOME));
         maps = item(c, 222, R.drawable.ic_pin, c.getString(R.string.nav_maps));
-        maps.setOnClickListener(v -> launch(MAPS));
+        maps.setOnClickListener(v -> launch(Apps.MAPS));
         music = item(c, 332, R.drawable.ic_music, c.getString(R.string.nav_music));
         music.setOnClickListener(v -> {
             if (!Media.openPlayer(getContext()))
@@ -92,7 +89,7 @@ public final class Sidebar extends FrameLayout {
         return Ui.add(this, new Item(c, icon, label, w), (108 - w) / 2f, y, w, 100);
     }
 
-    public void select(int screen) {
+    void select(int screen) {
         home.select(screen == HOME);
         maps.select(false);
         music.select(false);
@@ -107,7 +104,7 @@ public final class Sidebar extends FrameLayout {
 
     private void loadApps() {
         Apps a = Apps.get(getContext());
-        Apps.App m = a.find(MAPS);
+        Apps.App m = a.find(Apps.MAPS);
         if (m != null) maps.app(m.icon, getContext().getString(R.string.nav_maps));
         Apps.App p = Media.player(getContext());
         if (p != null) music.app(p.icon, p.label);
@@ -156,7 +153,7 @@ public final class Sidebar extends FrameLayout {
         private final TextView label;
         private boolean hasApp;
 
-        public Item(Context c, int res, String text, float w) {
+        Item(Context c, int res, String text, float w) {
             super(c);
             box = Ui.add(this, new FrameLayout(c), (w - 52) / 2f, 8, 52, 52);
             icon = Ui.add(box, Ui.icon(c, res, Ui.TEXT2), 8, 8, 36, 36);
@@ -170,7 +167,7 @@ public final class Sidebar extends FrameLayout {
             Ui.pressable(this, 22);
         }
 
-        public void app(Bitmap b, String text) {
+        void app(Bitmap b, String text) {
             if (b == null) return;
             hasApp = true;
             icon.setImageTintList(null);
@@ -181,7 +178,7 @@ public final class Sidebar extends FrameLayout {
             setContentDescription(text);
         }
 
-        public void select(boolean on) {
+        void select(boolean on) {
             setSelected(on);
             setBackground(on ? Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B) : null);
             if (!hasApp) {

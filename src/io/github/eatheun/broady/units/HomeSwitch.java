@@ -33,7 +33,6 @@ public final class HomeSwitch {
         }
     }
 
-    /** {@code done} is called on the UI thread after the attempt finishes (to refresh the status in Settings). */
     static void toast(Context c, String msg) {
         Toast.makeText(c, msg, Toast.LENGTH_LONG).show();
     }

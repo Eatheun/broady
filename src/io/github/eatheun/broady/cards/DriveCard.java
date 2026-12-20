@@ -15,7 +15,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import io.github.eatheun.broady.R;
-import io.github.eatheun.broady.Sidebar;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
@@ -122,7 +121,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
                 return;
             } catch (PendingIntent.CanceledException ignored) { }
         }
-        if (!Apps.get(c).launchAny(c, Sidebar.MAPS))
+        if (!Apps.get(c).launchAny(c, Apps.MAPS))
             Toast.makeText(c, c.getString(R.string.toast_no_nav_app), Toast.LENGTH_SHORT).show();
     }
 

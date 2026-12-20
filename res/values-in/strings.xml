@@ -179,6 +179,8 @@
     <string name="report_volume">Volume</string>
     <string name="report_mcu_volume">Volume MCU</string>
     <string name="report_launcher">Properti launcher</string>
+    <string name="report_launcher_stock">launcher bawaan</string>
+    <string name="report_launcher_other">launcher lain</string>
     <string name="report_settings">Pengaturan sistem bisa ditulis</string>
     <string name="report_usb">USB debugging</string>
     <string name="value_yes">ya</string>

@@ -109,8 +109,8 @@ unit lain.
 
 Laporan dari head unit lain diterima. Pengaturan punya tombol "Salin laporan unit" yang menaruh
 ringkasan headunit sebagai teks biasa di papan klip, tanpa lokasi, akun, atau detail jaringan di
-nimya. [Buka issue](https://github.com/Eatheun/broady/issues) dengan laporan itu, model unit, ukuran
-layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
+dalamnya. [Buka issue](https://github.com/Eatheun/broady/issues) dengan laporan itu, model unit,
+ukuran layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Build

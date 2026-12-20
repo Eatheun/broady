@@ -224,6 +224,7 @@ final class SettingsScreen extends ScrollView {
         TextView b = Ui.add(r, Ui.text(getContext(), 18, Ui.medium, Ui.WHITE), 1100 - w, BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
         Ui.textIn(b, label, 18, w - 16);
+        b.setBackground(Ui.accent(26));
         Ui.pressable(b, 26);
         b.setOnClickListener(click);
         describe(b);

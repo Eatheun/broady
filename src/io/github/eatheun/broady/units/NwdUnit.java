@@ -34,7 +34,7 @@ public final class NwdUnit extends GenericUnit {
     /** The real volume on this unit: the knob value the MCU stores (an ordinary app can only read it). */
     public static final String MCU_VOLUME = "mcu_system_volume";
     private static final String GOLDENDASH = "com.goldendash.launcher";
-    private static final String STOCK_HOME = "com.android.launcher";
+    static final String STOCK_HOME = "com.android.launcher";
 
     /** Whether the firmware property marked this unit; the home methods use the property only when it did. */
     private boolean byProperty;
@@ -51,7 +51,7 @@ public final class NwdUnit extends GenericUnit {
      */
     @Override public boolean detect(Context c) {
         byProperty = UnitChoice.byProperty(HomeSwitch.getprop("ro.nwd.start.launcher.by.fw"),
-                HomeSwitch.getprop(NWD_PROP));
+                () -> HomeSwitch.getprop(NWD_PROP));
         int mcu = Settings.System.getInt(c.getContentResolver(), MCU_VOLUME, -1);
         boolean is = UnitChoice.isNwd(byProperty, mcu);
         if (is) whyRes = byProperty ? R.string.report_why_property : R.string.report_why_mcu;

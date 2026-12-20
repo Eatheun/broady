@@ -181,6 +181,8 @@
     <string name="report_volume">Volume</string>
     <string name="report_mcu_volume">MCU volume</string>
     <string name="report_launcher">Launcher property</string>
+    <string name="report_launcher_stock">the stock launcher</string>
+    <string name="report_launcher_other">another launcher</string>
     <string name="report_settings">System settings writable</string>
     <string name="report_usb">USB debugging</string>
     <string name="value_yes">yes</string>

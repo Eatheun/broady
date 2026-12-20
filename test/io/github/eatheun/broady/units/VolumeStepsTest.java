@@ -5,7 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 /**
- * The MCU volume steps. SliderCard only runs their effects; the order and the decisions are tested here without Android.
+ * The MCU volume steps. NwdUnit only runs their effects; the order and the decisions are tested here without Android.
  */
 public class VolumeStepsTest {
 

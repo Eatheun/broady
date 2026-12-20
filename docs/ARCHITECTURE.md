@@ -28,8 +28,9 @@ src/io/github/eatheun/broady/cards/   the built-in cards
 src/io/github/eatheun/broady/units/   the Unit interface and one implementation per head unit
 ```
 
-Views and view builders never go in `core`. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how to add a
-head unit.
+Views and view builders never go in `core`. The only part of `ui` it uses is three helpers in `Ui` that
+build no view: `Apps` calls `Ui.start`, `Ui.px` and `Ui.locale` to open an app, size the icons and sort
+the list. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how to add a head unit.
 
 ## The one activity
 
@@ -155,7 +156,7 @@ break and needs no device:
 - `TilesCache` - the request queue, retry delay, age and disk trimming.
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
-- `UnitReport` - the unit report text, and the addresses it leaves out.
+- `UnitReport` - the unit report text, and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a

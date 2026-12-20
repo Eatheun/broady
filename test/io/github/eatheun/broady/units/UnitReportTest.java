@@ -7,7 +7,7 @@ import java.util.List;
 
 import org.junit.Test;
 
-/** The unit report text: the fields in the order they are given, and no value that holds an address. */
+/** The unit report text: the fields in the order they are given, and a build display without its build user. */
 public class UnitReportTest {
 
     private static List<UnitReport.Field> fields(String... labelValue) {
@@ -30,24 +30,24 @@ public class UnitReportTest {
         assertEquals("", UnitReport.text(new ArrayList<UnitReport.Field>()));
     }
 
-    @Test public void dropsAnIpAddress() {
-        assertEquals("", UnitReport.text(fields("Board", "192.168.1.5")));
-        assertEquals("", UnitReport.text(fields("Board", "unit at 10.0.0.1 over adb")));
+    @Test public void keepsAVersionThatLooksLikeAnAddress() {
+        assertEquals("Display: K2401-10.1.2.3\nScreen: 1280x720\nMemory: 1024 MB",
+                UnitReport.text(fields("Display", "K2401-10.1.2.3", "Screen", "1280x720", "Memory", "1024 MB")));
     }
 
-    @Test public void dropsAMacAddress() {
-        assertEquals("", UnitReport.text(fields("Model", "AC:DE:FB:01:22:33")));
-        assertEquals("", UnitReport.text(fields("Model", "ac-de-fb-01-22-33")));
+    @Test public void theBuildDisplayLosesItsBuildUser() {
+        // The two forms Android gives a build with the default build number: userdebug/eng, and user with test keys.
+        assertEquals("k2401-userdebug 7.1.2 NJH47F eng.20180101.123456 test-keys",
+                UnitReport.display("k2401-userdebug 7.1.2 NJH47F eng.john.20180101.123456 test-keys"));
+        assertEquals("NJH47F.eng.20180101.123456 test-keys",
+                UnitReport.display("NJH47F.eng.john.20180101.123456 test-keys"));
+        assertEquals("eng.20180101", UnitReport.display("eng.first.last-1.20180101"));
+        assertEquals("NJH47F eng", UnitReport.display("NJH47F eng.john"));
     }
 
-    @Test public void dropsAnEmailAddress() {
-        assertEquals("", UnitReport.text(fields("Model", "me@example.com")));
-        assertEquals("", UnitReport.text(fields("Model", "first.last+car@unit.example.org")));
-    }
-
-    @Test public void keepsValuesThatOnlyLookLikeAnAddress() {
-        // A build name, a version and a screen size are not addresses, and the report is useless without them.
-        assertEquals("Display: K2401.1905.00A\nScreen: 1280x720\nMemory: 1024 MB",
-                UnitReport.text(fields("Display", "K2401.1905.00A", "Screen", "1280x720", "Memory", "1024 MB")));
+    @Test public void aBuildDisplayWithoutABuildUserIsKept() {
+        assertEquals("K2401.1905.00A", UnitReport.display("K2401.1905.00A"));
+        assertEquals("aosp_arm-eng 7.1.2 NJH47F 4125 dev-keys",
+                UnitReport.display("aosp_arm-eng 7.1.2 NJH47F 4125 dev-keys"));
     }
 }

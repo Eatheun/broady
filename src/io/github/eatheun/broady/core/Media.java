@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.eatheun.broady.NotifListener;
-import io.github.eatheun.broady.Sidebar;
 
 /**
  * The media session that is currently active (Spotify, YouTube Music, radio, ...) for the player card and the mini player.
@@ -159,7 +158,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     public static Apps.App player(Context c) {
         Apps a = Apps.get(c);
         Apps.App p = a.find(lastPkg(c));
-        if (p == null) p = a.find(Sidebar.MUSIC);
+        if (p == null) p = a.find(Apps.MUSIC);
         if (p == null) p = a.findLabel("musik", "music");
         return p;
     }

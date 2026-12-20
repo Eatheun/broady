@@ -9,19 +9,26 @@ import org.junit.Test;
 public class UnitChoiceTest {
 
     @Test public void propertyStartingALauncherMarksTheUnit() {
-        assertTrue(UnitChoice.byProperty("true", ""));
+        assertTrue(UnitChoice.byProperty("true", () -> ""));
+    }
+
+    @Test public void theLauncherPropertyIsNotReadWhenTheFirstOneSettlesIt() {
+        // Each read starts a process on a slow unit, before the home screen appears.
+        assertTrue(UnitChoice.byProperty("true", () -> {
+            throw new AssertionError("the launcher property was read");
+        }));
     }
 
     @Test public void aLauncherNamedInPropertyMarksTheUnit() {
-        assertTrue(UnitChoice.byProperty("false", "io.github.eatheun.broady"));
-        assertTrue(UnitChoice.byProperty("", "com.android.launcher"));
+        assertTrue(UnitChoice.byProperty("false", () -> "io.github.eatheun.broady"));
+        assertTrue(UnitChoice.byProperty("", () -> "com.android.launcher"));
     }
 
     @Test public void otherPropertyValuesDoNotMarkTheUnit() {
-        assertFalse(UnitChoice.byProperty("false", ""));
-        assertFalse(UnitChoice.byProperty("TRUE", ""));
-        assertFalse(UnitChoice.byProperty("", null));
-        assertFalse(UnitChoice.byProperty(null, "   "));
+        assertFalse(UnitChoice.byProperty("false", () -> ""));
+        assertFalse(UnitChoice.byProperty("TRUE", () -> ""));
+        assertFalse(UnitChoice.byProperty("", () -> null));
+        assertFalse(UnitChoice.byProperty(null, () -> "   "));
     }
 
     @Test public void mcuVolumeAloneMarksTheUnit() {

@@ -36,6 +36,9 @@ import io.github.eatheun.broady.ui.Ui;
  */
 public final class Apps {
     public static final int OTHER = 0, NAV = 1, MEDIA = 2, SYSTEM = 3;
+    public static final String[] MAPS = {"com.google.android.apps.maps", "com.waze"};
+    public static final String[] MUSIC = {"com.spotify.music", "com.google.android.apps.youtube.music",
+        "com.tencent.ibg.joox", "com.apple.android.music"};
 
     private static final String[] NAV_WORDS = {"maps", "waze", "navi", "sygic", "osmand", "peta", "gps"};
     private static final String[] MEDIA_WORDS = {"music", "musik", "spotify", "youtube", "radio", "video", "player",

@@ -41,7 +41,8 @@ with without touching the slider view.
 system command is internal, and no card, user or other app can start one.
 
 `Repair` is the interface for a fix offered in Settings, such as a GPS repair.
-Both units return an empty list today, and Settings shows nothing while a list is empty.
+Both units return an empty list today, and Settings does not read `repairs()` yet: the first repair must
+also add its row in Settings, which shows nothing while the list is empty.
 
 ## Detection
 
@@ -52,8 +53,10 @@ run more often than once per process and must do nothing while the app is idle.
 
 The rules themselves live in `UnitChoice`, a class with no Android imports.
 Put the decision there rather than in `detect`, so it can be tested without a device.
-`NwdUnit.detect` reads the two properties and the MCU volume value and asks `UnitChoice`; a unit that
-has the MCU value without the property is still that unit, because its volume behaves the same way.
+`NwdUnit.detect` gives `UnitChoice` the two properties and the MCU volume value, and the second
+property is read only when the first does not settle it.
+A unit that has the MCU value without the property is still that unit, because its volume behaves the
+same way.
 
 Add your unit to `Units.get` next to the existing one, and keep the order of the checks cheapest
 first: a property read beats a package query, and a package query beats starting a process.
@@ -82,8 +85,10 @@ Ask a reporter to press it and paste the result into an issue.
 The text is a fixed list of fields, built in `UnitInfo` and laid out by `UnitReport`, which has no
 Android imports and is unit tested.
 It leaves out serial numbers, the Android ID, accounts, location, Wi-Fi and Bluetooth names, network
-addresses, installed apps, the build host and user, and the build fingerprint, and it drops any
-value that turns out to hold an address.
+addresses, installed apps, the build host and user, and the build fingerprint.
+The build display is copied without the user name in Android's default `eng.<user>.<date>` build number,
+and the launcher property is reported as Broady, the stock launcher or another launcher, never as a
+package name.
 Add a field to that list only when it helps to fix a unit and carries nothing private.
 
 The report is for a person reading an issue, so it names the unit and why it was picked, the build
