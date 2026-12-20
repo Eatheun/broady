@@ -19,11 +19,11 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 ## State today
 
 This is version 0.3.0. The home screen works, and one head unit family has unit-specific handling.
-Unit tests cover the rule classes (GPS speed, turn distance, map tile cache, volume steps and
-weather codes); the screens themselves are checked with screenshots taken on an Android 10 emulator
-in CI. The interface is English by default, and Bahasa Indonesia is the first translation; see
-[Languages and accessibility](#languages-and-accessibility) below. There is no published release
-yet, so build the APK from source.
+Unit tests cover the pure rule classes listed in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#what-is-tested); the screens themselves are checked with
+screenshots taken on an Android 10 emulator in CI. The interface is English by default, and Bahasa
+Indonesia is the first translation; see [Languages and accessibility](#languages-and-accessibility)
+below. There is no published release yet, so build the APK from source.
 
 The code is split into `core`, `ui`, `cards` and `units`, and unit-specific code has one home in
 `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Plans for

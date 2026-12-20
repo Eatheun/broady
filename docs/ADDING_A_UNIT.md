@@ -96,8 +96,9 @@ The maker, model and build names are free text from the firmware vendor, so an I
 address inside any value is replaced with `[removed]` and the rest of the value is kept.
 Add a field to that list only when it helps to fix a unit and carries nothing private.
 
-The report is for a person reading an issue, so it names the unit and why it was picked, the build
-and screen facts, memory, and the two permission states.
+The report is for a person reading an issue, so it names the Broady version, the unit and why it was
+picked, the build and screen facts, memory, the volume, the launcher property, and whether Broady may
+write system settings and USB debugging is on.
 It is not a log: for anything deeper, ask for `adb logcat` separately.
 
 `./build.sh install` sets the launcher property on any unit that allows it.

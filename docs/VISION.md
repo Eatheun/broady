@@ -4,8 +4,9 @@ Broady is a launcher for Android car head units. It started as a fork of
 [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd, and the fork and its history are
 kept. The direction below is where the project is going.
 
-Everything in the "Plans" sections is a plan, not something the app does now. What the app does now
-is described in [README.md](../README.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+Everything in the "Plans" section is a plan, not something the app does now, unless its heading says
+it is built. What the app does now is described in [README.md](../README.md) and
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Principles
 
@@ -44,7 +45,7 @@ checked: the automated checks only see whether a description exists, not whether
 ## Plans
 
 The plan below is the order the work happens in. Each item is a separate change, and none of it is
-built yet unless the README says otherwise.
+built yet unless its heading says so.
 
 ### Unit support - built, except the first repair
 

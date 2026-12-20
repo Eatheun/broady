@@ -7,12 +7,12 @@ plans for what is not built yet are in [VISION.md](VISION.md).
 
 One Android package root, `io.github.eatheun.broady`, with four sub-packages and no libraries: `core`
 (media, location, weather, apps), `ui` (the design units, the theme and the view builders), `cards`
-(the built-in cards) and `units` (one `Unit` per real head unit). The activity, the screens and the
-notification listener stay in the root package, because the manifest names them and a firmware's
-default launcher setting follows that name. There is no Gradle: `build.sh` calls `aapt2`, `javac`,
-`d8`, `zip`, `zipalign` and `apksigner` directly, and `test.sh` calls `javac` and the JUnit runner.
-Everything the app needs is in the APK; nothing is downloaded at run time except map tiles and
-weather.
+(the built-in cards) and `units` (one `Unit` per real head unit). The activity and the notification
+listener stay in the root package, because the manifest names them and a firmware's default launcher
+setting follows the activity's name; the screens and the sidebar stay next to them. There is no
+Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly, and
+`test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
+downloaded at run time except map tiles and weather.
 
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service

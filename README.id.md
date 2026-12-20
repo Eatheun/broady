@@ -21,9 +21,10 @@ ulang.
 ## Kondisi sekarang
 
 Ini versi 0.3.0. Layar home sudah berfungsi, dan satu keluarga head unit punya penanganan khusus.
-Uji unit mencakup kelas-kelas aturan (kecepatan GPS, jarak belokan, cache tile peta, langkah
-volume, dan kode cuaca); layarnya sendiri diperiksa dengan tangkapan layar dari emulator Android 10
-di CI. Antarmukanya default English, dan Bahasa Indonesia adalah terjemahan pertamanya; lihat
+Uji unit mencakup kelas-kelas aturan murni yang didaftar di
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#what-is-tested); layarnya sendiri diperiksa dengan
+tangkapan layar dari emulator Android 10 di CI. Antarmukanya default English, dan Bahasa Indonesia
+adalah terjemahan pertamanya; lihat
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas) di bawah. Belum ada rilis yang dipublikasikan,
 jadi build APK dari sumbernya.
 

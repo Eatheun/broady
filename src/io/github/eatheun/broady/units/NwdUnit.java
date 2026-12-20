@@ -177,7 +177,7 @@ public final class NwdUnit extends GenericUnit {
         };
     }
 
-    /** On this firmware the property is the home screen choice; on another unit's value it is Android's own choice. */
+    /** The property decides when it marked this unit; when only the MCU value did, Android's own choice does. */
     @Override public boolean isDefaultHome(Context c) {
         if (!byProperty) return super.isDefaultHome(c);
         return c.getPackageName().equals(HomeSwitch.getprop(NWD_PROP));
