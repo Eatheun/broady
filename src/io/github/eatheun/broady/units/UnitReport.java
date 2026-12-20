@@ -13,10 +13,13 @@ public final class UnitReport {
     private static final Pattern ENG_BUILD = Pattern.compile(
             "(?<![A-Za-z0-9])eng\\.\\S*?((?:\\.\\d{8}(?:\\.\\d{6})?)?)(?=\\s|$)");
 
+    /** One part of an IPv4 address: 0 to 255. */
+    private static final String OCTET = "(?:25[0-5]|2[0-4]\\d|[01]?\\d?\\d)";
     /** An e-mail address, an IPv4 address or a MAC address. */
     private static final Pattern ADDRESS = Pattern.compile(
             "[\\w.%+-]+@[\\w-]+(?:\\.[\\w-]+)+"
-                    + "|(?<!\\d)(?:\\d{1,3}(?:\\.\\d{1,3}){3}|(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2})(?!\\d)");
+                    + "|(?<!\\d)(?:" + OCTET + "(?:\\." + OCTET + "){3}"
+                    + "|(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2})(?!\\d)");
 
     /** One line of the report: its label and the value collected for it. */
     public static final class Field {

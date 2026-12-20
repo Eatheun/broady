@@ -35,6 +35,7 @@ public class UnitReportTest {
         assertEquals("Board: unit at [removed] over adb",
                 UnitReport.text(fields("Board", "unit at 192.168.1.50 over adb")));
         assertEquals("Model: K2401_[removed]_v2", UnitReport.text(fields("Model", "K2401_192.168.1.5_v2")));
+        assertEquals("Board: [removed] [removed]", UnitReport.text(fields("Board", "255.255.255.255 192.168.001.005")));
     }
 
     @Test public void masksAMacAddressAndKeepsTheRestOfTheValue() {
@@ -63,6 +64,9 @@ public class UnitReportTest {
         assertEquals("Display: K2401.1905.00A\nBuild: K2401-2018-01-01-12-34-56\nAndroid: 7.1.2\nScreen: 1280x720",
                 UnitReport.text(fields("Display", "K2401.1905.00A", "Build", "K2401-2018-01-01-12-34-56",
                         "Android", "7.1.2", "Screen", "1280x720")));
+        // Four parts, but one is past 255, so it is a version and not an address.
+        assertEquals("Display: V8.1.20.512\nBoard: K2401_V2.0.1.300",
+                UnitReport.text(fields("Display", "V8.1.20.512", "Board", "K2401_V2.0.1.300")));
     }
 
     @Test public void theBuildDisplayLosesItsBuildUser() {
