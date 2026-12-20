@@ -23,6 +23,7 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.SilkBackground;
 import io.github.eatheun.broady.ui.Ui;
 
@@ -55,6 +56,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         super.onCreate(b);
         applyLocale();
         Ui.loadDisplay(this);
+        // The theme and the Home layout are read once here, from a file the user may have replaced. Reading them is
+        // the only time they are read: nothing looks at a file again while a screen is drawn.
+        Look.theme(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.theme(Ui.wantDark(this));
         windowColors();
@@ -173,7 +177,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         // and gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
         boolean right = Ui.sidebarRight(this), atEnd = right != Ui.layoutRtl;
         float off = atEnd ? -SIDE_SHIFT : 0;
-        home = Ui.add(stage, new HomeScreen(this), off, 0, Ui.W, Ui.H);
+        home = Ui.add(stage, new HomeScreen(this, w, h), off, 0, Ui.W, Ui.H);
         apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
         settings = Ui.add(stage, new SettingsScreen(this, scrolled), off, 0, Ui.W, Ui.H);
         sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - 108 : 0, 0, 108, Ui.H);

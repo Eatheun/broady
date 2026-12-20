@@ -20,6 +20,7 @@ import android.widget.TextView;
 
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.Map;
 
 import io.github.eatheun.broady.core.Env;
 
@@ -44,6 +45,15 @@ public final class Ui {
     /** The accent as a fill behind white text and icons; ACCENT and ACCENT_LIGHT are for lines, icons and dots. */
     public static int FILL_T, FILL_B;
     public static int DIALOG;
+
+    /**
+     * The corners, spacing and fonts the theme file sets. They start at the values the app was drawn with, so a
+     * theme that cannot be read leaves the screen exactly as it was. {@link #theme} puts the file's values here.
+     */
+    public static float cornerCard = 26, cornerInner = 20, sidebarWidth = 108, contentEdge = 128;
+    /** The font families the theme file names, used by {@link #init}. */
+    public static String familyRegular = "sans-serif", familyMedium = "sans-serif-medium",
+            familyBold = "sans-serif";
 
     public static Typeface regular = Typeface.DEFAULT, medium = Typeface.DEFAULT, bold = Typeface.DEFAULT_BOLD;
     /** High-contrast theme on: stronger text, cards and edges. Set from Settings before the theme is applied. */
@@ -127,7 +137,54 @@ public final class Ui {
             WINDOW = 0xFFE9DCCB;
             DIALOG = android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         }
+        applyLook(d);
         if (contrast) boostContrast();
+    }
+
+    /**
+     * Put the colours, corners, spacing and fonts of a theme file over the values above. A file that has not
+     * been read, or that could not be read, leaves them alone: the screen is then exactly the built-in one.
+     */
+    private static void applyLook(boolean d) {
+        ThemeFile f = Look.loaded();
+        if (f == null) return;
+        Map<String, Integer> c = d ? f.night : f.day;
+        TEXT = c.get("text");
+        TEXT2 = c.get("text-2");
+        TEXT3 = c.get("text-3");
+        ACCENT = c.get("accent");
+        ACCENT_LIGHT = c.get("accent-light");
+        FILL_T = c.get("fill-top");
+        FILL_B = c.get("fill-bottom");
+        TRACK = c.get("track");
+        OFF = c.get("off");
+        LINE = c.get("line");
+        STROKE = c.get("stroke");
+        RIPPLE = c.get("ripple");
+        CARD_T = c.get("card-top");
+        CARD_B = c.get("card-bottom");
+        INNER_T = c.get("inner-top");
+        INNER_B = c.get("inner-bottom");
+        FIELD_T = c.get("field-top");
+        FIELD_B = c.get("field-bottom");
+        OVER_T = c.get("over-top");
+        OVER_B = c.get("over-bottom");
+        BUTTON_T = c.get("button-top");
+        BUTTON_B = c.get("button-bottom");
+        SIDE_A = c.get("side-top");
+        SIDE_B = c.get("side-bottom");
+        SELECT_T = c.get("select-top");
+        SELECT_B = c.get("select-bottom");
+        SELECT_FG = c.get("select-fg");
+        CHIP = c.get("chip");
+        WINDOW = c.get("window");
+        cornerCard = f.numbers.get("corner-card");
+        cornerInner = f.numbers.get("corner-inner");
+        sidebarWidth = f.numbers.get("sidebar-width");
+        contentEdge = f.numbers.get("content-edge");
+        familyRegular = f.fonts.get("font-regular");
+        familyMedium = f.fonts.get("font-medium");
+        familyBold = f.fonts.get("font-bold");
     }
 
     /** Make the current theme read with higher contrast, on top of the Light/Dark tokens. */
@@ -275,9 +332,9 @@ public final class Ui {
 
     public static void init(int w, int h) {
         Env.s = Math.min(w / W, h / H);
-        regular = Typeface.create("sans-serif", Typeface.NORMAL);
-        medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-        bold = Typeface.create("sans-serif", Typeface.BOLD);
+        regular = Typeface.create(familyRegular, Typeface.NORMAL);
+        medium = Typeface.create(familyMedium, Typeface.NORMAL);
+        bold = Typeface.create(familyBold, Typeface.BOLD);
     }
 
     public static float pxf(float u) {
@@ -374,11 +431,11 @@ public final class Ui {
     }
 
     public static GradientDrawable card() {
-        return glass(26, CARD_T, CARD_B);
+        return glass(cornerCard, CARD_T, CARD_B);
     }
 
     public static GradientDrawable inner() {
-        return glass(20, INNER_T, INNER_B);
+        return glass(cornerInner, INNER_T, INNER_B);
     }
 
     /** Search fields, tab bars, secondary buttons. */
