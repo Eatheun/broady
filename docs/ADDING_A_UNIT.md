@@ -59,7 +59,10 @@ A unit that has the MCU value without the property is still that unit, because i
 same way.
 
 Add your unit to `Units.get` next to the existing one, and keep the order of the checks cheapest
-first: a property read beats a package query, and a package query beats starting a process.
+first: a settings value such as the MCU volume beats a package query, and a package query beats a
+`getprop`, which starts a process.
+`NwdUnit` reads its properties even when the MCU value is there, because its home screen choice
+depends on them.
 
 ## What to test
 

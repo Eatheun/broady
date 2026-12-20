@@ -163,7 +163,7 @@
     <string name="report_version">Broady version</string>
     <string name="report_unit">Unit</string>
     <string name="report_why">Why this unit</string>
-    <string name="report_why_property">the launcher property is set</string>
+    <string name="report_why_property">an NWD firmware property is set</string>
     <string name="report_why_mcu">the MCU volume value is present</string>
     <string name="report_why_generic">no unit-specific value matched</string>
     <string name="report_maker">Maker</string>

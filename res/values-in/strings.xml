@@ -161,7 +161,7 @@
     <string name="report_version">Versi Broady</string>
     <string name="report_unit">Unit</string>
     <string name="report_why">Alasan unit ini</string>
-    <string name="report_why_property">properti launcher terpasang</string>
+    <string name="report_why_property">properti firmware NWD terpasang</string>
     <string name="report_why_mcu">nilai volume MCU ada</string>
     <string name="report_why_generic">tidak ada nilai khusus unit yang cocok</string>
     <string name="report_maker">Pembuat</string>
