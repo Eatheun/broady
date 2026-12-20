@@ -1,0 +1,95 @@
+package io.github.eatheun.broady.ui;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/**
+ * The theme file reader. Two things matter here: that a well-formed file gives the colours the views use, and that
+ * anything a user could get wrong comes back as null so the built-in look stays instead of a half-applied theme.
+ */
+public class ThemeFileTest {
+    /** A file with every rule the app needs, so the other tests can change one line at a time. */
+    private static String complete() {
+        StringBuilder b = new StringBuilder("both {\n");
+        for (String r : ThemeFile.NUMBERS) b.append("  ").append(r).append(": 20;\n");
+        for (String r : ThemeFile.FONTS) b.append("  ").append(r).append(": sans-serif;\n");
+        b.append("}\n");
+        for (String block : new String[] {ThemeFile.DAY, ThemeFile.NIGHT}) {
+            b.append(block).append(" {\n");
+            for (String r : ThemeFile.COLOURS) b.append("  ").append(r).append(": #102030;\n");
+            b.append("}\n");
+        }
+        return b.toString();
+    }
+
+    @Test public void readsEveryRule() {
+        ThemeFile t = ThemeFile.parse(complete());
+        assertEquals(Integer.valueOf(0xFF102030), t.day.get("text"));
+        assertEquals(Integer.valueOf(0xFF102030), t.night.get("text"));
+        assertEquals(Float.valueOf(20f), t.numbers.get("corner-card"));
+        assertEquals("sans-serif", t.fonts.get("font-bold"));
+    }
+
+    @Test public void readsColoursAsAndroidIntegers() {
+        assertEquals(Integer.valueOf(0xFF16161A), ThemeFile.colour("#16161A"));
+        assertEquals(Integer.valueOf(0xFF16161A), ThemeFile.colour("#16161a"));
+        assertEquals(Integer.valueOf(0xFF112233), ThemeFile.colour("#123"));
+        assertEquals(Integer.valueOf(0x8A16161A), ThemeFile.colour("#16161A8A"));
+        assertNull(ThemeFile.colour("#16161"));
+        assertNull(ThemeFile.colour("16161A"));
+        assertNull(ThemeFile.colour("#16161G"));
+        assertNull(ThemeFile.colour(""));
+        assertNull(ThemeFile.colour(null));
+    }
+
+    @Test public void laterRulesWinSoBothCanBeChanged() {
+        String text = complete() + "day { text: #FFFFFF; }\n";
+        ThemeFile t = ThemeFile.parse(text);
+        assertEquals(Integer.valueOf(0xFFFFFFFF), t.day.get("text"));
+        assertEquals(Integer.valueOf(0xFF102030), t.night.get("text"));
+    }
+
+    @Test public void ignoresCommentsAndLooseSpacing() {
+        String text = "/* a comment */\n\n" + complete().replace("corner-card: 20;", "corner-card : -1 ;");
+        ThemeFile t = ThemeFile.parse(text);
+        assertEquals(Float.valueOf(-1f), t.numbers.get("corner-card"));
+    }
+
+    @Test public void rejectsAnUnterminatedComment() {
+        assertNull(ThemeFile.parse("/* never closed\n" + complete()));
+    }
+
+    @Test public void readsAFontWithQuotes() {
+        ThemeFile t = ThemeFile.parse(complete().replace("font-bold: sans-serif;", "font-bold: \"My Font\";"));
+        assertEquals("My Font", t.fonts.get("font-bold"));
+    }
+
+    /** Every one of these is a file a user could leave behind; none may be read as a theme. */
+    @Test public void rejectsDamagedText() {
+        String[] broken = {
+            null, "", "   ", "both {", "both }", "both { text: #102030", "day { text #102030; }",
+            "day { text: ; }", "day { text: #102030 } ", "unknown { text: #102030; }",
+            "day { corner-card: 20; }", "both { text: #102030; }", "day { nope: #102030; }",
+            "both { nope: 20; }", "both { font-regular: ; }", "both { corner-card: wide; }",
+            "both { text: #102030; } day { }", "day { text: #102030; } } ",
+        };
+        for (String text : broken) assertNull("must be rejected: " + text, ThemeFile.parse(text));
+    }
+
+    /** A file that leaves out a rule the app needs is not a theme, so the built-in look stays. */
+    @Test public void rejectsAThemeMissingARule() {
+        assertNull(ThemeFile.parse(drop(complete(), "  text: #102030;\n")));
+        assertNull(ThemeFile.parse(drop(complete(), "  corner-card: 20;\n")));
+        assertNull(ThemeFile.parse(drop(complete(), "  font-bold: sans-serif;\n")));
+    }
+
+    /** The text with its first copy of {@code line} taken out, as a user deleting one line would leave it. */
+    private static String drop(String text, String line) {
+        int at = text.indexOf(line);
+        assertTrue("the test file must contain: " + line, at >= 0);
+        return text.substring(0, at) + text.substring(at + line.length());
+    }
+}
