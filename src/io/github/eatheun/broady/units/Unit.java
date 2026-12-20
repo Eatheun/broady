@@ -1,0 +1,43 @@
+package io.github.eatheun.broady.units;
+
+import android.app.Activity;
+import android.content.Context;
+
+import java.util.List;
+
+import io.github.eatheun.broady.HomeActivity;
+import io.github.eatheun.broady.cards.SliderCard;
+
+/**
+ * What Broady needs to know about the head unit it runs on: how the unit is recognised, how its volume and
+ * brightness are set, how it becomes the home screen, and the shell commands and repairs it offers. One
+ * implementation per real head unit; {@link Units#get} picks the one that matches and keeps it for the process.
+ */
+public interface Unit {
+    /** The short name of the unit, used in the unit report. */
+    String name();
+
+    /** Whether this is the unit for this head unit. Called once per process by {@link Units#get}. */
+    boolean detect(Context c);
+
+    /** The volume of this unit, as the 0..1 value the slider shows and sets. */
+    SliderCard.Source volume(Context c);
+
+    /** The screen brightness of this unit, as the 0..1 value the slider shows and sets. */
+    SliderCard.Source brightness(Activity a);
+
+    /** Whether Broady is the home screen of this unit now. */
+    boolean isDefaultHome(Context c);
+
+    /** Make Broady the home screen. {@code done} runs on the UI thread when the attempt is finished. */
+    void makeDefaultHome(HomeActivity a, Runnable done);
+
+    /** Go back to the unit's built-in launcher; Broady stays installed. */
+    void restoreHome(HomeActivity a, Runnable done);
+
+    /** A shell command through the unit's own ADB. Internal only: no card, user or other app runs one. */
+    void systemCommand(Context c, String cmd, Runnable onAsk, LocalAdb.Result done);
+
+    /** What this unit can repair, or an empty list. Settings shows nothing while it is empty. */
+    List<Repair> repairs();
+}

@@ -1,39 +1,24 @@
 package io.github.eatheun.broady.cards;
 
 import android.app.Activity;
-import android.content.BroadcastReceiver;
-import android.content.ContentResolver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.SharedPreferences;
-import android.database.ContentObserver;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
-import android.media.AudioManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.SystemClock;
-import android.provider.Settings;
 import android.view.Gravity;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.ui.Ui;
-import io.github.eatheun.broady.units.VolumeSteps;
+import io.github.eatheun.broady.units.Units;
 
 /** The Volume and Brightness slider card. Its value follows changes made elsewhere (physical buttons, the system). */
 public final class SliderCard extends FrameLayout {
@@ -100,180 +85,18 @@ public final class SliderCard extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
-    /** The real volume on an NWD head unit: the knob value the MCU stores (an ordinary app can only read it). */
-    public static final String MCU_VOLUME = "mcu_system_volume";
-
     /**
-     * Volume. On ordinary Android: the media volume (STREAM_MUSIC) is set directly. On an NWD head unit the Android
-     * volume is locked at maximum and the real volume is in the MCU ({@link #MCU_VOLUME}), so the slider imitates the
-     * knob; its stepping rules are in {@link VolumeSteps}.
+     * Volume. The value source comes from the unit of this head unit ({@link Units}): the media volume on an ordinary
+     * unit, and the knob value on a firmware that keeps the real volume out of Android.
      */
-    public static SliderCard volume(final Context c) {
-        final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-        final ContentResolver cr = c.getContentResolver();
-        final SharedPreferences prefs = c.getSharedPreferences("volume", Context.MODE_PRIVATE);
-        final Handler h = new Handler(Looper.getMainLooper());
-        final int st = AudioManager.STREAM_MUSIC;
-        return new SliderCard(c, R.drawable.ic_volume, c.getString(R.string.volume), new Source() {
-            private BroadcastReceiver rx;
-            private ContentObserver obs;
-            private Runnable onChange;
-            private boolean warned;
-
-            private final VolumeSteps steps = new VolumeSteps();
-            private final Runnable step = this::step;
-
-            private int mcu() {
-                return Settings.System.getInt(cr, MCU_VOLUME, -1);
-            }
-
-            private int mcuMax() {
-                return VolumeSteps.mcuMax(prefs.getInt("max", VolumeSteps.DEFAULT_MAX), mcu());
-            }
-
-            @Override public float get() {
-                int v = mcu();
-                if (v >= 0) return v / (float) mcuMax();
-                int max = am.getStreamMaxVolume(st);
-                return max <= 0 ? 0 : am.getStreamVolume(st) / (float) max;
-            }
-
-            @Override public void set(float v) {
-                if (mcu() < 0) {
-                    int idx = Math.round(v * am.getStreamMaxVolume(st));
-                    if (idx != am.getStreamVolume(st)) am.setStreamVolume(st, idx, 0);
-                    return;
-                }
-                steps.setTarget(Math.round(v * mcuMax()));
-                if (!steps.waiting()) {
-                    h.removeCallbacks(step);
-                    h.post(step);
-                }
-            }
-
-            /** One step: check the result of the previous step, then send the next step towards the target. */
-            private void step() {
-                int cur = mcu();
-                steps.step(cur, prefs.getInt("via", VolumeSteps.VIA_UNKNOWN));
-                if (steps.rememberVia != VolumeSteps.VIA_UNKNOWN) {
-                    prefs.edit().putInt("via", steps.rememberVia).apply();
-                }
-                if (steps.learnMax >= 0) prefs.edit().putInt("max", steps.learnMax).apply();
-                if (steps.action == VolumeSteps.Action.GIVE_UP) {
-                    warn();
-                    // Put the slider back to the real volume.
-                    if (onChange != null) onChange.run();
-                } else if (steps.action == VolumeSteps.Action.SEND) {
-                    if (steps.via == VolumeSteps.VIA_KEY) {
-                        int code = steps.up ? KeyEvent.KEYCODE_VOLUME_UP : KeyEvent.KEYCODE_VOLUME_DOWN;
-                        long now = SystemClock.uptimeMillis();
-                        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
-                        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
-                    } else {
-                        am.adjustStreamVolume(st, steps.up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
-                    }
-                    // The MCU needs a moment to update its value; wait before checking the result.
-                    h.postDelayed(step, 250);
-                }
-            }
-
-            private void warn() {
-                if (warned) return;
-                warned = true;
-                Toast.makeText(c, c.getString(R.string.toast_volume_mcu),
-                        Toast.LENGTH_LONG).show();
-            }
-
-            @Override public void release() { }
-
-            @Override public void watch(final Runnable changed) {
-                onChange = changed;
-                rx = new BroadcastReceiver() {
-                    @Override public void onReceive(Context ctx, Intent i) {
-                        changed.run();
-                    }
-                };
-                // A hidden but widely used broadcast; sent every time the volume changes, including from the steering wheel buttons.
-                IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
-                f.addAction("com.nwd.action.VOLUME_CHANGED");
-                c.registerReceiver(rx, f);
-                // The NWD knob: the MCU value changes without an Android volume broadcast.
-                obs = new ContentObserver(h) {
-                    @Override public void onChange(boolean self) {
-                        changed.run();
-                    }
-                };
-                cr.registerContentObserver(Settings.System.getUriFor(MCU_VOLUME), false, obs);
-            }
-
-            @Override public void unwatch() {
-                if (rx != null) c.unregisterReceiver(rx);
-                if (obs != null) cr.unregisterContentObserver(obs);
-                rx = null;
-                obs = null;
-                h.removeCallbacks(step);
-                steps.reset();
-            }
-        });
+    public static SliderCard volume(Context c) {
+        return new SliderCard(c, R.drawable.ic_volume, c.getString(R.string.volume), Units.get(c).volume(c));
     }
 
-    /**
-     * System brightness needs the "Modify system settings" permission (./build.sh install grants it over ADB). Without
-     * it the slider still works, but only for the home window, and the user is pointed to its permission screen once.
-     */
-    public static SliderCard brightness(final Activity a) {
-        final ContentResolver cr = a.getContentResolver();
-        return new SliderCard(a, R.drawable.ic_brightness, a.getString(R.string.brightness), new Source() {
-            private ContentObserver obs;
-            private boolean asked;
-
-            @Override public float get() {
-                return Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f;
-            }
-
-            @Override public void set(float v) {
-                int val = Math.max(5, Math.round(v * 255));
-                if (Settings.System.canWrite(a)) {
-                    try {
-                        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
-                                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-                        Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, val);
-                    } catch (RuntimeException ignored) { }
-                    window(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
-                } else {
-                    window(val / 255f);
-                }
-            }
-
-            private void window(float b) {
-                WindowManager.LayoutParams lp = a.getWindow().getAttributes();
-                if (lp.screenBrightness == b) return;
-                lp.screenBrightness = b;
-                a.getWindow().setAttributes(lp);
-            }
-
-            @Override public void release() {
-                if (Settings.System.canWrite(a) || asked) return;
-                asked = true;
-                Toast.makeText(a, a.getString(R.string.toast_brightness_perm),
-                        Toast.LENGTH_LONG).show();
-                Ui.start(a, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + a.getPackageName())));
-            }
-
-            @Override public void watch(final Runnable changed) {
-                obs = new ContentObserver(new Handler(Looper.getMainLooper())) {
-                    @Override public void onChange(boolean self) {
-                        changed.run();
-                    }
-                };
-                cr.registerContentObserver(Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS), false, obs);
-            }
-
-            @Override public void unwatch() {
-                if (obs != null) cr.unregisterContentObserver(obs);
-                obs = null;
-            }
-        });
+    /** Screen brightness, from the unit of this head unit ({@link Units}). */
+    public static SliderCard brightness(Activity a) {
+        return new SliderCard(a, R.drawable.ic_brightness, a.getString(R.string.brightness),
+                Units.get(a).brightness(a));
     }
 
     /** The slider: a grey track, a gradient blue fill, a white knob. */

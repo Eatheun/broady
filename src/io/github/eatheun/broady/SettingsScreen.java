@@ -19,7 +19,8 @@ import java.util.Locale;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
-import io.github.eatheun.broady.units.HomeSwitch;
+import io.github.eatheun.broady.units.Unit;
+import io.github.eatheun.broady.units.Units;
 
 /**
  * The Settings screen. It scrolls, because it now holds the language, unit and accessibility choices next to the
@@ -115,8 +116,9 @@ final class SettingsScreen extends ScrollView {
         launcherBtn = row(y += STEP, a.getString(R.string.settings_make_home_title),
                 a.getString(R.string.settings_make_home_desc),
                 v -> {
-                    if (HomeSwitch.isDefault(act)) HomeSwitch.restore(act, this::refresh);
-                    else HomeSwitch.makeDefault(act, this::refresh);
+                    Unit u = Units.get(act);
+                    if (u.isDefaultHome(act)) u.restoreHome(act, this::refresh);
+                    else u.makeDefaultHome(act, this::refresh);
                 });
         locBtn = row(y += STEP, a.getString(R.string.settings_location_title),
                 a.getString(R.string.settings_location_desc), v -> act.askLocation());
@@ -237,7 +239,8 @@ final class SettingsScreen extends ScrollView {
         select(textSizeBtns, indexOf(TEXT_SIZES, Ui.textSizePref(act)));
         select(contrastBtns, Ui.highContrast(act) ? 0 : 1);
         select(motionBtns, Ui.reducedMotion(act) ? 0 : 1);
-        state(launcherBtn, HomeSwitch.isDefault(act), act.getString(R.string.status_active), act.getString(R.string.action_make_default));
+        state(launcherBtn, Units.get(act).isDefaultHome(act), act.getString(R.string.status_active),
+                act.getString(R.string.action_make_default));
         state(locBtn, Loc.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
         state(notifBtn, Media.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_open));
         state(brightBtn, Settings.System.canWrite(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
