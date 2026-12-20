@@ -1,0 +1,128 @@
+/* Broady theme.
+ *
+ * The look of the app: the colours of the day and the night, the corners the app shares, the fonts it uses and
+ * the two spacings every screen keeps. This copy ships inside the app and is the built-in look.
+ *
+ * This is not CSS. It is a small set of rules in a CSS-like shape and only these are read: a block named day,
+ * night or both, and inside it lines of name and value. Comments may be written anywhere between the rules.
+ * written the way CSS writes them, #RGB, #RRGGBB or #RRGGBBAA. Corners and spacing are design units on the
+ * 1280x720 stage, and a font is a family name.
+ *
+ * A rule the app does not know, or a file that is missing one of these, is not read at all: Broady keeps the
+ * built-in look and writes the reason to the log once. Put your own copy of this file in Broady's folder on the
+ * unit to change the look without rebuilding the app.
+ */
+
+/* The corners and spacing every screen shares, and the fonts. These do not change with the theme. */
+both {
+  /* A card, and the panels inside a card. */
+  corner-card: 26;
+  corner-inner: 20;
+  /* The menu bar, and the edge the content of a screen starts at. */
+  sidebar-width: 108;
+  content-edge: 128;
+  /* The three fonts the interface is set in. */
+  font-regular: sans-serif;
+  font-medium: sans-serif-medium;
+  font-bold: sans-serif;
+}
+
+/* The day look. */
+day {
+  /* text */
+  text: #16161AFF;
+  text-2: #5E5850FF;
+  text-3: #948C82FF;
+  /* accent */
+  accent: #1A6DEBFF;
+  accent-light: #4C93F7FF;
+  /* fill */
+  fill-top: #4C93F7FF;
+  fill-bottom: #1A6DEBFF;
+  /* track */
+  track: #00000029;
+  /* off */
+  off: #0000004D;
+  /* line */
+  line: #00000026;
+  /* stroke */
+  stroke: #FFFFFFB3;
+  /* ripple */
+  ripple: #00000026;
+  /* card */
+  card-top: #FFFFFF8F;
+  card-bottom: #FFFFFF5C;
+  /* inner */
+  inner-top: #FFFFFFA6;
+  inner-bottom: #FFFFFF80;
+  /* field */
+  field-top: #FFFFFFA6;
+  field-bottom: #FFFFFF80;
+  /* over */
+  over-top: #FFFFFFF5;
+  over-bottom: #FFFFFFEB;
+  /* button */
+  button-top: #FFFFFFF2;
+  button-bottom: #F4F1ECCC;
+  /* side */
+  side-top: #FFFFFF8C;
+  side-bottom: #FFFFFF66;
+  /* select */
+  select-top: #EEF5FEF2;
+  select-bottom: #DCE9FCE6;
+  select-fg: #1A6DEBFF;
+  /* chip */
+  chip: #FFFFFF73;
+  /* window */
+  window: #E9DCCBFF;
+}
+
+/* The night look. */
+night {
+  /* text */
+  text: #F1F0F8FF;
+  text-2: #B3B2CAFF;
+  text-3: #7F7E99FF;
+  /* accent */
+  accent: #7076F0FF;
+  accent-light: #9EA3FFFF;
+  /* fill */
+  fill-top: #9EA3FFFF;
+  fill-bottom: #7076F0FF;
+  /* track */
+  track: #FFFFFF33;
+  /* off */
+  off: #FFFFFF4D;
+  /* line */
+  line: #FFFFFF26;
+  /* stroke */
+  stroke: #FFFFFF2E;
+  /* ripple */
+  ripple: #FFFFFF33;
+  /* card */
+  card-top: #23243A9E;
+  card-bottom: #15162A8A;
+  /* inner */
+  inner-top: #FFFFFF1F;
+  inner-bottom: #FFFFFF0F;
+  /* field */
+  field-top: #FFFFFF29;
+  field-bottom: #FFFFFF14;
+  /* over */
+  over-top: #23253CEB;
+  over-bottom: #1A1C30E0;
+  /* button */
+  button-top: #FFFFFF40;
+  button-bottom: #FFFFFF1F;
+  /* side */
+  side-top: #121320B3;
+  side-bottom: #1213208C;
+  /* select */
+  select-top: #7076F059;
+  select-bottom: #7076F038;
+  select-fg: #D2D4FFFF;
+  /* chip */
+  chip: #FFFFFF1F;
+  /* window */
+  window: #15151FFF;
+}

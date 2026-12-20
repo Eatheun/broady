@@ -28,11 +28,13 @@ public final class ThemeFile {
         "button-top", "button-bottom", "side-top", "side-bottom",
         "select-top", "select-bottom", "select-fg", "chip", "window",
     };
-    /** The corner and spacing rules, in the {@code both} block. Every one must be set. */
+    /**
+     * The corner and spacing rules, in the {@code both} block. Every one must be set. These are the values the app
+     * shares rather than every radius it draws: a card, a panel inside a card, the width of the menu bar and the edge
+     * the content starts at. A later change can widen the set.
+     */
     static final String[] NUMBERS = {
-        "corner-card", "corner-inner", "corner-over", "corner-field",
-        "corner-chip", "corner-select", "corner-art", "corner-mini",
-        "sidebar-width", "content-edge",
+        "corner-card", "corner-inner", "sidebar-width", "content-edge",
     };
     /** The font rules, in the {@code both} block. Every one must be set. */
     static final String[] FONTS = {"font-regular", "font-medium", "font-bold"};
