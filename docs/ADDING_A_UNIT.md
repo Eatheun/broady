@@ -35,6 +35,11 @@ unit through the `Unit` interface.
 | `systemCommand(Context, String, Runnable, LocalAdb.Result)` | A shell command through the unit's own ADB. |
 | `repairs()` | What this unit can repair, or an empty list. |
 
+`name()` is a value the unit report prints, not an interface label, so it is not one of the labels that
+[CONTRIBUTING.md](../CONTRIBUTING.md#rules-the-reviews-hold-to) keeps in the string resources.
+It stays in English on every unit, as the product name "NWD K2401" does, so a translated report shows
+translated labels with an untranslated unit name.
+
 `SliderCard.Source` is reused for volume and brightness so a unit changes the value a slider works
 with without touching the slider view.
 `LocalAdb` runs a command over the unit's own ADB on 127.0.0.1:5555, which needs no computer; a
