@@ -16,6 +16,11 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
+import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.units.HomeSwitch;
+
 /**
  * The Settings screen. It scrolls, because it now holds the language, unit and accessibility choices next to the
  * permissions the home features need. Every row is a card with a title, a one-line description and its buttons.

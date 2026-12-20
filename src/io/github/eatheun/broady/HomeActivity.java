@@ -17,6 +17,14 @@ import android.widget.FrameLayout;
 
 import java.util.Locale;
 
+import io.github.eatheun.broady.cards.Clock;
+import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.ui.SilkBackground;
+import io.github.eatheun.broady.ui.Ui;
+
 /**
  * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
  * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.

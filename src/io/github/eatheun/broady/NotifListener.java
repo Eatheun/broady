@@ -11,6 +11,10 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 
+import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.core.NotifText;
+
 /**
  * Notification access is used for only two things: reading other apps' media sessions (Media) and reading Google
  * Maps/Waze navigation notifications for the turn instruction on home (Nav). Other apps' notifications are not read.

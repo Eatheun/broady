@@ -24,6 +24,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.eatheun.broady.cards.AppGrid;
+import io.github.eatheun.broady.cards.MiniPlayer;
+import io.github.eatheun.broady.cards.Shortcuts;
+import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.ui.Ui;
+
 /** The All Apps screen: search, category tabs, a paged grid, the mini player, and the button back to Home. */
 final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host {
     private static final int[] TAB_CAT = {-1, Apps.NAV, Apps.MEDIA, Apps.SYSTEM};

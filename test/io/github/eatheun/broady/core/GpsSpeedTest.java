@@ -1,0 +1,39 @@
+package io.github.eatheun.broady.core;
+
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+/** Speed from a GPS fix: only a GPS fix that is still recent and has a speed counts. */
+public class GpsSpeedTest {
+
+    @Test public void convertsMetresPerSecondToKmh() {
+        assertEquals(36, GpsSpeed.kmh(true, true, 0, 10f));
+        assertEquals(4, GpsSpeed.kmh(true, true, 0, 1f));
+        assertEquals(100, GpsSpeed.kmh(true, true, 0, 27.77f));
+    }
+
+    @Test public void ignoresSpeedBelowTwoKmh() {
+        // 1.8 km/h: the head unit is almost still, the speedometer must stay 0.
+        assertEquals(0, GpsSpeed.kmh(true, true, 0, 0.5f));
+        assertEquals(2, GpsSpeed.kmh(true, true, 0, 0.6f));
+    }
+
+    @Test public void ignoresFixWithoutSpeed() {
+        assertEquals(0, GpsSpeed.kmh(false, true, 0, 10f));
+    }
+
+    @Test public void ignoresNonGpsFix() {
+        // A network fix may be used for location, but not for the speedometer.
+        assertEquals(0, GpsSpeed.kmh(true, false, 0, 10f));
+    }
+
+    @Test public void ignoresOldFix() {
+        assertEquals(0, GpsSpeed.kmh(true, true, 4001, 10f));
+        assertEquals(0, GpsSpeed.kmh(true, true, 60_000, 10f));
+    }
+
+    @Test public void acceptsFixExactlyAtTheAgeLimit() {
+        assertEquals(36, GpsSpeed.kmh(true, true, 4000, 10f));
+    }
+}
