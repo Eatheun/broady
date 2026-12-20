@@ -23,7 +23,7 @@ import java.util.List;
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.SliderCard;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.core.Env;
 
 /**
  * What any Android head unit does: the media volume, the system brightness and Android's own "Home app" choice.
@@ -119,7 +119,7 @@ public class GenericUnit implements Unit {
                 asked = true;
                 Toast.makeText(a, a.getString(R.string.toast_brightness_perm),
                         Toast.LENGTH_LONG).show();
-                Ui.start(a, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + a.getPackageName())));
+                Env.start(a, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + a.getPackageName())));
             }
 
             @Override public void watch(final Runnable changed) {

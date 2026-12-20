@@ -11,6 +11,7 @@ import java.io.InputStreamReader;
 
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -57,12 +58,12 @@ public final class HomeSwitch {
                 .setMessage(msg)
                 .setNegativeButton(a.getString(R.string.action_close), null)
                 .setPositiveButton(a.getString(R.string.action_dev_options), (d, w) ->
-                        Ui.start(a, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
+                        Env.start(a, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
                 .show();
     }
 
     /** The Android "Home app" settings, or the main settings when that screen does not exist. */
     static void openHomeSettings(Context c) {
-        if (!Ui.start(c, new Intent(Settings.ACTION_HOME_SETTINGS))) Ui.start(c, new Intent(Settings.ACTION_SETTINGS));
+        if (!Env.start(c, new Intent(Settings.ACTION_HOME_SETTINGS))) Env.start(c, new Intent(Settings.ACTION_SETTINGS));
     }
 }

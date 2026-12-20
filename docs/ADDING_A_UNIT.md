@@ -92,11 +92,18 @@ addresses, installed apps, the build host and user, and the build fingerprint.
 The build display is copied without the user name in Android's default `eng.<user>.<date>` build number,
 and the launcher property is reported as Broady, the stock launcher or another launcher, never as a
 package name.
+The maker, model and build names are free text from the firmware vendor, so an IPv4, MAC or e-mail
+address inside any value is replaced with `[removed]` and the rest of the value is kept.
 Add a field to that list only when it helps to fix a unit and carries nothing private.
 
 The report is for a person reading an issue, so it names the unit and why it was picked, the build
 and screen facts, memory, and the two permission states.
 It is not a log: for anything deeper, ask for `adb logcat` separately.
+
+`./build.sh install` sets the launcher property on any unit that allows it.
+So a report that names the NWD K2401 only because a firmware property is set, with "Launcher
+property: Broady" and no MCU volume, may come from an ordinary unit: ask the reporter how Broady was
+installed.
 
 ## Keeping the home screen name
 

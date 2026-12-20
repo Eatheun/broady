@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.Toast;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
 
@@ -37,7 +38,7 @@ public final class Controls extends FrameLayout {
         // Player buttons keep their order in every language: previous on the left, next on the right.
         float end = playX + playSize + gap - pad;
         ImageView prev = Ui.add(this, Ui.icon(c, R.drawable.ic_prev, Ui.TEXT), Ui.layoutRtl ? end : 0, ty, touch, touch);
-        prev.setPadding(Ui.px(pad), Ui.px(pad), Ui.px(pad), Ui.px(pad));
+        prev.setPadding(Env.px(pad), Env.px(pad), Env.px(pad), Env.px(pad));
         prev.setContentDescription(c.getString(R.string.cd_prev));
         Ui.pressable(prev, -1);
         prev.setOnClickListener(v -> Media.get(c).prev());
@@ -59,7 +60,7 @@ public final class Controls extends FrameLayout {
         });
 
         ImageView next = Ui.add(this, Ui.icon(c, R.drawable.ic_next, Ui.TEXT), Ui.layoutRtl ? 0 : end, ty, touch, touch);
-        next.setPadding(Ui.px(pad), Ui.px(pad), Ui.px(pad), Ui.px(pad));
+        next.setPadding(Env.px(pad), Env.px(pad), Env.px(pad), Env.px(pad));
         next.setContentDescription(c.getString(R.string.cd_next));
         Ui.pressable(next, -1);
         next.setOnClickListener(v -> Media.get(c).next());

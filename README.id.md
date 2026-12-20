@@ -85,7 +85,7 @@ langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan d
 ## Unit mana yang didukung
 
 Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Semua
-posisi ditulis dalam unit desain 1280x720 dan diskalakan oleh `Ui.px()`, jadi layar landscape lain
+posisi ditulis dalam unit desain 1280x720 dan diskalakan oleh `Env.px()`, jadi layar landscape lain
 tetap berproporsi sama.
 
 | Unit | Status |

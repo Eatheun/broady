@@ -18,6 +18,7 @@ import java.util.List;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /** App list dialog used to pick a shortcut's content. */
@@ -72,19 +73,19 @@ public final class AppPicker {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = Ui.px(18);
-        row.setPadding(pad, Ui.px(8), pad, Ui.px(8));
-        row.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.px(68)));
+        int pad = Env.px(18);
+        row.setPadding(pad, Env.px(8), pad, Env.px(8));
+        row.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(68)));
         ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        row.addView(iv, new LinearLayout.LayoutParams(Ui.px(48), Ui.px(48)));
+        row.addView(iv, new LinearLayout.LayoutParams(Env.px(48), Env.px(48)));
         TextView tv = new TextView(c);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(20) * Ui.fontScale);
         tv.setTextColor(Ui.TEXT);
         tv.setSingleLine(true);
         tv.setGravity(Ui.textStart());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMarginStart(Ui.px(18));
+        lp.setMarginStart(Env.px(18));
         row.addView(tv, lp);
         return row;
     }

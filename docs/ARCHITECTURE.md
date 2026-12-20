@@ -22,15 +22,16 @@ ci/, .github/workflows/    build, unit tests, string checks and emulator screens
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
                            HomeActivity, the three screens, the sidebar, NotifListener
-src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles: no views
+src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env: no views
 src/io/github/eatheun/broady/ui/      design units, theme tokens, view builders, background
 src/io/github/eatheun/broady/cards/   the built-in cards
 src/io/github/eatheun/broady/units/   the Unit interface and one implementation per head unit
 ```
 
-Views and view builders never go in `core`. The only part of `ui` it uses is three helpers in `Ui` that
-build no view: `Apps` calls `Ui.start`, `Ui.px` and `Ui.locale` to open an app, size the icons and sort
-the list. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how to add a head unit.
+Views and view builders never go in `core`, and `core` imports nothing from `ui`, `cards` or `units`.
+Apart from the generated `R` and `Languages`, the one class it names in the root package is
+`NotifListener`, in `Media`: the listener must keep its class name there, because the user's
+notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how to add a head unit.
 
 ## The one activity
 
@@ -49,11 +50,12 @@ Broady is already in front goes back to the Home screen.
 
 ## Layout and theme
 
-Every position in the code is written in 1280x720 design units and turned into pixels by `Ui.px()`,
+Every position in the code is written in 1280x720 design units and turned into pixels by `Env.px()`,
 which scales by the smaller of the width and height ratios. The numbers in the source therefore match
-the mockup on any landscape screen.
+the mockup on any landscape screen. `Env` is the small class in `core` for what every package shares and
+no view is built for: that scale, the language choice, and opening another screen or app.
 
-`Ui` also holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
+`Ui` holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
 sets for Light or Dark, with stronger values on top when high contrast is on. Views read the tokens
 when they are built, which is why changing the theme means rebuilding the interface rather than
 repainting it. The card gradients, glass panels and ripples are all built in `Ui`, so a card is a
@@ -64,7 +66,7 @@ changes, so an idle screen costs no CPU. The Dark theme can use an optional
 `res/drawable-nodpi/wall_dark.jpg`; without that file it draws fabric folds instead. The file is
 looked up by name, not by resource id, so the build works without it and git ignores it.
 
-The interface language is a choice in shared preferences, not a system setting: `Ui.locale` reads
+The interface language is a choice in shared preferences, not a system setting: `Env.locale` reads
 it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
 from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
 them at the language again each time. A right-to-left language mirrors the layout because `Ui.at`
@@ -156,7 +158,7 @@ break and needs no device:
 - `TilesCache` - the request queue, retry delay, age and disk trimming.
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
-- `UnitReport` - the unit report text, and the build user it leaves out.
+- `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a

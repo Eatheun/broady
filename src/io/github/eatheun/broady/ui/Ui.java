@@ -1,8 +1,6 @@
 package io.github.eatheun.broady.ui;
 
-import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Outline;
@@ -19,14 +17,11 @@ import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Locale;
 
-import io.github.eatheun.broady.Languages;
-import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 
 /**
  * Shared units, colours and view builders. Every position is written in 1280x720 design units (the NWD K2401 screen)
@@ -50,7 +45,6 @@ public final class Ui {
     public static int FILL_T, FILL_B;
     public static int DIALOG;
 
-    public static float s = 1f;
     public static Typeface regular = Typeface.DEFAULT, medium = Typeface.DEFAULT, bold = Typeface.DEFAULT_BOLD;
     /** High-contrast theme on: stronger text, cards and edges. Set from Settings before the theme is applied. */
     public static boolean contrast;
@@ -194,20 +188,13 @@ public final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("showSpeed", show).apply();
     }
 
-    /** A saved choice from Settings. A missing or damaged one is the default, so the app always starts. */
-    @SuppressWarnings("unchecked")
-    private static <T> T saved(Context c, String key, T def) {
-        Object v = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getAll().get(key);
-        return def.getClass().isInstance(v) ? (T) v : def;
-    }
-
     /** The speed unit choice: "" follows the unit's region, "kmh" or "mph" is the explicit choice. */
     public static final String SPEED_FOLLOW = "", SPEED_KMH = "kmh", SPEED_MPH = "mph";
 
     /** True when the speedometer should read in km/h. Before a choice it follows the region of the unit's own system
      *  locale, never the interface language. */
     public static boolean speedKmh(Context c) {
-        String u = saved(c, "speedUnit", SPEED_FOLLOW);
+        String u = Env.saved(c, "speedUnit", SPEED_FOLLOW);
         if (SPEED_MPH.equals(u)) return false;
         if (SPEED_KMH.equals(u)) return true;
         return !usesMph(unitLocale());
@@ -225,7 +212,7 @@ public final class Ui {
 
     /** High-contrast theme: stronger text, accent, card fill and edges, so it reads in bright sunlight. */
     public static boolean highContrast(Context c) {
-        return saved(c, "highContrast", false);
+        return Env.saved(c, "highContrast", false);
     }
 
     public static void setHighContrast(Context c, boolean on) {
@@ -234,7 +221,7 @@ public final class Ui {
 
     /** Reduced motion: no ripple or page animation. */
     public static boolean reducedMotion(Context c) {
-        return saved(c, "reducedMotion", false);
+        return Env.saved(c, "reducedMotion", false);
     }
 
     public static void setReducedMotion(Context c, boolean on) {
@@ -255,7 +242,7 @@ public final class Ui {
 
     /** The text size choice: "small", "normal" (the default) or "large". An unknown one is normal. */
     public static String textSizePref(Context c) {
-        String v = saved(c, "textSize", "normal");
+        String v = Env.saved(c, "textSize", "normal");
         return "small".equals(v) || "large".equals(v) ? v : "normal";
     }
 
@@ -266,33 +253,14 @@ public final class Ui {
         fontScale = textScale(c);
     }
 
-    /** The language choice: "" follows the unit's own locale, or one of the tags in {@link Languages#TAGS}. */
-    public static final String LANG_FOLLOW = "";
-
-    /** The language the interface uses now: the Settings choice, or the unit's own locale when following it. */
-    public static Locale locale(Context c) {
-        String lang = langPref(c);
-        return lang.equals(LANG_FOLLOW) ? Locale.getDefault() : Locale.forLanguageTag(lang);
-    }
-
     /** The unit's own system locale, which the interface language never changes. */
     public static Locale unitLocale() {
         return Resources.getSystem().getConfiguration().getLocales().get(0);
     }
 
-    public static void setLangPref(Context c, String lang) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("lang", lang).apply();
-    }
-
-    /** The language choice. One the app does not have follows the unit. */
-    public static String langPref(Context c) {
-        String lang = saved(c, "lang", LANG_FOLLOW);
-        return Arrays.asList(Languages.TAGS).contains(lang) ? lang : LANG_FOLLOW;
-    }
-
     /** True when the chosen language reads right-to-left, so the layout mirrors. */
     public static boolean rtl(Context c) {
-        return TextUtils.getLayoutDirectionFromLocale(locale(c)) == View.LAYOUT_DIRECTION_RTL;
+        return TextUtils.getLayoutDirectionFromLocale(Env.locale(c)) == View.LAYOUT_DIRECTION_RTL;
     }
 
     /** The theme that should be active now; Auto means dark from 18:00 to 06:00. */
@@ -306,26 +274,22 @@ public final class Ui {
     }
 
     public static void init(int w, int h) {
-        s = Math.min(w / W, h / H);
+        Env.s = Math.min(w / W, h / H);
         regular = Typeface.create("sans-serif", Typeface.NORMAL);
         medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         bold = Typeface.create("sans-serif", Typeface.BOLD);
     }
 
-    public static int px(float u) {
-        return Math.round(u * s);
-    }
-
     public static float pxf(float u) {
-        return u * s;
+        return u * Env.s;
     }
 
     public static FrameLayout.LayoutParams at(float x, float y, float w, float h) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, px(w)), Math.max(1, px(h)));
-        lp.topMargin = px(y);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, Env.px(w)), Math.max(1, Env.px(h)));
+        lp.topMargin = Env.px(y);
         // Right-to-left: x is measured from the right edge, so the whole layout mirrors.
-        if (layoutRtl) lp.rightMargin = px(x);
-        else lp.leftMargin = px(x);
+        if (layoutRtl) lp.rightMargin = Env.px(x);
+        else lp.leftMargin = Env.px(x);
         return lp;
     }
 
@@ -337,9 +301,9 @@ public final class Ui {
         if (fontScale > 1f && v instanceof TextView) {
             TextView t = (TextView) v;
             Paint.FontMetrics m = t.getPaint().getFontMetrics();
-            float need = (m.descent - m.ascent) * t.getMaxLines() / s + 1;
+            float need = (m.descent - m.ascent) * t.getMaxLines() / Env.s + 1;
             if (need > h) {
-                float lift = (need - m.descent / s) * (1 - 1 / fontScale);
+                float lift = (need - m.descent / Env.s) * (1 - 1 / fontScale);
                 y -= lift;
                 h = Math.max(h + lift, need);
             }
@@ -350,7 +314,7 @@ public final class Ui {
 
     /** The width of a one-line text in design units. */
     public static float width(TextView t) {
-        return t.getPaint().measureText(t.getText().toString()) / s;
+        return t.getPaint().measureText(t.getText().toString()) / Env.s;
     }
 
     /** Show a one-line text of the given size; a larger text size is held back as far as needed to fit in w. */
@@ -405,7 +369,7 @@ public final class Ui {
     public static GradientDrawable glass(float radius, int top, int bottom) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {top, bottom});
         shape(g, radius);
-        g.setStroke(Math.max(1, px(1.5f)), STROKE);
+        g.setStroke(Math.max(1, Env.px(1.5f)), STROKE);
         return g;
     }
 
@@ -461,17 +425,6 @@ public final class Ui {
             }
         });
         v.setClipToOutline(true);
-    }
-
-    public static boolean start(Context c, Intent i) {
-        try {
-            if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            c.startActivity(i);
-            return true;
-        } catch (RuntimeException e) {
-            Toast.makeText(c, c.getString(R.string.toast_cannot_open), Toast.LENGTH_SHORT).show();
-            return false;
-        }
     }
 
     public static String mmss(long ms) {

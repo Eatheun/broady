@@ -21,6 +21,7 @@ import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
 
@@ -52,7 +53,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         appName = Ui.add(this, Ui.text(c, 17, Ui.medium, Ui.TEXT), 270, 20, 360, 22);
         status = Ui.add(this, Ui.text(c, 13, Ui.regular, Ui.TEXT2), 270, 44, 360, 18);
         heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 640, 16, 48, 48);
-        heart.setPadding(Ui.px(9), Ui.px(9), Ui.px(9), Ui.px(9));
+        heart.setPadding(Env.px(9), Env.px(9), Env.px(9), Env.px(9));
         heart.setContentDescription(c.getString(R.string.cd_like));
         Ui.pressable(heart, -1);
         heart.setOnClickListener(v -> Media.get(c).like());
@@ -73,7 +74,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private void open() {
         Context c = getContext();
         if (!Media.allowed(c)) {
-            Ui.start(c, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            Env.start(c, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
             return;
         }
         Media m = Media.get(c);
@@ -95,7 +96,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             appIcon.setImageResource(R.drawable.ic_music);
             appIcon.setImageTintList(ColorStateList.valueOf(Ui.WHITE));
             appIcon.setBackground(Ui.accent(-1));
-            int pad = Ui.px(8);
+            int pad = Env.px(8);
             appIcon.setPadding(pad, pad, pad, pad);
         }
         appName.setText(app != null ? app.label : c.getString(R.string.media_music));
@@ -152,7 +153,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private void placeholderArt() {
         art.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Ui.dark ? new int[] {0xFF5A5DA8, 0xFF25263F} : new int[] {0xFFF0D3A8, 0xFFC4936A}));
         art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = Ui.px(62);
+        int pad = Env.px(62);
         art.setPadding(pad, pad, pad, pad);
         art.setImageResource(R.drawable.ic_music);
         art.setImageTintList(ColorStateList.valueOf(0xE6FFFFFF));

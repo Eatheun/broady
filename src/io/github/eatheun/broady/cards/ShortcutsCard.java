@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /** The Shortcuts card: 3x2 apps. Tap the pencil (or long-press one icon) to change what is in it. */
@@ -27,7 +28,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         title = Ui.add(this, Ui.text(c, 22, Ui.bold, Ui.TEXT), 26, 26, 300, 30);
         title.setText(c.getString(R.string.shortcuts_title));
         edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), 348, 16, 48, 48);
-        edit.setPadding(Ui.px(11), Ui.px(11), Ui.px(11), Ui.px(11));
+        edit.setPadding(Env.px(11), Env.px(11), Env.px(11), Env.px(11));
         edit.setContentDescription(c.getString(R.string.cd_edit));
         Ui.pressable(edit, -1);
         edit.setOnClickListener(v -> setEditing(!editing));
@@ -85,7 +86,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
                 iv.setImageResource(R.drawable.ic_add);
                 iv.setImageTintList(ColorStateList.valueOf(Ui.TEXT3));
                 iv.setBackground(Ui.round(Ui.CHIP, 20));
-                int pad = Ui.px(24);
+                int pad = Env.px(24);
                 iv.setPadding(pad, pad, pad, pad);
                 String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
                 labels[i].setText(label);

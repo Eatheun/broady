@@ -22,6 +22,7 @@ import java.util.Date;
 
 import io.github.eatheun.broady.cards.Clock;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Ui;
@@ -54,7 +55,7 @@ final class Sidebar extends FrameLayout {
                 new int[] {Ui.SIDE_A, Ui.SIDE_B}));
         View edge = new View(c);
         edge.setBackgroundColor(Ui.STROKE);
-        addView(edge, new LayoutParams(Math.max(1, Ui.px(1.5f)), ViewGroup.LayoutParams.MATCH_PARENT,
+        addView(edge, new LayoutParams(Math.max(1, Env.px(1.5f)), ViewGroup.LayoutParams.MATCH_PARENT,
                 right ? Gravity.LEFT : Gravity.RIGHT));
 
         clock = Ui.add(this, Ui.text(c, 30, Ui.medium, Ui.TEXT), 0, 22, 108, 38);

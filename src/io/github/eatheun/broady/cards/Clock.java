@@ -10,6 +10,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -24,11 +25,11 @@ public final class Clock {
         Configuration unit = new Configuration();
         unit.setLocale(Ui.unitLocale());
         boolean h24 = DateFormat.is24HourFormat(c.createConfigurationContext(unit));
-        return new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Ui.locale(c)).format(d);
+        return new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Env.locale(c)).format(d);
     }
 
     public static String date(Context c, Date d) {
-        Locale l = Ui.locale(c);
+        Locale l = Env.locale(c);
         return new SimpleDateFormat(DateFormat.getBestDateTimePattern(l, "EEEEdMMMM"), l).format(d);
     }
 

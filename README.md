@@ -82,7 +82,7 @@ copy-one-file, translate-it, add-one-link step described in
 ## What works on which unit
 
 Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. All positions are
-written in 1280x720 design units and scaled by `Ui.px()`, so another landscape screen keeps the same
+written in 1280x720 design units and scaled by `Env.px()`, so another landscape screen keeps the same
 proportions.
 
 | Unit | Status |

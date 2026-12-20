@@ -19,6 +19,7 @@ import android.widget.Toast;
 
 import java.util.Locale;
 
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
@@ -72,7 +73,7 @@ final class SettingsScreen extends ScrollView {
         float y = TOP;
         FrameLayout lang = rowBox(y, a.getString(R.string.settings_lang_title),
                 a.getString(R.string.settings_lang_desc), 700);
-        langBtn = choice(lang, 0, 1, 240, languageName(Ui.langPref(a)), v -> pickLanguage());
+        langBtn = choice(lang, 0, 1, 240, languageName(Env.langPref(a)), v -> pickLanguage());
         langBtn.setBackground(Ui.field(26));
         FrameLayout theme = rowBox(y += STEP, a.getString(R.string.settings_theme_title),
                 a.getString(R.string.settings_theme_desc), 700);
@@ -128,45 +129,45 @@ final class SettingsScreen extends ScrollView {
                 a.getString(R.string.settings_location_desc), v -> act.askLocation());
         notifBtn = row(y += STEP, a.getString(R.string.settings_notif_title),
                 a.getString(R.string.settings_notif_desc),
-                v -> Ui.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+                v -> Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         brightBtn = row(y += STEP, a.getString(R.string.settings_brightness_title),
                 a.getString(R.string.settings_brightness_desc),
-                v -> Ui.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));
+                v -> Env.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));
         labelledRow(y += STEP, a.getString(R.string.settings_report_title),
                 a.getString(R.string.settings_report_desc),
                 a.getString(R.string.action_copy_unit_report), v -> copyUnitReport());
         TextView sys = row(y += STEP, a.getString(R.string.settings_android_title),
                 a.getString(R.string.settings_android_desc),
-                v -> Ui.start(act, new Intent(Settings.ACTION_SETTINGS)));
+                v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
         state(sys, false, "", a.getString(R.string.action_open));
 
         TextView ver = Ui.add(content, Ui.text(a, 15, Ui.regular, Ui.TEXT3), 140, y + ROW_H + 12, 600, 20);
         ver.setText(a.getString(R.string.app_name) + " " + version());
 
-        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.px(CONTENT_H)));
+        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(CONTENT_H)));
         refresh();
     }
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         boolean first = !isLaidOut();
         super.onLayout(changed, l, t, r, b);
-        if (first) scrollTo(0, Ui.px(startAt));
+        if (first) scrollTo(0, Env.px(startAt));
     }
 
     /** The scroll position in design units. */
     float position() {
-        return isLaidOut() ? getScrollY() / Ui.s : startAt;
+        return isLaidOut() ? getScrollY() / Env.s : startAt;
     }
 
     /** The list of languages: follow the unit, then every language the app has, each by its own name. */
     private void pickLanguage() {
         String[] tags = new String[Languages.TAGS.length + 1], names = new String[tags.length];
-        tags[0] = Ui.LANG_FOLLOW;
+        tags[0] = Env.LANG_FOLLOW;
         System.arraycopy(Languages.TAGS, 0, tags, 1, Languages.TAGS.length);
         for (int i = 0; i < tags.length; i++) names[i] = languageName(tags[i]);
         new AlertDialog.Builder(act, Ui.DIALOG)
                 .setTitle(act.getString(R.string.settings_lang_title))
-                .setSingleChoiceItems(names, indexOf(tags, Ui.langPref(act)), (d, which) -> {
+                .setSingleChoiceItems(names, indexOf(tags, Env.langPref(act)), (d, which) -> {
                     d.dismiss();
                     act.changeLanguage(tags[which]);
                 })
@@ -175,7 +176,7 @@ final class SettingsScreen extends ScrollView {
     }
 
     private String languageName(String tag) {
-        if (tag.equals(Ui.LANG_FOLLOW)) return act.getString(R.string.lang_follow);
+        if (tag.equals(Env.LANG_FOLLOW)) return act.getString(R.string.lang_follow);
         Configuration config = new Configuration();
         config.setLocale(Locale.forLanguageTag(tag));
         return act.createConfigurationContext(config).getString(R.string.language_name);
@@ -261,7 +262,7 @@ final class SettingsScreen extends ScrollView {
     }
 
     void refresh() {
-        langBtn.setText(languageName(Ui.langPref(act)));
+        langBtn.setText(languageName(Env.langPref(act)));
         describe(langBtn);
         select(themeBtns, indexOf(THEMES, Ui.themePref(act)));
         select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);

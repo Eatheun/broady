@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /** A 6x2 app grid per page; swipe left/right to change page. */
@@ -54,7 +55,7 @@ public final class AppGrid extends FrameLayout {
         this.host = host;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         strip = new FrameLayout(c);
-        addView(strip, new LayoutParams(Ui.px(pageWidth), LayoutParams.MATCH_PARENT));
+        addView(strip, new LayoutParams(Env.px(pageWidth), LayoutParams.MATCH_PARENT));
     }
 
     public void setOnPage(PageListener l) {
@@ -71,7 +72,7 @@ public final class AppGrid extends FrameLayout {
         Map<String, View> keep = new HashMap<>();
         pages = Math.max(1, (list.size() + PER - 1) / PER);
         LayoutParams lp = (LayoutParams) strip.getLayoutParams();
-        lp.width = Ui.px(pageDesign) * pages;
+        lp.width = Env.px(pageDesign) * pages;
         strip.setLayoutParams(lp);
         for (int i = 0; i < list.size(); i++) {
             Apps.App a = list.get(i);
@@ -110,7 +111,7 @@ public final class AppGrid extends FrameLayout {
     }
 
     private int pageWidth() {
-        return Ui.px(pageDesign);
+        return Env.px(pageDesign);
     }
 
     private void snap(int target) {

@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
 
@@ -53,7 +54,7 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
         } else {
             art.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Ui.dark ? new int[] {0xFF5A5DA8, 0xFF25263F} : new int[] {0xFFF0D3A8, 0xFFC4936A}));
             art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            int pad = Ui.px(18);
+            int pad = Env.px(18);
             art.setPadding(pad, pad, pad, pad);
             art.setImageResource(R.drawable.ic_music);
             art.setImageTintList(ColorStateList.valueOf(0xE6FFFFFF));

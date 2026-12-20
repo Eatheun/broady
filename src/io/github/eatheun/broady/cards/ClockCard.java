@@ -10,6 +10,7 @@ import android.widget.TextView;
 import java.util.Date;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Weather;
 import io.github.eatheun.broady.ui.Ui;
@@ -76,7 +77,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     }
 
     @Override public void onLocation(Location l) {
-        Weather.update(getContext(), l, Ui.locale(getContext()), this::showWeather);
+        Weather.update(getContext(), l, Env.locale(getContext()), this::showWeather);
     }
 
     @Override protected void onAttachedToWindow() {

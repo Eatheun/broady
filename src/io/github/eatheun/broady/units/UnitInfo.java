@@ -18,7 +18,7 @@ import io.github.eatheun.broady.R;
 /**
  * The unit report: what Broady sees on this head unit, as plain text for the clipboard. It is a fixed list of fields
  * and nothing else, so no serial number, Android ID, account, location, network name or address, installed app,
- * build host or build user can reach it; {@link UnitReport} lays the fields out.
+ * build host or build user can reach it; {@link UnitReport} lays the fields out and masks any address inside a value.
  */
 public final class UnitInfo {
     private UnitInfo() { }

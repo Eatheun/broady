@@ -28,8 +28,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import io.github.eatheun.broady.ui.Ui;
-
 /**
  * The installed app list with icons, category (Navigation/Media/System), hidden apps and open counts.
  * Loaded on a background thread and reloaded automatically when an app is installed, updated or removed.
@@ -184,7 +182,7 @@ public final class Apps {
     public boolean launch(Context c, App a) {
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(a.cn)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-        if (!Ui.start(c, i)) return false;
+        if (!Env.start(c, i)) return false;
         prefs.edit().putInt("n:" + a.key(), count(a) + 1).apply();
         return true;
     }
@@ -201,7 +199,7 @@ public final class Apps {
             return;
         }
         loading = true;
-        final int size = Math.max(96, Ui.px(124));
+        final int size = Math.max(96, Env.px(124));
         new Thread(() -> {
             final List<App> list = load(size);
             main.post(() -> {
@@ -237,7 +235,7 @@ public final class Apps {
             }
             out.add(new App(cn, label, categorize(ai.applicationInfo, label), icon));
         }
-        final Collator col = Collator.getInstance(Ui.locale(ctx));
+        final Collator col = Collator.getInstance(Env.locale(ctx));
         Collections.sort(out, (a, b) -> col.compare(a.label, b.label));
         return out;
     }

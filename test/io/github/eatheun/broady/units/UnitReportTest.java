@@ -7,7 +7,7 @@ import java.util.List;
 
 import org.junit.Test;
 
-/** The unit report text: the fields in the order they are given, and a build display without its build user. */
+/** The unit report text: the fields in the order they are given, with no address and no build user in a value. */
 public class UnitReportTest {
 
     private static List<UnitReport.Field> fields(String... labelValue) {
@@ -30,9 +30,39 @@ public class UnitReportTest {
         assertEquals("", UnitReport.text(new ArrayList<UnitReport.Field>()));
     }
 
-    @Test public void keepsAVersionThatLooksLikeAnAddress() {
-        assertEquals("Display: K2401-10.1.2.3\nScreen: 1280x720\nMemory: 1024 MB",
-                UnitReport.text(fields("Display", "K2401-10.1.2.3", "Screen", "1280x720", "Memory", "1024 MB")));
+    @Test public void masksAnIpAddressAndKeepsTheRestOfTheValue() {
+        assertEquals("Display: K2401-[removed]", UnitReport.text(fields("Display", "K2401-10.1.2.3")));
+        assertEquals("Board: unit at [removed] over adb",
+                UnitReport.text(fields("Board", "unit at 192.168.1.50 over adb")));
+        assertEquals("Model: K2401_[removed]_v2", UnitReport.text(fields("Model", "K2401_192.168.1.5_v2")));
+    }
+
+    @Test public void masksAMacAddressAndKeepsTheRestOfTheValue() {
+        assertEquals("Model: K2401 [removed] rev2", UnitReport.text(fields("Model", "K2401 AC:DE:FB:01:22:33 rev2")));
+        assertEquals("Device: wlan_[removed]", UnitReport.text(fields("Device", "wlan_ac-de-fb-01-22-33")));
+    }
+
+    @Test public void masksAnEmailAddressAndKeepsTheRestOfTheValue() {
+        assertEquals("Maker: ACME ([removed])", UnitReport.text(fields("Maker", "ACME (me@example.com)")));
+        assertEquals("Maker: ACME [removed] Ltd",
+                UnitReport.text(fields("Maker", "ACME first.last+car@unit.my-car.example.org Ltd")));
+        assertEquals("Maker: [removed]", UnitReport.text(fields("Maker", "10.0.0.1@example.com")));
+    }
+
+    @Test public void aValueThatIsOnlyAnAddressIsOnlyTheMask() {
+        assertEquals("Board: [removed]\nModel: [removed]\nMaker: [removed]",
+                UnitReport.text(fields("Board", "10.0.0.1", "Model", "AC:DE:FB:01:22:33", "Maker", "me@example.com")));
+    }
+
+    @Test public void masksEveryAddressInAValue() {
+        assertEquals("Display: [removed] and [removed]",
+                UnitReport.text(fields("Display", "10.0.0.1 and AC:DE:FB:01:22:33")));
+    }
+
+    @Test public void aValueWithNoAddressIsKept() {
+        assertEquals("Display: K2401.1905.00A\nBuild: K2401-2018-01-01-12-34-56\nAndroid: 7.1.2\nScreen: 1280x720",
+                UnitReport.text(fields("Display", "K2401.1905.00A", "Build", "K2401-2018-01-01-12-34-56",
+                        "Android", "7.1.2", "Screen", "1280x720")));
     }
 
     @Test public void theBuildDisplayLosesItsBuildUser() {
