@@ -6,6 +6,7 @@ import android.widget.FrameLayout;
 
 import io.github.eatheun.broady.cards.ClockCard;
 import io.github.eatheun.broady.cards.DriveCard;
+import io.github.eatheun.broady.cards.MapBackdrop;
 import io.github.eatheun.broady.cards.MediaCard;
 import io.github.eatheun.broady.cards.ShortcutsCard;
 import io.github.eatheun.broady.cards.SliderCard;
@@ -35,6 +36,7 @@ final class HomeScreen extends FrameLayout {
     private static View build(Activity a, String id) {
         try {
             switch (id) {
+                case "map": return new MapBackdrop(a);
                 case "clock": return new ClockCard(a);
                 case "drive": return new DriveCard(a);
                 case "shortcuts": return new ShortcutsCard(a);

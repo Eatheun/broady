@@ -31,7 +31,7 @@ public final class Look {
     public static final String THEME_NAME = "theme.css", LAYOUT_NAME = "layout.json";
 
     /** The cards Home can build, by the name layout.json uses. An unknown name rejects the file. */
-    public static final String[] CARDS = {"clock", "drive", "shortcuts", "media", "volume", "brightness"};
+    public static final String[] CARDS = {"map", "clock", "drive", "shortcuts", "media", "volume", "brightness"};
 
     private static ThemeFile theme;
     private static LayoutFile layout;
