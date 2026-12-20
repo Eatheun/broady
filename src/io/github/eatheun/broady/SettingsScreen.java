@@ -1,6 +1,8 @@
 package io.github.eatheun.broady;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -13,6 +15,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.Locale;
 
@@ -20,6 +23,7 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.Unit;
+import io.github.eatheun.broady.units.UnitInfo;
 import io.github.eatheun.broady.units.Units;
 
 /**
@@ -31,8 +35,8 @@ final class SettingsScreen extends ScrollView {
     private static final String[] TEXT_SIZES = {"small", "normal", "large"};
 
     private static final float ROW_H = 66, BTN_Y = 8, BTN_H = 50, STEP = 74, TOP = 96;
-    /** Thirteen rows, then the version line. */
-    private static final float CONTENT_H = TOP + 12 * STEP + ROW_H + 42;
+    /** Fourteen rows, then the version line. */
+    private static final float CONTENT_H = TOP + 13 * STEP + ROW_H + 42;
 
     private final HomeActivity act;
     /** The scroll position to start at, in design units. */
@@ -128,6 +132,9 @@ final class SettingsScreen extends ScrollView {
         brightBtn = row(y += STEP, a.getString(R.string.settings_brightness_title),
                 a.getString(R.string.settings_brightness_desc),
                 v -> Ui.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));
+        labelledRow(y += STEP, a.getString(R.string.settings_report_title),
+                a.getString(R.string.settings_report_desc),
+                a.getString(R.string.action_copy_unit_report), v -> copyUnitReport());
         TextView sys = row(y += STEP, a.getString(R.string.settings_android_title),
                 a.getString(R.string.settings_android_desc),
                 v -> Ui.start(act, new Intent(Settings.ACTION_SETTINGS)));
@@ -205,6 +212,29 @@ final class SettingsScreen extends ScrollView {
         Ui.pressable(b, 26);
         b.setOnClickListener(click);
         return b;
+    }
+
+    /**
+     * A row whose button carries its own label rather than a status. The label is held back as far as needed to fit
+     * its button at the largest text size, and the row mirrors like every other one.
+     */
+    private TextView labelledRow(float y, String title, String desc, String label, View.OnClickListener click) {
+        float w = 280;
+        FrameLayout r = rowBox(y, title, desc, 1100 - w - 52);
+        TextView b = Ui.add(r, Ui.text(getContext(), 18, Ui.medium, Ui.WHITE), 1100 - w, BTN_Y, w, BTN_H);
+        b.setGravity(Gravity.CENTER);
+        Ui.textIn(b, label, 18, w - 16);
+        Ui.pressable(b, 26);
+        b.setOnClickListener(click);
+        describe(b);
+        return b;
+    }
+
+    /** The unit report on the clipboard, and a short confirmation. Nothing is sent anywhere. */
+    private void copyUnitReport() {
+        ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText(act.getString(R.string.settings_report_title), UnitInfo.text(act)));
+        Toast.makeText(act, act.getString(R.string.toast_report_copied), Toast.LENGTH_LONG).show();
     }
 
     /** A button says the title of its row first: "High contrast, On". */

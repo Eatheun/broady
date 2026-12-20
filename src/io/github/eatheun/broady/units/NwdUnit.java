@@ -38,6 +38,8 @@ public final class NwdUnit extends GenericUnit {
 
     /** Whether the firmware property marked this unit; the home methods use the property only when it did. */
     private boolean byProperty;
+    /** Which of the two things detection found, as a string resource, for the unit report. */
+    private int whyRes = R.string.report_why_generic;
 
     @Override public String name() {
         return "NWD K2401";
@@ -51,7 +53,14 @@ public final class NwdUnit extends GenericUnit {
         byProperty = UnitChoice.byProperty(HomeSwitch.getprop("ro.nwd.start.launcher.by.fw"),
                 HomeSwitch.getprop(NWD_PROP));
         int mcu = Settings.System.getInt(c.getContentResolver(), MCU_VOLUME, -1);
-        return UnitChoice.isNwd(byProperty, mcu);
+        boolean is = UnitChoice.isNwd(byProperty, mcu);
+        if (is) whyRes = byProperty ? R.string.report_why_property : R.string.report_why_mcu;
+        return is;
+    }
+
+    /** Which of the two things detection found, for the unit report. */
+    int whyRes() {
+        return whyRes;
     }
 
     /**

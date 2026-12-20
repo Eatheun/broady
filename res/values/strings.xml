@@ -128,6 +128,10 @@
     <string name="settings_brightness_desc">Makes the Brightness slider work everywhere, not only on the home screen.</string>
     <string name="settings_android_title">Android settings</string>
     <string name="settings_android_desc">Open the head unit system settings.</string>
+    <string name="settings_report_title">Unit report</string>
+    <string name="settings_report_desc">A plain-text summary of this head unit on the clipboard. Nothing is sent anywhere.</string>
+    <string name="action_copy_unit_report">Copy unit report</string>
+    <string name="toast_report_copied">Unit report copied</string>
 
     <!-- Settings screen: language, units, accessibility -->
     <string name="settings_lang_title">Language</string>
@@ -154,6 +158,33 @@
     <string name="cd_next">Next</string>
     <string name="cd_like">Like</string>
     <string name="cd_open_player">Open player</string>
+
+    <!-- The unit report: the fixed list of fields it may name, and why a unit was picked -->
+    <string name="report_version">Broady version</string>
+    <string name="report_unit">Unit</string>
+    <string name="report_why">Why this unit</string>
+    <string name="report_why_property">the launcher property is set</string>
+    <string name="report_why_mcu">the MCU volume value is present</string>
+    <string name="report_why_generic">no unit-specific value matched</string>
+    <string name="report_maker">Maker</string>
+    <string name="report_model">Model</string>
+    <string name="report_device">Device</string>
+    <string name="report_board">Board</string>
+    <string name="report_android">Android version</string>
+    <string name="report_api">API level</string>
+    <string name="report_display">Build display</string>
+    <string name="report_processors">Processor types</string>
+    <string name="report_screen">Screen size</string>
+    <string name="report_density">Screen density</string>
+    <string name="report_memory">Memory</string>
+    <string name="report_low_memory">Low-memory flag</string>
+    <string name="report_volume">Volume</string>
+    <string name="report_mcu_volume">MCU volume</string>
+    <string name="report_launcher">Launcher property</string>
+    <string name="report_settings">System settings writable</string>
+    <string name="report_usb">USB debugging</string>
+    <string name="value_yes">yes</string>
+    <string name="value_no">no</string>
 
     <!-- Home switch dialogs -->
     <string name="homeswitch_usb_prompt">When \"Allow USB debugging?\" appears, tick \"Always allow\", then tap OK.</string>
