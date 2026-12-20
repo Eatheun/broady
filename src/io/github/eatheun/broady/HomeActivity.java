@@ -122,20 +122,21 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     }
 
     /**
-     * The light high-contrast theme has a white window, and the back, home and recents icons are white too, so they
-     * would all but vanish into a white navigation bar. Android 8.0 and up can draw dark icons on that one bar; older
-     * versions cannot, so there the bar is black. The other themes keep the bar and icons they have, and the other
-     * system UI flags are left alone.
+     * The light themes - beige normally, white with high contrast - have a light navigation bar, and the back, home
+     * and recents icons are white too, so they would vanish into it. Android 8.0 and up can draw dark icons on a
+     * light bar, which keeps the bar colour; older versions cannot, so there both light looks get the black bar that
+     * keeps the white icons readable. The dark themes keep the bar and icons they have, and the other system UI
+     * flags are left alone.
      */
     private void windowColors() {
-        boolean lightContrast = !Ui.dark && Ui.contrast;
+        boolean light = !Ui.dark;
         boolean canDarkenIcons = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
         getWindow().setBackgroundDrawable(new ColorDrawable(Ui.WINDOW));
-        getWindow().setNavigationBarColor(lightContrast && !canDarkenIcons ? 0xFF000000 : Ui.WINDOW);
+        getWindow().setNavigationBarColor(light && !canDarkenIcons ? 0xFF000000 : Ui.WINDOW);
         if (!canDarkenIcons) return;
         View decor = getWindow().getDecorView();
         int flags = decor.getSystemUiVisibility();
-        if (lightContrast) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if (light) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         if (flags != decor.getSystemUiVisibility()) decor.setSystemUiVisibility(flags);
     }
