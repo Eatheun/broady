@@ -27,7 +27,9 @@ di CI. Antarmukanya default English, dan Bahasa Indonesia adalah terjemahan pert
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas) di bawah. Belum ada rilis yang dipublikasikan,
 jadi build APK dari sumbernya.
 
-Rencana untuk tema, kartu khusus, dan dukungan unit ditulis di [docs/VISION.md](docs/VISION.md), dan
+Kode sudah dipecah menjadi `core`, `ui`, `cards`, dan `units`, dan kode khusus head unit berada di
+satu tempat, yaitu `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) menjelaskan cara menambah
+head unit lain. Rencana untuk tema dan kartu khusus ditulis di [docs/VISION.md](docs/VISION.md), dan
 berkas itu menandainya sebagai rencana, bukan sebagai apa yang dilakukan aplikasi sekarang.
 
 ## Apa yang ada di layar home
@@ -100,12 +102,15 @@ ini:
 | Audioteq AQ-A9 (NWD K2401) | Home, pemutar, petunjuk belokan, dan kecerahan diuji. Volume MCU belum diuji. |
 | Peerless AI Box (Cello Audio) | Dilaporkan berfungsi oleh pengguna. |
 
-Penanganan NWD mencakup dua hal: memilih launcher saat boot dan volume MCU.
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#unit-specific-code) menyebut di mana masing-masing
-tinggal di kode.
+Penanganan NWD mencakup dua hal: memilih launcher saat boot dan volume MCU. Kode khusus head unit
+berada di satu paket, `units`, dan [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) menyebut di
+mana masing-masing bagian berada; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) adalah panduan untuk
+unit lain.
 
-Laporan dari head unit lain diterima. [Buka issue](https://github.com/Eatheun/broady/issues) dengan
-model unit, ukuran layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
+Laporan dari head unit lain diterima. Pengaturan punya tombol "Salin laporan unit" yang menaruh
+ringkasan headunit sebagai teks biasa di papan klip, tanpa lokasi, akun, atau detail jaringan di
+nimya. [Buka issue](https://github.com/Eatheun/broady/issues) dengan laporan itu, model unit, ukuran
+layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Build

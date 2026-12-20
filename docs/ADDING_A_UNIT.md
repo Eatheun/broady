@@ -1,0 +1,97 @@
+# Adding a unit
+
+A unit is one head unit's difference from an ordinary Android head unit.
+Broady picks one unit at start and asks it for everything that differs, so unit-specific code stays
+in one package instead of spread through the cards and screens.
+
+This is the guide for adding a second real head unit.
+[docs/ARCHITECTURE.md](ARCHITECTURE.md) describes how the code is put together, and
+[VISION.md](VISION.md) says why generic comes first.
+
+## Where a unit lives
+
+Everything about one unit goes in `src/io/github/eatheun/broady/units/`, in its own class.
+`NwdUnit` is the worked example: it holds the launcher property that firmware reads at boot, the MCU
+volume and its knob, and the volume stepping rules.
+
+`GenericUnit` is what every Android head unit does, and a new unit extends it and overrides only what
+its firmware does differently.
+Do not put a unit check in a card, a screen or `core`: if a card needs unit behaviour, it asks the
+unit through the `Unit` interface.
+
+## The interface
+
+`Unit` is the whole contract, and it is deliberately small:
+
+| Method | What it answers |
+|---|---|
+| `name()` | The unit's name, for the unit report. |
+| `detect(Context)` | Is this the unit for this head unit? |
+| `volume(Context)` | The 0..1 volume value the slider shows and sets, as a `SliderCard.Source`. |
+| `brightness(Activity)` | The same for screen brightness. |
+| `isDefaultHome(Context)` | Is Broady the home screen of this unit now? |
+| `makeDefaultHome(HomeActivity, Runnable)` | Make Broady the home screen; `done` runs when the attempt finishes. |
+| `restoreHome(HomeActivity, Runnable)` | Go back to the unit's built-in launcher. |
+| `systemCommand(Context, String, Runnable, LocalAdb.Result)` | A shell command through the unit's own ADB. |
+| `repairs()` | What this unit can repair, or an empty list. |
+
+`SliderCard.Source` is reused for volume and brightness so a unit changes the value a slider works
+with without touching the slider view.
+`LocalAdb` runs a command over the unit's own ADB on 127.0.0.1:5555, which needs no computer; a
+system command is internal, and no card, user or other app can start one.
+
+`Repair` is the interface for a fix offered in Settings, such as a GPS repair.
+Both units return an empty list today, and Settings shows nothing while a list is empty.
+
+## Detection
+
+`Units.get(Context)` picks the unit once per process and keeps it: `NwdUnit` when its detection
+matches, `GenericUnit` otherwise.
+Detection reads system properties with `getprop`, and each of those starts a process, so it must not
+run more often than once per process and must do nothing while the app is idle.
+
+The rules themselves live in `UnitChoice`, a class with no Android imports.
+Put the decision there rather than in `detect`, so it can be tested without a device.
+`NwdUnit.detect` reads the two properties and the MCU volume value and asks `UnitChoice`; a unit that
+has the MCU value without the property is still that unit, because its volume behaves the same way.
+
+Add your unit to `Units.get` next to the existing one, and keep the order of the checks cheapest
+first: a property read beats a package query, and a package query beats starting a process.
+
+## What to test
+
+- `UnitChoice` (or whatever pure rule your detection needs) in `test/`, with no device.
+  A test that the wrong unit is not picked is worth as much as one that the right unit is.
+- The volume and brightness values on the unit itself: does the slider move the real volume, and
+  does it come back after a physical button changes it?
+- "Make default" and going back, with USB debugging on and with it off.
+- The unit report: press the button and read what landed on the clipboard.
+
+Run `./test.sh` and `./build.sh` before opening a pull request, as
+[CONTRIBUTING.md](../CONTRIBUTING.md) says.
+An emulator stands in for a head unit only for the generic path: a real firmware's property and MCU
+value cannot be imitated there, so say so in the pull request rather than claiming a unit was
+checked.
+
+## The unit report
+
+Settings has a "Copy unit report" button.
+It puts plain text on the clipboard and says so; it sends nothing anywhere.
+Ask a reporter to press it and paste the result into an issue.
+
+The text is a fixed list of fields, built in `UnitInfo` and laid out by `UnitReport`, which has no
+Android imports and is unit tested.
+It leaves out serial numbers, the Android ID, accounts, location, Wi-Fi and Bluetooth names, network
+addresses, installed apps, the build host and user, and the build fingerprint, and it drops any
+value that turns out to hold an address.
+Add a field to that list only when it helps to fix a unit and carries nothing private.
+
+The report is for a person reading an issue, so it names the unit and why it was picked, the build
+and screen facts, memory, and the two permission states.
+It is not a log: for anything deeper, ask for `adb logcat` separately.
+
+## Keeping the home screen name
+
+The manifest names `.HomeActivity` and the notification listener, and a firmware's default launcher
+setting and the user's notification access are tied to those exact names.
+Never rename them, in any package: an installed copy would silently stop being the home screen.
