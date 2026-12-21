@@ -18,6 +18,22 @@ public class CardCheckTest {
         assertEquals(0, CardCheck.checkJs(""));
     }
 
+    /** Regular expressions may hold quotes and brackets of their own; they are not strings or open brackets. */
+    @Test public void acceptsRegularExpressions() {
+        assertEquals(0, CardCheck.checkJs("var s = t.replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\");"));
+        assertEquals(0, CardCheck.checkJs("if (/[(]/.test(s)) {\n  x = /a\\/b[/\\]]/gi;\n}"));
+        assertEquals(0, CardCheck.checkJs("function f(s) {\n  return /^[{]+$/.test(s);\n}"));
+        // A slash after a value is a division, even with a quote further on the line.
+        assertEquals(0, CardCheck.checkJs("var half = (a + b) / 2, q = \"/\";\nvar r = c / d / e;"));
+        // After ++ a slash is a division; the check reads it as one when no expression closes on that line.
+        assertEquals(0, CardCheck.checkJs("i++ / 2;\nvar s = \"x\";"));
+    }
+
+    @Test public void reportsTheLineOfBrokenJavaScriptAfterARegularExpression() {
+        assertEquals(2, CardCheck.checkJs("var r = /[)]/;\nvar s = \"open;"));
+        assertEquals(3, CardCheck.checkJs("var r = /\"/g;\n\n}"));
+    }
+
     @Test public void reportsTheLineOfBrokenJavaScript() {
         // Unterminated string on line 2.
         assertEquals(2, CardCheck.checkJs("var a = 1;\nvar b = \"oops;\nvar c = 2;"));
@@ -35,6 +51,18 @@ public class CardCheckTest {
                         + "<script>var s = \"</notatag\";</script></body></html>"));
         assertEquals(0, CardCheck.checkHtml("<div/>"));
         assertEquals(0, CardCheck.checkCss(".a { color: red; }\n/* { */ .b { margin: 0; }"));
+    }
+
+    /** HTML lets a page leave out the end tag of li, p, td and the like; the end of the parent closes them. */
+    @Test public void acceptsLeftOutEndTags() {
+        assertEquals(0, CardCheck.checkHtml("<ul><li>a<li>b</ul>"));
+        assertEquals(0, CardCheck.checkHtml("<p>one<p>two"));
+        assertEquals(0, CardCheck.checkHtml("<table><tr><td>1<td>2<tr><td>3</table>"));
+        assertEquals(0, CardCheck.checkHtml("<html><head><title>t</title><body><div>x</div>"));
+        assertEquals(0, CardCheck.checkHtml("<div><p>x</div>"));
+        // An element whose end tag is required still has to be closed.
+        assertEquals(2, CardCheck.checkHtml("<ul><li><span>a\n</ul>"));
+        assertEquals(1, CardCheck.checkHtml("<div><li>a"));
     }
 
     @Test public void reportsTheLineOfBrokenHtmlAndCss() {
@@ -60,5 +88,11 @@ public class CardCheckTest {
                 + "<link href='data:text/css,body{}'>\n"
                 + "<script src=\"app.js\"></script>";
         assertEquals(Arrays.asList("app.js", "style.css"), CardCheck.localRefs(html));
+    }
+
+    /** A query or fragment names no part of the file: {@code app.js?v=2} is the file {@code app.js}. */
+    @Test public void aReferenceIsTheFileWithoutItsQuery() {
+        assertEquals(Arrays.asList("app.js", "style.css"), CardCheck.localRefs(
+                "<script src=\"app.js?v=2\"></script><link rel=\"stylesheet\" href=\"style.css#x\">"));
     }
 }

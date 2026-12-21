@@ -168,7 +168,7 @@ final class SettingsScreen extends ScrollView {
                 a.getString(R.string.settings_custom_cards_desc),
                 v -> {
                     CustomCards.setRecovery(act, !CustomCards.recoveryOn(act));
-                    refresh();
+                    act.customFilesSwitched();
                 });
         // A long press turns every custom file off and restarts, so a crashing card cannot lock the user out.
         customBtn.setOnLongClickListener(v -> {

@@ -2,6 +2,7 @@ package io.github.eatheun.broady.cards.custom;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -28,12 +29,29 @@ public final class CardCheck {
         return 0;
     }
 
-    /** JavaScript: strings, template literals, line and block comments, and {@code () [] {}} balance. */
+    /** Words after which a {@code /} starts a regular expression rather than a division. */
+    private static final Set<String> BEFORE_REGEX = new HashSet<String>(Arrays.asList("return", "typeof", "case",
+            "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await"));
+
+    /**
+     * JavaScript: strings, template literals, regular expressions, line and block comments, and {@code () [] {}}
+     * balance. A {@code /} where a value is expected starts a regular expression; one that reaches the end of its
+     * line was a division after all, so the check goes back and reads it as one.
+     */
     public static int checkJs(String text) {
         if (text == null) return 1;
         Deque<Integer> open = new ArrayDeque<Integer>();
-        int line = 1, started = 1, state = 0; // 0 normal, 1 single quote, 2 double quote, 3 template, 4 line comment, 5 block comment
-        for (int i = 0; i < text.length(); i++) {
+        // 0 normal, 1 single quote, 2 double quote, 3 template, 4 line comment, 5 block comment, 6 regular expression
+        int line = 1, started = 1, state = 0, regexAt = 0, regexLine = 1, n = text.length();
+        boolean inClass = false;
+        for (int i = 0; ; i++) {
+            if (i >= n || (state == 6 && text.charAt(i) == '\n')) {
+                if (state != 6) break;
+                state = 0;
+                i = regexAt;
+                line = regexLine;
+                continue;
+            }
             char c = text.charAt(i);
             if (c == '\n') {
                 line++;
@@ -42,21 +60,30 @@ public final class CardCheck {
             }
             switch (state) {
                 case 1: case 2: case 3:
-                    if (c == '\\') i++; // the next character belongs to the string
+                    if (c == '\\') { // the next character belongs to the string, a line break included
+                        if (i + 1 < n && text.charAt(i + 1) == '\n') line++;
+                        i++;
+                    }
                     else if ((state == 1 && c == '\'') || (state == 2 && c == '"') || (state == 3 && c == '`')) state = 0;
-                    else if (c == '\n') return line; // unreachable: newlines are handled above
                     break;
                 case 4:
                     break;
                 case 5:
-                    if (c == '*' && i + 1 < text.length() && text.charAt(i + 1) == '/') { state = 0; i++; }
+                    if (c == '*' && i + 1 < n && text.charAt(i + 1) == '/') { state = 0; i++; }
+                    break;
+                case 6:
+                    if (c == '\\' && i + 1 < n && text.charAt(i + 1) != '\n') i++;
+                    else if (c == '[') inClass = true;
+                    else if (c == ']') inClass = false;
+                    else if (c == '/' && !inClass) state = 0;
                     break;
                 default:
                     if (c == '\'') { state = 1; started = line; }
                     else if (c == '"') { state = 2; started = line; }
                     else if (c == '`') { state = 3; started = line; }
-                    else if (c == '/' && i + 1 < text.length() && text.charAt(i + 1) == '/') { state = 4; i++; }
-                    else if (c == '/' && i + 1 < text.length() && text.charAt(i + 1) == '*') { state = 5; started = line; i++; }
+                    else if (c == '/' && i + 1 < n && text.charAt(i + 1) == '/') { state = 4; i++; }
+                    else if (c == '/' && i + 1 < n && text.charAt(i + 1) == '*') { state = 5; started = line; i++; }
+                    else if (c == '/' && regexAllowed(text, i)) { state = 6; regexAt = i; regexLine = line; inClass = false; }
                     else if (c == '(' || c == '[' || c == '{') open.push(line);
                     else if (c == ')' || c == ']' || c == '}') {
                         if (open.isEmpty()) return line;
@@ -68,6 +95,19 @@ public final class CardCheck {
         if (state == 1 || state == 2 || state == 3 || state == 5) return started;
         if (!open.isEmpty()) return open.peek();
         return 0;
+    }
+
+    /** Whether a {@code /} at {@code at} comes where a value is expected, so it starts a regular expression. */
+    private static boolean regexAllowed(String text, int at) {
+        int j = at - 1;
+        while (j >= 0 && Character.isWhitespace(text.charAt(j))) j--;
+        if (j < 0) return true;
+        char p = text.charAt(j);
+        if ("(,=:[!&|?{};+-*%<>~^".indexOf(p) >= 0) return true;
+        if (!Character.isJavaIdentifierPart(p)) return false;
+        int end = j + 1;
+        while (j >= 0 && Character.isJavaIdentifierPart(text.charAt(j))) j--;
+        return BEFORE_REGEX.contains(text.substring(j + 1, end));
     }
 
     /** CSS: strings, comments and {@code {} } balance. */
@@ -102,7 +142,15 @@ public final class CardCheck {
         for (String s : v) VOID.add(s);
     }
 
-    /** HTML: open and close tags balance. {@code script} and {@code style} hold raw text until their close tag. */
+    /** Elements whose end tag HTML lets a page leave out: one left open is closed by the end of its parent. */
+    private static final Set<String> OPTIONAL_END = new HashSet<String>(Arrays.asList("html", "head", "body", "li",
+            "dt", "dd", "p", "rt", "rp", "optgroup", "option", "colgroup", "caption", "thead", "tbody", "tfoot", "tr",
+            "td", "th"));
+
+    /**
+     * HTML: open and close tags balance. {@code script} and {@code style} hold raw text until their close tag, and an
+     * element whose end tag may be left out, such as {@code li} or {@code p}, is closed by the end of its parent.
+     */
     public static int checkHtml(String text) {
         if (text == null) return 1;
         Deque<String> stack = new ArrayDeque<String>();
@@ -143,6 +191,10 @@ public final class CardCheck {
             i = end + 1;
             if (tag.isEmpty()) return tagLine;
             if (close) {
+                while (!stack.isEmpty() && !stack.peek().equals(tag) && OPTIONAL_END.contains(stack.peek())) {
+                    stack.pop();
+                    lines.pop();
+                }
                 if (stack.isEmpty() || !stack.peek().equals(tag)) return tagLine;
                 stack.pop();
                 lines.pop();
@@ -161,6 +213,10 @@ public final class CardCheck {
             }
             stack.push(tag);
             lines.push(tagLine);
+        }
+        while (!stack.isEmpty() && OPTIONAL_END.contains(stack.peek())) {
+            stack.pop();
+            lines.pop();
         }
         if (!stack.isEmpty()) return lines.peek();
         return 0;
@@ -186,8 +242,9 @@ public final class CardCheck {
 
     /**
      * The local files an HTML file asks for: {@code <script src="...">} and {@code <link href="...">} that are
-     * relative names inside the card's folder. Absolute, {@code file:}, {@code http:} and {@code data:} references
-     * are not local files and are left to the host. Order is as written; duplicates are kept out.
+     * relative names inside the card's folder, without any {@code ?query} or {@code #fragment}. Absolute,
+     * {@code file:}, {@code http:} and {@code data:} references are not local files and are left to the host. Order
+     * is as written; duplicates are kept out.
      */
     public static List<String> localRefs(String html) {
         List<String> out = new ArrayList<String>();
@@ -203,10 +260,20 @@ public final class CardCheck {
             if (end < 0) break;
             String attr = html.substring(next, end + 1);
             String value = attribute(attr, kind == 1 ? "src" : "href");
+            if (value != null) value = withoutQuery(value);
             if (value != null && isLocal(value) && !out.contains(value)) out.add(value);
             at = end + 1;
         }
         return out;
+    }
+
+    /** A reference without its {@code ?query} or {@code #fragment}, which name no part of the file. */
+    private static String withoutQuery(String value) {
+        int cut = value.length();
+        int q = value.indexOf('?'), h = value.indexOf('#');
+        if (q >= 0) cut = q;
+        if (h >= 0 && h < cut) cut = h;
+        return value.substring(0, cut);
     }
 
     /** The value of {@code name="..."} or {@code name='...'} in a tag, or null. */

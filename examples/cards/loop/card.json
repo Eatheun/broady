@@ -2,8 +2,6 @@
   "format": 1,
   "id": "loop",
   "title": "Loop (test card)",
-  "author": "Broady examples",
-  "description": "Test card: its script loops forever. The page never finishes, so Broady drops the card and the rest of the dash keeps going.",
   "entry": "index.html",
   "permissions": [],
   "internet": []

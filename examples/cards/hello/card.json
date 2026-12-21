@@ -2,8 +2,6 @@
   "format": 1,
   "id": "hello",
   "title": "Hello speed",
-  "author": "Broady examples",
-  "description": "The smallest custom card: it reads the speed and the theme. No special permission.",
   "entry": "index.html",
   "permissions": ["speed", "theme"],
   "internet": []

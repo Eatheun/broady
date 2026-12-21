@@ -49,7 +49,7 @@ public final class BridgeRules {
         public final boolean systemApproved;
         /** Developer mode is on for this run only: approvals are skipped while editing. */
         public final boolean developerMode;
-        /** The files on disk differ from the files the approval was for. */
+        /** The card was approved, but for other files than the version it runs now. */
         public final boolean changed;
         /** USB debugging is on, so the unit's own ADB can run a shell command. */
         public final boolean debuggingOn;
@@ -66,6 +66,20 @@ public final class BridgeRules {
             this.debuggingOn = debuggingOn;
             this.recovery = recovery;
         }
+    }
+
+    /**
+     * The state for a card that runs the version with {@code fingerprint}. {@code approvedFingerprint} and
+     * {@code systemApprovedFingerprint} are the fingerprints the user approved, and "" when there is none: an
+     * approval for other files means the card's files changed since, so it is asked again.
+     */
+    public static State forVersion(List<String> permissions, String fingerprint, String approvedFingerprint,
+                                   String systemApprovedFingerprint, boolean developerMode, boolean debuggingOn,
+                                   boolean recovery) {
+        boolean approved = fingerprint.equals(approvedFingerprint);
+        boolean changed = !approved && approvedFingerprint != null && !approvedFingerprint.isEmpty();
+        return new State(permissions, approved, fingerprint.equals(systemApprovedFingerprint), developerMode, changed,
+                debuggingOn, recovery);
     }
 
     /** Whether a card may load at all, and whether the user is asked first. */

@@ -1,14 +1,16 @@
 package io.github.eatheun.broady.cards.custom;
 
 import android.app.Activity;
-import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
-import java.util.List;
+import java.util.Locale;
 
+import io.github.eatheun.broady.cards.SliderCard;
+import io.github.eatheun.broady.cards.SpeedGauge;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
@@ -25,25 +27,33 @@ import io.github.eatheun.broady.units.Units;
  * returns an error object or {@code false}, never throws into the page, and nothing here is exposed until the
  * card is on screen and approved (or developer mode is on).
  *
- * <p>Getters return JSON strings; actions return {@code true} when they ran. {@link #systemCommand} is the one
- * exception: it returns a request id and the result comes back as a {@code broadyResult(id, ok, output)} call
- * into the page, because a shell command over the unit's own ADB takes seconds. It runs only with its separate
- * approval and only while USB debugging is on.
+ * <p>The page calls in on the engine's own thread. Getters read there and return JSON strings; actions are allowed
+ * or denied there, then run on the UI thread, and return {@code true} when they were allowed and queued.
+ * {@link #systemCommand} is the one exception: it returns a request id and the result comes back as a
+ * {@code broadyResult(id, ok, output)} call into the page, because a shell command over the unit's own ADB takes
+ * seconds. It runs only with its separate approval and only while USB debugging is on.
  */
 public final class BroadyBridge {
+    private static final String TAG = "Broady";
     private static final int MAX_COMMAND = 256;
 
     private final Activity activity;
-    private final CustomCards.Loaded loaded;
+    private final CardStore.Loaded loaded;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private WebView web;
+    /** One volume and one brightness for the card's whole life, as the built-in sliders have, set on the UI thread. */
+    private final SliderCard.Source volume, brightness;
+    private volatile WebView web;
     private int nextId;
 
-    BroadyBridge(Activity activity, CustomCards.Loaded loaded) {
+    /** Made on the UI thread, when the card's web view is built. */
+    BroadyBridge(Activity activity, CardStore.Loaded loaded) {
         this.activity = activity;
         this.loaded = loaded;
+        this.volume = Units.get(activity).volume(activity);
+        this.brightness = Units.get(activity).brightness(activity);
     }
 
+    /** The web view results are sent to, or null once it is released. */
     void attach(WebView web) {
         this.web = web;
     }
@@ -54,7 +64,8 @@ public final class BroadyBridge {
     }
 
     private static String denied(BridgeRules.Decision d) {
-        return "{\"error\":\"denied\",\"reason\":\"" + d.name().toLowerCase().replace('_', '-') + "\"}";
+        String reason = d.name().substring("DENY_".length()).toLowerCase(Locale.ROOT).replace('_', '-');
+        return "{\"error\":\"denied\",\"reason\":\"" + reason + "\"}";
     }
 
     // ---------- reading ----------
@@ -64,7 +75,8 @@ public final class BroadyBridge {
         BridgeRules.Decision d = allow(CardPermissions.SPEED);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
         try {
-            return "{\"speed\":" + Loc.get(activity).speedKmh() + "}";
+            int kmh = Loc.get(activity).speedKmh();
+            return "{\"speed\":" + (Ui.speedKmh(activity) ? kmh : Math.round(kmh * SpeedGauge.KMH_TO_MPH)) + "}";
         } catch (RuntimeException e) {
             return "{\"error\":\"unavailable\"}";
         }
@@ -115,23 +127,15 @@ public final class BroadyBridge {
                 + ",\"accent\":\"#" + String.format("%06X", Ui.ACCENT & 0xFFFFFF) + "\"}";
     }
 
-    /** The card itself: its id and title. No permission is needed to know what the card is. */
-    @JavascriptInterface public String getCardInfo() {
-        return "{\"id\":" + json(loaded.card.id) + ",\"title\":" + json(loaded.card.title) + "}";
-    }
-
     // ---------- actions ----------
 
     /** Open an installed app by package name. */
     @JavascriptInterface public boolean openApp(String pkg) {
-        if (allow(CardPermissions.OPEN_APPS) != BridgeRules.Decision.ALLOW) return false;
-        if (!validPackage(pkg)) return false;
-        try {
+        if (allow(CardPermissions.OPEN_APPS) != BridgeRules.Decision.ALLOW || !validPackage(pkg)) return false;
+        return onMain(() -> {
             Apps.App app = Apps.get(activity).find(pkg);
-            return app != null && Apps.get(activity).launch(activity, app);
-        } catch (RuntimeException e) {
-            return false;
-        }
+            if (app != null) Apps.get(activity).launch(activity, app);
+        });
     }
 
     @JavascriptInterface public boolean playPause() {
@@ -147,20 +151,26 @@ public final class BroadyBridge {
     }
 
     private boolean control(String permission, Runnable run) {
-        if (allow(permission) != BridgeRules.Decision.ALLOW) return false;
-        try {
-            run.run();
-            return true;
-        } catch (RuntimeException e) {
-            return false;
-        }
+        return allow(permission) == BridgeRules.Decision.ALLOW && onMain(run);
+    }
+
+    /** Run an allowed action on the UI thread, where the views, the window and the media controls live. */
+    private boolean onMain(Runnable run) {
+        activity.runOnUiThread(() -> {
+            try {
+                run.run();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "card " + loaded.card.id + ": an action failed", e);
+            }
+        });
+        return true;
     }
 
     @JavascriptInterface public String getVolume() {
         BridgeRules.Decision d = allow(CardPermissions.VOLUME);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
         try {
-            return "{\"volume\":" + Units.get(activity).volume(activity).get() + "}";
+            return "{\"volume\":" + volume.get() + "}";
         } catch (RuntimeException e) {
             return "{\"error\":\"unavailable\"}";
         }
@@ -168,20 +178,15 @@ public final class BroadyBridge {
 
     /** Set the volume as a 0..1 value. */
     @JavascriptInterface public boolean setVolume(float value) {
-        if (allow(CardPermissions.VOLUME) != BridgeRules.Decision.ALLOW) return false;
-        try {
-            Units.get(activity).volume(activity).set(clamp(value));
-            return true;
-        } catch (RuntimeException e) {
-            return false;
-        }
+        final float v = clamp(value);
+        return control(CardPermissions.VOLUME, () -> volume.set(v));
     }
 
     @JavascriptInterface public String getBrightness() {
         BridgeRules.Decision d = allow(CardPermissions.BRIGHTNESS);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
         try {
-            return "{\"brightness\":" + Units.get(activity).brightness(activity).get() + "}";
+            return "{\"brightness\":" + brightness.get() + "}";
         } catch (RuntimeException e) {
             return "{\"error\":\"unavailable\"}";
         }
@@ -189,13 +194,8 @@ public final class BroadyBridge {
 
     /** Set the screen brightness as a 0..1 value. */
     @JavascriptInterface public boolean setBrightness(float value) {
-        if (allow(CardPermissions.BRIGHTNESS) != BridgeRules.Decision.ALLOW) return false;
-        try {
-            Units.get(activity).brightness(activity).set(clamp(value));
-            return true;
-        } catch (RuntimeException e) {
-            return false;
-        }
+        final float v = clamp(value);
+        return control(CardPermissions.BRIGHTNESS, () -> brightness.set(v));
     }
 
     // ---------- system commands ----------

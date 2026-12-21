@@ -13,7 +13,8 @@ import io.github.eatheun.broady.ui.Ui;
  *  middle. The number reads in km/h or mph per the Settings choice; the ring always fills by the same physical speed. */
 public final class SpeedGauge extends View {
     private static final float MAX = 140f;
-    private static final float KMH_TO_MPH = 0.621371f;
+    /** Miles per kilometre, for a speed shown in mph. */
+    public static final float KMH_TO_MPH = 0.621371f;
 
     private final Paint track = stroke(Ui.TRACK), fill = stroke(Ui.ACCENT);
     private final Paint num = new Paint(Paint.ANTI_ALIAS_FLAG), unit = new Paint(Paint.ANTI_ALIAS_FLAG);

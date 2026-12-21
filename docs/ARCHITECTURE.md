@@ -187,16 +187,20 @@ A layout file may name `custom:<id>` for a card in Broady's own folder, `files/c
 `card.json` and its entry file; the format is [CUSTOM_CARDS.md](CUSTOM_CARDS.md). The pure rules live in
 `cards/custom` with no Android imports: `CardFile` reads `card.json` (format 1, unknown keys logged once and
 ignored), `CardCheck` balances the entry file and the local scripts and styles it references, `CardFingerprint`
-ties an approval to the exact files, `BridgeRules` decides every `broady` call and every load, and `Recovery`
-decides when repeated starts mean recovery mode. `CustomCards` is the only place that reads those folders: it
-validates a new version before it replaces the last working one, keeps approvals and the recovery flag, and
-watches the folder so saving a file reloads Home. `CustomCard` creates the web view only when the card is on
-screen and destroys it when the card leaves, so a layout without a `custom:` card never loads the engine.
-`BroadyBridge` is the `broady` object in the page, one method group per permission, checked on every call.
+ties an approval to the exact files, `CardStore` copies a new version into private storage, checks the copy and
+keeps it as the snapshot the card is served from (so a broken edit never runs, and the last working version
+survives a restart), `CardRequests` decides what a card's page may reach, `BridgeRules` decides every `broady`
+call and every load, and `Recovery` decides when repeated starts mean recovery mode. `CustomCards` is the only
+place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
+flag, and watches the folder and its subfolders so saving a file reloads Home. `CustomCard` creates the web view
+only when the card is on screen and destroys it when the card leaves, so a layout without a `custom:` card never
+loads the engine; it serves the page from the snapshot and answers every request through `CardRequests`.
+`BroadyBridge` is the `broady` object in the page, one method group per permission, checked on every call, with
+its actions run on the main thread.
 System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their separate approval
 and while USB debugging is on. Developer mode skips approvals for one run only. Three starts within ten
-minutes, or a long press on the Custom cards row in Settings, turn every custom file off until the user turns
-them back on.
+minutes, or a long press on the Custom cards row in Settings, turn every custom file off - custom cards, and
+`Look` then reads only the built-in theme and layout - until the user turns them back on.
 
 ## Where the data comes from
 
@@ -270,9 +274,11 @@ break and needs no device:
   `theme.css` and `layout.json` shipped in `res/raw` read cleanly with the cards Home builds.
 - `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
   language, fits its three lines at the normal text size, measured with the widths of Roboto Medium.
-- `CardFile`, `CardCheck`, `CardFingerprint`, `BridgeRules`, `Recovery` - the custom-card rules: what a
-  `card.json` reads and refuses, which line a broken script or page breaks on, how an approval is tied to the
-  files, every permission decision, and when recovery mode starts.
+- `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `BridgeRules`, `Recovery` - the
+  custom-card rules: what a `card.json` reads and refuses, which line a broken script or page breaks on, how an
+  approval is tied to the files, that a broken edit keeps the last working snapshot and its approval while a
+  working one is asked about again, what a card's page may reach, every permission decision, and when recovery
+  mode starts.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the

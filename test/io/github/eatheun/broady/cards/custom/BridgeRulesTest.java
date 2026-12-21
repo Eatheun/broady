@@ -63,6 +63,30 @@ public class BridgeRulesTest {
         assertEquals(BridgeRules.Decision.ALLOW, BridgeRules.check(ok, CardPermissions.SYSTEM_COMMANDS));
     }
 
+    /**
+     * "Not now" on the system-commands warning approves the card without them: it loads and gets what it listed,
+     * and every system command is denied for want of its own approval.
+     */
+    @Test public void aCardApprovedWithoutSystemCommandsGetsTheRestButNoCommands() {
+        BridgeRules.State s = BridgeRules.forVersion(WITH_SYSTEM, "fp1", "fp1", "", false, true, false);
+        assertEquals(BridgeRules.LoadGate.LOAD, BridgeRules.loadGate(s));
+        assertEquals(BridgeRules.Decision.ALLOW, BridgeRules.check(s, CardPermissions.SPEED));
+        assertEquals(BridgeRules.Decision.DENY_SYSTEM_UNAPPROVED, BridgeRules.check(s, CardPermissions.SYSTEM_COMMANDS));
+    }
+
+    /** An approval names exact files: a card that runs other files than the approved ones is asked again. */
+    @Test public void anApprovalForOtherFilesMeansTheCardChanged() {
+        BridgeRules.State changed = BridgeRules.forVersion(WITH_SYSTEM, "fp2", "fp1", "fp1", false, true, false);
+        assertEquals(BridgeRules.LoadGate.ASK, BridgeRules.loadGate(changed));
+        assertEquals(BridgeRules.Decision.DENY_CHANGED, BridgeRules.check(changed, CardPermissions.SPEED));
+        assertEquals(BridgeRules.Decision.DENY_CHANGED, BridgeRules.check(changed, CardPermissions.SYSTEM_COMMANDS));
+        BridgeRules.State never = BridgeRules.forVersion(SPEED_ONLY, "fp1", "", "", false, false, false);
+        assertEquals(BridgeRules.LoadGate.ASK, BridgeRules.loadGate(never));
+        assertEquals(BridgeRules.Decision.DENY_NOT_APPROVED, BridgeRules.check(never, CardPermissions.SPEED));
+        BridgeRules.State same = BridgeRules.forVersion(WITH_SYSTEM, "fp1", "fp1", "fp1", false, true, false);
+        assertEquals(BridgeRules.Decision.ALLOW, BridgeRules.check(same, CardPermissions.SYSTEM_COMMANDS));
+    }
+
     /** Developer mode skips approvals while editing, but not USB debugging: a command still needs the connection. */
     @Test public void developerModeSkipsApprovalNotUsbDebugging() {
         BridgeRules.State dev = state(WITH_SYSTEM, false, false, true, true, false, false);

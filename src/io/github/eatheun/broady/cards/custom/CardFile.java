@@ -16,8 +16,8 @@ import io.github.eatheun.broady.ui.Json;
  * {@code layout.json}; no library, and nothing here throws.
  *
  * <p>The format number is 1. {@code id} and {@code title} are required; {@code entry} defaults to
- * {@code index.html}, {@code permissions} and {@code internet} default to empty, and {@code author} and
- * {@code description} are optional text. A permission that is not one of {@link CardPermissions#ALL}, an entry
+ * {@code index.html}, and {@code permissions} and {@code internet} default to empty. A permission that is not one of
+ * {@link CardPermissions#ALL}, an entry
  * that points outside the card's own folder, or a site written with a scheme or a path, rejects the whole file:
  * {@link #parse} returns null and the caller keeps the last working version. A key the schema does not know is not
  * an error - it is collected in {@link Attempt#unknownKeys} so the caller can log it once and ignore it, which
@@ -32,7 +32,7 @@ public final class CardFile {
     private static final Set<String> KNOWN_KEYS;
     static {
         Set<String> k = new LinkedHashSet<String>();
-        Collections.addAll(k, "format", "id", "title", "author", "description", "entry", "permissions", "internet");
+        Collections.addAll(k, "format", "id", "title", "entry", "permissions", "internet");
         KNOWN_KEYS = Collections.unmodifiableSet(k);
     }
 
@@ -40,15 +40,12 @@ public final class CardFile {
     /** A host name, or {@code *.example.com} for a whole set of sub-sites. No scheme, no path, no port. */
     private static final Pattern HOST = Pattern.compile("(\\*\\.)?[a-z0-9]([a-z0-9.-]*[a-z0-9])?");
 
-    public final String id, title, author, description, entry;
+    public final String id, title, entry;
     public final List<String> permissions, internet;
 
-    private CardFile(String id, String title, String author, String description, String entry,
-                     List<String> permissions, List<String> internet) {
+    private CardFile(String id, String title, String entry, List<String> permissions, List<String> internet) {
         this.id = id;
         this.title = title;
-        this.author = author;
-        this.description = description;
         this.entry = entry;
         this.permissions = Collections.unmodifiableList(new ArrayList<String>(permissions));
         this.internet = Collections.unmodifiableList(new ArrayList<String>(internet));
@@ -59,7 +56,7 @@ public final class CardFile {
         /** The card, or null when the file is refused. */
         public final CardFile card;
         /** Why the file was refused, one of {@code json}, {@code root}, {@code format}, {@code id}, {@code title},
-         *  {@code entry}, {@code permissions}, {@code internet} or {@code author}; null when it read. */
+         *  {@code entry}, {@code permissions} or {@code internet}; null when it read. */
         public final String error;
         /** The 1-based line the problem is on, when it can be found, else 1. */
         public final int errorLine;
@@ -124,12 +121,7 @@ public final class CardFile {
                 internet.add(host.toLowerCase());
             }
         }
-        String author = optional(file, "author");
-        if (author == null) return bad("author", lineOf(text, "author"), unknown);
-        String description = optional(file, "description");
-        if (description == null) return bad("description", lineOf(text, "description"), unknown);
-        return new Attempt(new CardFile(id, title, author, description, entry, permissions, internet),
-                null, 0, unknown);
+        return new Attempt(new CardFile(id, title, entry, permissions, internet), null, 0, unknown);
     }
 
     private static Attempt bad(String error, int line, List<String> unknown) {
@@ -139,11 +131,6 @@ public final class CardFile {
     /** A string value from the file, or null when it is missing or not a string. */
     private static String string(Object value) {
         return value instanceof String ? (String) value : null;
-    }
-
-    /** An optional string: "" when absent, null when present but not a string. */
-    private static String optional(Map<String, Object> file, String key) {
-        return file.containsKey(key) ? string(file.get(key)) : "";
     }
 
     /** Inside the card's own folder: no leading slash, no {@code ..} part, and an HTML file. */

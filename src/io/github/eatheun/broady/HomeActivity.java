@@ -101,6 +101,15 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         rebuild();
     }
 
+    /** Custom files were switched on or off in Settings: read the look again and rebuild every screen. */
+    void customFilesSwitched() {
+        Ui.theme(Look.theme(this), Ui.wantDark(this));
+        windowColors();
+        backdrop.refresh();
+        customDirty = false;
+        rebuild();
+    }
+
     /** The theme choice from Settings (Ui.LIGHT / DARK / AUTO). */
     void changeTheme(String t) {
         Ui.setThemePref(this, t);

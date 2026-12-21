@@ -14,6 +14,7 @@ import io.github.eatheun.broady.cards.ShortcutsCard;
 import io.github.eatheun.broady.cards.SpeedCard;
 import io.github.eatheun.broady.cards.TurnCard;
 import io.github.eatheun.broady.cards.SliderCard;
+import io.github.eatheun.broady.cards.custom.CardStore;
 import io.github.eatheun.broady.cards.custom.CustomCard;
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.ui.LayoutFile;
@@ -62,7 +63,8 @@ final class HomeScreen extends FrameLayout {
         String custom = LayoutFile.customCardId(id);
         if (custom != null) {
             // A custom card that is missing or broken is left out here; CustomCard decides approval and loading.
-            return CustomCards.load(a, custom) == null ? null : new CustomCard(a, custom);
+            CardStore.Loaded loaded = CustomCards.load(a, custom);
+            return loaded == null ? null : new CustomCard(a, loaded);
         }
         switch (id) {
             case "map": return new MapBackdrop(a);

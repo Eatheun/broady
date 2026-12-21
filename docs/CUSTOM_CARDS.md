@@ -2,8 +2,9 @@
 
 Built-in cards stay native. A custom card is HTML, CSS and JavaScript in one folder, loaded only when a
 `layout.json` puts it on Home. This page is the format as it is built; the code that reads it is
-`cards/custom/CardFile.java` (the `card.json` reader) and `cards/custom/CardCheck.java` (the first check of the
-files), both covered by unit tests.
+`cards/custom/CardFile.java` (the `card.json` reader), `cards/custom/CardCheck.java` (the first check of the
+files), `cards/custom/CardStore.java` (the checked snapshot a card is served from) and
+`cards/custom/CardRequests.java` (what a card's page may reach), all covered by unit tests.
 
 ## Where cards live
 
@@ -27,7 +28,8 @@ Put a card there from a USB stick or a computer, then name it in a `layout.json`
 ] }
 ```
 
-The folder name must match the `id` in `card.json`. The built-in layout in `res/raw/layout.json` names no custom
+The folder name must match the `id` in `card.json`; a `card.json` whose `id` is another name is refused, and the
+dash names its line. A card may keep files in subfolders. The built-in layout in `res/raw/layout.json` names no custom
 card, so a fresh install never loads the web engine.
 
 ## card.json
@@ -40,8 +42,6 @@ working version stays on the dash.
   "format": 1,
   "id": "hello",
   "title": "Hello speed",
-  "author": "Broady examples",
-  "description": "What the card does, in one line.",
   "entry": "index.html",
   "permissions": ["speed", "theme"],
   "internet": ["example.com", "*.example.org"]
@@ -53,10 +53,9 @@ working version stays on the dash.
 | `format` | yes | Must be `1`. |
 | `id` | yes | Lower-case letters, digits, `-` and `_`, starting with a letter, up to 64 characters. Must match the folder name. |
 | `title` | yes | The name shown in the approval prompt. |
-| `entry` | no | The file that starts the card, inside the folder. Default `index.html`. A `..` part or a leading `/` is refused. |
-| `author`, `description` | no | Free text, shown nowhere on screen yet. |
+| `entry` | no | The file that starts the card, inside the folder or a subfolder, such as `pages/main.html`. Default `index.html`. A `..` part or a leading `/` is refused. |
 | `permissions` | no | What the card needs (see below). Default empty. An unknown name, or one listed twice, refuses the file. |
-| `internet` | no | Hosts the card may reach over http or https, such as `example.com` or `*.example.org`. No scheme, path or port. Default empty. |
+| `internet` | no | Hosts the card may reach over https (and wss), such as `example.com` or `*.example.org`, which is every site under example.org but not example.org itself. No scheme, path or port. Default empty. |
 
 A key the schema does not know is ignored and logged once, so a card written for a newer Broady still loads here.
 The reader reports the line a damaged file breaks on, and the dash says which file and line that is.
@@ -64,7 +63,8 @@ The reader reports the line a damaged file breaks on, and the dash says which fi
 ## Permissions
 
 A card lists what it needs and the user approves it once. The approval is tied to a fingerprint of every file in
-the folder, so changing any file asks again. The approval prompt names each permission in plain language:
+the folder and its subfolders, so a new version of any file asks again. The approval prompt names each permission
+in plain language:
 
 | Permission | Opens |
 |---|---|
@@ -79,16 +79,19 @@ the folder, so changing any file asks again. The approval prompt names each perm
 | `brightness` | Read and set the screen brightness, 0 to 1. |
 | `system-commands` | Run shell commands. See below. |
 
-`system-commands` is a second approval with its own plain warning, separate from the permission list. Developer
-mode skips approvals while editing and turns itself off at restart (Settings, Developer mode). Recovery mode
-(three starts within ten minutes, or a long press on the Custom cards row in Settings) turns every custom file
-off until it is switched back on.
+`system-commands` is a second approval with its own plain warning, separate from the permission list. "Not now"
+on that warning approves the card without system commands: its other permissions work, and every system command
+is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Developer
+mode). Recovery mode (three starts within ten minutes, or a long press on the Custom cards row in Settings) turns
+every custom file off - custom cards, and the user's own `theme.css` and `layout.json`, so the built-in look is
+used - until it is switched back on.
 
 ## The `broady` interface
 
 One object, added to the page as `broady`, one method group per permission. Every method checks its permission
 afresh on every call; a denied call returns an error object or `false`, never throws into the page. Getters
-return JSON strings; actions return `true` when they ran.
+return JSON strings; actions are run on the app's main thread and return `true` when they were allowed and
+queued. The speed is in the unit `getSpeedUnit` reports.
 
 ```js
 JSON.parse(broady.getSpeed())        // {speed: 42}        (speed)
@@ -104,7 +107,6 @@ JSON.parse(broady.getVolume())       // {volume: 0.5}      (volume)
 broady.setVolume(0.5)                // true / false       (volume)
 JSON.parse(broady.getBrightness())   // {brightness: 0.8}  (brightness)
 broady.setBrightness(0.8)            // true / false       (brightness)
-JSON.parse(broady.getCardInfo())     // {id, title}        (no permission)
 ```
 
 ### System commands
@@ -122,24 +124,39 @@ the page is told the result through `broadyResult`.
 
 ## Files and hot loading
 
-The entry file may use only local files inside its own folder, plus the hosts listed in `internet`. Saving a
-file reloads the card without a restart. Before a new version is shown it is checked: `card.json` must read,
-the entry file and every local script and style it references must exist and balance (strings, comments,
-brackets and tags). If a check fails, the last working version stays and a message names the file and the line.
+Saving a file reloads the card without a restart; files in subfolders are watched too. Before a new version is
+shown it is copied into Broady's private storage and the copy is checked: `card.json` must read and carry the
+folder's id, and the entry file and every local script and style it references (relative to the entry file)
+must exist and balance (strings, regular expressions, comments, brackets and tags; end tags HTML lets a page
+leave out, such as `</li>` or `</p>`, may be left out). A copy that passes becomes the card's snapshot, and the
+card is served from that snapshot, never from the folder you edit. If a check fails, the copy is thrown away:
+the last working snapshot stays, with its own approval, and a message names the file and the line. The snapshot
+is on disk, so it is still there after a restart and costs no memory.
+
 This is a balance check, not a parser: it does not catch a script that runs and throws, or one that loops
-forever. Those are contained instead: a script error, a page that does not finish loading, or a dead renderer
-drops the card and the rest of the dash keeps going, and repeated crashes soon after start switch on recovery
-mode.
+forever. Those are contained instead: repeated script errors, a page that does not finish loading, or a dead
+renderer drop the card and the rest of the dash keeps going, and repeated crashes soon after start switch on
+recovery mode.
+
+## What a card can reach
+
+The page is served from `https://card.broady.invalid/`, a name that never resolves, and Broady answers every
+request it makes: the card's own files come from its snapshot, a site listed in `internet` is reached over
+https, and anything else is refused. The page never navigates away from its own files, so no other page gets
+the `broady` object. Every file is served with a Content-Security-Policy that holds WebSockets (wss), frames and
+forms to the same rules: only the card's own content may be framed, because every frame would get `broady` too.
+Plain http is not reached at all.
 
 ## The web engine
 
 The engine starts only when a custom card is on screen, and the view is destroyed when the card leaves. The
-target is Android 10's WebView, whose version is unknown on the unit, so only APIs present since Android 5 are
-used and the version is logged at first creation. Domain storage, the database and universal file access are
-off; file access is limited to the card's own folder.
+unit's WebView version is unknown, so only APIs present on Android 7, the oldest Android Broady runs on, are
+called unguarded, and the version is logged at first creation. DOM storage, the database, and file and content
+access are off.
 
 ## Examples
 
 `examples/cards/hello` reads the speed and the theme and needs no special permission. `examples/cards/crashy`
-asks for a permission it did not list and then throws; `examples/cards/loop` loops forever. Both are test cards:
-Broady must stay up with either on Home.
+asks for a permission it did not list and then throws; it stays on Home, because one error does not drop a
+card. `examples/cards/loop` loops forever, so the load watchdog drops it. Both are test cards: Broady must stay
+up with either on Home.

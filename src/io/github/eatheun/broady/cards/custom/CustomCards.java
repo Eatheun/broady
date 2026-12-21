@@ -8,14 +8,8 @@ import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -23,16 +17,19 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.ui.Look;
+import io.github.eatheun.broady.units.LocalAdb;
 
 /**
  * The custom cards in Broady's own folder: {@code Android/data/io.github.eatheun.broady/files/cards/<id>/}, one
  * folder per card with a {@code card.json} and its entry file. This class is the only place that reads those
- * folders. It checks a new version before it is shown - a broken {@code card.json}, entry file or referenced
- * script keeps the last working version on the dash and says which line is wrong - and it keeps the approvals,
- * tied to a fingerprint of the files that were approved, plus the recovery and developer-mode state.
+ * folders. {@link CardStore} checks a new version before it is shown and serves the card from a private snapshot of
+ * the last version that passed - a broken {@code card.json}, entry file or referenced script keeps the last working
+ * version on the dash and says which line is wrong - and this class keeps the approvals, tied to the fingerprint of
+ * the files that were approved, plus the recovery and developer-mode state.
  *
- * <p>Nothing here loads a web view. {@link CustomCard} asks {@link #load} for a validated card and only then
- * creates one, so a layout without a {@code custom:} card costs nothing. Developer mode is a process-wide flag
+ * <p>Nothing here loads a web view. {@code HomeScreen} asks {@link #load} for a checked card and only then creates a
+ * {@link CustomCard}, so a layout without a {@code custom:} card costs nothing. Developer mode is a process-wide flag
  * that is never saved, so it is off again at every start.
  */
 public final class CustomCards {
@@ -40,23 +37,8 @@ public final class CustomCards {
     /** Shared preferences for approvals and recovery, one file per area like the rest of the app. */
     public static final String PREFS = "cards";
 
-    /** The last working version of a card: its {@code card.json}, its folder and the fingerprint it was checked at. */
-    public static final class Loaded {
-        public final CardFile card;
-        public final File dir;
-        public final String fingerprint;
-
-        Loaded(CardFile card, File dir, String fingerprint) {
-            this.card = card;
-            this.dir = dir;
-            this.fingerprint = fingerprint;
-        }
-    }
-
     /** Developer mode: approvals are skipped while editing. In memory only, so it turns itself off at restart. */
     private static volatile boolean developerMode;
-    /** The last working version per card id, kept when a new version is broken. */
-    private static final Map<String, Loaded> lastGood = new HashMap<String, Loaded>();
     /** Unknown {@code card.json} keys already logged, so a file is reported once per process. */
     private static final Set<String> loggedUnknown = new HashSet<String>();
     /** Broken-file messages already shown, so a hot reload does not toast on every pass. */
@@ -101,8 +83,10 @@ public final class CustomCards {
         return prefs(c).getBoolean("recovery", false);
     }
 
+    /** Switch recovery mode, and forget the look read so far, so the next build reads it for the new mode. */
     public static void setRecovery(Context c, boolean on) {
         prefs(c).edit().putBoolean("recovery", on).apply();
+        Look.reload();
         if (on) Log.w(TAG, "recovery mode on: all custom files are off");
     }
 
@@ -151,103 +135,54 @@ public final class CustomCards {
 
     // ---------- approvals ----------
 
-    /** Whether this exact fingerprint of the card was approved. */
-    public static boolean approved(Context c, String id, String fingerprint) {
-        return fingerprint.equals(prefs(c).getString("appr:" + id, ""));
-    }
-
-    /** Whether system commands were separately approved for this exact fingerprint of the card. */
-    public static boolean systemApproved(Context c, String id, String fingerprint) {
-        return fingerprint.equals(prefs(c).getString("sysappr:" + id, ""));
-    }
-
     /** Remember an approval for this exact fingerprint of the card, with the system-command approval as asked. */
     public static void recordApproval(Context c, String id, String fingerprint, boolean systemCommands) {
         SharedPreferences.Editor e = prefs(c).edit().putString("appr:" + id, fingerprint);
         if (systemCommands) e.putString("sysappr:" + id, fingerprint);
+        else e.remove("sysappr:" + id);
         e.apply();
-        Log.i(TAG, "card " + id + " approved" + (systemCommands ? " with system commands" : ""));
+        Log.i(TAG, "card " + id + " approved" + (systemCommands ? " with system commands" : " without system commands"));
     }
 
     /** The facts the guard rails decide from, gathered fresh for this card. */
-    public static BridgeRules.State state(Context c, Loaded loaded) {
-        return new BridgeRules.State(loaded.card.permissions, approved(c, loaded.card.id, loaded.fingerprint),
-                systemApproved(c, loaded.card.id, loaded.fingerprint), developerMode(), false,
-                LocalAdbDebugging.on(c), recoveryOn(c));
+    public static BridgeRules.State state(Context c, CardStore.Loaded loaded) {
+        SharedPreferences p = prefs(c);
+        String id = loaded.card.id;
+        return BridgeRules.forVersion(loaded.card.permissions, loaded.fingerprint, p.getString("appr:" + id, ""),
+                p.getString("sysappr:" + id, ""), developerMode(), debuggingOn(c), recoveryOn(c));
+    }
+
+    private static boolean debuggingOn(Context c) {
+        try {
+            return LocalAdb.debuggingOn(c);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     // ---------- loading ----------
 
     /**
-     * The validated card for {@code id}, or null when there is no such folder, recovery mode is on, or the files
-     * are broken and there is no last working version to fall back to. When a new version is broken, the last
-     * working one is returned and a message says which file and line is wrong. A card that loads here is not yet
-     * approved: {@link CustomCard} asks, and {@link #state} decides every call from then on.
+     * The checked card for {@code id}, or null when there is no such folder, recovery mode is on, or the files are
+     * broken and there is no last working version to fall back to. When a new version is broken, the last working
+     * one is returned and a message says which file and line is wrong. A card that loads here is not yet approved:
+     * {@link CustomCard} asks, and {@link #state} decides every call from then on.
      */
-    public static synchronized Loaded load(Context c, String id) {
+    public static synchronized CardStore.Loaded load(Context c, String id) {
         if (recoveryOn(c)) {
             Log.i(TAG, "custom card " + id + " not loaded: recovery mode is on");
             return null;
         }
-        File dir = cardDir(c, id);
-        if (dir == null || !dir.isDirectory()) return null;
-        String fingerprint = fingerprintDir(dir);
-        Loaded cached = lastGood.get(id);
-        if (cached != null && cached.fingerprint.equals(fingerprint)) return cached;
-        Loaded fresh = validate(c, id, dir, fingerprint, cached != null);
-        if (fresh != null) {
-            lastGood.put(id, fresh);
-            return fresh;
-        }
-        if (cached != null) {
-            // A broken edit: the last working version stays, and the message is shown once per broken version.
-            Log.w(TAG, "card " + id + " kept its last working version");
-            return cached;
-        }
-        return null;
-    }
-
-    private static File cardDir(Context c, String id) {
         File root = cardsRoot(c);
-        return root == null ? null : new File(root, id);
-    }
-
-    /** Read and check the files of a card. A problem is reported and null is returned. */
-    private static Loaded validate(Context c, String id, File dir, String fingerprint, boolean hasLastGood) {
-        File manifest = new File(dir, "card.json");
-        if (!manifest.isFile()) {
-            Log.w(TAG, "card " + id + " has no card.json");
-            return null;
+        if (root == null) return null;
+        CardStore.Result r = new CardStore(new File(c.getFilesDir(), "card-snapshots")).load(id, new File(root, id));
+        logUnknown(id, r.unknownKeys);
+        if (r.brokenFile != null) {
+            if (r.brokenLine == 0) Log.w(TAG, "card " + id + ": " + r.brokenFile + " is missing or could not be read");
+            else broken(c, id, r.brokenFile, r.brokenLine, r.loaded != null);
+            if (r.loaded != null) Log.w(TAG, "card " + id + " kept its last working version");
         }
-        CardFile.Attempt attempt = CardFile.parseDetailed(readText(manifest));
-        if (attempt.card == null) {
-            broken(c, id, "card.json", attempt.errorLine, hasLastGood);
-            return null;
-        }
-        logUnknown(id, attempt.unknownKeys);
-        File entry = new File(dir, attempt.card.entry);
-        if (!entry.isFile()) {
-            broken(c, id, attempt.card.entry, 1, hasLastGood);
-            return null;
-        }
-        int bad = CardCheck.checkHtml(readText(entry));
-        if (bad != 0) {
-            broken(c, id, attempt.card.entry, bad, hasLastGood);
-            return null;
-        }
-        for (String ref : CardCheck.localRefs(readText(entry))) {
-            File f = new File(dir, ref);
-            if (!f.isFile()) {
-                broken(c, id, ref, 1, hasLastGood);
-                return null;
-            }
-            int line = CardCheck.checkFile(ref, readText(f));
-            if (line != 0) {
-                broken(c, id, ref, line, hasLastGood);
-                return null;
-            }
-        }
-        return new Loaded(attempt.card, dir, fingerprint);
+        return r.loaded;
     }
 
     /** Log each unknown {@code card.json} key once per card and per process. */
@@ -265,43 +200,6 @@ public final class CustomCards {
                 : app.getString(R.string.card_broken_hidden, file, line), Toast.LENGTH_LONG).show();
     }
 
-    // ---------- files ----------
-
-    /** A fingerprint of every regular file in the card's folder, sorted by name. */
-    private static String fingerprintDir(File dir) {
-        File[] files = dir.listFiles();
-        if (files == null) return "";
-        List<String> names = new ArrayList<String>();
-        for (File f : files) if (f.isFile()) names.add(f.getName());
-        Collections.sort(names);
-        CardFingerprint fp = new CardFingerprint();
-        for (String name : names) {
-            byte[] data = readBytes(new File(dir, name));
-            fp.add(name, data == null ? new byte[0] : data);
-        }
-        return fp.digest();
-    }
-
-    private static String readText(File f) {
-        byte[] data = readBytes(f);
-        return data == null ? null : new String(data, java.nio.charset.StandardCharsets.UTF_8);
-    }
-
-    private static byte[] readBytes(File f) {
-        InputStream in = null;
-        try {
-            in = new FileInputStream(f);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            return out.toByteArray();
-        } catch (IOException | RuntimeException e) {
-            return null;
-        } finally {
-            if (in != null) try { in.close(); } catch (IOException ignored) { }
-        }
-    }
-
     // ---------- hot loading ----------
 
     private static int watchers;
@@ -312,18 +210,16 @@ public final class CustomCards {
     };
 
     /**
-     * Watch the cards folder so saving a file updates the dash without a restart. Called when a custom card goes
-     * on screen and released when the last one leaves, so an unused feature watches nothing. File changes are
-     * debounced, then {@link #hotReload} rebuilds Home, where {@link #load} checks the new version before it
-     * replaces the last working one.
+     * Watch the cards folder and every folder in it, so saving a file updates the dash without a restart. Called
+     * when a custom card goes on screen and released when the last one leaves, so an unused feature watches
+     * nothing. A burst of file events - one save is several - is debounced into one {@link #hotReload}, which
+     * rebuilds Home, where {@link #load} checks the new version before it replaces the last working one. A rebuild
+     * starts watching afresh, so a new subfolder is watched from then on.
      */
     public static synchronized void startWatching(Context c) {
         if (++watchers > 1) return;
         File root = cardsRoot(c);
-        if (root == null) return;
-        watch(root);
-        File[] cards = root.listFiles();
-        if (cards != null) for (File f : cards) if (f.isDirectory()) watch(f);
+        if (root != null) watchTree(root);
     }
 
     public static synchronized void stopWatching() {
@@ -332,28 +228,28 @@ public final class CustomCards {
         observers.clear();
     }
 
+    private static void watchTree(File dir) {
+        if (!dir.isDirectory()) return;
+        watch(dir);
+        File[] files = dir.listFiles();
+        if (files != null) for (File f : files) if (f.isDirectory()) watchTree(f);
+    }
+
+    /** The file events that mean a card changed. */
+    private static final int CHANGES = FileObserver.CREATE | FileObserver.MODIFY | FileObserver.CLOSE_WRITE
+            | FileObserver.DELETE | FileObserver.MOVED_FROM | FileObserver.MOVED_TO;
+
+    @SuppressWarnings("deprecation") // FileObserver(File) is Android 10 only; the path form works on every version
     private static void watch(File dir) {
         if (observers.containsKey(dir)) return;
-        FileObserver o = new FileObserver(dir) {
+        FileObserver o = new FileObserver(dir.getPath(), CHANGES) {
             @Override public void onEvent(int event, String path) {
-                if ((event & (FileObserver.CREATE | FileObserver.MODIFY | FileObserver.DELETE
-                        | FileObserver.MOVED_FROM | FileObserver.MOVED_TO)) != 0)
-                    main.postDelayed(reloadSoon, 300);
+                if ((event & CHANGES) == 0) return;
+                main.removeCallbacks(reloadSoon);
+                main.postDelayed(reloadSoon, 300);
             }
         };
         observers.put(dir, o);
         o.startWatching();
-    }
-
-    /** USB debugging state, read the same way the units package reads it, without importing it here. */
-    private static final class LocalAdbDebugging {
-        static boolean on(Context c) {
-            try {
-                return android.provider.Settings.Global.getInt(c.getContentResolver(),
-                        android.provider.Settings.Global.ADB_ENABLED, 0) == 1;
-            } catch (RuntimeException e) {
-                return false;
-            }
-        }
     }
 }

@@ -1,7 +1,6 @@
 package io.github.eatheun.broady.cards.custom;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -36,7 +35,6 @@ public class CardFileTest {
         assertNotNull(c);
         assertTrue(c.permissions.isEmpty());
         assertTrue(c.internet.isEmpty());
-        assertEquals("", c.author);
     }
 
     /** Keys the schema does not know are logged and ignored, not a refusal: files from a newer Broady still load. */
@@ -90,11 +88,17 @@ public class CardFileTest {
         }
     }
 
-    @Test public void rejectsNonObjectsAndNonStrings() {
+    @Test public void rejectsNonObjects() {
         assertNull(CardFile.parse("[]"));
         assertNull(CardFile.parse(null));
         assertEquals("root", CardFile.parseDetailed("[]").error);
-        assertEquals("author", CardFile.parseDetailed(
-                "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"author\": 42}").error);
+    }
+
+    /** Author and description are not part of the schema: like any unknown key they are ignored, whatever they hold. */
+    @Test public void authorAndDescriptionAreUnknownKeys() {
+        CardFile.Attempt a = CardFile.parseDetailed(
+                "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"author\": 42, \"description\": [\"x\"]}");
+        assertNotNull(a.card);
+        assertEquals(Arrays.asList("author", "description"), a.unknownKeys);
     }
 }
