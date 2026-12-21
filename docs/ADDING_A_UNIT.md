@@ -44,8 +44,8 @@ translated labels with an untranslated unit name.
 with without touching the slider view.
 `LocalAdb` runs a command over the unit's own ADB on 127.0.0.1:5555, which needs no computer. Broady
 runs one to switch the home screen, and an approved custom card can run one through its `broady`
-bridge, only with its own system-command approval, with USB debugging on, and at most 256
-characters long. No other app can start one.
+bridge, only with its own system-command approval or while developer mode is on, with USB
+debugging on, and at most 256 characters long. No other app can start one.
 
 `Repair` is the interface for a fix offered in Settings, such as a GPS repair.
 Both units return an empty list today, and Settings does not read `repairs()` yet: the first repair must

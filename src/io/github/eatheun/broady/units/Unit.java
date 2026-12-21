@@ -37,8 +37,8 @@ public interface Unit {
 
     /**
      * A shell command through the unit's own ADB. Broady runs one to switch the home screen, and an approved custom
-     * card can run one through its {@code broady} bridge, only with its own system-command approval, with USB
-     * debugging on, and at most 256 characters long. No other app can start one.
+     * card can run one through its {@code broady} bridge, only with its own system-command approval or while
+     * developer mode is on, with USB debugging on, and at most 256 characters long. No other app can start one.
      */
     void systemCommand(Context c, String cmd, Runnable onAsk, LocalAdb.Result done);
 

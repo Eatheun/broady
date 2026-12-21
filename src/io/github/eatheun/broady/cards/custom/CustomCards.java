@@ -89,9 +89,12 @@ public final class CustomCards {
         return prefs(c).getBoolean("recovery", false);
     }
 
-    /** Switch recovery mode, and forget the look read so far, so the next build reads it for the new mode. */
+    /**
+     * Switch recovery mode, and forget the look read so far, so the next build reads it for the new mode. Written to
+     * disk before this returns, so a crash right after cannot lose it.
+     */
     public static void setRecovery(Context c, boolean on) {
-        prefs(c).edit().putBoolean("recovery", on).apply();
+        prefs(c).edit().putBoolean("recovery", on).commit();
         Look.reload();
         if (on) Log.w(TAG, "recovery mode on: all custom files are off");
     }
@@ -99,14 +102,14 @@ public final class CustomCards {
     /**
      * Record a start and enter recovery mode when starts keep coming soon after one another, which means Broady
      * is crashing as it comes up. Called once, before the first build, so a crashing custom file cannot lock the
-     * user out of the dash.
+     * user out of the dash. The start is on disk before this returns: a crash a moment later still counts.
      */
     public static void startup(Context c) {
         long now = System.currentTimeMillis();
         List<Long> starts = readStarts(prefs(c).getString("starts", ""));
         if (Recovery.shouldEnter(starts, now)) {
             setRecovery(c, true);
-            prefs(c).edit().putString("starts", "").apply();
+            prefs(c).edit().putString("starts", "").commit();
             return;
         }
         writeStarts(prefs(c), Recovery.record(starts, now));
@@ -115,7 +118,7 @@ public final class CustomCards {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             SharedPreferences p = prefs(c);
             List<Long> current = readStarts(p.getString("starts", ""));
-            if (!current.isEmpty() && current.get(current.size() - 1) == now) writeStarts(p, new ArrayList<Long>());
+            if (!current.isEmpty() && current.get(current.size() - 1) == now) p.edit().putString("starts", "").apply();
         }, 60_000L);
     }
 
@@ -136,7 +139,7 @@ public final class CustomCards {
             if (b.length() > 0) b.append(',');
             b.append(t);
         }
-        p.edit().putString("starts", b.toString()).apply();
+        p.edit().putString("starts", b.toString()).commit();
     }
 
     // ---------- approvals ----------

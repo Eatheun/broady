@@ -16,8 +16,9 @@
 # card.json and a card whose script throws must leave Home up, a card whose script loops
 # forever, once its page has loaded or from the start, must be taken off with Home still
 # usable, "Not now" must leave a note that asks again on a tap, "Not now" on the system
-# command warning must still approve the rest of a card, and recovery mode must use the
-# built-in look whatever files are in Broady's folder.
+# command warning must still approve the rest of a card, a card's web view must live only
+# while the card is on screen, and recovery mode must use the built-in look whatever files
+# are in Broady's folder.
 #
 # Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
 # so the script works in every language. ar-XB is Android's pseudo-locale and is a check
@@ -321,7 +322,7 @@ on_screen() { # on_screen <string key>
 
 # The app wrote this to the log since the log was last cleared.
 logged() { # logged <text>
-    adb logcat -d -s Broady:W | grep -qF "$1"
+    adb logcat -d -s Broady:I | grep -qF "$1"
 }
 
 log "a layout file of its own, saved with a byte-order mark first"
@@ -439,6 +440,39 @@ sleep 4
 check_alive
 adb logcat -d -s Broady:I | grep -qF "card sys approved without system commands" ||
     fail "Not now on the system command warning did not approve the card without them"
+
+# The web view lives only while the card is on screen: Home shown and Broady in front. Choosing
+# a theme in Settings rebuilds every screen behind it, and that must not start the card either.
+log "custom cards: the web view lives only while the card is on screen"
+adb shell rm -rf "$CARDS/sys" >/dev/null 2>&1 || true
+adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
+adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en theme=dark
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+tap_key card_approve_button --exact
+sleep 4
+logged "card hello web view made" || fail "the card made no web view on Home"
+adb logcat -c >/dev/null 2>&1 || true
+tap_key nav_settings --exact
+sleep 4
+logged "card hello web view let go" || fail "the card kept its web view behind Settings"
+tap_key theme_light --exact
+check_pref theme light
+sleep 4
+! logged "card hello web view made" || fail "a rebuild behind Settings started the card's web view"
+tap_key nav_home --exact
+sleep 4
+logged "card hello web view made" || fail "the card did not start again when Home came back"
+adb logcat -c >/dev/null 2>&1 || true
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+sleep 4
+logged "card hello web view let go" || fail "the card kept its web view with another app in front"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+logged "card hello web view made" || fail "the card did not start again when Broady came back"
 
 log "recovery mode: the built-in look, whatever files are in Broady's folder"
 adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true

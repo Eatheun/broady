@@ -194,16 +194,17 @@ survives a restart) and marks a version that stopped responding so it stays off 
 running page is taken off Home, `BridgeRules` decides every `broady` call and every load, and `Recovery` decides when repeated starts mean recovery mode. `CustomCards` is the only
 place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
 flag, and, while Home's layout names a custom card, watches the folder and its subfolders so saving a file
-reloads Home, even for a card that is not on screen. `CustomCard` creates the web view only when the card is on
-screen and destroys it when the card leaves, so a layout without a `custom:` card never loads the engine; it
+reloads Home, even for a card that is not on screen. `CustomCard` creates the web view, and asks for approval, only
+while the card is on screen - Home shown and Broady in front - and destroys it when Home is hidden, another app
+comes in front, or the card leaves, so a layout without a `custom:` card never loads the engine; it
 serves the page from the snapshot and answers every request the engine asks about through `CardRequests` (WebRTC
 does not ask, which the approval prompt says). A watchdog asks the page for an answer the whole time the card is
 on screen; a page that stops responding is taken off Home, and on Android 10 and later its renderer is stopped. A
 page that keeps throwing uncaught errors is taken off too.
 `BroadyBridge` is the `broady` object in the page, one method group per permission, checked on every call, with
 its actions run on the main thread.
-System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their separate approval
-and while USB debugging is on. Developer mode skips approvals for one run only. A third start within ten minutes
+System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their separate approval,
+or while developer mode is on, and only while USB debugging is on. Developer mode skips approvals for one run only. A third start within ten minutes
 after two starts that each ended within a minute, or a long press on the Custom cards row in Settings, turns every
 custom file off - custom cards, and `Look` then reads only the built-in theme and layout - until the user turns
 them back on.
@@ -254,8 +255,9 @@ is read again while the app is idle.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
   computer; it speaks the ADB wire protocol and its authentication is adapted from KlikDash's
   `Tweaks.java`. Broady runs a system command to switch the home screen, and an approved custom card
-  can run one through its `broady` bridge, only with its own system-command approval, with USB
-  debugging on, and at most 256 characters long. No other app can start one.
+  can run one through its `broady` bridge, only with its own system-command approval or while
+  developer mode is on, with USB debugging on, and at most 256 characters long. No other app can
+  start one.
 - `HomeSwitch` keeps the parts every unit shares: reading a property, the dialogs around a failed
   attempt, and the Android home settings.
 

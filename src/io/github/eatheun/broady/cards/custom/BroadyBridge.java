@@ -31,7 +31,8 @@ import io.github.eatheun.broady.units.Units;
  * or denied there, then run on the UI thread, and return {@code true} when they were allowed and queued.
  * {@link #systemCommand} is the one exception: it returns a request id and the result comes back as a
  * {@code broadyResult(id, ok, output)} call into the page, because a shell command over the unit's own ADB takes
- * seconds. It runs only with its separate approval and only while USB debugging is on.
+ * seconds. It runs only with its separate approval or while developer mode is on, and only while USB debugging is
+ * on.
  */
 public final class BroadyBridge {
     private static final String TAG = "Broady";

@@ -32,10 +32,13 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * A custom card on Home: a web view over the card's {@code index.html}, created only when the card is on screen and
- * destroyed when it leaves. The web engine is never touched while no custom card is on screen - this class is not
- * even loaded then. The engine is the unit's WebView, whose version is unknown, so only APIs present on Android 7 are
- * called unguarded and the version is logged at first creation.
+ * A custom card on Home: a web view over the card's {@code index.html}, created only while the card is on screen -
+ * Home shown and Broady in front - and destroyed when it is not: when Home is hidden behind All Apps or Settings,
+ * another app comes in front, or the card leaves Home. Coming back makes it again, so the page starts over. The
+ * approval prompt, too, is shown only while the card is on screen. A dialog over Home does not hide it. The web engine
+ * is never touched while no custom card is on screen. The engine is the unit's WebView, whose version is unknown, so
+ * only APIs present on Android 7 are called unguarded and the version is logged at first creation. A web view that
+ * cannot be made takes the card off Home, never Home itself.
  *
  * <p>The page is served from the card's checked snapshot under a host of its own, {@link CardRequests#host}, never
  * from the folder the user edits, and every request the engine asks about passes through {@link #serve}: the card's
@@ -71,10 +74,15 @@ public final class CustomCard extends FrameLayout {
     private WebView web;
     private BroadyBridge bridge;
     private AlertDialog dialog;
+    /** The note left by "Not now"; while it stands, coming back on screen does not ask again. */
+    private TextView note;
     private boolean dropped;
-    private final PageWatch page = new PageWatch();
+    /** On screen now, as {@link #onVisibilityAggregated} last said. */
+    private boolean shown;
+    private PageWatch page;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable watchdog = this::watch;
+    private final Runnable appear = this::appear;
 
     /** A card for a version {@link CustomCards#load} has checked. */
     public CustomCard(Activity activity, CardStore.Loaded loaded) {
@@ -86,22 +94,43 @@ public final class CustomCard extends FrameLayout {
                 CardRequests.contentPolicy(loaded.card.internet));
     }
 
-    @Override protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        switch (BridgeRules.loadGate(CustomCards.state(activity, loaded))) {
-            case LOAD: buildWeb(); break;
-            case ASK: askApproval(); break;
-            case BLOCKED: break; // recovery mode was switched on after Home was built
-        }
+    @Override public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        onScreen(isVisible);
     }
 
     @Override protected void onDetachedFromWindow() {
+        onScreen(false);
+        super.onDetachedFromWindow();
+    }
+
+    /**
+     * The card came on screen or left it. Coming is acted on a moment later, so a Home that is built and hidden in
+     * one step, as every rebuild behind Settings is, never starts the engine or asks. Leaving closes a prompt that is
+     * still open, without taking it as an answer, and lets go of the engine.
+     */
+    private void onScreen(boolean now) {
+        if (now == shown) return;
+        shown = now;
+        main.removeCallbacks(appear);
+        if (now) {
+            main.post(appear);
+            return;
+        }
         if (dialog != null) {
             dialog.dismiss();
             dialog = null;
         }
         releaseWeb();
-        super.onDetachedFromWindow();
+    }
+
+    private void appear() {
+        if (!shown || dropped) return;
+        switch (BridgeRules.loadGate(CustomCards.state(activity, loaded))) {
+            case LOAD: start(); break;
+            case ASK: if (note == null) askApproval(); break;
+            case BLOCKED: break; // recovery mode was switched on after Home was built
+        }
     }
 
     // ---------- approval ----------
@@ -139,7 +168,7 @@ public final class CustomCard extends FrameLayout {
     private void approve(boolean systemCommands) {
         dialog = null;
         CustomCards.recordApproval(activity, id, loaded.fingerprint, systemCommands);
-        if (isAttachedToWindow()) buildWeb();
+        if (shown) start();
     }
 
     /** Nothing is remembered: the card says it is not allowed, and a tap on that asks again. */
@@ -147,12 +176,13 @@ public final class CustomCard extends FrameLayout {
         dialog = null;
         Log.i(TAG, "card " + id + " was not approved");
         float w = Math.max(1f, getWidth() / Env.s - 40), h = Math.max(1f, getHeight() / Env.s - 40);
-        TextView note = Ui.text(activity, 18, Ui.regular, Ui.TEXT2);
+        note = Ui.text(activity, 18, Ui.regular, Ui.TEXT2);
         note.setSingleLine(false);
         Ui.textIn(note, activity.getString(R.string.card_denied), 18, w, h);
         Ui.add(this, note, 20, 20, w, h);
         note.setOnClickListener(v -> {
             removeView(note);
+            note = null;
             askApproval();
         });
     }
@@ -177,10 +207,24 @@ public final class CustomCard extends FrameLayout {
 
     // ---------- the web view ----------
 
+    /** Show the page. A web view that cannot be made, such as on a unit whose WebView is missing or updating, takes
+     *  the card off Home; the rest of the dash stays. */
+    private void start() {
+        try {
+            buildWeb();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "card " + id + " could not make its web view; taken off Home", e);
+            releaseWeb();
+            drop();
+        }
+    }
+
     private void buildWeb() {
         if (web != null) return;
         web = new WebView(activity);
         withWeb++;
+        page = new PageWatch();
+        Log.i(TAG, "card " + id + " web view made");
         if (!engineLogged) {
             engineLogged = true;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -293,7 +337,8 @@ public final class CustomCard extends FrameLayout {
             stoppedResponding();
             return;
         }
-        web.evaluateJavascript("0", value -> page.answered());
+        PageWatch asked = page;
+        web.evaluateJavascript("0", value -> asked.answered());
         main.postDelayed(watchdog, WATCH_MS);
     }
 
@@ -332,12 +377,14 @@ public final class CustomCard extends FrameLayout {
         if (web != null) {
             withWeb--;
             try {
+                removeView(web);
                 web.stopLoading();
                 web.destroy();
             } catch (RuntimeException e) {
                 Log.w(TAG, "card " + id + " did not let go of its web view cleanly", e);
             }
             web = null;
+            Log.i(TAG, "card " + id + " web view let go");
         }
     }
 }

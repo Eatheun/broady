@@ -10,7 +10,7 @@ import java.util.function.Function;
  *
  * <p>There are ten. Reading is separate from controlling, so a card that only shows the speed does not get the
  * volume, and {@code system-commands} is separate from everything else: it needs its own approval and its own
- * warning, and it works only while USB debugging is on.
+ * warning, or developer mode, and it works only while USB debugging is on.
  */
 public final class CardPermissions {
     public static final String SPEED = "speed";
