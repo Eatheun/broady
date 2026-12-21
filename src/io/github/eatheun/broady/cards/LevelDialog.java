@@ -6,14 +6,18 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
@@ -60,10 +64,11 @@ public final class LevelDialog extends Dialog {
         close.setOnClickListener(v -> dismiss());
 
         Ui.add(panel, Ui.icon(c, volume ? R.drawable.ic_volume : R.drawable.ic_brightness, Ui.TEXT), 28, 22, 30, 30);
+        String label = getContext().getString(volume ? R.string.volume : R.string.brightness);
         TextView title = Ui.add(panel, Ui.text(c, 24, Ui.bold, Ui.TEXT), 70, 22, 200, 32);
-        title.setText(getContext().getString(volume ? R.string.volume : R.string.brightness));
+        title.setText(label);
 
-        track = new Track(c, src);
+        track = new Track(c, src, label);
         Ui.add(panel, track, 120, 80, 140, 320);
 
         value = Ui.add(panel, Ui.text(c, 44, Ui.bold, Ui.TEXT), 120, 412, 140, 52);
@@ -86,7 +91,10 @@ public final class LevelDialog extends Dialog {
         showValue();
     }
 
-    /** One vertical level track: drag anywhere on it, the fill comes up from the bottom. */
+    /**
+     * One vertical level track: drag anywhere on it, the fill comes up from the bottom. A screen reader hears it as a
+     * slider with its percent and can move it, like the Volume and Brightness sliders.
+     */
     private static final class Track extends View {
         private static final float RAIL = 20f, KNOB = 44f;
         private final SliderCard.Source src;
@@ -95,10 +103,16 @@ public final class LevelDialog extends Dialog {
         private boolean dragging;
         Runnable onChange;
 
-        Track(Context c, SliderCard.Source src) {
+        Track(Context c, SliderCard.Source src, String label) {
             super(c);
             this.src = src;
-            level = Math.max(0f, Math.min(1f, src.get()));
+            level = clamp(src.get());
+            setContentDescription(label);
+            setFocusable(true);
+        }
+
+        private static float clamp(float v) {
+            return Math.max(0f, Math.min(1f, v));
         }
 
         float value() {
@@ -107,22 +121,59 @@ public final class LevelDialog extends Dialog {
 
         void pull() {
             if (dragging) return;
-            level = Math.max(0f, Math.min(1f, src.get()));
+            show(clamp(src.get()));
+        }
+
+        /** Draw a new level, and tell a screen reader when the percent it speaks has changed. */
+        private void show(float v) {
+            int before = Math.round(level * 100);
+            level = v;
             invalidate();
+            if (Math.round(level * 100) != before) sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
+        }
+
+        /** A level chosen on the track itself, by touch or through a screen reader. */
+        private void choose(float v) {
+            show(clamp(v));
+            src.set(level);
+            if (onChange != null) onChange.run();
         }
 
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
-            float mid = w / 2f;
+            float mid = w / 2f, rail = Ui.pxf(RAIL), knob = Ui.pxf(KNOB);
             p.setStyle(Paint.Style.FILL);
             p.setColor(Ui.TRACK);
-            canvas.drawRoundRect(mid - RAIL / 2, 0, mid + RAIL / 2, h, RAIL / 2, RAIL / 2, p);
+            canvas.drawRoundRect(mid - rail / 2, 0, mid + rail / 2, h, rail / 2, rail / 2, p);
             p.setColor(Ui.ACCENT);
             float top = h - level * h;
-            canvas.drawRoundRect(mid - RAIL / 2, top, mid + RAIL / 2, h, RAIL / 2, RAIL / 2, p);
+            canvas.drawRoundRect(mid - rail / 2, top, mid + rail / 2, h, rail / 2, rail / 2, p);
             p.setColor(Color.WHITE);
-            float cy = Math.max(KNOB / 2, Math.min(h - KNOB / 2, top));
-            canvas.drawCircle(mid, cy, KNOB / 2, p);
+            float cy = Math.max(knob / 2, Math.min(h - knob / 2, top));
+            canvas.drawCircle(mid, cy, knob / 2, p);
+        }
+
+        @Override public CharSequence getAccessibilityClassName() {
+            return SeekBar.class.getName();
+        }
+
+        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            SliderCard.levelInfo(info, level);
+        }
+
+        @Override public void onInitializeAccessibilityEvent(AccessibilityEvent e) {
+            super.onInitializeAccessibilityEvent(e);
+            SliderCard.levelEvent(e, level);
+        }
+
+        @Override public boolean performAccessibilityAction(int action, Bundle args) {
+            float v = SliderCard.levelFor(action, args, level);
+            if (Float.isNaN(v)) return super.performAccessibilityAction(action, args);
+            if (clamp(v) == level) return false;
+            choose(v);
+            src.release();
+            return true;
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -145,11 +196,7 @@ public final class LevelDialog extends Dialog {
         }
 
         private void move(float y) {
-            float h = Math.max(1f, getHeight());
-            level = Math.max(0f, Math.min(1f, 1f - y / h));
-            src.set(level);
-            invalidate();
-            if (onChange != null) onChange.run();
+            choose(1f - y / Math.max(1f, getHeight()));
         }
     }
 }

@@ -97,12 +97,17 @@ final class HomeScreen extends FrameLayout {
     }
 
     /**
-     * Take a card off Home without telling it, so a card that failed half-way is not asked to undo what it never
-     * did; telling it could throw again.
+     * Take a card off Home. It is told it is going, so it lets go of the listeners it registered; a card that failed
+     * half-way may throw again while it does, and is off Home all the same.
      */
     private void drop(View card) {
         if (card.getParent() != this) return;
         detachViewFromParent(card);
+        try {
+            removeDetachedView(card, false);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "a card that was left out did not let go cleanly", e);
+        }
         requestLayout();
         invalidate();
     }

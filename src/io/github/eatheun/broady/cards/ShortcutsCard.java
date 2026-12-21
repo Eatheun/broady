@@ -23,7 +23,7 @@ import io.github.eatheun.broady.ui.Ui;
 public final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
 
     /** How high the card is when folded away: the title bar and nothing else. */
-    private static final float FOLD_H = 46f;
+    private static final float FOLD_H = 48f;
 
     private final FrameLayout[] cells = new FrameLayout[Shortcuts.N];
     private final ImageView[] icons = new ImageView[Shortcuts.N];
@@ -41,16 +41,16 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         setBackground(Ui.card());
 
         // The title bar. One tap target across its whole width, with the pencil clear of it.
-        FrameLayout head = Ui.add(this, new FrameLayout(c), 0, 0, 208, 46);
+        FrameLayout head = Ui.add(this, new FrameLayout(c), 0, 0, 208, FOLD_H);
         Ui.pressable(head, -1);
-        title = Ui.add(head, Ui.text(c, 16, Ui.bold, Ui.TEXT), 16, 13, 140, 20);
+        title = Ui.add(head, Ui.text(c, 16, Ui.bold, Ui.TEXT), 16, 14, 140, 20);
         title.setText(c.getString(R.string.shortcuts_title));
-        chevron = Ui.add(head, Ui.icon(c, R.drawable.ic_chevron, Ui.TEXT2), 168, 10, 26, 26);
+        chevron = Ui.add(head, Ui.icon(c, R.drawable.ic_chevron, Ui.TEXT2), 168, 11, 26, 26);
         chevron.setPadding(Env.px(3), Env.px(3), Env.px(3), Env.px(3));
         head.setOnClickListener(v -> setFolded(!folded));
 
-        edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), 222, 7, 32, 32);
-        edit.setPadding(Env.px(6), Env.px(6), Env.px(6), Env.px(6));
+        edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), 214, 0, 48, 48);
+        edit.setPadding(Env.px(14), Env.px(14), Env.px(14), Env.px(14));
         edit.setContentDescription(c.getString(R.string.cd_edit));
         Ui.pressable(edit, -1);
         edit.setOnClickListener(v -> setEditing(!editing));

@@ -3,10 +3,10 @@
 [English](README.md) | **Bahasa Indonesia**
 
 Broady adalah launcher yang ringan, gratis, dan open source untuk head unit Android mobil. Launcher
-ini menggantikan layar home bawaan dengan satu dasbor: jam besar dan cuaca, speedometer GPS,
-petunjuk belokan dari aplikasi navigasi, kartu pemutar untuk aplikasi musik apa pun, slider volume
-dan kecerahan, serta enam pintasan pilihan Anda. Semuanya bisa dijangkau dengan jempol tanpa
-membuka aplikasi lain.
+ini menggantikan layar home bawaan dengan satu dasbor: peta langsung selebar layar; jam, cuaca, serta
+tombol volume dan kecerahan di bagian atas; dan, melayang di atas peta, speedometer GPS, petunjuk
+belokan dari aplikasi navigasi, kartu pemutar untuk aplikasi musik apa pun, serta enam pintasan
+pilihan Anda. Semuanya bisa dijangkau dengan jempol tanpa membuka aplikasi lain.
 
 Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendash) karya agungpmbd.
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
@@ -78,13 +78,14 @@ Bahasa membuka daftarnya: ikuti locale unit itu sendiri, atau pilih satu bahasa 
 sendiri. Tanggal dan pengurutan aplikasi mengikuti locale yang dipilih. Format waktu, 12 atau 24 jam,
 mengikuti unit. Satuan kecepatan mulai dari wilayah yang diatur di unit itu sendiri - mph di Amerika
 Serikat, Britania Raya, Liberia, dan Myanmar, km/j di tempat lain - dan pilihan di Pengaturan selalu
-menang. Bahasa kanan-ke-kiri mencerminkan tata letak. Bilah menu tetap di sisi yang dipilih di
-Pengaturan, dan peta, speedometer, serta kontrol pemutar tetap pada arahnya.
+menang. Bahasa kanan-ke-kiri mencerminkan tata letak. Bilah menu Semua Aplikasi dan Pengaturan
+tetap di sisi yang dipilih di Pengaturan, dan peta, speedometer, serta kontrol pemutar tetap pada
+arahnya.
 
 Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (kecil, normal, atau besar), tema kontras
 tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tidak punya teks yang
-terbaca membawa deskripsi lisan, slider volume dan kecerahan dikenali sebagai kontrol adjustable
-yang benar beserta nilainya, dan target sentuh minimal 48 dp pada layar 1280x720 dengan 160 dpi.
+terbaca membawa deskripsi lisan, jalur level volume dan kecerahan dikenali sebagai kontrol
+adjustable yang benar beserta nilainya, dan target sentuh minimal 48 dp pada layar 1280x720 dengan 160 dpi.
 Pemeriksaan otomatis hanya mencakup terjemahan dan deskripsi lisan. Pemeriksaan dengan pembaca layar
 di head unit nyata masih harus dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
 

@@ -56,7 +56,8 @@ the mockup on any landscape screen. `Env` is the small class in `core` for what 
 no view is built for: that scale, the language choice, and opening another screen or app.
 
 `Ui` holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
-sets for Light or Dark, with stronger values on top when high contrast is on. Views read the tokens
+takes from the day or night block of the theme file, with stronger values on top when high contrast
+is on; the theme file is the only place the look is defined. Views read the tokens
 when they are built, which is why changing the theme means rebuilding the interface rather than
 repainting it. The card gradients, glass panels and ripples are all built in `Ui`, so a card is a
 layout plus a few `Ui` calls.
@@ -92,8 +93,10 @@ changes, and never while the interface is idle. A unit can override either by pu
 same name in Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on its
 shared storage, which wins over the one in the APK.
 
-A file that is missing, unreadable or damaged is not an error: `Look` falls back to the built-in
-look and writes one line to the log. Broady still starts.
+A user's file that is missing, unreadable or damaged is not an error: `Look` falls back to the
+built-in look and writes a line to the log each time it does. Broady still starts. The built-in
+`theme.css` is the only definition of the look, so it has to read; `ThemeFileTest` checks that it
+does.
 
 **theme.css is not CSS.** It is a small grammar of its own, read by `ui/ThemeFile.java`, and it
 understands only what Broady needs:
@@ -135,8 +138,12 @@ widen it without breaking files written now.
 
 Cards are added in the order they are listed, so the first is furthest back: that is how the map
 becomes the screen and the panels float over it. `screens` holds the same list for one screen size
-instead of `default`, matched by width and height. A card whose name is unknown, or an entry missing
-a number, in any of the lists means the whole file is refused and the built-in layout is used.
+instead of `default`, matched by `width` and `height`. Those are the pixels of the area Broady is
+drawn in: the screen less any system bar that stays on it, so a 1280x720 unit with a 48-pixel
+navigation bar is 1280x672. Whenever Broady reads a `layout.json` of your own it writes the size it
+looked for to the log (tag `Broady`, `adb logcat -s Broady`). A card whose name is unknown, or an
+entry missing a number, in any of the lists means the whole file is refused and the built-in layout
+is used.
 
 A card that is named but throws while it is built, attached or measured, or while Home draws it, is
 left out and the rest are still placed. A card that throws later, when it redraws itself alone, is

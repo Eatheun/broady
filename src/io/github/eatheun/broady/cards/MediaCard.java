@@ -53,8 +53,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         appName = Ui.add(this, Ui.text(c, 13, Ui.medium, Ui.TEXT), 174, 12, 100, 20);
         status = Ui.add(this, Ui.text(c, 12, Ui.regular, Ui.TEXT2), 142, 38, 178, 18);
-        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 290, 12, 30, 30);
-        heart.setPadding(Env.px(5), Env.px(5), Env.px(5), Env.px(5));
+        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 282, 3, 48, 48);
+        heart.setPadding(Env.px(14), Env.px(14), Env.px(14), Env.px(14));
         heart.setContentDescription(c.getString(R.string.cd_like));
         Ui.pressable(heart, -1);
         heart.setOnClickListener(v -> Media.get(c).like());
@@ -66,8 +66,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         pos = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), rtl ? 250 : 142, 124, 70, 16);
         dur = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), rtl ? 142 : 250, 124, 70, 16);
         (rtl ? pos : dur).setGravity(Gravity.END);
-        float cw = Controls.width(46, 30, 20);
-        controls = Ui.add(this, new Controls(c, 46, 30, 20), 142, 148, cw, 46);
+        float cw = Controls.width(48, 30, 18);
+        controls = Ui.add(this, new Controls(c, 48, 30, 18), 142, 148, cw, 48);
         setOnClickListener(v -> open());
         show();
     }

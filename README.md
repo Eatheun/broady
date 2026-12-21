@@ -3,10 +3,10 @@
 **English** | [Bahasa Indonesia](README.id.md)
 
 Broady is a light, free and open source launcher for Android car head units. It replaces the stock
-home screen with one dashboard: a large clock and the weather, a GPS speedometer, turn-by-turn
-instructions from the navigation app, a player card for any music app, volume and brightness
-sliders, and six shortcuts you choose. Everything is reachable with a thumb, without opening
-another app.
+home screen with one dashboard: a live map across the whole screen; the clock, the weather and
+volume and brightness buttons along the top; and, floating over the map, a GPS speedometer,
+turn-by-turn instructions from the navigation app, a player card for any music app and six shortcuts
+you choose. Everything is reachable with a thumb, without opening another app.
 
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
@@ -73,13 +73,13 @@ list: follow the unit's own locale, or pick a language by its own name. Dates an
 the chosen locale. The time format, 12 or 24 hours, follows the unit. The speed unit starts from the
 region set on the unit itself - mph in the United States, the United Kingdom, Liberia and Myanmar,
 km/h everywhere else - and a choice in Settings always wins. A right-to-left language mirrors the
-layout. The menu bar stays on the side chosen in Settings, and the map, the speedometer and the
-player controls keep their direction.
+layout. The menu bar of All Apps and Settings stays on the side chosen in Settings, and the map, the
+speedometer and the player controls keep their direction.
 
 Settings also holds the accessibility choices: text size (small, normal or large), a high-contrast
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
-spoken description, the volume and brightness sliders are exposed as proper adjustable controls
-with their value, and touch targets are at least 48 dp on a 1280x720 screen at 160 dpi. The automated
+spoken description, the volume and brightness level tracks are exposed as proper adjustable
+controls with their value, and touch targets are at least 48 dp on a 1280x720 screen at 160 dpi. The automated
 checks cover translations and spoken descriptions only. A screen reader pass on a real head unit is
 still to be done, so treat accessibility as not fully checked yet.
 

@@ -10,7 +10,8 @@ import java.util.Map;
  *
  * <p>The file is JSON, read by {@link Json}. It holds a {@code default} list of cards and any number of {@code
  * screens}, each naming a screen size; the first screen whose size matches the real one wins, and the {@code
- * default} list is used when no screen matches. Every card is an object with an {@code id} and the four numbers
+ * default} list is used when no screen matches. The size is the pixels of the area Broady is drawn in, the screen
+ * less any system bar that stays on it. Every card is an object with an {@code id} and the four numbers
  * {@code x}, {@code y}, {@code w} and {@code h}, in design units on the 1280x720 stage.
  *
  * <p>A file that is damaged, that names a card this app does not know, or that leaves out a number is rejected whole,

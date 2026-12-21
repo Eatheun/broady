@@ -46,14 +46,10 @@ public final class Ui {
     public static int FILL_T, FILL_B;
     public static int DIALOG;
 
-    /**
-     * The corners, spacing and fonts the theme file sets. They start at the values the app was drawn with, so a
-     * theme that cannot be read leaves the screen exactly as it was. {@link #theme} puts the file's values here.
-     */
-    public static float cornerCard = 26, cornerInner = 20, sidebarWidth = 108, contentEdge = 128;
+    /** The corners, spacing and fonts of the theme file, set by {@link #theme}. */
+    public static float cornerCard, cornerInner, sidebarWidth, contentEdge;
     /** The font families the theme file names, used by {@link #init}. */
-    public static String familyRegular = "sans-serif", familyMedium = "sans-serif-medium",
-            familyBold = "sans-serif";
+    public static String familyRegular, familyMedium, familyBold;
 
     public static Typeface regular = Typeface.DEFAULT, medium = Typeface.DEFAULT, bold = Typeface.DEFAULT_BOLD;
     /** High-contrast theme on: stronger text, cards and edges. Set from Settings before the theme is applied. */
@@ -65,89 +61,14 @@ public final class Ui {
     /** True when the chosen language reads right-to-left, so {@link #at} mirrors the layout. Set before building. */
     public static boolean layoutRtl;
 
-    static {
-        theme(false);
-    }
-
     private Ui() { }
 
-    public static void theme(boolean d) {
-        dark = d;
-        if (d) {
-            // Dark: dark blue-violet glass over the wallpaper, with a periwinkle accent taken from the wallpaper line.
-            TEXT = 0xFFF1F0F8;
-            TEXT2 = 0xFFB3B2CA;
-            TEXT3 = 0xFF7F7E99;
-            ACCENT = 0xFF7076F0;
-            ACCENT_LIGHT = 0xFF9EA3FF;
-            FILL_T = 0xFF9EA3FF;
-            FILL_B = 0xFF7076F0;
-            TRACK = 0x33FFFFFF;
-            OFF = 0x4DFFFFFF;
-            LINE = 0x26FFFFFF;
-            STROKE = 0x2EFFFFFF;
-            RIPPLE = 0x33FFFFFF;
-            CARD_T = 0x9E23243A;
-            CARD_B = 0x8A15162A;
-            INNER_T = 0x1FFFFFFF;
-            INNER_B = 0x0FFFFFFF;
-            FIELD_T = 0x29FFFFFF;
-            FIELD_B = 0x14FFFFFF;
-            OVER_T = 0xEB23253C;
-            OVER_B = 0xE01A1C30;
-            BUTTON_T = 0x40FFFFFF;
-            BUTTON_B = 0x1FFFFFFF;
-            SIDE_A = 0xB3121320;
-            SIDE_B = 0x8C121320;
-            SELECT_T = 0x597076F0;
-            SELECT_B = 0x387076F0;
-            SELECT_FG = 0xFFD2D4FF;
-            CHIP = 0x1FFFFFFF;
-            WINDOW = 0xFF15151F;
-            DIALOG = android.R.style.Theme_DeviceDefault_Dialog_Alert;
-        } else {
-            TEXT = 0xFF16161A;
-            TEXT2 = 0xFF5E5850;
-            TEXT3 = 0xFF948C82;
-            ACCENT = 0xFF1A6DEB;
-            ACCENT_LIGHT = 0xFF4C93F7;
-            FILL_T = 0xFF4C93F7;
-            FILL_B = 0xFF1A6DEB;
-            TRACK = 0x29000000;
-            OFF = 0x4D000000;
-            LINE = 0x26000000;
-            STROKE = 0xB3FFFFFF;
-            RIPPLE = 0x26000000;
-            CARD_T = 0x8FFFFFFF;
-            CARD_B = 0x5CFFFFFF;
-            INNER_T = 0xA6FFFFFF;
-            INNER_B = 0x80FFFFFF;
-            FIELD_T = 0xA6FFFFFF;
-            FIELD_B = 0x80FFFFFF;
-            OVER_T = 0xF5FFFFFF;
-            OVER_B = 0xEBFFFFFF;
-            BUTTON_T = 0xF2FFFFFF;
-            BUTTON_B = 0xCCF4F1EC;
-            SIDE_A = 0x8CFFFFFF;
-            SIDE_B = 0x66FFFFFF;
-            SELECT_T = 0xF2EEF5FE;
-            SELECT_B = 0xE6DCE9FC;
-            SELECT_FG = 0xFF1A6DEB;
-            CHIP = 0x73FFFFFF;
-            WINDOW = 0xFFE9DCCB;
-            DIALOG = android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
-        }
-        applyLook(d);
-        if (contrast) boostContrast();
-    }
-
     /**
-     * Put the colours, corners, spacing and fonts of a theme file over the values above. A file that has not
-     * been read, or that could not be read, leaves them alone: the screen is then exactly the built-in one.
+     * Take the colours of the day or the night look, and the corners, spacing and fonts, from a theme file; the
+     * built-in look is the theme.css that ships in the app ({@link Look#theme(Context)}). High contrast goes on top.
      */
-    private static void applyLook(boolean d) {
-        ThemeFile f = Look.loaded();
-        if (f == null) return;
+    public static void theme(ThemeFile f, boolean d) {
+        dark = d;
         Map<String, Integer> c = d ? f.night : f.day;
         TEXT = c.get("text");
         TEXT2 = c.get("text-2");
@@ -178,6 +99,8 @@ public final class Ui {
         SELECT_FG = c.get("select-fg");
         CHIP = c.get("chip");
         WINDOW = c.get("window");
+        DIALOG = d ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         cornerCard = f.numbers.get("corner-card");
         cornerInner = f.numbers.get("corner-inner");
         sidebarWidth = f.numbers.get("sidebar-width");
@@ -185,6 +108,7 @@ public final class Ui {
         familyRegular = f.fonts.get("font-regular");
         familyMedium = f.fonts.get("font-medium");
         familyBold = f.fonts.get("font-bold");
+        if (contrast) boostContrast();
     }
 
     /** Make the current theme read with higher contrast, on top of the Light/Dark tokens. */
@@ -241,7 +165,7 @@ public final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("sidebarRight", right).apply();
     }
 
-    /** The speedometer in the top-right card; when hidden, the map widens to fill the card. */
+    /** The speedometer in the speed panel; when hidden, the destination takes its place. */
     public static boolean showSpeed(Context c) {
         return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("showSpeed", true);
     }

@@ -59,11 +59,10 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         super.onCreate(b);
         applyLocale();
         Ui.loadDisplay(this);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         // The theme and the Home layout are read here, from a file the user may have replaced, and again only when the
         // day or night theme changes: nothing looks at a file while a screen is drawn.
-        Look.theme(this);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        Ui.theme(Ui.wantDark(this));
+        Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
         root = new FrameLayout(this) {
             @Override protected void onSizeChanged(final int w, final int h, int ow, int oh) {
@@ -129,8 +128,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         boolean d = Ui.wantDark(this);
         if (d == Ui.dark) return;
         Look.reload();
-        Look.theme(this);
-        Ui.theme(d);
+        Ui.theme(Look.theme(this), d);
         windowColors();
         backdrop.refresh();
         if (stage != null) {
@@ -234,7 +232,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     void changeContrast(boolean on) {
         Ui.setHighContrast(this, on);
         Ui.contrast = on;
-        Ui.theme(Ui.wantDark(this));
+        Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
         backdrop.refresh();
         if (stage != null) {

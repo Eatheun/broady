@@ -18,9 +18,10 @@ import io.github.eatheun.broady.R;
  * there is only one system: the same format and the same reader whichever copy is used. A user may put their own
  * {@code theme.css} or {@code layout.json} in Broady's own folder on the unit, and that file is used instead.
  *
- * <p>A file that is damaged, or that names a rule or a card this app does not know, is dropped and the built-in copy
- * is used. The reason is written to the log once per kind of problem, so a broken file does not fill the log on every
- * start. Nothing here throws: a broken file leaves the normal look in place.
+ * <p>A user's file that is damaged, or that names a rule or a card this app does not know, is dropped and the built-in
+ * copy is used, and a line saying so is written to the log each time. A broken user file leaves the normal look in
+ * place. The built-in theme is the only definition of the look, so it must read; ThemeFileTest checks that it does, and
+ * {@link #theme(Context)} throws if it ever does not.
  *
  * <p>Both files are read once and kept. Nothing is read again while the app is idle and nothing is read while a screen
  * is drawn; {@link #reload} is the only way to read them again.
@@ -33,22 +34,12 @@ public final class Look {
     private static ThemeFile theme;
     private static LayoutFile layout;
     private static int layoutW = -1, layoutH = -1;
-    /** Written once per kind of problem, so a broken file is reported once and not on every start. */
-    private static boolean toldTheme, toldLayout;
 
     private Look() { }
 
-    /** The theme in use: the user's file when it reads, otherwise the built-in one. */
+    /** The theme in use: the user's file when it reads, otherwise the built-in one. Never null. */
     public static synchronized ThemeFile theme(Context c) {
         if (theme == null) theme = readTheme(c);
-        return theme;
-    }
-
-    /**
-     * The theme already read, or null when nothing has asked for one yet. {@link Ui} uses this rather than reading a
-     * file itself: it sets the colours in a static initialiser, where there is no context to read with.
-     */
-    public static synchronized ThemeFile loaded() {
         return theme;
     }
 
@@ -62,7 +53,7 @@ public final class Look {
         return layout;
     }
 
-    /** Forget both files, so the next {@link #theme} and {@link #layout} read them again. */
+    /** Forget both files, so the next {@link #theme(Context)} and {@link #layout} read them again. */
     public static synchronized void reload() {
         theme = null;
         layout = null;
@@ -72,30 +63,24 @@ public final class Look {
     private static ThemeFile readTheme(Context c) {
         ThemeFile t = ThemeFile.parse(user(c, THEME_NAME));
         if (t != null) return t;
-        if (userExists(c, THEME_NAME)) warn(true, THEME_NAME);
+        if (userExists(c, THEME_NAME)) dropped(THEME_NAME);
         t = ThemeFile.parse(builtIn(c, R.raw.theme));
-        if (t == null) warn(true, "the built-in " + THEME_NAME);
+        if (t == null) throw new IllegalStateException("the built-in " + THEME_NAME + " does not read");
         return t;
     }
 
     private static LayoutFile readLayout(Context c, int width, int height) {
+        boolean own = userExists(c, LAYOUT_NAME);
+        if (own) Log.i(TAG, LAYOUT_NAME + " is read for a Home of " + width + "x" + height + " pixels");
         LayoutFile f = LayoutFile.parse(user(c, LAYOUT_NAME), width, height, LayoutFile.CARDS);
         if (f != null) return f;
-        if (userExists(c, LAYOUT_NAME)) warn(false, LAYOUT_NAME);
+        if (own) dropped(LAYOUT_NAME);
         f = LayoutFile.parse(builtIn(c, R.raw.layout), width, height, LayoutFile.CARDS);
-        if (f == null) warn(false, "the built-in " + LAYOUT_NAME);
+        if (f == null) Log.w(TAG, "the built-in " + LAYOUT_NAME + " was not read; Home is left empty");
         return f;
     }
 
-    /** Say why a file was dropped, once per kind of problem. */
-    private static void warn(boolean theme, String file) {
-        if (theme) {
-            if (toldTheme) return;
-            toldTheme = true;
-        } else {
-            if (toldLayout) return;
-            toldLayout = true;
-        }
+    private static void dropped(String file) {
         Log.w(TAG, file + " was not read; the built-in look is used instead");
     }
 

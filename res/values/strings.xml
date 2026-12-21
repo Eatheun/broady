@@ -117,9 +117,9 @@
     <string name="settings_theme_title">Theme</string>
     <string name="settings_theme_desc">Golden light, dark with wallpaper, or automatic (dark from 6 pm to 6 am).</string>
     <string name="settings_menu_pos_title">Menu position</string>
-    <string name="settings_menu_pos_desc">Menu bar on the left or right of the screen.</string>
+    <string name="settings_menu_pos_desc">Side of the menu bar in All Apps and Settings.</string>
     <string name="settings_speedo_title">Speedometer</string>
-    <string name="settings_speedo_desc">Hide it if the car already has one; the map widens to fill the card.</string>
+    <string name="settings_speedo_desc">Hide it if the car already has one; the trip details take its place.</string>
     <string name="settings_make_home_title">Make home screen</string>
     <string name="settings_make_home_desc">Shows every time the head unit starts. NWD firmware needs USB debugging on to change this (no computer).</string>
     <string name="settings_location_title">Location (GPS)</string>

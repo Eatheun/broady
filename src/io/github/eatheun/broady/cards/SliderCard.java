@@ -93,6 +93,34 @@ public final class SliderCard extends FrameLayout {
         return new SliderCard(c, R.drawable.ic_volume, c.getString(R.string.volume), Units.get(c).volume(c));
     }
 
+    /** One screen reader step: a twentieth of the track, like the Android slider. */
+    private static final float STEP = 0.05f;
+
+    /** A level control's adjustable role for a screen reader: its 0..100 range and the actions that move it. */
+    static void levelInfo(AccessibilityNodeInfo info, float value) {
+        info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
+                AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 100f, Math.round(value * 100)));
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+        if (value < 1f) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+        if (value > 0f) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+    }
+
+    /** The level as a position out of 100, like the visible percent. */
+    static void levelEvent(AccessibilityEvent e, float value) {
+        e.setItemCount(100);
+        e.setCurrentItemIndex(Math.round(value * 100));
+    }
+
+    /** The level a screen reader action asks for, or NaN when the action does not move the level. */
+    static float levelFor(int action, Bundle args, float value) {
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + STEP;
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - STEP;
+        if (action == android.R.id.accessibilityActionSetProgress && args != null) {
+            return args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value * 100) / 100f;
+        }
+        return Float.NaN;
+    }
+
     /** Screen brightness, from the unit of this head unit ({@link Units}). */
     public static SliderCard brightness(Activity a) {
         return new SliderCard(a, R.drawable.ic_brightness, a.getString(R.string.brightness),
@@ -106,9 +134,6 @@ public final class SliderCard extends FrameLayout {
 
             public void onRelease();
         }
-
-        /** One screen reader step: a twentieth of the track, like the Android slider. */
-        private static final float STEP = 0.05f;
 
         public Listener listener;
         public boolean dragging;
@@ -175,30 +200,17 @@ public final class SliderCard extends FrameLayout {
         /** The value is 0..100, like the visible percent. */
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
             super.onInitializeAccessibilityNodeInfo(info);
-            info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
-                    AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 100f, percent()));
-            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
-            if (value < 1f) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
-            if (value > 0f) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+            levelInfo(info, value);
         }
 
         @Override public void onInitializeAccessibilityEvent(AccessibilityEvent e) {
             super.onInitializeAccessibilityEvent(e);
-            e.setItemCount(100);
-            e.setCurrentItemIndex(percent());
+            levelEvent(e, value);
         }
 
         @Override public boolean performAccessibilityAction(int action, Bundle args) {
-            float v;
-            if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
-                v = value + STEP;
-            } else if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
-                v = value - STEP;
-            } else if (action == android.R.id.accessibilityActionSetProgress && args != null) {
-                v = args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value * 100) / 100f;
-            } else {
-                return super.performAccessibilityAction(action, args);
-            }
+            float v = levelFor(action, args, value);
+            if (Float.isNaN(v)) return super.performAccessibilityAction(action, args);
             if (!choose(v)) return false;
             if (listener != null) listener.onRelease();
             return true;
