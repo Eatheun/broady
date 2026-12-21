@@ -30,8 +30,10 @@ jadi build APK dari sumbernya.
 
 Kode sudah dipecah menjadi `core`, `ui`, `cards`, dan `units`, dan kode khusus head unit berada di
 satu tempat, yaitu `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) menjelaskan cara menambah
-head unit lain. Rencana untuk tema dan kartu khusus ditulis di [docs/VISION.md](docs/VISION.md), dan
-berkas itu menandainya sebagai rencana, bukan sebagai apa yang dilakukan aplikasi sekarang.
+head unit lain. Tema dan kartu khusus sudah dibangun: tema dan tata letak Home berasal dari berkas, dan
+kartu khusus adalah HTML, CSS, dan JavaScript dalam satu folder, dengan formatnya di
+[docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). Yang masih rencana ditulis di
+[docs/VISION.md](docs/VISION.md), yang menandai rencana sebagai rencana.
 
 ## Apa yang ada di layar home
 

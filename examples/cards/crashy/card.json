@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "crashy",
+  "title": "Crashy (test card)",
+  "author": "Broady examples",
+  "description": "Test card: its script throws and asks for a permission it did not list. Broady must stay up.",
+  "entry": "index.html",
+  "permissions": ["speed"],
+  "internet": []
+}

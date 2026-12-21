@@ -24,7 +24,7 @@ src/io/github/eatheun/broady/
                            HomeActivity, the three screens, the sidebar, NotifListener
 src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env: no views
 src/io/github/eatheun/broady/ui/      design units, theme tokens, view builders, background
-src/io/github/eatheun/broady/cards/   the built-in cards
+src/io/github/eatheun/broady/cards/   the built-in cards, and custom/ for HTML cards
 src/io/github/eatheun/broady/units/   the Unit interface and one implementation per head unit
 ```
 
@@ -181,6 +181,23 @@ Home's menu, and All Apps and Settings keep the sidebar.
   earlier Home. A layout file may still name them as `clock`, `drive`, `volume` and `brightness`;
   `SliderCard.Source` is also what the level dialog moves.
 
+### Custom cards
+
+A layout file may name `custom:<id>` for a card in Broady's own folder, `files/cards/<id>/`, with a
+`card.json` and its entry file; the format is [CUSTOM_CARDS.md](CUSTOM_CARDS.md). The pure rules live in
+`cards/custom` with no Android imports: `CardFile` reads `card.json` (format 1, unknown keys logged once and
+ignored), `CardCheck` balances the entry file and the local scripts and styles it references, `CardFingerprint`
+ties an approval to the exact files, `BridgeRules` decides every `broady` call and every load, and `Recovery`
+decides when repeated starts mean recovery mode. `CustomCards` is the only place that reads those folders: it
+validates a new version before it replaces the last working one, keeps approvals and the recovery flag, and
+watches the folder so saving a file reloads Home. `CustomCard` creates the web view only when the card is on
+screen and destroys it when the card leaves, so a layout without a `custom:` card never loads the engine.
+`BroadyBridge` is the `broady` object in the page, one method group per permission, checked on every call.
+System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their separate approval
+and while USB debugging is on. Developer mode skips approvals for one run only. Three starts within ten
+minutes, or a long press on the Custom cards row in Settings, turn every custom file off until the user turns
+them back on.
+
 ## Where the data comes from
 
 - `Loc` reads GPS fixes and is only running while home is in front. `GpsSpeed` turns a fix into a
@@ -253,6 +270,9 @@ break and needs no device:
   `theme.css` and `layout.json` shipped in `res/raw` read cleanly with the cards Home builds.
 - `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
   language, fits its three lines at the normal text size, measured with the widths of Roboto Medium.
+- `CardFile`, `CardCheck`, `CardFingerprint`, `BridgeRules`, `Recovery` - the custom-card rules: what a
+  `card.json` reads and refuses, which line a broken script or page breaks on, how an approval is tied to the
+  files, every permission decision, and when recovery mode starts.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
@@ -265,6 +285,6 @@ A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape
 
-The four sub-packages are built, and unit-specific code has one home. Custom cards get their own
-place in `cards` when they exist, and a second real head unit gets its own class in `units`; the
-plans that are not built are in [VISION.md](VISION.md).
+The four sub-packages are built, and unit-specific code has one home. Custom cards have their own
+place in `cards/custom`, and a second real head unit gets its own class in `units`; the plans that are
+not built are in [VISION.md](VISION.md).
