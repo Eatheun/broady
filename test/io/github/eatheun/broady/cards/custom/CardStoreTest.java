@@ -221,8 +221,17 @@ public class CardStoreTest {
         write("card.json", CARD_JSON);
         new File(live, "style.css").delete();
         r = load();
-        assertEquals("style.css", r.brokenFile);
-        assertEquals(1, r.brokenLine);
+        assertEquals("index.html", r.brokenFile);
+        assertEquals(2, r.brokenLine);
+    }
+
+    /** A link the page does not need, such as an icon or a manifest, need not exist for the card to load. */
+    @Test public void aMissingIconDoesNotRefuseTheCard() throws IOException {
+        write("index.html", "<!DOCTYPE html>\n<html><head><link rel=\"icon\" href=\"favicon.ico\">\n"
+                + "<link rel=\"manifest\" href=\"app.webmanifest\">" + INDEX.substring(INDEX.indexOf("<link")));
+        CardStore.Result r = load();
+        assertNull(r.brokenFile);
+        assertNotNull(r.loaded);
     }
 
     @Test public void aFolderThatIsGoneShowsNothing() {

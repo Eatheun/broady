@@ -14,9 +14,10 @@
 # open; and a damaged setting that makes the shortcuts card throw as it is attached must
 # leave that card out, and Home must still open. Then the custom cards: a broken
 # card.json and a card whose script throws must leave Home up, a card whose script loops
-# forever must be taken off with Home still usable, "Not now" on the system command
-# warning must still approve the rest of a card, and recovery mode must use the built-in
-# look whatever files are in Broady's folder.
+# forever, once its page has loaded or from the start, must be taken off with Home still
+# usable, "Not now" must leave a note that asks again on a tap, "Not now" on the system
+# command warning must still approve the rest of a card, and recovery mode must use the
+# built-in look whatever files are in Broady's folder.
 #
 # Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
 # so the script works in every language. ar-XB is Android's pseudo-locale and is a check
@@ -383,29 +384,39 @@ check_alive
 on_screen shortcuts_title || fail "Home did not stay up with the crashing card"
 logged "card crashy script error" || fail "the crashing card's script did not run"
 
-log "custom cards: a script that loops forever"
-adb shell rm -rf "$CARDS/crashy" >/dev/null 2>&1 || true
-adb shell mkdir -p "$CARDS/loop" >/dev/null 2>&1 || true
-adb push "$ROOT/examples/cards/loop/." "$CARDS/loop/" >/dev/null || fail "could not put the loop card"
-put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:loop", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
-apply_prefs lang=en
-adb logcat -c >/dev/null 2>&1 || true
-open_app
-# The page loads, then its script loops. The watchdog asks every 10 seconds, and the stuck
-# page does not answer.
-tap_key card_approve_button --exact
-sleep 30
-check_alive
-logged "card loop stopped responding" || fail "the card that loops forever was not stopped"
-on_screen shortcuts_title || fail "Home did not stay up with the card that loops forever"
-tap_key nav_apps --exact
-sleep 4
-on_screen tab_nav || fail "Home did not stay usable with the card that loops forever"
-tap_key nav_home --exact
-sleep 2
+# A card whose script loops forever must be taken off, with Home up and usable. The watchdog
+# asks every 10 seconds, and the stuck page does not answer.
+check_loop() { # check_loop <card id> <folder with the card's files>
+    adb shell mkdir -p "$CARDS/$1" >/dev/null 2>&1 || true
+    adb push "$2/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
+    put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:'"$1"'", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+    apply_prefs lang=en
+    adb logcat -c >/dev/null 2>&1 || true
+    open_app
+    tap_key card_approve_button --exact
+    sleep 30
+    check_alive
+    logged "card $1 stopped responding" || fail "the $1 card, which loops forever, was not stopped"
+    on_screen shortcuts_title || fail "Home did not stay up with the $1 card, which loops forever"
+    tap_key nav_apps --exact
+    sleep 4
+    on_screen tab_nav || fail "Home did not stay usable with the $1 card, which loops forever"
+    tap_key nav_home --exact
+    sleep 2
+    adb shell rm -rf "$CARDS/$1" >/dev/null 2>&1 || true
+}
 
-log "custom cards: Not now on the system command warning still approves the rest"
-adb shell rm -rf "$CARDS/loop" >/dev/null 2>&1 || true
+log "custom cards: a script that loops forever once the page has loaded"
+adb shell rm -rf "$CARDS/crashy" >/dev/null 2>&1 || true
+check_loop loop "$ROOT/examples/cards/loop"
+
+log "custom cards: a script that loops from the start, while the page loads"
+mkdir -p "$TMP/loopstart"
+printf '{"format": 1, "id": "loopstart", "title": "Loop from the start (test card)", "permissions": []}\n' > "$TMP/loopstart/card.json"
+printf '<!DOCTYPE html>\n<html><body><p>Loop from the start</p>\n<script>while (true) { }</script>\n</body></html>\n' > "$TMP/loopstart/index.html"
+check_loop loopstart "$TMP/loopstart"
+
+log "custom cards: Not now asks again on a tap, and Not now on the system command warning still approves the rest"
 mkdir -p "$TMP/sys"
 printf '{"format": 1, "id": "sys", "title": "System test", "permissions": ["speed", "system-commands"]}\n' > "$TMP/sys/card.json"
 printf '<!DOCTYPE html>\n<html><body><p>System test</p></body></html>\n' > "$TMP/sys/index.html"
@@ -415,6 +426,11 @@ put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w
 apply_prefs lang=en
 adb logcat -c >/dev/null 2>&1 || true
 open_app
+tap_key card_deny_button --exact
+sleep 2
+on_screen card_denied || fail "Not now did not leave a note on the card"
+tap_key card_denied --exact
+sleep 2
 tap_key card_approve_button --exact
 sleep 2
 on_screen card_sys_warn_title || fail "system commands were not asked about separately"

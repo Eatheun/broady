@@ -5,8 +5,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -271,17 +273,20 @@ public final class CardCheck {
     }
 
     /**
-     * The card's own files that its {@code index.html} asks for with {@code <script src>} and {@code <link href>}, as
-     * paths inside the card's folder: each reference resolved the way the page resolves it ({@link #resolve}), so
-     * {@code app.js}, {@code ./app.js} and {@code /app.js} are all {@code app.js}. References to another site or
-     * scheme ({@code https:}, {@code data:}) are not the card's files and are left to the host. Tags are read as
-     * {@link #checkHtml} reads them, so a tag inside a comment or inside a script is not one. Order is as written;
-     * duplicates are kept out.
+     * The card's own files that its {@code index.html} loads, each with the line of its first reference: scripts by
+     * {@code <script src>}, and style sheets and modules by a {@code <link href>} whose {@code rel} is
+     * {@code stylesheet} or {@code modulepreload}. Other links, such as an icon or a manifest, are not needed for the
+     * page to work and are left out. Each is a path inside the card's folder, resolved the way the page resolves it
+     * ({@link #resolve}), so {@code app.js}, {@code ./app.js} and {@code /app.js} are all {@code app.js}. References
+     * to another site or scheme ({@code https:}, {@code data:}) are not the card's files and are left to the host.
+     * Tags are read as {@link #checkHtml} reads them, so a tag inside a comment or inside a script is not one. Order
+     * is as written.
      */
-    public static List<String> localRefs(String html) {
-        List<String> out = new ArrayList<String>();
+    public static Map<String, Integer> localRefs(String html) {
+        Map<String, Integer> out = new LinkedHashMap<String, Integer>();
         if (html == null) return out;
         String lower = html.toLowerCase();
+        int line = 1, counted = 0;
         for (int at = 0; at < html.length(); ) {
             if (!tagStart(html, at)) { at++; continue; }
             if (lower.startsWith("<!--", at)) {
@@ -295,9 +300,12 @@ public final class CardCheck {
             String tag = html.substring(at, end + 1);
             String name = tagName(lower, at + 1);
             String value = name.equals("script") ? attribute(tag, "src")
-                    : name.equals("link") ? attribute(tag, "href") : null;
+                    : name.equals("link") && loads(attribute(tag, "rel")) ? attribute(tag, "href") : null;
             String path = value == null ? null : resolve(value);
-            if (path != null && !out.contains(path)) out.add(path);
+            if (path != null && !out.containsKey(path)) {
+                for (; counted < at; counted++) if (html.charAt(counted) == '\n') line++;
+                out.put(path, line);
+            }
             at = end + 1;
             if (name.equals("script") || name.equals("style")) {
                 int close = lower.indexOf("</" + name, at);
@@ -306,6 +314,14 @@ public final class CardCheck {
             }
         }
         return out;
+    }
+
+    /** Whether a {@code <link>} with this {@code rel} loads its file into the page: a style sheet or a module. */
+    private static boolean loads(String rel) {
+        if (rel == null) return false;
+        for (String token : rel.toLowerCase(Locale.ROOT).trim().split("\\s+"))
+            if (token.equals("stylesheet") || token.equals("modulepreload")) return true;
+        return false;
     }
 
     /** The lower-case name of the tag whose name starts at {@code from}. */

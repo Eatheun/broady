@@ -253,7 +253,9 @@ is read again while the app is idle.
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
   computer; it speaks the ADB wire protocol and its authentication is adapted from KlikDash's
-  `Tweaks.java`. A system command is internal: no card, user or other app can start one.
+  `Tweaks.java`. Broady runs a system command to switch the home screen, and an approved custom card
+  can run one through its `broady` bridge, only with its own system-command approval, with USB
+  debugging on, and at most 256 characters long. No other app can start one.
 - `HomeSwitch` keeps the parts every unit shares: reading a property, the dialogs around a failed
   attempt, and the Android home settings.
 

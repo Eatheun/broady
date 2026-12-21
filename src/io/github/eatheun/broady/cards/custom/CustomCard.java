@@ -28,6 +28,7 @@ import java.util.Collections;
 import java.util.Map;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -141,13 +142,19 @@ public final class CustomCard extends FrameLayout {
         if (isAttachedToWindow()) buildWeb();
     }
 
+    /** Nothing is remembered: the card says it is not allowed, and a tap on that asks again. */
     private void denied() {
         dialog = null;
         Log.i(TAG, "card " + id + " was not approved");
-        TextView note = Ui.add(this, Ui.text(activity, 18, Ui.regular, Ui.TEXT2),
-                20, 20, getWidth() > 0 ? getWidth() - 40 : 200, 40);
-        Ui.textIn(note, activity.getString(R.string.card_denied), 18, 200);
-        note.setText(activity.getString(R.string.card_denied));
+        float w = Math.max(1f, getWidth() / Env.s - 40), h = Math.max(1f, getHeight() / Env.s - 40);
+        TextView note = Ui.text(activity, 18, Ui.regular, Ui.TEXT2);
+        note.setSingleLine(false);
+        Ui.textIn(note, activity.getString(R.string.card_denied), 18, w, h);
+        Ui.add(this, note, 20, 20, w, h);
+        note.setOnClickListener(v -> {
+            removeView(note);
+            askApproval();
+        });
     }
 
     private String permissionName(String perm) {

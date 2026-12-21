@@ -63,7 +63,8 @@ The reader reports the line a damaged file breaks on, and the dash says which fi
 ## Permissions
 
 A card lists what it needs and the user approves it once. The approval is tied to a fingerprint of every file in
-the folder and its subfolders, so a new version of any file asks again. The approval prompt names each permission
+the folder and its subfolders, so a new version of any file asks again. "Not now", or closing the prompt, is not
+remembered: the card says it is not allowed, and a tap on that asks again. The approval prompt names each permission
 in plain language, and for a card that reads the speed, music, weather or navigation it also says the card could
 still send them off the unit (see [What a card can reach](#what-a-card-can-reach)):
 
@@ -130,11 +131,13 @@ Saving a file reloads the card without a restart; files in subfolders are watche
 while the layout names a custom card, even one that is not on screen, so fixing a card whose first version is
 broken, or one that was dropped, brings it back. Before a new version is shown it is copied into Broady's private
 storage and the copy is checked: `card.json` must read and carry the folder's id, and `index.html`, the scripts
-and styles written inside it, and every script and style of the card it references must exist and balance
+and styles written inside it, and every script and style sheet of the card it loads must exist and balance
 (strings, regular expressions, comments, brackets and tags; end tags HTML lets a page leave out, such as `</li>` or
-`</p>`, may be left out). A reference is read as the page reads it, so `app.js`, `./app.js` and `/app.js` are the
-same file; `.mjs` files are checked as JavaScript. Files a script loads by itself, such as a module's imports or
-a `fetch`, are not checked. A copy that passes becomes the
+`</p>`, may be left out). The page loads a script with `<script src>`, and a style sheet or module with a `<link>`
+whose `rel` is `stylesheet` or `modulepreload`; other links, such as an icon or a manifest, need not exist. A
+missing file is reported at the line of `index.html` that names it. A reference is read as the page reads it, so
+`app.js`, `./app.js` and `/app.js` are the same file; `.mjs` files are checked as JavaScript. Files a script loads
+by itself, such as a module's imports or a `fetch`, are not checked. A copy that passes becomes the
 card's snapshot, and the card is served from that snapshot, never from the folder you edit. If a check fails, the
 copy is thrown away: the last working snapshot stays, with its own approval, and a message names the file and the
 line. The snapshot is on disk, so it is still there after a restart and costs no memory.
@@ -186,4 +189,5 @@ access are off.
 `examples/cards/hello` reads the speed and the theme and needs no special permission. `examples/cards/crashy`
 asks for a permission it did not list and then throws; it stays on Home, because one error does not drop a
 card. `examples/cards/loop` loops forever once its page has loaded, so the watchdog finds it stopped responding
-and takes it off Home. Both are test cards: Broady must stay up, and Home usable, with either on Home.
+and takes it off Home. Both are test cards: Broady must stay up, and Home usable, with either on Home. The
+emulator check also runs a card whose script loops from the start, while its page is still loading.

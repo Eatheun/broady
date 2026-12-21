@@ -2,7 +2,10 @@ package io.github.eatheun.broady.cards.custom;
 
 import static org.junit.Assert.assertEquals;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.Test;
 
@@ -88,7 +91,33 @@ public class CardCheckTest {
                 + "<script src=\"//example.com/y.js\"></script>\n"
                 + "<link href='data:text/css,body{}'>\n"
                 + "<script src=\"app.js\"></script>";
-        assertEquals(Arrays.asList("app.js", "style.css"), CardCheck.localRefs(html));
+        assertEquals(Arrays.asList("app.js", "style.css"), refs(html));
+    }
+
+    private static List<String> refs(String html) {
+        return new ArrayList<String>(CardCheck.localRefs(html).keySet());
+    }
+
+    /** Only a link that loads its file into the page is a reference; a missing icon or manifest breaks nothing. */
+    @Test public void onlyLinksThatLoadAFileAreReferences() {
+        assertEquals(Arrays.asList("style.css", "lib/util.mjs", "alt.css"), refs(
+                "<link rel=\"icon\" href=\"favicon.ico\">\n"
+                        + "<link rel=\"manifest\" href=\"app.webmanifest\">\n"
+                        + "<link rel=\"Stylesheet\" href=\"style.css\">\n"
+                        + "<link rel=\"modulepreload\" href=\"lib/util.mjs\">\n"
+                        + "<link rel=\" alternate  stylesheet\" href=\"alt.css\">\n"
+                        + "<link href=\"nothing.css\">\n"
+                        + "<link rel=\"preconnect stylesheets\" href=\"x.css\">"));
+    }
+
+    /** Each reference comes with the line of the page that first names it, so a missing file can be pointed at. */
+    @Test public void eachReferenceHasTheLineThatNamesIt() {
+        Map<String, Integer> refs = CardCheck.localRefs("<!DOCTYPE html>\n<html><head>\n"
+                + "<link rel=\"stylesheet\"\n  href=\"style.css\">\n</head><body>\n<!-- a\ncomment -->\n"
+                + "<script src=\"app.js\"></script>\n<script src=\"./app.js\"></script>\n</body></html>");
+        assertEquals(2, refs.size());
+        assertEquals(Integer.valueOf(3), refs.get("style.css"));
+        assertEquals(Integer.valueOf(8), refs.get("app.js"));
     }
 
     /**
@@ -103,14 +132,14 @@ public class CardCheckTest {
                 + "<script src=\"../../top.js\"></script>\n"
                 + "<script src=app.js></script>\n"
                 + "<link rel=stylesheet href=/css/style.css>";
-        assertEquals(Arrays.asList("app.js", "lib/util.mjs", "css/style.css", "top.js"), CardCheck.localRefs(html));
+        assertEquals(Arrays.asList("app.js", "lib/util.mjs", "css/style.css", "top.js"), refs(html));
         assertEquals(Arrays.asList(),
-                CardCheck.localRefs("<script src=\"./\"></script><script src=\"js/..\"></script>"));
+                refs("<script src=\"./\"></script><script src=\"js/..\"></script>"));
     }
 
     /** A query or fragment names no part of the file: {@code app.js?v=2} is the file {@code app.js}. */
     @Test public void aReferenceIsTheFileWithoutItsQuery() {
-        assertEquals(Arrays.asList("app.js", "style.css"), CardCheck.localRefs(
+        assertEquals(Arrays.asList("app.js", "style.css"), refs(
                 "<script src=\"app.js?v=2\"></script><link rel=\"stylesheet\" href=\"style.css#x\">"));
     }
 
@@ -119,22 +148,22 @@ public class CardCheckTest {
         assertEquals(0, CardCheck.checkHtml("<html><body>\n<p>Speed < 50</p>\n<p>3 <4</p>\n</body></html>"));
         assertEquals(0, CardCheck.checkHtml("<p>1 < 2 > 0</p>"));
         assertEquals(3, CardCheck.checkHtml("<div>\n<p>Speed < 50</p>\n</span>"));
-        assertEquals(Arrays.asList("app.js"), CardCheck.localRefs(
+        assertEquals(Arrays.asList("app.js"), refs(
                 "<p>a < b</p><script src=\"app.js\"></script>"));
     }
 
     /** An attribute is matched by its whole name: {@code hreflang} is not {@code href}, {@code data-src} not {@code src}. */
     @Test public void anAttributeIsMatchedByItsWholeName() {
-        assertEquals(Arrays.asList("style.css", "app.js"), CardCheck.localRefs(
+        assertEquals(Arrays.asList("style.css", "app.js"), refs(
                 "<link hreflang=\"en\" href=\"style.css\" rel=\"stylesheet\">\n"
                         + "<script data-src=\"x\" src=\"app.js\"></script>"));
-        assertEquals(Arrays.asList("app.js"), CardCheck.localRefs("<script\n  src = 'app.js'></script>"));
-        assertEquals(Arrays.asList(), CardCheck.localRefs("<script data-src=\"x\"></script>"));
+        assertEquals(Arrays.asList("app.js"), refs("<script\n  src = 'app.js'></script>"));
+        assertEquals(Arrays.asList(), refs("<script data-src=\"x\"></script>"));
     }
 
     /** A tag in a comment, or written by a script, is not one the page loads, so its file need not exist. */
     @Test public void tagsInCommentsAndScriptsAreNotReferences() {
-        assertEquals(Arrays.asList("app.js"), CardCheck.localRefs(
+        assertEquals(Arrays.asList("app.js"), refs(
                 "<!-- <script src=\"old.js\"></script> -->\n"
                         + "<script>document.write('<script src=\"later.js\"><\\/script>');</script>\n"
                         + "<script src=\"app.js\"></script>"));

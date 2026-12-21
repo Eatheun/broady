@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A card's files, from the folder the user edits to the copy that is shown. A new version is first copied into
@@ -218,7 +219,8 @@ public final class CardStore {
 
     /**
      * Check a card's files: card.json must read and name the folder's own id, and {@link #ENTRY} and every local
-     * script and style it references must exist and balance.
+     * script and style sheet it loads must exist and balance. A file it loads that is missing is reported at the line
+     * of {@link #ENTRY} that names it.
      */
     private static Check check(String id, File dir) {
         String manifest = readText(new File(dir, "card.json"));
@@ -232,11 +234,11 @@ public final class CardStore {
         if (html == null) return new Check(null, ENTRY, 1, unknown);
         int bad = CardCheck.checkHtml(html);
         if (bad != 0) return new Check(null, ENTRY, bad, unknown);
-        for (String ref : CardCheck.localRefs(html)) {
-            String text = readText(new File(dir, ref));
-            if (text == null) return new Check(null, ref, 1, unknown);
-            int line = CardCheck.checkFile(ref, text);
-            if (line != 0) return new Check(null, ref, line, unknown);
+        for (Map.Entry<String, Integer> ref : CardCheck.localRefs(html).entrySet()) {
+            String text = readText(new File(dir, ref.getKey()));
+            if (text == null) return new Check(null, ENTRY, ref.getValue(), unknown);
+            int line = CardCheck.checkFile(ref.getKey(), text);
+            if (line != 0) return new Check(null, ref.getKey(), line, unknown);
         }
         return new Check(attempt.card, null, 0, unknown);
     }

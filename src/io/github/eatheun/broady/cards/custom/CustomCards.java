@@ -41,8 +41,9 @@ public final class CustomCards {
     private static volatile boolean developerMode;
     /** Unknown {@code card.json} keys already logged, so a file is reported once per process. */
     private static final Set<String> loggedUnknown = new HashSet<String>();
-    /** Broken-file messages already shown, so a hot reload does not toast on every pass. */
-    private static final Set<String> shownBroken = new HashSet<String>();
+    /** The broken file and line last shown for each card, so a hot reload does not toast on every pass. Cleared when
+     *  the card loads clean, so the same break made again is told again. */
+    private static final Map<String, String> shownBroken = new HashMap<String, String>();
     /** What a file change should do: HomeActivity rebuilds Home. Null when there is no activity. */
     public static Runnable hotReload;
 
@@ -183,7 +184,8 @@ public final class CustomCards {
         if (root == null) return null;
         CardStore.Result r = store(c).load(id, new File(root, id));
         logUnknown(id, r.unknownKeys);
-        if (r.brokenFile != null) {
+        if (r.brokenFile == null) shownBroken.remove(id);
+        else {
             if (r.brokenLine == 0) Log.w(TAG, "card " + id + ": " + r.brokenFile + " is missing or could not be read");
             else broken(c, id, r.brokenFile, r.brokenLine, r.loaded != null);
             if (r.loaded != null) Log.w(TAG, "card " + id + " kept its last working version");
@@ -205,10 +207,11 @@ public final class CustomCards {
             Log.w(TAG, "card " + id + ": card.json has an unknown key '" + key + "', ignored");
     }
 
-    /** Tell the user a file is broken, once per file and line, and keep the log honest. */
+    /** Tell the user a file is broken, once until the card loads clean or breaks elsewhere, and keep the log honest. */
     private static void broken(Context c, String id, String file, int line, boolean hasLastGood) {
         Log.w(TAG, "card " + id + ": " + file + " is broken at line " + line);
-        if (!shownBroken.add(id + ":" + file + ":" + line)) return;
+        String where = file + ":" + line;
+        if (where.equals(shownBroken.put(id, where))) return;
         Context app = c.getApplicationContext();
         Toast.makeText(app, hasLastGood ? app.getString(R.string.card_broken, file, line)
                 : app.getString(R.string.card_broken_hidden, file, line), Toast.LENGTH_LONG).show();
