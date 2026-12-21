@@ -236,8 +236,8 @@ adb uninstall io.github.eatheun.broady
 |---|---|
 | Fine and coarse location | The speedometer, the live map and the weather all need your position. It is read only while Broady is in front. The speedometer uses it on the unit only; the map and the weather send it out as described in [Privacy](#privacy). |
 | Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo. |
-| Network state | To draw the WiFi status icon in the sidebar, and to download map tiles only when the unit is online. |
-| Bluetooth | To draw the Bluetooth status icon in the sidebar. |
+| Network state | To draw the WiFi status icon in the top strip and the sidebar, and to download map tiles only when the unit is online. |
+| Bluetooth | To draw the Bluetooth status icon in the top strip and the sidebar. |
 | Modify system settings | So the brightness control changes the system brightness, not just Broady's own window. Without it the control still works, but only for Broady's window. |
 | Notification access | To read media sessions (title, artist, cover) and the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. Other apps' notifications are not read. |
 

@@ -246,8 +246,8 @@ adb uninstall io.github.eatheun.broady
 |---|---|
 | Lokasi (fine dan coarse) | Speedometer, peta langsung, dan cuaca semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
 | Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo. |
-| Status jaringan | Untuk menggambar ikon status WiFi di bilah samping, dan mengunduh tile peta hanya saat unit online. |
-| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah samping. |
+| Status jaringan | Untuk menggambar ikon status WiFi di bilah atas dan bilah samping, dan mengunduh tile peta hanya saat unit online. |
+| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah atas dan bilah samping. |
 | Ubah setelan sistem | Supaya pengatur kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya pengatur tetap berfungsi, tetapi hanya untuk jendela Broady. |
 | Akses notifikasi | Untuk membaca media session (judul, artis, sampul) dan notifikasi navigasi Google Maps, Waze, Sygic, dan OsmAnd. Notifikasi aplikasi lain tidak dibaca. |
 

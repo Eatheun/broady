@@ -71,14 +71,14 @@ The interface language is a choice in shared preferences, not a system setting: 
 it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
 from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
 them at the language again each time. A right-to-left language mirrors the layout because `Ui.at`
-measures x from the right edge and the stage is set to right-to-left. The menu bar keeps its physical
+measures x from the right edge and the stage is set to right-to-left. The sidebar keeps its physical
 side, and the map, the speedometer and the player controls keep their direction. The labels live in
 `res/values/strings.xml` (English, the default) with `res/values-in/strings.xml` (Indonesian) as the
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
 At the large text size, `Ui.add` lets a text box that is too low grow upwards, and `Ui.textIn` holds a
-long line back to what fits its box.
+long line, or a text wrapped over a few lines, back to what fits its box.
 
 ### The theme and layout files
 
