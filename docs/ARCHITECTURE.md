@@ -91,7 +91,8 @@ can be changed without rebuilding, and so a head unit can be given its own witho
 Both are read by `ui/Look.java`, once when the activity starts and again when the day or night theme
 changes, and never while the interface is idle. A unit can override either by putting a file of the
 same name in Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on its
-shared storage, which wins over the one in the APK.
+shared storage, which wins over the one in the APK unless recovery mode is on (see
+[Custom cards](#custom-cards)).
 
 A user's file that is missing, unreadable or damaged is not an error: `Look` falls back to the
 built-in look and writes a line to the log each time it does. Broady still starts. The built-in
@@ -186,28 +187,28 @@ Home's menu, and All Apps and Settings keep the sidebar.
 A layout file may name `custom:<id>` for a card in Broady's own folder, `files/cards/<id>/`, with a
 `card.json` and an `index.html`; the format is [CUSTOM_CARDS.md](CUSTOM_CARDS.md). The pure rules live in
 `cards/custom` with no Android imports: `CardFile` reads `card.json` (format 1, unknown keys logged once and
-ignored), `CardCheck` balances `index.html`, the scripts and styles inside it and the card's own ones it references, `CardFingerprint`
-ties an approval to the exact files, `CardStore` copies a new version into private storage, checks the copy and
-keeps it as the snapshot the card is served from (so a broken edit never runs, and the last working version
-survives a restart) and marks a version that stopped responding so it stays off until its files change,
-`CardRequests` gives each card a host of its own and decides what its page may reach, `PageWatch` decides when a
-running page is taken off Home, `BridgeRules` decides every `broady` call and every load, and `Recovery` decides when repeated starts mean recovery mode. `CustomCards` is the only
+ignored), `CardCheck` balances `index.html`, the scripts and styles inside it and the card's own ones it
+references, `CardFingerprint` ties an approval to the exact files, `CardStore` copies a new version into
+private storage, checks the copy and keeps it as the snapshot the card is served from (so a broken edit never
+runs, and the last working version survives a restart) and marks a version that stopped responding so it stays
+off until its files change, `CardRequests` gives each card a host of its own and decides what its page may
+reach, `PageWatch` decides when a running page is taken off Home, `BridgeRules` decides every `broady` call
+and every load, and `Recovery` decides when repeated starts mean recovery mode. `CustomCards` is the only
 place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
 flag, and, while Home's layout names a custom card, watches the folder and its subfolders so saving a file
-reloads Home, even for a card that is not on screen. `CustomCard` creates the web view, and asks for approval, only
-while the card is on screen - Home shown and Broady in front - and destroys it when Home is hidden, another app
-comes in front, or the card leaves, so a layout without a `custom:` card never loads the engine; it
-serves the page from the snapshot and answers every request the engine asks about through `CardRequests` (WebRTC
-does not ask, which the approval prompt says). A watchdog asks the page for an answer the whole time the card is
-on screen; a page that stops responding is taken off Home, and on Android 10 and later its renderer is stopped. A
-page that keeps throwing uncaught errors is taken off too.
-`BroadyBridge` is the `broady` object in the page, one method group per permission, checked on every call, with
-its actions run on the main thread.
-System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their separate approval,
-or while developer mode is on, and only while USB debugging is on. Developer mode skips approvals for one run only. A third start within ten minutes
-after two starts that each ended within a minute, or a long press on the Custom cards row in Settings, turns every
-custom file off - custom cards, and `Look` then reads only the built-in theme and layout - until the user turns
-them back on.
+reloads Home, even for a card that is not on screen. `CustomCard` creates the web view, and asks for approval,
+only while the card is on screen - Home shown and Broady in front - and destroys it when Home is hidden,
+another app comes in front, or the card leaves, so a layout without a `custom:` card never loads the engine;
+it serves the page from the snapshot and answers every request the engine asks about through `CardRequests`
+(WebRTC does not ask, which the approval prompt says). A watchdog asks the page for an answer the whole time
+the card is on screen; a page that stops responding is taken off Home, and on Android 10 and later its
+renderer is stopped. A page that keeps throwing uncaught errors is taken off too. `BroadyBridge` is the
+`broady` object in the page, one method group per permission, checked on every call, with its actions run on
+the main thread. System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their
+separate approval, or while developer mode is on, and only while USB debugging is on. Developer mode skips
+approvals for one run only. A third start within ten minutes after two starts that each ended within a minute,
+or a long press on the Custom cards row in Settings, turns every custom file off - custom cards, and `Look`
+then reads only the built-in theme and layout - until the user turns them back on.
 
 ## Where the data comes from
 
@@ -235,7 +236,8 @@ User settings live in shared preferences, one file per area: `ui` (theme, menu p
 speedometer, language, speed unit, text size, high contrast, reduced motion, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
 each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
-method), and `weather` (the last result).
+method), `weather` (the last result), and `cards` (custom-card approvals, recent starts and recovery
+mode; developer mode is never saved).
 
 ## Units
 
@@ -284,10 +286,11 @@ break and needs no device:
   `theme.css` and `layout.json` shipped in `res/raw` read cleanly with the cards Home builds.
 - `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
   language, fits its three lines at the normal text size, measured with the widths of Roboto Medium.
-- `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `BridgeRules`, `Recovery` - the
-  custom-card rules: what a `card.json` reads and refuses, which line a broken script or page breaks on, how an
-  approval is tied to the files, that a broken edit keeps the last working snapshot and its approval while a
-  working one is asked about again, what a card's page may reach, every permission decision, and when recovery
+- `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
+  `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
+  script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
+  snapshot and its approval while a working one is asked about again, what a card's page may reach, what the
+  approval prompt says, every permission decision, when a running page is taken off Home, and when recovery
   mode starts.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
@@ -296,7 +299,9 @@ checks that fail on a missing translation or a control without a spoken descript
 The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
 theme and a broken layout, with which Home must still open with the built-in look; and a damaged
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
-without it.
+without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
+loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
+lives only while the card is on screen, and that recovery mode uses the built-in look.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

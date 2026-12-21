@@ -66,7 +66,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   adjustable control has no spoken description, when the theme or Language buttons in Settings do not
   store and show the choice, or when the right-to-left layout is wrong. Fail too when Home does not
   follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
-  `layout.json` or with a card that throws.
+  `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
+  broken, throws or loops forever.
 
 The screenshot script finds buttons by reading the string resources by key (`ci/strkey.py`), so
 changing a label's wording does not break it; renaming or removing a string key does. The
