@@ -38,6 +38,8 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
 
     /** How wide the volume and the brightness readings are. */
     private static final float VOL_W = 56, BRI_W = 68;
+    /** How wide the date and the weather words are. */
+    private static final float DATE_W = 200, COND_W = 180;
 
     /** Where each menu button sits, and the gap between them. */
     private static final float[] SLOT_X = {25f, 87f, 149f, 211f, 273f};
@@ -79,11 +81,11 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
         Ui.add(this, line, 390, 16, 1.5f, 42);
 
         time = Ui.add(this, Ui.text(c, 34, Ui.medium, Ui.TEXT), 414, 12, 200, 40);
-        date = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 416, 50, 200, 20);
+        date = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 416, 50, DATE_W, 20);
 
         weather = Ui.add(this, new WeatherIcon(c), 640, 18, 58, 44);
         temp = Ui.add(this, ClockCard.tempView(c, 28), 706, 14, 150, 34);
-        cond = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 706, 48, 180, 20);
+        cond = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 706, 48, COND_W, 20);
 
         volValue = levelButton(c, 900, 108, R.drawable.ic_volume, c.getString(R.string.volume), VOL_W, true);
         briValue = levelButton(c, 1014, 116, R.drawable.ic_brightness, c.getString(R.string.brightness), BRI_W, false);
@@ -135,14 +137,14 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
 
     private void refresh() {
         time.setText(Clock.time(c, new Date()));
-        date.setText(Clock.date(c, new Date()));
+        Ui.textIn(date, Clock.date(c, new Date()), 14, DATE_W);
         showWeather();
         Menu.links(c, wifi, bt);
     }
 
     private void showWeather() {
         temp.setText(ClockCard.tempText());
-        cond.setText(ClockCard.condText(c));
+        Ui.textIn(cond, ClockCard.condText(c), 14, COND_W);
         weather.invalidate();
     }
 
