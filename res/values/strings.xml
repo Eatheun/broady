@@ -17,6 +17,7 @@
     <string name="action_save">Save</string>
     <string name="action_open">Open</string>
     <string name="action_allow">Allow</string>
+    <string name="level_hint">Drag up or down</string>
     <string name="action_close">Close</string>
     <string name="action_go_back">Go back</string>
     <string name="action_make_default">Make default</string>
@@ -77,9 +78,13 @@
     <string name="media_playing">Playing</string>
 
     <!-- Home screen: navigation panel -->
+    <string name="nav_hint">From your navigation app</string>
     <string name="nav_active_footer">Navigation active - tap to open</string>
     <string name="nav_off_footer">Navigation off - tap to open Maps</string>
     <string name="nav_need_notif">Allow notification access for turn directions</string>
+    <!-- The same two, short enough for the three short lines of the speed panel on Home -->
+    <string name="nav_off_short">Navigation off - tap to open Maps</string>
+    <string name="nav_need_notif_short">Allow notification access</string>
 
     <!-- Home screen: clock and weather -->
     <string name="weather_city">Weather</string>
@@ -115,9 +120,9 @@
     <string name="settings_theme_title">Theme</string>
     <string name="settings_theme_desc">Golden light, dark with wallpaper, or automatic (dark from 6 pm to 6 am).</string>
     <string name="settings_menu_pos_title">Menu position</string>
-    <string name="settings_menu_pos_desc">Menu bar on the left or right of the screen.</string>
+    <string name="settings_menu_pos_desc">Side of the menu bar in All Apps and Settings.</string>
     <string name="settings_speedo_title">Speedometer</string>
-    <string name="settings_speedo_desc">Hide it if the car already has one; the map widens to fill the card.</string>
+    <string name="settings_speedo_desc">Hide it if the car already has one; the trip details take its place.</string>
     <string name="settings_make_home_title">Make home screen</string>
     <string name="settings_make_home_desc">Shows every time the head unit starts. NWD firmware needs USB debugging on to change this (no computer).</string>
     <string name="settings_location_title">Location (GPS)</string>
@@ -125,7 +130,7 @@
     <string name="settings_notif_title">Notification access</string>
     <string name="settings_notif_desc">For the music player and Maps/Waze directions on the home screen. Other notifications are not read.</string>
     <string name="settings_brightness_title">Change screen brightness</string>
-    <string name="settings_brightness_desc">Makes the Brightness slider work everywhere, not only on the home screen.</string>
+    <string name="settings_brightness_desc">Makes the Brightness control work everywhere, not only on the home screen.</string>
     <string name="settings_android_title">Android settings</string>
     <string name="settings_android_desc">Open the head unit system settings.</string>
     <string name="settings_report_title">Unit report</string>
@@ -152,6 +157,8 @@
     <!-- Content descriptions for controls that have no readable text -->
     <string name="cd_edit">Edit</string>
     <string name="cd_done">Done</string>
+    <string name="cd_fold">Fold shortcuts</string>
+    <string name="cd_unfold">Unfold shortcuts</string>
     <string name="cd_prev">Previous</string>
     <string name="cd_play">Play</string>
     <string name="cd_pause">Pause</string>

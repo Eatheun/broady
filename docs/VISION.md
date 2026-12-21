@@ -58,12 +58,12 @@ Settings has a "copy unit report" button that leaves out location, accounts and 
 What is not built yet is the first unit repair: the GPS fix repair, off by default and offered only
 where the matching hardware is found. `Repair` is the interface it will come through.
 
-### Theme and layout files
+### Theme and layout files - built
 
-- A documented `theme.css`: colours, corners, spacing, fonts, and day and night. It is a set of
-  CSS-style rules, not full CSS, and the docs say so.
-- A `layout.json`: which cards appear, where, and for which screen size.
-- The built-in look uses the same files, so there is only one system.
+A documented `theme.css` of CSS-style rules (not full CSS) holds the day and night colours and the
+shared corners, spacing and fonts, and a `layout.json` says which cards appear, where, and for which
+screen size. The built-in look, design A, ships as these same files, so there is only one system.
+[ARCHITECTURE.md](ARCHITECTURE.md#the-theme-and-layout-files) describes what they may hold.
 
 ### Custom cards and scripts
 

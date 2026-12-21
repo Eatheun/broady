@@ -3,10 +3,10 @@
 **English** | [Bahasa Indonesia](README.id.md)
 
 Broady is a light, free and open source launcher for Android car head units. It replaces the stock
-home screen with one dashboard: a large clock and the weather, a GPS speedometer, turn-by-turn
-instructions from the navigation app, a player card for any music app, volume and brightness
-sliders, and six shortcuts you choose. Everything is reachable with a thumb, without opening
-another app.
+home screen with one dashboard: a live map across the whole screen; the clock, the weather and
+volume and brightness buttons along the top; and, floating over the map, a GPS speedometer,
+turn-by-turn instructions from the navigation app, a player card for any music app and six shortcuts
+you choose. Everything is reachable with a thumb, without opening another app.
 
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
@@ -37,15 +37,17 @@ described under [Languages and accessibility](#languages-and-accessibility).
 
 | Card | What it does |
 |---|---|
-| Clock and weather | A large clock, the date, and the current temperature with the city name. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
-| Speed and navigation | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. The panel behind it shows a live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position, with the turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications drawn over it. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
-| Shortcuts | Six app icons in a 3x2 grid. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
+| Top strip | The menu across the top: Home, Maps, music, All Apps and Settings as icons. Beside it the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
+| Volume and brightness | Each top strip button shows its level and opens a dialog with a vertical track to drag. Both follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the dialog steps the volume one step at a time like the knob does. |
+| Map | A live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position fills the screen, with no card border; the panels below float over it. |
+| Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
+| Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
+| Shortcuts | Six app icons in a 3x2 grid. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
 | Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
-| Volume and brightness | Two sliders. They follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the slider steps the volume one step at a time like the knob does. |
 
-The sidebar holds a small clock, the WiFi and Bluetooth status, and the way to Home, Maps, music
-(or the name of your music app once Broady finds one), All Apps and Settings. Settings puts it on
-the left or on the right.
+All Apps and Settings keep the menu as a sidebar instead, with a small clock, the WiFi and Bluetooth
+status, and the way to Home, Maps, music (or the name of your music app once Broady finds one), All
+Apps and Settings. Settings puts it on the left or on the right.
 
 All Apps is a searchable list with All, Navigation, Media and System tabs, a paged 6x2 grid, a mini
 player, and a Manage menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
@@ -57,6 +59,13 @@ size, high contrast and reduced motion choices described under
 [Languages and accessibility](#languages-and-accessibility), and a row for each permission you
 grant yourself, with its current status and a button to grant it.
 
+The look itself ships as two small files rather than as numbers in the code:
+`res/raw/theme.css` for the colours, corners, spacing and fonts, and `res/raw/layout.json` for
+which cards Home has and where each one sits. A head unit can be given its own copies of either in
+`Android/data/io.github.eatheun.broady/files`, and a file that is missing or damaged falls back to
+the built-in look instead of stopping the launcher. See
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) for what the files may hold.
+
 ## Languages and accessibility
 
 The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row opens the
@@ -64,13 +73,13 @@ list: follow the unit's own locale, or pick a language by its own name. Dates an
 the chosen locale. The time format, 12 or 24 hours, follows the unit. The speed unit starts from the
 region set on the unit itself - mph in the United States, the United Kingdom, Liberia and Myanmar,
 km/h everywhere else - and a choice in Settings always wins. A right-to-left language mirrors the
-layout. The menu bar stays on the side chosen in Settings, and the map, the speedometer and the
-player controls keep their direction.
+layout. The menu bar of All Apps and Settings stays on the side chosen in Settings, and the map, the
+speedometer and the player controls keep their direction.
 
 Settings also holds the accessibility choices: text size (small, normal or large), a high-contrast
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
-spoken description, the volume and brightness sliders are exposed as proper adjustable controls
-with their value, and touch targets are at least 48 dp on a 1280x720 screen at 160 dpi. The automated
+spoken description, the volume and brightness level tracks are exposed as proper adjustable
+controls with their value, and touch targets are at least 48 dp on a 1280x720 screen at 160 dpi. The automated
 checks cover translations and spoken descriptions only. A screen reader pass on a real head unit is
 still to be done, so treat accessibility as not fully checked yet.
 
@@ -153,7 +162,7 @@ From a USB stick, without a computer:
 3. Allow Location when it asks.
 4. Open Settings in Broady and use the button on each row you need:
    - notification access, for the player card and turn instructions;
-   - modify system settings, so the brightness slider covers the whole system;
+   - modify system settings, so the brightness control covers the whole system;
    - Make home screen, so Broady shows every time the unit starts.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
 
@@ -206,7 +215,7 @@ Broady does not remove, disable or change other apps. This is everything it chan
 | Location permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Permissions |
 | Modify system settings permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Modify system settings |
 | Notification access | When you allow it, or `./build.sh install` | Android Settings, Notification access, Broady |
-| System screen brightness | When you move the brightness slider | Move it again, or set it in Android Settings |
+| System screen brightness | When you change the brightness level | Change it again, or set it in Android Settings |
 
 **Switch back to the stock launcher before you uninstall Broady**, and before you revoke the ADB key.
 On NWD firmware the property otherwise keeps naming an app that is no longer there.
@@ -227,9 +236,9 @@ adb uninstall io.github.eatheun.broady
 |---|---|
 | Fine and coarse location | The speedometer, the live map and the weather all need your position. It is read only while Broady is in front. The speedometer uses it on the unit only; the map and the weather send it out as described in [Privacy](#privacy). |
 | Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo. |
-| Network state | To draw the WiFi status icon in the sidebar, and to download map tiles only when the unit is online. |
-| Bluetooth | To draw the Bluetooth status icon in the sidebar. |
-| Modify system settings | So the brightness slider changes the system brightness, not just Broady's own window. Without it the slider still works, but only for Broady's window. |
+| Network state | To draw the WiFi status icon in the top strip and the sidebar, and to download map tiles only when the unit is online. |
+| Bluetooth | To draw the Bluetooth status icon in the top strip and the sidebar. |
+| Modify system settings | So the brightness control changes the system brightness, not just Broady's own window. Without it the control still works, but only for Broady's window. |
 | Notification access | To read media sessions (title, artist, cover) and the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. Other apps' notifications are not read. |
 
 You grant three of them yourself: location, modify system settings and notification access. Each is

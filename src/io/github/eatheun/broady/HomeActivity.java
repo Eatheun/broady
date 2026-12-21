@@ -18,11 +18,13 @@ import android.widget.FrameLayout;
 import java.util.Locale;
 
 import io.github.eatheun.broady.cards.Clock;
+import io.github.eatheun.broady.cards.TopStrip;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.SilkBackground;
 import io.github.eatheun.broady.ui.Ui;
 
@@ -30,14 +32,16 @@ import io.github.eatheun.broady.ui.Ui;
  * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
  * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.
  */
-public final class HomeActivity extends Activity implements Sidebar.Nav {
+public final class HomeActivity extends Activity implements Sidebar.Nav, TopStrip.Nav {
     static final int REQ_LOC = 1;
-    private static final float SIDE_SHIFT = 104;
+    /** The gap between the content and the screen edge on the side away from the menu bar. */
+    private static final float FAR_EDGE = 24;
 
     private FrameLayout root, stage;
     private SilkBackground backdrop;
     private Sidebar sidebar;
-    private View home;
+    private TopStrip strip;
+    private HomeScreen home;
     private AppsScreen apps;
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
@@ -56,7 +60,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         applyLocale();
         Ui.loadDisplay(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        Ui.theme(Ui.wantDark(this));
+        // The theme and the Home layout are read here, from a file the user may have replaced, and again only when the
+        // day or night theme changes: nothing looks at a file while a screen is drawn.
+        Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
         root = new FrameLayout(this) {
             @Override protected void onSizeChanged(final int w, final int h, int ow, int oh) {
@@ -121,7 +127,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     void applyTheme() {
         boolean d = Ui.wantDark(this);
         if (d == Ui.dark) return;
-        Ui.theme(d);
+        Look.reload();
+        Ui.theme(Look.theme(this), d);
         windowColors();
         backdrop.refresh();
         if (stage != null) {
@@ -168,15 +175,20 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         // Right-to-left languages mirror the whole stage.
         stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.addView(stage, new FrameLayout.LayoutParams(Env.px(Ui.W), Env.px(Ui.H), Gravity.CENTER));
-        // The screen is laid out for the sidebar at the start edge (content starts at x=128). Sidebar at the end edge: shift
-        // the content 104 towards the start (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins
-        // and gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
+        // The screen is laid out for the sidebar at the start edge (content starts at the theme's content edge, 128 in
+        // the built-in theme). Sidebar at the end edge: shift the content towards the start so it starts 24 from the
+        // edge (24..1152 in the built-in theme) and put the sidebar at the other edge, keeping the same margins and
+        // gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
         boolean right = Ui.sidebarRight(this), atEnd = right != Ui.layoutRtl;
-        float off = atEnd ? -SIDE_SHIFT : 0;
-        home = Ui.add(stage, new HomeScreen(this), off, 0, Ui.W, Ui.H);
+        float off = atEnd ? FAR_EDGE - Ui.contentEdge : 0;
+        // Home has no side menu: its menu is the strip across the top, so Home uses the whole width.
+        home = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
+        home.fill(w, h);
         apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
         settings = Ui.add(stage, new SettingsScreen(this, scrolled), off, 0, Ui.W, Ui.H);
-        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - 108 : 0, 0, 108, Ui.H);
+        float side = Ui.sidebarWidth;
+        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - side : 0, 0, side, Ui.H);
+        strip = Ui.add(stage, new TopStrip(this, this), 20, 18, 1240, 74);
         go(screen);
     }
 
@@ -220,7 +232,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
     void changeContrast(boolean on) {
         Ui.setHighContrast(this, on);
         Ui.contrast = on;
-        Ui.theme(Ui.wantDark(this));
+        Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
         backdrop.refresh();
         if (stage != null) {
@@ -251,6 +263,10 @@ public final class HomeActivity extends Activity implements Sidebar.Nav {
         apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);
         settings.setVisibility(s == Sidebar.SETTINGS ? View.VISIBLE : View.GONE);
         if (s == Sidebar.SETTINGS) settings.refresh();
+        // Home carries its menu across the top; the other two screens keep the side menu.
+        boolean onHome = s == Sidebar.HOME;
+        strip.setVisibility(onHome ? View.VISIBLE : View.GONE);
+        sidebar.setVisibility(onHome ? View.GONE : View.VISIBLE);
         sidebar.select(s);
     }
 

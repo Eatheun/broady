@@ -64,7 +64,9 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   right-to-left test language `ar-XB`, the dark theme, at the largest text size and in high contrast
   on an Android 10 emulator at 1280x720, and upload them as an artifact. Fail when a clickable or
   adjustable control has no spoken description, when the theme or Language buttons in Settings do not
-  store and show the choice, or when the right-to-left layout is wrong.
+  store and show the choice, or when the right-to-left layout is wrong. Fail too when Home does not
+  follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
+  `layout.json` or with a card that throws.
 
 The screenshot script finds buttons by reading the string resources by key (`ci/strkey.py`), so
 changing a label's wording does not break it; renaming or removing a string key does. The

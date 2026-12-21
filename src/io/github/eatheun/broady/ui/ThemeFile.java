@@ -1,0 +1,230 @@
+package io.github.eatheun.broady.ui;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Reads a Broady theme file: the colours, corners, spacing and fonts of the day and the night look.
+ *
+ * <p><b>This is not CSS.</b> It is a small set of rules in a CSS-like shape, and only these are read: a block named
+ * {@code day}, {@code night} or {@code both}, and inside it lines of {@code name: value;}. Comments are {@code /* ...
+ * * /}. A file with anything else in it, a rule this app does not know, or a rule it must have and cannot find, is
+ * rejected whole: {@link #parse} returns null and the caller keeps the built-in look. Nothing here throws.
+ *
+ * <p>Colours are written the way CSS writes them, {@code #RGB}, {@code #RRGGBB} or {@code #RRGGBBAA}, and are turned
+ * into the Android {@code #AARRGGBB} integers the views use. Corners and spacing are design units on the 1280x720
+ * stage. Later rules win, so {@code both} comes first and {@code day} or {@code night} can change one colour.
+ */
+public final class ThemeFile {
+    /** The three blocks a theme file may use. */
+    public static final String DAY = "day", NIGHT = "night", BOTH = "both";
+
+    /** The colour rules, by the name they have in the file. Every one must be set. */
+    static final String[] COLOURS = {
+        "text", "text-2", "text-3", "accent", "accent-light",
+        "fill-top", "fill-bottom", "track", "off", "line", "stroke", "ripple",
+        "card-top", "card-bottom", "inner-top", "inner-bottom",
+        "field-top", "field-bottom", "over-top", "over-bottom",
+        "button-top", "button-bottom", "side-top", "side-bottom",
+        "select-top", "select-bottom", "select-fg", "chip", "window",
+    };
+    /**
+     * The corner and spacing rules, in the {@code both} block. Every one must be set. These are the values the app
+     * shares rather than every radius it draws: a card, a panel inside a card, the width of the menu bar and the edge
+     * the content starts at. A later change can widen the set.
+     */
+    static final String[] NUMBERS = {
+        "corner-card", "corner-inner", "sidebar-width", "content-edge",
+    };
+    /** The font rules, in the {@code both} block. Every one must be set. */
+    static final String[] FONTS = {"font-regular", "font-medium", "font-bold"};
+
+    /** The colours of the day look and of the night look, by rule name. */
+    public final Map<String, Integer> day = new HashMap<String, Integer>();
+    public final Map<String, Integer> night = new HashMap<String, Integer>();
+    /** The corners, spacing and fonts, which do not change with the theme. */
+    public final Map<String, Float> numbers = new HashMap<String, Float>();
+    public final Map<String, String> fonts = new HashMap<String, String>();
+
+    private ThemeFile() { }
+
+    /** The theme this text describes, or null when it is damaged, unknown or missing a rule. */
+    public static ThemeFile parse(String text) {
+        if (text == null) return null;
+        ThemeFile t = new ThemeFile();
+        String body = stripComments(text);
+        if (body == null) return null;
+        int i = 0;
+        boolean sawBlock = false;
+        while (true) {
+            i = skipSpace(body, i);
+            if (i >= body.length()) break;
+            int open = body.indexOf('{', i);
+            int close = body.indexOf('}', i);
+            if (open < 0 || close < 0 || close < open) return null;
+            String name = body.substring(i, open).trim();
+            if (!DAY.equals(name) && !NIGHT.equals(name) && !BOTH.equals(name)) return null;
+            i = parseBody(t, body, open + 1, close, name);
+            if (i < 0) return null;
+            sawBlock = true;
+        }
+        if (!sawBlock) return null;
+        for (String rule : COLOURS) {
+            if (!t.day.containsKey(rule) || !t.night.containsKey(rule)) return null;
+        }
+        for (String rule : NUMBERS) if (!t.numbers.containsKey(rule)) return null;
+        for (String rule : FONTS) if (!t.fonts.containsKey(rule)) return null;
+        return t;
+    }
+
+    /**
+     * Reads one block, whose closing brace is at {@code close}. Returns the index just past that brace, or -1 when a
+     * rule in it is unknown or malformed. The search for a colon or a semicolon stops at the closing brace, so a rule
+     * can never reach into the block after it.
+     */
+    private static int parseBody(ThemeFile t, String body, int from, int close, String block) {
+        int i = from;
+        while (true) {
+            i = skipSpace(body, i);
+            if (i >= close) return i == close ? close + 1 : -1;
+            int colon = indexOf(body, ':', i, close);
+            if (colon < 0) return -1;
+            String rule = body.substring(i, colon).trim();
+            int semi = indexOf(body, ';', colon + 1, close);
+            String value = body.substring(colon + 1, semi < 0 ? close : semi).trim();
+            if (!set(t, block, rule, value)) return -1;
+            i = semi < 0 ? close : semi + 1;
+        }
+    }
+
+    /** The index of {@code c} between {@code from} and {@code to}, or -1 when it is not there. */
+    private static int indexOf(String s, char c, int from, int to) {
+        for (int i = from; i < to; i++) if (s.charAt(i) == c) return i;
+        return -1;
+    }
+
+    /** Puts one rule away. False when the rule is unknown, or a corner or font rule outside {@code both}. */
+    private static boolean set(ThemeFile t, String block, String rule, String value) {
+        if (isColour(rule)) {
+            Integer c = colour(value);
+            if (c == null) return false;
+            if (!BOTH.equals(block)) {
+                if (DAY.equals(block)) t.day.put(rule, c);
+                else t.night.put(rule, c);
+            } else {
+                t.day.put(rule, c);
+                t.night.put(rule, c);
+            }
+            return true;
+        }
+        if (!BOTH.equals(block)) return false;
+        if (isNumber(rule)) {
+            Float f = number(value);
+            if (f == null) return false;
+            t.numbers.put(rule, f);
+            return true;
+        }
+        if (isFont(rule)) {
+            String family = font(value);
+            if (family == null) return false;
+            t.fonts.put(rule, family);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isColour(String rule) {
+        return has(COLOURS, rule);
+    }
+
+    private static boolean isNumber(String rule) {
+        return has(NUMBERS, rule);
+    }
+
+    private static boolean isFont(String rule) {
+        return has(FONTS, rule);
+    }
+
+    private static boolean has(String[] rules, String rule) {
+        for (String r : rules) if (r.equals(rule)) return true;
+        return false;
+    }
+
+    /** Removes {@code /* ... * /} comments. An unterminated one leaves the file damaged, so it is not removed. */
+    private static String stripComments(String text) {
+        StringBuilder b = new StringBuilder(text.length());
+        int i = 0;
+        while (i < text.length()) {
+            int start = text.indexOf("/*", i);
+            if (start < 0) {
+                b.append(text, i, text.length());
+                break;
+            }
+            int end = text.indexOf("*/", start + 2);
+            if (end < 0) return null;
+            b.append(text, i, start);
+            i = end + 2;
+        }
+        return b.toString();
+    }
+
+    private static int skipSpace(String s, int i) {
+        while (i < s.length()) {
+            char c = s.charAt(i);
+            if (c != ' ' && c != '\t' && c != '\r' && c != '\n') return i;
+            i++;
+        }
+        return i;
+    }
+
+    /** A colour as CSS writes it: {@code #RGB}, {@code #RRGGBB} or {@code #RRGGBBAA}, as an Android integer. */
+    static Integer colour(String value) {
+        if (value == null) return null;
+        String v = value.trim();
+        if (v.length() != 4 && v.length() != 7 && v.length() != 9) return null;
+        if (v.charAt(0) != '#') return null;
+        String h = v.substring(1);
+        for (int k = 0; k < h.length(); k++) {
+            char c = h.charAt(k);
+            if ((c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F')) return null;
+        }
+        try {
+            if (h.length() == 3) {
+                int r = digit(h.charAt(0)) * 17, g = digit(h.charAt(1)) * 17, b = digit(h.charAt(2)) * 17;
+                return 0xFF000000 | (r << 16) | (g << 8) | b;
+            }
+            int rgb = Integer.parseInt(h.substring(0, 6), 16);
+            int alpha = h.length() == 8 ? Integer.parseInt(h.substring(6, 8), 16) : 0xFF;
+            return (alpha << 24) | (rgb & 0x00FFFFFF);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static int digit(char c) {
+        return c <= '9' ? c - '0' : (c | 32) - 'a' + 10;
+    }
+
+    /** A design-unit number. Negative is allowed, because a radius of -1 means a circle. */
+    static Float number(String value) {
+        if (value == null) return null;
+        String v = value.trim();
+        if (v.length() == 0) return null;
+        try {
+            float f = Float.parseFloat(v);
+            return Float.isNaN(f) || Float.isInfinite(f) ? null : Float.valueOf(f);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** A font family, written with or without quotes. */
+    static String font(String value) {
+        if (value == null) return null;
+        String v = value.trim();
+        if (v.length() >= 2 && v.charAt(0) == '"' && v.charAt(v.length() - 1) == '"') {
+            v = v.substring(1, v.length() - 1);
+        }
+        return v.length() == 0 ? null : v;
+    }
+}

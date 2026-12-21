@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.view.Gravity;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -13,34 +14,57 @@ import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
-/** The Shortcuts card: 3x2 apps. Tap the pencil (or long-press one icon) to change what is in it. */
+/**
+ * The Shortcuts card: 3x2 apps that fold down to just its title.
+ *
+ * <p>The whole title bar is the fold target, not only the little chevron, so it is easy to hit with
+ * a thumb while driving. The pencil sits outside that bar and keeps its own meaning.</p>
+ */
 public final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
+
+    /** How high the card is when folded away: the title bar and nothing else. */
+    private static final float FOLD_H = 48f;
+
     private final FrameLayout[] cells = new FrameLayout[Shortcuts.N];
     private final ImageView[] icons = new ImageView[Shortcuts.N];
     private final TextView[] labels = new TextView[Shortcuts.N];
     private final TextView title;
+    private final ImageView chevron;
     private final ImageView edit;
+    private final FrameLayout grid;
     private boolean editing;
+    private boolean folded;
+    private int openH;        // the height layout.json gave this card, so folding can put it back
 
     public ShortcutsCard(Context c) {
         super(c);
         setBackground(Ui.card());
-        title = Ui.add(this, Ui.text(c, 22, Ui.bold, Ui.TEXT), 26, 26, 300, 30);
+
+        // The title bar. One tap target across its whole width, with the pencil clear of it.
+        FrameLayout head = Ui.add(this, new FrameLayout(c), 0, 0, 208, FOLD_H);
+        Ui.pressable(head, -1);
+        title = Ui.add(head, Ui.text(c, 16, Ui.bold, Ui.TEXT), 16, 14, 140, 20);
         title.setText(c.getString(R.string.shortcuts_title));
-        edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), 348, 16, 48, 48);
-        edit.setPadding(Env.px(11), Env.px(11), Env.px(11), Env.px(11));
+        chevron = Ui.add(head, Ui.icon(c, R.drawable.ic_chevron, Ui.TEXT2), 168, 11, 26, 26);
+        chevron.setPadding(Env.px(3), Env.px(3), Env.px(3), Env.px(3));
+        head.setOnClickListener(v -> setFolded(!folded));
+
+        edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), 214, 0, 48, 48);
+        edit.setPadding(Env.px(14), Env.px(14), Env.px(14), Env.px(14));
         edit.setContentDescription(c.getString(R.string.cd_edit));
         Ui.pressable(edit, -1);
         edit.setOnClickListener(v -> setEditing(!editing));
 
+        grid = Ui.add(this, new FrameLayout(c), 0, 0, 264, 264);
         for (int i = 0; i < Shortcuts.N; i++) {
             final int slot = i;
-            FrameLayout cell = Ui.add(this, new FrameLayout(c), 16 + (i % 3) * 126, 74 + (i / 3) * 150, 126, 136);
-            icons[i] = Ui.add(cell, new ImageView(c), 21, 0, 84, 84);
+            FrameLayout cell = Ui.add(grid, new FrameLayout(c),
+                    6 + (i % 3) * 84, 58 + (i / 3) * 104, 84, 76);
+            icons[i] = Ui.add(cell, new ImageView(c), 20, 0, 44, 44);
             icons[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
-            labels[i] = Ui.add(cell, Ui.text(c, 16, Ui.medium, Ui.TEXT), 0, 96, 126, 24);
+            labels[i] = Ui.add(cell, Ui.text(c, 11, Ui.medium, Ui.TEXT), 0, 52, 84, 20);
             labels[i].setGravity(Gravity.CENTER_HORIZONTAL);
-            Ui.pressable(cell, 20);
+            Ui.pressable(cell, 16);
             cell.setOnClickListener(v -> tap(slot));
             cell.setOnLongClickListener(v -> {
                 pick(slot);
@@ -60,6 +84,30 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
     private void pick(final int slot) {
         final Context c = getContext();
         AppPicker.show(c, c.getString(R.string.shortcut_n, slot + 1), true, a -> Shortcuts.set(c, slot, a));
+    }
+
+    private void setFolded(boolean on) {
+        folded = on;
+        Ui.prefs(getContext()).edit().putBoolean("shortcutsFolded", on).apply();
+        applyFold();
+    }
+
+    private void applyFold() {
+        Context c = getContext();
+        ViewGroup.LayoutParams lp = getLayoutParams();
+        if (lp != null && openH == 0) openH = lp.height;
+        if (lp != null && openH > 0) {
+            lp.height = folded ? (int) (FOLD_H * Env.s) : openH;
+            requestLayout();
+        }
+        grid.setVisibility(folded ? GONE : VISIBLE);
+        chevron.setRotation(folded ? 180f : 0f);
+        head().setContentDescription(c.getString(folded ? R.string.cd_unfold : R.string.cd_fold));
+    }
+
+    /** The title bar, which is the fold target. */
+    private FrameLayout head() {
+        return (FrameLayout) getChildAt(0);
     }
 
     private void setEditing(boolean on) {
@@ -85,8 +133,8 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
             } else {
                 iv.setImageResource(R.drawable.ic_add);
                 iv.setImageTintList(ColorStateList.valueOf(Ui.TEXT3));
-                iv.setBackground(Ui.round(Ui.CHIP, 20));
-                int pad = Env.px(24);
+                iv.setBackground(Ui.round(Ui.CHIP, 16));
+                int pad = Env.px(14);
                 iv.setPadding(pad, pad, pad, pad);
                 String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
                 labels[i].setText(label);
@@ -105,6 +153,8 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        folded = Ui.prefs(getContext()).getBoolean("shortcutsFolded", false);
+        applyFold();
         Apps.get(getContext()).add(this);
         Shortcuts.prefs(getContext()).registerOnSharedPreferenceChangeListener(this);
         refresh();

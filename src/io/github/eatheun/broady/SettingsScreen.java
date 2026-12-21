@@ -39,6 +39,12 @@ final class SettingsScreen extends ScrollView {
     /** Fourteen rows, then the version line. */
     private static final float CONTENT_H = TOP + 13 * STEP + ROW_H + 42;
 
+    /**
+     * The rows run from the theme's content edge to 24 short of the far edge (128..1256 in the built-in theme), and
+     * their buttons end 28 in from the row's end.
+     */
+    private final float edge = Ui.contentEdge, rowW = Ui.W - 24 - edge, end = rowW - 28;
+
     private final HomeActivity act;
     /** The scroll position to start at, in design units. */
     private final float startAt;
@@ -58,7 +64,7 @@ final class SettingsScreen extends ScrollView {
         this.startAt = startAt;
         content = new FrameLayout(a);
 
-        TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), 140, 30, 600, 60);
+        TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), edge + 12, 30, 600, 60);
         title.setText(a.getString(R.string.settings_title));
 
         String[] themeNames = {a.getString(R.string.theme_light), a.getString(R.string.theme_dark),
@@ -141,7 +147,7 @@ final class SettingsScreen extends ScrollView {
                 v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
         state(sys, false, "", a.getString(R.string.action_open));
 
-        TextView ver = Ui.add(content, Ui.text(a, 15, Ui.regular, Ui.TEXT3), 140, y + ROW_H + 12, 600, 20);
+        TextView ver = Ui.add(content, Ui.text(a, 15, Ui.regular, Ui.TEXT3), edge + 12, y + ROW_H + 12, 600, 20);
         ver.setText(a.getString(R.string.app_name) + " " + version());
 
         addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(CONTENT_H)));
@@ -184,7 +190,7 @@ final class SettingsScreen extends ScrollView {
 
     private FrameLayout rowBox(float y, String title, String desc, float descW) {
         Context c = getContext();
-        FrameLayout r = Ui.add(content, new FrameLayout(c), 128, y, 1128, ROW_H);
+        FrameLayout r = Ui.add(content, new FrameLayout(c), edge, y, rowW, ROW_H);
         r.setBackground(Ui.card());
         r.setTag(title);
         TextView t = Ui.add(r, Ui.text(c, 21, Ui.medium, Ui.TEXT), 28, 7, 700, 28);
@@ -196,7 +202,7 @@ final class SettingsScreen extends ScrollView {
 
     /** The i-th choice button out of n, right-aligned in the row. w is the button width in design units. */
     private TextView choice(FrameLayout row, int i, int n, float w, String label, View.OnClickListener click) {
-        float gap = 8, start = 1100 - n * w - (n - 1) * gap;
+        float gap = 8, start = end - n * w - (n - 1) * gap;
         TextView b = Ui.add(row, Ui.text(getContext(), 18, Ui.medium, Ui.TEXT), start + i * (w + gap), BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
         b.setText(label);
@@ -207,8 +213,8 @@ final class SettingsScreen extends ScrollView {
     }
 
     private TextView row(float y, String title, String desc, View.OnClickListener click) {
-        FrameLayout r = rowBox(y, title, desc, 850);
-        TextView b = Ui.add(r, Ui.text(getContext(), 18, Ui.medium, Ui.WHITE), 900, BTN_Y, 200, BTN_H);
+        FrameLayout r = rowBox(y, title, desc, end - 250);
+        TextView b = Ui.add(r, Ui.text(getContext(), 18, Ui.medium, Ui.WHITE), end - 200, BTN_Y, 200, BTN_H);
         b.setGravity(Gravity.CENTER);
         Ui.pressable(b, 26);
         b.setOnClickListener(click);
@@ -221,8 +227,8 @@ final class SettingsScreen extends ScrollView {
      */
     private TextView labelledRow(float y, String title, String desc, String label, View.OnClickListener click) {
         float w = 280;
-        FrameLayout r = rowBox(y, title, desc, 1100 - w - 52);
-        TextView b = Ui.add(r, Ui.text(getContext(), 18, Ui.medium, Ui.WHITE), 1100 - w, BTN_Y, w, BTN_H);
+        FrameLayout r = rowBox(y, title, desc, end - w - 52);
+        TextView b = Ui.add(r, Ui.text(getContext(), 18, Ui.medium, Ui.WHITE), end - w, BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
         Ui.textIn(b, label, 18, w - 16);
         b.setBackground(Ui.accent(26));

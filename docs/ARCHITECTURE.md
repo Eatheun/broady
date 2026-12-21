@@ -56,7 +56,8 @@ the mockup on any landscape screen. `Env` is the small class in `core` for what 
 no view is built for: that scale, the language choice, and opening another screen or app.
 
 `Ui` holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
-sets for Light or Dark, with stronger values on top when high contrast is on. Views read the tokens
+takes from the day or night block of the theme file, with stronger values on top when high contrast
+is on; the theme file is the only place the look is defined. Views read the tokens
 when they are built, which is why changing the theme means rebuilding the interface rather than
 repainting it. The card gradients, glass panels and ripples are all built in `Ui`, so a card is a
 layout plus a few `Ui` calls.
@@ -70,27 +71,115 @@ The interface language is a choice in shared preferences, not a system setting: 
 it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
 from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
 them at the language again each time. A right-to-left language mirrors the layout because `Ui.at`
-measures x from the right edge and the stage is set to right-to-left. The menu bar keeps its physical
+measures x from the right edge and the stage is set to right-to-left. The sidebar keeps its physical
 side, and the map, the speedometer and the player controls keep their direction. The labels live in
 `res/values/strings.xml` (English, the default) with `res/values-in/strings.xml` (Indonesian) as the
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
 At the large text size, `Ui.add` lets a text box that is too low grow upwards, and `Ui.textIn` holds a
-long line back to what fits its box.
+long line, or a text wrapped over a few lines, back to what fits its box.
+
+### The theme and layout files
+
+The built-in look ships as two files rather than as numbers scattered through the code, so the look
+can be changed without rebuilding, and so a head unit can be given its own without a new build:
+
+- `res/raw/theme.css` - colours for the day and night themes, and the few shared numbers and fonts.
+- `res/raw/layout.json` - where each Home card sits, and which cards Home has at all.
+
+Both are read by `ui/Look.java`, once when the activity starts and again when the day or night theme
+changes, and never while the interface is idle. A unit can override either by putting a file of the
+same name in Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on its
+shared storage, which wins over the one in the APK.
+
+A user's file that is missing, unreadable or damaged is not an error: `Look` falls back to the
+built-in look and writes a line to the log each time it does. Broady still starts. The built-in
+`theme.css` is the only definition of the look, so it has to read; `ThemeFileTest` checks that it
+does.
+
+**theme.css is not CSS.** It is a small grammar of its own, read by `ui/ThemeFile.java`, and it
+understands only what Broady needs:
+
+```
+/* a comment */
+both {                    /* applies to either theme, so it comes first */
+  corner-card: 26;        /* design units, not pixels; numbers and fonts go here only */
+  font-bold: sans-serif;
+  ...
+}
+day {
+  window: #E9DCCB;        /* #RGB, #RRGGBB or #RRGGBBAA, which becomes #AARRGGBB */
+  text: #16161A;
+  ...
+}
+night { ... }             /* later rules win, so day and night can change a colour from both */
+```
+
+There are blocks named `day`, `night` and `both`, and `name: value;` rules inside them. Colours may
+go in any block; the corners, spacing and fonts only in `both`. Unknown rule names, a rule in the
+wrong block, a missing rule or a broken value all mean the built-in look, not a half-applied file.
+The set of numbers is deliberately small - the corner radii, the sidebar width and the content edge,
+which the sidebar and the All Apps and Settings screens are laid out from - so a later change can
+widen it without breaking files written now.
+
+**layout.json** names the cards Home puts up and where they go, in design units:
+
+```json
+{
+  "format": 1,
+  "default": [
+    { "id": "map", "x": 0, "y": 0, "w": 1280, "h": 720 },
+    { "id": "turn", "x": 20, "y": 106, "w": 264, "h": 100 }
+  ],
+  "screens": [
+    {
+      "width": 1280, "height": 672,
+      "cards": [
+        { "id": "map", "x": 0, "y": 0, "w": 1280, "h": 720 },
+        { "id": "speed", "x": 20, "y": 218, "w": 264, "h": 140 }
+      ]
+    }
+  ]
+}
+```
+
+`format` must be 1. `default` is the list of cards for any screen size. Cards are added in the
+order they are listed, so the first is furthest back: that is how the map becomes the screen and
+the panels float over it. `screens` may be left out; each entry in it names one screen size with
+`width` and `height` and gives its own list in `cards`, and the first entry whose size matches is
+used instead of `default`. Those are the pixels of the area Broady is drawn in: the screen less any
+system bar that stays on it, so a 1280x720 unit with a 48-pixel navigation bar is 1280x672.
+Whenever Broady reads a `layout.json` of your own it writes the size it looked for to the log (tag
+`Broady`, `adb logcat -s Broady`). Any of these, in any of the lists, means the whole file is
+refused and the built-in layout is used: a `format` other than 1, a missing `default`, a card whose
+name is unknown, a card missing a number or with a `w` or `h` of zero or less, or a screen entry
+missing its `width`, `height` or `cards`.
+
+A card that is named but throws while it is built, attached or measured, or while Home draws it, is
+left out and the rest are still placed. A card that throws later, when it redraws itself alone, is
+not caught: catching that would mean drawing Home in software, which a weak unit cannot afford.
 
 ## Cards
 
-A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` is six lines that place
-them: the clock card, the drive card, the shortcuts card, the player card, and the two sliders.
+A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` places the cards
+`layout.json` names; the built-in layout is design A: the map, the turn panel, the speed panel, the
+shortcuts and the player. `TopStrip` is not a card: `HomeActivity` puts it across the top of Home as
+Home's menu, and All Apps and Settings keep the sidebar.
 
-- `ClockCard`, `Clock`, `WeatherIcon`, `Weather` - the clock, the date, the weather icon and the
-  current weather.
-- `DriveCard`, `SpeedGauge`, `Nav`, `LiveMap`, `Tiles`, `TilesCache`, `MapDecor` - the speedometer,
-  the live map and the turn instruction.
-- `ShortcutsCard`, `Shortcuts`, `AppPicker` - the six shortcuts.
+- `TopStrip`, `Clock`, `WeatherIcon`, `Weather` - the menu, the clock and date, the weather, the
+  level buttons and the link status across the top of Home.
+- `Menu` - what the top strip and the sidebar share: the Maps and Music buttons, and the WiFi and
+  Bluetooth icons with the broadcasts that change them.
+- `LevelDialog` - the volume or brightness dialog the top strip opens, with a vertical track.
+- `MapBackdrop`, `LiveMap`, `Tiles`, `TilesCache`, `MapDecor` - the map that fills Home.
+- `TurnCard`, `Nav` - the turn instruction.
+- `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
+- `ShortcutsCard`, `Shortcuts`, `AppPicker` - the six shortcuts, which fold away.
 - `MediaCard`, `MiniPlayer`, `Controls`, `Media` - the player.
-- `SliderCard` - the volume and brightness sliders; their values come from the unit.
+- `ClockCard`, `DriveCard`, `SliderCard` - the clock card, the drive card and the sliders of the
+  earlier Home. A layout file may still name them as `clock`, `drive`, `volume` and `brightness`;
+  `SliderCard.Source` is also what the level dialog moves.
 
 ## Where the data comes from
 
@@ -160,10 +249,18 @@ break and needs no device:
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
+- `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
+  `theme.css` and `layout.json` shipped in `res/raw` read cleanly with the cards Home builds.
+- `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
+  language, fits its three lines at the normal text size, measured with the widths of Roboto Medium.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
 checks that fail on a missing translation or a control without a spoken description, not by unit tests.
+The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
+theme and a broken layout, with which Home must still open with the built-in look; and a damaged
+setting that makes the shortcuts card throw as it is attached, with which Home must still open
+without it.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

@@ -3,10 +3,10 @@
 [English](README.md) | **Bahasa Indonesia**
 
 Broady adalah launcher yang ringan, gratis, dan open source untuk head unit Android mobil. Launcher
-ini menggantikan layar home bawaan dengan satu dasbor: jam besar dan cuaca, speedometer GPS,
-petunjuk belokan dari aplikasi navigasi, kartu pemutar untuk aplikasi musik apa pun, slider volume
-dan kecerahan, serta enam pintasan pilihan Anda. Semuanya bisa dijangkau dengan jempol tanpa
-membuka aplikasi lain.
+ini menggantikan layar home bawaan dengan satu dasbor: peta langsung selebar layar; jam, cuaca, serta
+tombol volume dan kecerahan di bagian atas; dan, melayang di atas peta, speedometer GPS, petunjuk
+belokan dari aplikasi navigasi, kartu pemutar untuk aplikasi musik apa pun, serta enam pintasan
+pilihan Anda. Semuanya bisa dijangkau dengan jempol tanpa membuka aplikasi lain.
 
 Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendash) karya agungpmbd.
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
@@ -40,15 +40,17 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 
 | Kartu | Fungsinya |
 |---|---|
-| Jam dan cuaca | Jam besar, tanggal, dan suhu saat ini dengan nama kota. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
-| Kecepatan dan navigasi | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Panel di belakangnya menampilkan peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi Anda, dengan petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd digambar di atasnya. Ketuk panelnya untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
-| Pintasan | Enam ikon aplikasi dalam grid 3x2. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. |
+| Bilah atas | Menu di bagian atas: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon. Di sebelahnya ada jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
+| Volume dan kecerahan | Setiap tombol di bilah atas menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi dialog menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
+| Peta | Peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi Anda memenuhi layar, tanpa bingkai kartu; panel-panel di bawah ini melayang di atasnya. |
+| Belokan | Petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd, tampil selama navigasi berjalan. Ketuk untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
+| Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi. |
+| Pintasan | Enam ikon aplikasi dalam grid 3x2. Ketuk bilah judulnya untuk melipat atau membukanya lagi. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. |
 | Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada yang diputar, tombol putar dan tombol Musik membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
-| Volume dan kecerahan | Dua slider. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi slider menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
 
-Bilah samping memuat jam kecil, status WiFi dan Bluetooth, serta jalan ke Home, Maps, musik (atau
-nama aplikasi musik Anda setelah Broady menemukannya), Semua Aplikasi, dan Pengaturan. Pengaturan
-meletakkannya di kiri atau kanan.
+Semua Aplikasi dan Pengaturan tetap memakai menu sebagai bilah samping, dengan jam kecil, status WiFi
+dan Bluetooth, serta jalan ke Home, Maps, musik (atau nama aplikasi musik Anda setelah Broady
+menemukannya), Semua Aplikasi, dan Pengaturan. Pengaturan meletakkannya di kiri atau kanan.
 
 Semua Aplikasi adalah daftar dengan pencarian, tab Semua, Navigasi, Media, dan Sistem, grid 6x2 yang
 bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau menurut paling sering
@@ -61,6 +63,14 @@ kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda
 berikan sendiri, dengan statusnya dan tombol untuk memberikannya.
 
+Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
+`res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk kartu
+apa saja yang ada di Home dan letak masing-masing. Setiap head unit dapat diberi salinannya sendiri
+di `Android/data/io.github.eatheun.broady/files`, dan berkas yang hilang atau rusak akan kembali ke
+tampilan bawaan alih-alih menghentikan peluncur. Lihat
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) untuk isi yang boleh ada di
+berkas itu.
+
 ## Bahasa dan aksesibilitas
 
 Aplikasi ini membawa dua bahasa: English (default) dan Bahasa Indonesia. Di Pengaturan, baris
@@ -68,13 +78,14 @@ Bahasa membuka daftarnya: ikuti locale unit itu sendiri, atau pilih satu bahasa 
 sendiri. Tanggal dan pengurutan aplikasi mengikuti locale yang dipilih. Format waktu, 12 atau 24 jam,
 mengikuti unit. Satuan kecepatan mulai dari wilayah yang diatur di unit itu sendiri - mph di Amerika
 Serikat, Britania Raya, Liberia, dan Myanmar, km/j di tempat lain - dan pilihan di Pengaturan selalu
-menang. Bahasa kanan-ke-kiri mencerminkan tata letak. Bilah menu tetap di sisi yang dipilih di
-Pengaturan, dan peta, speedometer, serta kontrol pemutar tetap pada arahnya.
+menang. Bahasa kanan-ke-kiri mencerminkan tata letak. Bilah menu Semua Aplikasi dan Pengaturan
+tetap di sisi yang dipilih di Pengaturan, dan peta, speedometer, serta kontrol pemutar tetap pada
+arahnya.
 
 Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (kecil, normal, atau besar), tema kontras
 tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tidak punya teks yang
-terbaca membawa deskripsi lisan, slider volume dan kecerahan dikenali sebagai kontrol adjustable
-yang benar beserta nilainya, dan target sentuh minimal 48 dp pada layar 1280x720 dengan 160 dpi.
+terbaca membawa deskripsi lisan, jalur level volume dan kecerahan dikenali sebagai kontrol
+adjustable yang benar beserta nilainya, dan target sentuh minimal 48 dp pada layar 1280x720 dengan 160 dpi.
 Pemeriksaan otomatis hanya mencakup terjemahan dan deskripsi lisan. Pemeriksaan dengan pembaca layar
 di head unit nyata masih harus dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
 
@@ -159,7 +170,7 @@ Dari USB stick, tanpa komputer:
 3. Izinkan Lokasi saat ditanya.
 4. Buka Pengaturan di Broady dan gunakan tombol di setiap baris yang Anda butuh:
    - akses notifikasi, untuk kartu pemutar dan petunjuk belokan;
-   - ubah setelan sistem, supaya slider kecerahan berlaku untuk seluruh sistem;
+   - ubah setelan sistem, supaya pengatur kecerahan berlaku untuk seluruh sistem;
    - jadikan tampilan utama, supaya Broady tampil setiap kali unit menyala.
 5. Dengan mobil terparkir, jalankan pemeriksaan di [Sebelum menyetir](#sebelum-menyetir) di bawah.
 
@@ -214,7 +225,7 @@ Broady tidak menghapus, menonaktifkan, atau mengubah aplikasi lain. Ini semua ya
 | Izin lokasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Permissions |
 | Izin ubah setelan sistem | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Modify system settings |
 | Akses notifikasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Notification access, Broady |
-| Kecerahan layar sistem | Saat Anda menggeser slider kecerahan | Geser lagi, atau atur di Pengaturan Android |
+| Kecerahan layar sistem | Saat Anda mengubah level kecerahan | Ubah lagi, atau atur di Pengaturan Android |
 
 **Kembalikan ke launcher bawaan sebelum Anda mencopot Broady**, dan sebelum Anda mencabut kunci ADB.
 Pada firmware NWD, properti itu akan terus menyebut aplikasi yang sudah tidak ada lagi.
@@ -235,9 +246,9 @@ adb uninstall io.github.eatheun.broady
 |---|---|
 | Lokasi (fine dan coarse) | Speedometer, peta langsung, dan cuaca semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
 | Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo. |
-| Status jaringan | Untuk menggambar ikon status WiFi di bilah samping, dan mengunduh tile peta hanya saat unit online. |
-| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah samping. |
-| Ubah setelan sistem | Supaya slider kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya slider tetap berfungsi, tetapi hanya untuk jendela Broady. |
+| Status jaringan | Untuk menggambar ikon status WiFi di bilah atas dan bilah samping, dan mengunduh tile peta hanya saat unit online. |
+| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah atas dan bilah samping. |
+| Ubah setelan sistem | Supaya pengatur kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya pengatur tetap berfungsi, tetapi hanya untuk jendela Broady. |
 | Akses notifikasi | Untuk membaca media session (judul, artis, sampul) dan notifikasi navigasi Google Maps, Waze, Sygic, dan OsmAnd. Notifikasi aplikasi lain tidak dibaca. |
 
 Ketiga izin ini Anda berikan sendiri: lokasi, ubah setelan sistem, dan akses notifikasi. Masing-

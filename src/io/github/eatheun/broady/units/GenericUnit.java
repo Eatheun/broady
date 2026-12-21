@@ -81,7 +81,8 @@ public class GenericUnit implements Unit {
 
     /**
      * System brightness needs the "Modify system settings" permission (./build.sh install grants it over ADB). Without
-     * it the slider still works, but only for the home window, and the user is pointed to its permission screen once.
+     * it the brightness control still works, but only for the home window, and the user is pointed to its permission
+     * screen once. The level read back is the one on screen: the home window's own level while it has one.
      */
     @Override public SliderCard.Source brightness(final Activity a) {
         final ContentResolver cr = a.getContentResolver();
@@ -90,6 +91,8 @@ public class GenericUnit implements Unit {
             private boolean asked;
 
             @Override public float get() {
+                float own = a.getWindow().getAttributes().screenBrightness;
+                if (own >= 0) return own;
                 return Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f;
             }
 
