@@ -51,7 +51,13 @@ All Apps is a searchable list with All, Navigation, Media and System tabs, a pag
 player, and a Manage menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
 an icon to add it to a shortcut, open its app info, or hide it.
 
-Settings holds the theme: Light, Dark, or Auto, which is dark from 18:00 to 06:00. It also holds
+Settings holds the theme: Light, Dark, or Auto, which is dark from 18:00 to 06:00.
+
+The look itself ships as two small files rather than as numbers in the code:
+`res/raw/theme.css` for the colours and `res/raw/layout.json` for where each Home card
+sits. A head unit can be given its own copies of either, and a file that is missing or
+damaged falls back to the built-in look instead of stopping the launcher.
+ It also holds
 the menu position (left or right), whether to show the speedometer, the language, speed unit, text
 size, high contrast and reduced motion choices described under
 [Languages and accessibility](#languages-and-accessibility), and a row for each permission you

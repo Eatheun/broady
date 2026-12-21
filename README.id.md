@@ -55,7 +55,13 @@ bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau m
 dibuka serta mengembalikan aplikasi tersembunyi. Tekan lama sebuah ikon untuk menambahkannya ke
 pintasan, membuka info aplikasi, atau menyembunyikannya.
 
-Pengaturan memuat tema: Terang, Gelap, atau Otomatis (gelap dari pukul 18.00 sampai 06.00). Ia juga
+Pengaturan memuat tema: Terang, Gelap, atau Otomatis (gelap dari pukul 18.00 sampai 06.00).
+
+Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
+`res/raw/theme.css` untuk warna dan `res/raw/layout.json` untuk letak setiap kartu di Beranda.
+Setiap head unit dapat diberi salinannya sendiri, dan berkas yang hilang atau rusak akan kembali
+ke tampilan bawaan alih-alih menghentikan peluncur.
+ Ia juga
 memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
 kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda

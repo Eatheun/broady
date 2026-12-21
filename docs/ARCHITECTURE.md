@@ -79,6 +79,59 @@ the `res/values-*` folders that hold a `strings.xml`; there is no list to keep b
 At the large text size, `Ui.add` lets a text box that is too low grow upwards, and `Ui.textIn` holds a
 long line back to what fits its box.
 
+### The theme and layout files
+
+The built-in look ships as two files rather than as numbers scattered through the code, so the look
+can be changed without rebuilding, and so a head unit can be given its own without a new build:
+
+- `res/raw/theme.css` - colours for the day and night themes, and the few shared numbers.
+- `res/raw/layout.json` - where each Home card sits, and which cards Home has at all.
+
+Both are read by `ui/Look.java`, once when the activity starts and again when the theme changes, and
+never while the interface is idle. A unit can override either by putting a file of the same name in
+its own files directory, which wins over the one in the APK.
+
+A file that is missing, unreadable or damaged is not an error: `Look` falls back to the built-in
+look and writes one line to the log. Broady still starts.
+
+**theme.css is not CSS.** It is a small grammar of its own, read by `ui/ThemeFile.java`, and it
+understands only what Broady needs:
+
+```
+/* a comment */
+day {
+  window: #E9DCCB;        /* #RGB, #RRGGBB or #RRGGBBAA, which becomes #AARRGGBB */
+  text: #16161A;
+  corner-card: 26;        /* design units, not pixels */
+}
+night { ... }
+both { ... }              /* applies to either theme; later rules win */
+```
+
+There are blocks named `day`, `night` and `both`, and `name: value;` rules inside them. Unknown rule
+names, a missing block or a broken value all mean the built-in look, not a half-applied file. The
+set of numbers is deliberately small - the corner radii, the sidebar width and the content edge - so
+a later change can widen it without breaking files written now.
+
+**layout.json** names the cards Home puts up and where they go, in design units:
+
+```json
+{
+  "format": 1,
+  "default": [
+    { "id": "map", "x": 0, "y": 0, "w": 1280, "h": 720 },
+    { "id": "turn", "x": 20, "y": 106, "w": 264, "h": 100 }
+  ],
+  "screens": []
+}
+```
+
+Cards are added in the order they are listed, so the first is furthest back: that is how the map
+becomes the screen and the panels float over it. `screens` holds the same list for one screen size
+instead of `default`, matched by width and height. A card that is named but cannot be built is left
+out and the rest are still placed; a card whose name is unknown, or an entry missing a number, means
+the whole file is refused and the built-in layout is used.
+
 ## Cards
 
 A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` is six lines that place
