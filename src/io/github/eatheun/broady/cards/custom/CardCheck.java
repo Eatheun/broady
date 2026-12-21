@@ -28,7 +28,7 @@ public final class CardCheck {
      * other files.
      */
     public static int checkFile(String name, String text) {
-        String lower = name == null ? "" : name.toLowerCase();
+        String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".html") || lower.endsWith(".htm")) return checkHtml(text);
         if (lower.endsWith(".js") || lower.endsWith(".mjs")) return checkJs(text);
         if (lower.endsWith(".css")) return checkCss(text);
@@ -186,7 +186,7 @@ public final class CardCheck {
             int end = tagEnd(text, i + 1);
             if (end < 0) return tagLine;
             for (int j = i; j < end; j++) if (text.charAt(j) == '\n') line++;
-            String tag = text.substring(i + 1, end).trim().toLowerCase();
+            String tag = text.substring(i + 1, end).trim().toLowerCase(Locale.ROOT);
             boolean selfClosing = tag.endsWith("/");
             if (selfClosing) tag = tag.substring(0, tag.length() - 1).trim();
             boolean close = tag.startsWith("/");
@@ -285,12 +285,11 @@ public final class CardCheck {
     public static Map<String, Integer> localRefs(String html) {
         Map<String, Integer> out = new LinkedHashMap<String, Integer>();
         if (html == null) return out;
-        String lower = html.toLowerCase();
         int line = 1, counted = 0;
         for (int at = 0; at < html.length(); ) {
             if (!tagStart(html, at)) { at++; continue; }
-            if (lower.startsWith("<!--", at)) {
-                int close = lower.indexOf("-->", at + 4);
+            if (html.startsWith("<!--", at)) {
+                int close = html.indexOf("-->", at + 4);
                 if (close < 0) break;
                 at = close + 3;
                 continue;
@@ -298,7 +297,7 @@ public final class CardCheck {
             int end = tagEnd(html, at + 1);
             if (end < 0) break;
             String tag = html.substring(at, end + 1);
-            String name = tagName(lower, at + 1);
+            String name = tagName(html, at + 1);
             String value = name.equals("script") ? attribute(tag, "src")
                     : name.equals("link") && loads(attribute(tag, "rel")) ? attribute(tag, "href") : null;
             String path = value == null ? null : resolve(value);
@@ -308,7 +307,7 @@ public final class CardCheck {
             }
             at = end + 1;
             if (name.equals("script") || name.equals("style")) {
-                int close = lower.indexOf("</" + name, at);
+                int close = indexOfIgnoreCase(html, "</" + name, at);
                 if (close < 0) break;
                 at = close;
             }
@@ -325,11 +324,11 @@ public final class CardCheck {
     }
 
     /** The lower-case name of the tag whose name starts at {@code from}. */
-    private static String tagName(String lower, int from) {
+    private static String tagName(String html, int from) {
         int end = from;
-        while (end < lower.length() && !Character.isWhitespace(lower.charAt(end)) && lower.charAt(end) != '>'
-                && lower.charAt(end) != '/') end++;
-        return lower.substring(from, end);
+        while (end < html.length() && !Character.isWhitespace(html.charAt(end)) && html.charAt(end) != '>'
+                && html.charAt(end) != '/') end++;
+        return html.substring(from, end).toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -337,9 +336,8 @@ public final class CardCheck {
      * space, so {@code hreflang} or {@code data-src} is not taken for {@code href} or {@code src}.
      */
     private static String attribute(String tag, String name) {
-        String lower = tag.toLowerCase();
-        for (int at = lower.indexOf(name); at >= 0; at = lower.indexOf(name, at + 1)) {
-            if (at == 0 || !Character.isWhitespace(lower.charAt(at - 1))) continue;
+        for (int at = indexOfIgnoreCase(tag, name, 0); at >= 0; at = indexOfIgnoreCase(tag, name, at + 1)) {
+            if (at == 0 || !Character.isWhitespace(tag.charAt(at - 1))) continue;
             int i = at + name.length();
             while (i < tag.length() && Character.isWhitespace(tag.charAt(i))) i++;
             if (i >= tag.length() || tag.charAt(i) != '=') continue;

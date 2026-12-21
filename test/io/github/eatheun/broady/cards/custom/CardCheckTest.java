@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.junit.Test;
@@ -108,6 +109,33 @@ public class CardCheckTest {
                         + "<link rel=\" alternate  stylesheet\" href=\"alt.css\">\n"
                         + "<link href=\"nothing.css\">\n"
                         + "<link rel=\"preconnect stylesheets\" href=\"x.css\">"));
+    }
+
+    /**
+     * Text does not move where tags are read. "\u0130" (capital I with a dot, as in \u0130stanbul) becomes two
+     * characters when lower-cased, and a reference after it, in the page or in the same tag, is still found.
+     */
+    @Test public void textThatGrowsWhenLowerCasedHidesNoReference() {
+        assertEquals(Arrays.asList("app.js"), refs("<p>\u0130stanbul</p>\n<script src=\"app.js\"></script>"));
+        assertEquals(Arrays.asList("app.js"), refs("<script title=\"\u0130\" src=\"app.js\"></script>"));
+        assertEquals(Arrays.asList("style.css"),
+                refs("<link title=\"\u0130zmir\" rel=\"stylesheet\" href=\"style.css\">"));
+    }
+
+    /**
+     * HTML reads tag and attribute names without regard to ASCII case, whatever the unit's language. In Turkish,
+     * "I" lower-cases to a dotless "\u0131", so {@code SCRIPT} must not become another name there.
+     */
+    @Test public void tagNamesReadTheSameInEveryLanguage() {
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            assertEquals(0, CardCheck.checkHtml("<HTML><BODY>\n<SCRIPT>if (a<b) { }</SCRIPT>\n</BODY></HTML>"));
+            assertEquals(Arrays.asList("app.js", "style.css"),
+                    refs("<SCRIPT SRC=\"app.js\"></SCRIPT>\n<LINK REL=\"STYLESHEET\" HREF=\"style.css\">"));
+        } finally {
+            Locale.setDefault(before);
+        }
     }
 
     /** Each reference comes with the line of the page that first names it, so a missing file can be pointed at. */

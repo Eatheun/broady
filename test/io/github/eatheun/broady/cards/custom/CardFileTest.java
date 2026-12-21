@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 import org.junit.Test;
 
@@ -99,5 +100,19 @@ public class CardFileTest {
                 "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"author\": 42, \"description\": [\"x\"]}");
         assertNotNull(a.card);
         assertEquals(Arrays.asList("author", "description"), a.unknownKeys);
+    }
+
+    /** A host name is read without regard to case (RFC 4343) in every language, never as "ap\u0131" in Turkish. */
+    @Test public void hostNamesReadTheSameInEveryLanguage() {
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            CardFile.Attempt a = CardFile.parseDetailed(
+                    "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"internet\": [\"API.Example.org\"]}");
+            assertNull(a.error);
+            assertEquals(Arrays.asList("api.example.org"), a.card.internet);
+        } finally {
+            Locale.setDefault(before);
+        }
     }
 }

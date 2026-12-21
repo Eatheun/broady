@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -105,9 +106,10 @@ public final class CardFile {
             if (!(p instanceof List)) return bad("internet", lineOf(text, "internet"), unknown);
             for (Object item : (List<?>) p) {
                 String host = string(item);
-                if (host == null || !HOST.matcher(host.toLowerCase()).matches())
+                if (host != null) host = host.toLowerCase(Locale.ROOT);
+                if (host == null || !HOST.matcher(host).matches())
                     return bad("internet", lineOf(text, "internet"), unknown);
-                internet.add(host.toLowerCase());
+                internet.add(host);
             }
         }
         return new Attempt(new CardFile(id, title, permissions, internet), null, 0, unknown);
