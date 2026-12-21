@@ -73,16 +73,41 @@ public class ThemeFileTest {
         assertEquals("My Font", t.fonts.get("font-bold"));
     }
 
-    /** Every one of these is a file a user could leave behind; none may be read as a theme. */
-    @Test public void rejectsDamagedText() {
-        String[] broken = {
-            null, "", "   ", "both {", "both }", "both { text: #102030", "day { text #102030; }",
-            "day { text: ; }", "day { text: #102030 } ", "unknown { text: #102030; }",
-            "day { corner-card: 20; }", "both { text: #102030; }", "day { nope: #102030; }",
-            "both { nope: 20; }", "both { font-regular: ; }", "both { corner-card: wide; }",
-            "both { text: #102030; } day { }", "day { text: #102030; } } ",
+    /** A file with nothing in it is not a theme. */
+    @Test public void rejectsAnEmptyFile() {
+        for (String text : new String[] {null, "", "   ", "/* only a comment */"}) {
+            assertNull("must be rejected: " + text, ThemeFile.parse(text));
+        }
+    }
+
+    /**
+     * Each of these is the complete file with one mistake a user could make, so each one fails on that mistake alone.
+     * theme.css and the ThemeFile class comment say a block other than day, night or both, a rule the app does not
+     * know, a value that does not read, a corner, spacing or font outside both, or any stray text rejects the file.
+     */
+    @Test public void rejectsACompleteFileWithOneMistake() {
+        String[] mistakes = {
+            "unknown { text: #102030; }",
+            "day { nope: #102030; }",
+            "both { nope: 20; }",
+            "day { text: ; }",
+            "day { text: #10203; }",
+            "day { text #102030; }",
+            "both { corner-card: wide; }",
+            "both { font-regular: ; }",
+            "day { corner-card: 20; }",
+            "night { font-bold: sans-serif; }",
+            "both {",
+            "both }",
+            "day { text: #102030",
+            "} ",
+            "day",
         };
-        for (String text : broken) assertNull("must be rejected: " + text, ThemeFile.parse(text));
+        assertNotNull(ThemeFile.parse(complete()));
+        for (String m : mistakes) {
+            assertNull("must be rejected: " + m, ThemeFile.parse(complete() + m + "\n"));
+            assertNull("must be rejected before the rest: " + m, ThemeFile.parse(m + "\n" + complete()));
+        }
     }
 
     /** A file that leaves out a rule the app needs is not a theme, so the built-in look stays. */

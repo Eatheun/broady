@@ -158,6 +158,8 @@ Home's menu, and All Apps and Settings keep the sidebar.
 
 - `TopStrip`, `Clock`, `WeatherIcon`, `Weather` - the menu, the clock and date, the weather, the
   level buttons and the link status across the top of Home.
+- `Menu` - what the top strip and the sidebar share: the Maps and Music buttons, and the WiFi and
+  Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the top strip opens, with a vertical track.
 - `MapBackdrop`, `LiveMap`, `Tiles`, `TilesCache`, `MapDecor` - the map that fills Home.
 - `TurnCard`, `Nav` - the turn instruction.

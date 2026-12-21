@@ -1,26 +1,22 @@
 package io.github.eatheun.broady;
 
-import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.Date;
 
 import io.github.eatheun.broady.cards.Clock;
+import io.github.eatheun.broady.cards.Menu;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
@@ -67,12 +63,9 @@ final class Sidebar extends FrameLayout {
         home = item(c, 112, R.drawable.ic_home, c.getString(R.string.nav_home));
         home.setOnClickListener(v -> nav.go(HOME));
         maps = item(c, 222, R.drawable.ic_pin, c.getString(R.string.nav_maps));
-        maps.setOnClickListener(v -> launch(Apps.MAPS));
+        maps.setOnClickListener(v -> Menu.maps(getContext()));
         music = item(c, 332, R.drawable.ic_music, c.getString(R.string.nav_music));
-        music.setOnClickListener(v -> {
-            if (!Media.openPlayer(getContext()))
-                Toast.makeText(getContext(), getContext().getString(R.string.toast_no_music_player), Toast.LENGTH_SHORT).show();
-        });
+        music.setOnClickListener(v -> Menu.music(getContext()));
         apps = item(c, 442, R.drawable.ic_grid, c.getString(R.string.nav_apps));
         apps.setOnClickListener(v -> nav.go(APPS));
 
@@ -99,11 +92,6 @@ final class Sidebar extends FrameLayout {
         settings.select(screen == SETTINGS);
     }
 
-    private void launch(String[] pkgs) {
-        if (!Apps.get(getContext()).launchAny(getContext(), pkgs))
-            Toast.makeText(getContext(), getContext().getString(R.string.toast_app_not_installed), Toast.LENGTH_SHORT).show();
-    }
-
     private void loadApps() {
         Apps a = Apps.get(getContext());
         Apps.App m = a.find(Apps.MAPS);
@@ -112,29 +100,15 @@ final class Sidebar extends FrameLayout {
         if (p != null) music.app(p.icon, p.label);
     }
 
-    @SuppressWarnings("deprecation")
     private void refresh() {
         Context c = getContext();
         clock.setText(Clock.time(c, new Date()));
-        ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
-        boolean wifiOn = ni != null && ni.isConnected() && ni.getType() == ConnectivityManager.TYPE_WIFI;
-        wifi.setImageTintList(ColorStateList.valueOf(wifiOn ? Ui.TEXT : Ui.OFF));
-        boolean btOn = false;
-        try {
-            BluetoothAdapter ba = BluetoothAdapter.getDefaultAdapter();
-            btOn = ba != null && ba.isEnabled();
-        } catch (RuntimeException ignored) { }
-        bt.setImageTintList(ColorStateList.valueOf(btOn ? Ui.TEXT : Ui.OFF));
+        Menu.links(c, wifi, bt);
     }
 
-    @SuppressWarnings("deprecation")
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        IntentFilter f = Clock.filter();
-        f.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
-        f.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
-        getContext().registerReceiver(rx, f);
+        getContext().registerReceiver(rx, Menu.filter());
         Apps.get(getContext()).add(appsListener);
         Media.get(getContext()).add(mediaListener);
         refresh();

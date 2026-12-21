@@ -162,7 +162,7 @@ From a USB stick, without a computer:
 3. Allow Location when it asks.
 4. Open Settings in Broady and use the button on each row you need:
    - notification access, for the player card and turn instructions;
-   - modify system settings, so the brightness slider covers the whole system;
+   - modify system settings, so the brightness control covers the whole system;
    - Make home screen, so Broady shows every time the unit starts.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
 
@@ -215,7 +215,7 @@ Broady does not remove, disable or change other apps. This is everything it chan
 | Location permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Permissions |
 | Modify system settings permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Modify system settings |
 | Notification access | When you allow it, or `./build.sh install` | Android Settings, Notification access, Broady |
-| System screen brightness | When you move the brightness slider | Move it again, or set it in Android Settings |
+| System screen brightness | When you change the brightness level | Change it again, or set it in Android Settings |
 
 **Switch back to the stock launcher before you uninstall Broady**, and before you revoke the ADB key.
 On NWD firmware the property otherwise keeps naming an app that is no longer there.
@@ -238,7 +238,7 @@ adb uninstall io.github.eatheun.broady
 | Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo. |
 | Network state | To draw the WiFi status icon in the sidebar, and to download map tiles only when the unit is online. |
 | Bluetooth | To draw the Bluetooth status icon in the sidebar. |
-| Modify system settings | So the brightness slider changes the system brightness, not just Broady's own window. Without it the slider still works, but only for Broady's window. |
+| Modify system settings | So the brightness control changes the system brightness, not just Broady's own window. Without it the control still works, but only for Broady's window. |
 | Notification access | To read media sessions (title, artist, cover) and the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. Other apps' notifications are not read. |
 
 You grant three of them yourself: location, modify system settings and notification access. Each is

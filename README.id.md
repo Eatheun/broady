@@ -170,7 +170,7 @@ Dari USB stick, tanpa komputer:
 3. Izinkan Lokasi saat ditanya.
 4. Buka Pengaturan di Broady dan gunakan tombol di setiap baris yang Anda butuh:
    - akses notifikasi, untuk kartu pemutar dan petunjuk belokan;
-   - ubah setelan sistem, supaya slider kecerahan berlaku untuk seluruh sistem;
+   - ubah setelan sistem, supaya pengatur kecerahan berlaku untuk seluruh sistem;
    - jadikan tampilan utama, supaya Broady tampil setiap kali unit menyala.
 5. Dengan mobil terparkir, jalankan pemeriksaan di [Sebelum menyetir](#sebelum-menyetir) di bawah.
 
@@ -225,7 +225,7 @@ Broady tidak menghapus, menonaktifkan, atau mengubah aplikasi lain. Ini semua ya
 | Izin lokasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Permissions |
 | Izin ubah setelan sistem | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Modify system settings |
 | Akses notifikasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Notification access, Broady |
-| Kecerahan layar sistem | Saat Anda menggeser slider kecerahan | Geser lagi, atau atur di Pengaturan Android |
+| Kecerahan layar sistem | Saat Anda mengubah level kecerahan | Ubah lagi, atau atur di Pengaturan Android |
 
 **Kembalikan ke launcher bawaan sebelum Anda mencopot Broady**, dan sebelum Anda mencabut kunci ADB.
 Pada firmware NWD, properti itu akan terus menyebut aplikasi yang sudah tidak ada lagi.
@@ -248,7 +248,7 @@ adb uninstall io.github.eatheun.broady
 | Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo. |
 | Status jaringan | Untuk menggambar ikon status WiFi di bilah samping, dan mengunduh tile peta hanya saat unit online. |
 | Bluetooth | Untuk menggambar ikon status Bluetooth di bilah samping. |
-| Ubah setelan sistem | Supaya slider kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya slider tetap berfungsi, tetapi hanya untuk jendela Broady. |
+| Ubah setelan sistem | Supaya pengatur kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya pengatur tetap berfungsi, tetapi hanya untuk jendela Broady. |
 | Akses notifikasi | Untuk membaca media session (judul, artis, sampul) dan notifikasi navigasi Google Maps, Waze, Sygic, dan OsmAnd. Notifikasi aplikasi lain tidak dibaca. |
 
 Ketiga izin ini Anda berikan sendiri: lokasi, ubah setelan sistem, dan akses notifikasi. Masing-

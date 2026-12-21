@@ -125,7 +125,7 @@
     <string name="settings_notif_title">Akses notifikasi</string>
     <string name="settings_notif_desc">Untuk pemutar musik dan petunjuk belokan Maps/Waze di home. Notifikasi aplikasi lain tidak dibaca.</string>
     <string name="settings_brightness_title">Ubah kecerahan layar</string>
-    <string name="settings_brightness_desc">Supaya slider Kecerahan berlaku untuk seluruh sistem, bukan hanya di home.</string>
+    <string name="settings_brightness_desc">Supaya pengatur Kecerahan berlaku untuk seluruh sistem, bukan hanya di home.</string>
     <string name="settings_android_title">Pengaturan Android</string>
     <string name="settings_android_desc">Buka pengaturan sistem headunit.</string>
     <string name="settings_report_title">Laporan unit</string>

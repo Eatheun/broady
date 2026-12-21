@@ -34,8 +34,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
         date = Ui.add(this, Ui.text(c, 23, Ui.medium, Ui.TEXT), 32, 126, 360, 30);
         icon = Ui.add(this, new WeatherIcon(c), 24, 166, 116, 90);
         city = Ui.add(this, Ui.text(c, 18, Ui.medium, Ui.TEXT), 158, 170, 230, 24);
-        temp = Ui.add(this, Ui.text(c, 46, Ui.bold, Ui.TEXT), 156, 194, 230, 52);
-        temp.setTextDirection(TEXT_DIRECTION_LTR);
+        temp = Ui.add(this, tempView(c, 46), 156, 194, 230, 52);
         cond = Ui.add(this, Ui.text(c, 18, Ui.regular, Ui.TEXT), 158, 240, 230, 24);
         Weather.load(c);
         showTime();
@@ -49,18 +48,33 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     }
 
     private void showWeather() {
-        boolean has = Weather.temp != Weather.NO_TEMP;
         city.setText(Weather.city != null ? Weather.city : getContext().getString(R.string.weather_city));
-        temp.setText(has ? Weather.temp + "°" : "--°");
-        String key = Weather.descKey();
-        int text = key != null ? weatherRes(key)
-                : Loc.allowed(getContext()) ? R.string.weather_waiting_gps : R.string.weather_allow_location;
-        Ui.textIn(cond, getContext().getString(text), 18, 230);
+        temp.setText(tempText());
+        Ui.textIn(cond, condText(getContext()), 18, 230);
         icon.invalidate();
     }
 
+    /** A view for the temperature. It reads left to right in every language, so a minus sign stays in front. */
+    static TextView tempView(Context c, float size) {
+        TextView t = Ui.text(c, size, Ui.bold, Ui.TEXT);
+        t.setTextDirection(TEXT_DIRECTION_LTR);
+        return t;
+    }
+
+    /** The temperature, or "--°" until the first one arrives. */
+    static String tempText() {
+        return Weather.temp != Weather.NO_TEMP ? Weather.temp + "°" : "--°";
+    }
+
+    /** What the weather is, or why there is none yet. */
+    static String condText(Context c) {
+        String key = Weather.descKey();
+        return c.getString(key != null ? weatherRes(key)
+                : Loc.allowed(c) ? R.string.weather_waiting_gps : R.string.weather_allow_location);
+    }
+
     /** The weather key from {@link Weather#descKey()} to its string resource. */
-    static int weatherRes(String key) {
+    private static int weatherRes(String key) {
         switch (key) {
             case "clear": return R.string.weather_clear;
             case "partly": return R.string.weather_partly;

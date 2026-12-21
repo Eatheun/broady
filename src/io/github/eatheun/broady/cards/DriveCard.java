@@ -1,6 +1,5 @@
 package io.github.eatheun.broady.cards;
 
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.location.Location;
@@ -12,10 +11,8 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import io.github.eatheun.broady.R;
-import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
@@ -83,7 +80,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         footText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
 
         Ui.pressable(navPanel, 20);
-        navPanel.setOnClickListener(v -> openNav());
+        navPanel.setOnClickListener(v -> TurnCard.open(getContext()));
         showNav();
     }
 
@@ -111,18 +108,6 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         }
         Ui.textIn(footText, foot, 17, footW);
         navPanel.setContentDescription(spoken);
-    }
-
-    private void openNav() {
-        Context c = getContext();
-        if (Nav.active && Nav.open != null) {
-            try {
-                Nav.open.send();
-                return;
-            } catch (PendingIntent.CanceledException ignored) { }
-        }
-        if (!Apps.get(c).launchAny(c, Apps.MAPS))
-            Toast.makeText(c, c.getString(R.string.toast_no_nav_app), Toast.LENGTH_SHORT).show();
     }
 
     @Override public void onLocation(Location l) {

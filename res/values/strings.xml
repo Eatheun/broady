@@ -127,7 +127,7 @@
     <string name="settings_notif_title">Notification access</string>
     <string name="settings_notif_desc">For the music player and Maps/Waze directions on the home screen. Other notifications are not read.</string>
     <string name="settings_brightness_title">Change screen brightness</string>
-    <string name="settings_brightness_desc">Makes the Brightness slider work everywhere, not only on the home screen.</string>
+    <string name="settings_brightness_desc">Makes the Brightness control work everywhere, not only on the home screen.</string>
     <string name="settings_android_title">Android settings</string>
     <string name="settings_android_desc">Open the head unit system settings.</string>
     <string name="settings_report_title">Unit report</string>
