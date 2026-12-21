@@ -4,28 +4,34 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * What a card's web view may reach, as pure rules. A card is served from its snapshot under one made-up https origin,
- * {@link #ORIGIN}, and the host answers every request the engine asks it about: a file of the card's own is served,
- * a site that {@code card.json} lists is let through, and anything else is refused. The {@code .invalid} name never
- * resolves, so nothing for the card's origin can leave the unit. WebSockets do not pass through the host, so every
- * file is also served with {@link #contentPolicy}, which the engine enforces for them and for frames. WebRTC passes
- * through neither, so a page can still connect to a host the list does not name that way; the approval prompt says
- * so. Nothing here touches Android.
+ * What a card's web view may reach, as pure rules. Each card is served from its snapshot under a made-up https host
+ * of its own, {@link #host}, so no two cards share an origin, or the storage that goes with it: IndexedDB, caches and
+ * cookies. The app answers every request the engine asks it about: a file of the card's own is served, a site that
+ * {@code card.json} lists is let through, and anything else is refused. The {@code .invalid} name never resolves, so
+ * nothing for the card's own host can leave the unit. WebSockets do not pass through the app, so every file is also
+ * served with {@link #contentPolicy}, which the engine enforces for them and for frames. WebRTC passes through
+ * neither, so a page can still connect to a host the list does not name that way; the approval prompt says so.
+ * Nothing here touches Android.
  */
 public final class CardRequests {
-    /** The host a card's own files are served from. */
-    public static final String HOST = "card.broady.invalid";
-    /** The origin a card's own files are served from. */
-    public static final String ORIGIN = "https://" + HOST;
+    /** The domain every card's own host is under. */
+    public static final String DOMAIN = "card.broady.invalid";
 
     private CardRequests() { }
 
-    /** The address a card starts from: its {@code index.html}. */
-    public static final String ENTRY_URL = ORIGIN + "/" + CardStore.ENTRY;
+    /** The host card {@code id} is served from, such as {@code hello.card.broady.invalid}. */
+    public static String host(String id) {
+        return id + "." + DOMAIN;
+    }
 
-    /** Whether a request with this scheme and host is for the card's own files. */
-    public static boolean isOwn(String scheme, String host) {
-        return "https".equals(lower(scheme)) && HOST.equals(lower(host));
+    /** The address card {@code id} starts from: its {@code index.html}. */
+    public static String entryUrl(String id) {
+        return "https://" + host(id) + "/" + CardStore.ENTRY;
+    }
+
+    /** Whether a request with this scheme and host is for card {@code id}'s own files. */
+    public static boolean isOwn(String id, String scheme, String host) {
+        return "https".equals(lower(scheme)) && host(id).equals(lower(host));
     }
 
     /**

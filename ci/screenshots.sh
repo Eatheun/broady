@@ -391,7 +391,8 @@ put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w
 apply_prefs lang=en
 adb logcat -c >/dev/null 2>&1 || true
 open_app
-# The watchdog asks every 10 seconds: the stuck page does not answer the second time.
+# The page loads, then its script loops. The watchdog asks every 10 seconds, and the stuck
+# page does not answer.
 tap_key card_approve_button --exact
 sleep 30
 check_alive

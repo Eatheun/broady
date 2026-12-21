@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -20,11 +21,14 @@ import java.util.Set;
 public final class CardCheck {
     private CardCheck() { }
 
-    /** The check that fits a file name: {@code .html}/{@code .htm}, {@code .js} or {@code .css}; 0 for other files. */
+    /**
+     * The check that fits a file name: {@code .html}/{@code .htm}, {@code .js}/{@code .mjs} or {@code .css}; 0 for
+     * other files.
+     */
     public static int checkFile(String name, String text) {
         String lower = name == null ? "" : name.toLowerCase();
         if (lower.endsWith(".html") || lower.endsWith(".htm")) return checkHtml(text);
-        if (lower.endsWith(".js")) return checkJs(text);
+        if (lower.endsWith(".js") || lower.endsWith(".mjs")) return checkJs(text);
         if (lower.endsWith(".css")) return checkCss(text);
         return 0;
     }
@@ -150,8 +154,8 @@ public final class CardCheck {
     /**
      * HTML: open and close tags balance. A {@code <} starts a tag only before a letter, {@code /}, {@code !} or
      * {@code ?}, as in HTML itself, so {@code speed < 50} is text. {@code script} and {@code style} hold raw text until
-     * their close tag, and an element whose end tag may be left out, such as {@code li} or {@code p}, is closed by the
-     * end of its parent.
+     * their close tag, and that text is checked as the JavaScript or CSS it is, with lines counted in the whole file.
+     * An element whose end tag may be left out, such as {@code li} or {@code p}, is closed by the end of its parent.
      */
     public static int checkHtml(String text) {
         if (text == null) return 1;
@@ -162,7 +166,7 @@ public final class CardCheck {
             char c = text.charAt(i);
             if (c == '\n') { line++; i++; continue; }
             if (!tagStart(text, i)) { i++; continue; }
-            int tagLine = line;
+            int tagLine = line, start = i;
             if (text.startsWith("<!--", i)) {
                 int end = text.indexOf("-->", i + 4);
                 if (end < 0) return tagLine;
@@ -207,6 +211,8 @@ public final class CardCheck {
                 String needle = "</" + tag;
                 int at = indexOfIgnoreCase(text, needle, i);
                 if (at < 0) return tagLine;
+                int bad = checkInline(tag, text.substring(start, end + 1), text.substring(i, at));
+                if (bad != 0) return line + bad - 1;
                 for (int j = i; j < at; j++) if (text.charAt(j) == '\n') line++;
                 int gt = text.indexOf('>', at);
                 if (gt < 0) return tagLine;
@@ -222,6 +228,21 @@ public final class CardCheck {
         }
         if (!stack.isEmpty()) return lines.peek();
         return 0;
+    }
+
+    /**
+     * The check for what an inline {@code script} or {@code style} holds: JavaScript for a script of no type, a
+     * JavaScript type or {@code module}; CSS for a style of no type or {@code text/css}; 0 for a script with a
+     * {@code src}, whose text is not run, and for any other type, which is data rather than code.
+     */
+    private static int checkInline(String name, String tag, String body) {
+        String type = attribute(tag, "type");
+        type = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
+        if (name.equals("style")) return type.isEmpty() || type.equals("text/css") ? checkCss(body) : 0;
+        if (attribute(tag, "src") != null) return 0;
+        boolean js = type.isEmpty() || type.equals("module") || type.contains("javascript")
+                || type.contains("ecmascript");
+        return js ? checkJs(body) : 0;
     }
 
     /** Whether a tag starts at {@code at}: {@code <} and then an ASCII letter, {@code /}, {@code !} or {@code ?}. */
@@ -250,11 +271,12 @@ public final class CardCheck {
     }
 
     /**
-     * The local files an HTML file asks for: {@code <script src="...">} and {@code <link href="...">} that are
-     * relative names inside the card's folder, without any {@code ?query} or {@code #fragment}. Absolute,
-     * {@code file:}, {@code http:} and {@code data:} references are not local files and are left to the host. Tags
-     * are read as {@link #checkHtml} reads them, so a tag inside a comment or inside a script is not one. Order is
-     * as written; duplicates are kept out.
+     * The card's own files that its {@code index.html} asks for with {@code <script src>} and {@code <link href>}, as
+     * paths inside the card's folder: each reference resolved the way the page resolves it ({@link #resolve}), so
+     * {@code app.js}, {@code ./app.js} and {@code /app.js} are all {@code app.js}. References to another site or
+     * scheme ({@code https:}, {@code data:}) are not the card's files and are left to the host. Tags are read as
+     * {@link #checkHtml} reads them, so a tag inside a comment or inside a script is not one. Order is as written;
+     * duplicates are kept out.
      */
     public static List<String> localRefs(String html) {
         List<String> out = new ArrayList<String>();
@@ -274,8 +296,8 @@ public final class CardCheck {
             String name = tagName(lower, at + 1);
             String value = name.equals("script") ? attribute(tag, "src")
                     : name.equals("link") ? attribute(tag, "href") : null;
-            if (value != null) value = withoutQuery(value);
-            if (value != null && isLocal(value) && !out.contains(value)) out.add(value);
+            String path = value == null ? null : resolve(value);
+            if (path != null && !out.contains(path)) out.add(path);
             at = end + 1;
             if (name.equals("script") || name.equals("style")) {
                 int close = lower.indexOf("</" + name, at);
@@ -294,17 +316,8 @@ public final class CardCheck {
         return lower.substring(from, end);
     }
 
-    /** A reference without its {@code ?query} or {@code #fragment}, which name no part of the file. */
-    private static String withoutQuery(String value) {
-        int cut = value.length();
-        int q = value.indexOf('?'), h = value.indexOf('#');
-        if (q >= 0) cut = q;
-        if (h >= 0 && h < cut) cut = h;
-        return value.substring(0, cut);
-    }
-
     /**
-     * The value of {@code name="..."} or {@code name='...'} in a tag, or null. The name must stand alone, after a
+     * The value of {@code name} in a tag, quoted or not, or null when it has none. The name must stand alone, after a
      * space, so {@code hreflang} or {@code data-src} is not taken for {@code href} or {@code src}.
      */
     private static String attribute(String tag, String name) {
@@ -318,18 +331,43 @@ public final class CardCheck {
             while (i < tag.length() && Character.isWhitespace(tag.charAt(i))) i++;
             if (i >= tag.length()) return null;
             char q = tag.charAt(i);
-            if (q != '"' && q != '\'') return null;
-            int end = tag.indexOf(q, i + 1);
-            return end < 0 ? null : tag.substring(i + 1, end);
+            if (q == '"' || q == '\'') {
+                int end = tag.indexOf(q, i + 1);
+                return end < 0 ? null : tag.substring(i + 1, end);
+            }
+            int end = i;
+            while (end < tag.length() && !Character.isWhitespace(tag.charAt(end)) && tag.charAt(end) != '>') end++;
+            return tag.substring(i, end);
         }
         return null;
     }
 
-    /** A relative name inside the card's folder: no scheme, no leading slash, no {@code ..} part. */
-    private static boolean isLocal(String value) {
-        if (value.isEmpty() || value.startsWith("/") || value.startsWith("\\")) return false;
-        if (value.contains("://") || value.startsWith("//") || value.indexOf(':') >= 0) return false;
-        for (String part : value.split("/")) if (part.equals("..") || part.equals(".")) return false;
-        return true;
+    /**
+     * The file of the card's folder that a reference in {@code index.html} loads, resolved as the page resolves it:
+     * without its {@code ?query} or {@code #fragment}, from the top of the folder, with {@code .} and {@code ..}
+     * parts taken out ({@code ..} stops at the top, as in a browser). Null for another site or scheme, and for a path
+     * the card's host would not serve ({@link CardRequests#localPath}).
+     */
+    static String resolve(String value) {
+        int cut = value.length(), q = value.indexOf('?'), h = value.indexOf('#');
+        if (q >= 0) cut = q;
+        if (h >= 0 && h < cut) cut = h;
+        String path = value.substring(0, cut).trim();
+        int colon = path.indexOf(':'), slash = path.indexOf('/');
+        if (path.startsWith("//") || colon >= 0 && (slash < 0 || colon < slash)) return null;
+        List<String> parts = new ArrayList<String>();
+        String[] split = path.split("/", -1);
+        for (int k = path.startsWith("/") ? 1 : 0; k < split.length; k++) {
+            String part = split[k];
+            if (part.equals("..")) {
+                if (!parts.isEmpty()) parts.remove(parts.size() - 1);
+            } else if (!part.equals(".")) {
+                parts.add(part);
+            }
+            if (k == split.length - 1 && (part.equals(".") || part.equals(".."))) parts.add("");
+        }
+        StringBuilder resolved = new StringBuilder();
+        for (String part : parts) resolved.append('/').append(part);
+        return CardRequests.localPath(resolved.toString());
     }
 }

@@ -83,9 +83,10 @@ still send them off the unit (see [What a card can reach](#what-a-card-can-reach
 `system-commands` is a second approval with its own plain warning, separate from the permission list. "Not now"
 on that warning approves the card without system commands: its other permissions work, and every system command
 is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Developer
-mode). Recovery mode (three starts within ten minutes, or a long press on the Custom cards row in Settings) turns
-every custom file off - custom cards, and the user's own `theme.css` and `layout.json`, so the built-in look is
-used - until it is switched back on.
+mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css` and
+`layout.json`, so the built-in look is used - until it is switched back on. It comes on at a third start within
+ten minutes after two starts that each ended within a minute (a run that stays up for a minute clears the count),
+or with a long press on the Custom cards row in Settings.
 
 ## The `broady` interface
 
@@ -128,18 +129,22 @@ the page is told the result through `broadyResult`.
 Saving a file reloads the card without a restart; files in subfolders are watched too. The cards folder is watched
 while the layout names a custom card, even one that is not on screen, so fixing a card whose first version is
 broken, or one that was dropped, brings it back. Before a new version is shown it is copied into Broady's private
-storage and the copy is checked: `card.json` must read and carry the folder's id, and `index.html` and every local
-script and style it references must exist and balance (strings, regular expressions, comments, brackets and tags;
-end tags HTML lets a page leave out, such as `</li>` or `</p>`, may be left out). A copy that passes becomes the
+storage and the copy is checked: `card.json` must read and carry the folder's id, and `index.html`, the scripts
+and styles written inside it, and every script and style of the card it references must exist and balance
+(strings, regular expressions, comments, brackets and tags; end tags HTML lets a page leave out, such as `</li>` or
+`</p>`, may be left out). A reference is read as the page reads it, so `app.js`, `./app.js` and `/app.js` are the
+same file; `.mjs` files are checked as JavaScript. Files a script loads by itself, such as a module's imports or
+a `fetch`, are not checked. A copy that passes becomes the
 card's snapshot, and the card is served from that snapshot, never from the folder you edit. If a check fails, the
 copy is thrown away: the last working snapshot stays, with its own approval, and a message names the file and the
 line. The snapshot is on disk, so it is still there after a restart and costs no memory.
 
 This is a balance check, not a parser: it does not catch a script that runs and throws, or one that loops
-forever. Those are contained while the card runs. More than three script errors, a page that does not finish
-loading (it is reloaded once first), or a dead renderer drop the card, and the rest of the dash keeps going. A
-watchdog asks the page for an answer every 10 seconds the whole time the card is on screen; a page that does not
-answer, such as a script stuck in a loop, has stopped responding:
+forever. Those are contained while the card runs. More than three uncaught script errors, or a dead renderer, drop
+the card, and the rest of the dash keeps going; a request that fails or is refused, and a `console.error`, do not
+count. A watchdog asks the page for an answer every 10 seconds the whole time the card is on screen, while it
+loads and after. A page that is only slow to load, waiting on a listed site, still answers and stays. A page that
+does not answer, such as a script stuck in a loop, has stopped responding:
 
 - On Android 10 and later Broady stops the card's renderer and takes the card off Home. Android 10 also reports a
   renderer that stops taking touches, which is handled the same way.
@@ -155,8 +160,9 @@ custom card on Home at a time. Repeated crashes soon after start switch on recov
 
 ## What a card can reach
 
-The page is served from `https://card.broady.invalid/`, a name that never resolves, and Broady answers every
-request the web engine asks it about: the card's own files come from its snapshot, a site listed in `internet` is
+The page is served from `https://<id>.card.broady.invalid/`, a name that never resolves. Each card has a host of
+its own, so no card shares another's origin or the storage that goes with it (IndexedDB, caches, cookies). Broady
+answers every request the web engine asks it about: the card's own files come from its snapshot, a site listed in `internet` is
 reached over https, and any other such request is refused. That covers what the page loads and fetches: pages,
 scripts, styles, images, fonts and media, `fetch` and `XMLHttpRequest`. The page never navigates away from its own
 files, so no other page gets the `broady` object. Every file is served with a Content-Security-Policy that holds
@@ -179,5 +185,5 @@ access are off.
 
 `examples/cards/hello` reads the speed and the theme and needs no special permission. `examples/cards/crashy`
 asks for a permission it did not list and then throws; it stays on Home, because one error does not drop a
-card. `examples/cards/loop` loops forever, so the watchdog finds it stopped responding and takes it off Home. Both
-are test cards: Broady must stay up, and Home usable, with either on Home.
+card. `examples/cards/loop` loops forever once its page has loaded, so the watchdog finds it stopped responding
+and takes it off Home. Both are test cards: Broady must stay up, and Home usable, with either on Home.

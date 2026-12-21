@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import io.github.eatheun.broady.cards.custom.CardFile;
+
 /**
  * Reads a Broady layout file: which cards appear on the Home screen, where each one sits, and for which screen size.
  *
@@ -36,17 +38,11 @@ public final class LayoutFile {
         return customCardId(id) != null;
     }
 
-    /** The card id behind a {@code custom:} layout id, or null when the id is not a well-formed one. */
+    /** The card id behind a {@code custom:} layout id, or null when what follows is not one ({@link CardFile#isId}). */
     public static String customCardId(String id) {
         if (id == null || !id.startsWith(CUSTOM_PREFIX)) return null;
         String rest = id.substring(CUSTOM_PREFIX.length());
-        if (rest.isEmpty() || rest.length() > 64) return null;
-        if (!Character.isLowerCase(rest.charAt(0))) return null;
-        for (int i = 0; i < rest.length(); i++) {
-            char c = rest.charAt(i);
-            if (!(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '_')) return null;
-        }
-        return rest;
+        return CardFile.isId(rest) ? rest : null;
     }
 
     /** One card on the Home screen: which one, and where. */

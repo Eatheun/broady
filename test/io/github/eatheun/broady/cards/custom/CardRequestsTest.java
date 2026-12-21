@@ -2,9 +2,11 @@ package io.github.eatheun.broady.cards.custom;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.net.URI;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -41,11 +43,26 @@ public class CardRequestsTest {
     }
 
     @Test public void theCardsOwnFilesAreOnlyItsOrigin() {
-        assertTrue(CardRequests.isOwn("https", CardRequests.HOST));
-        assertFalse(CardRequests.isOwn("http", CardRequests.HOST));
-        assertFalse(CardRequests.isOwn("https", "example.com"));
-        assertFalse(CardRequests.isOwn("file", null));
-        assertEquals("https://card.broady.invalid/index.html", CardRequests.ENTRY_URL);
+        assertTrue(CardRequests.isOwn("hello", "https", "hello.card.broady.invalid"));
+        assertTrue(CardRequests.isOwn("hello", "HTTPS", "Hello.Card.Broady.Invalid"));
+        assertFalse(CardRequests.isOwn("hello", "http", "hello.card.broady.invalid"));
+        assertFalse(CardRequests.isOwn("hello", "https", "card.broady.invalid"));
+        assertFalse(CardRequests.isOwn("hello", "https", "example.com"));
+        assertFalse(CardRequests.isOwn("hello", "file", null));
+        assertEquals("https://hello.card.broady.invalid/index.html", CardRequests.entryUrl("hello"));
+    }
+
+    /**
+     * Storage belongs to an origin (scheme, host and port), so two cards must never share one: a card must not read
+     * what another keeps in IndexedDB, and must not be served another card's files.
+     */
+    @Test public void everyCardHasAnOriginOfItsOwn() {
+        URI a = URI.create(CardRequests.entryUrl("a")), b = URI.create(CardRequests.entryUrl("b"));
+        assertNotEquals(a.getScheme() + "://" + a.getHost() + ":" + a.getPort(),
+                b.getScheme() + "://" + b.getHost() + ":" + b.getPort());
+        assertFalse(CardRequests.isOwn("a", b.getScheme(), b.getHost()));
+        assertFalse(CardRequests.isOwn("b", a.getScheme(), a.getHost()));
+        assertTrue(CardRequests.isOwn("a", a.getScheme(), a.getHost()));
     }
 
     @Test public void aPathStaysInsideTheCardsFolder() {

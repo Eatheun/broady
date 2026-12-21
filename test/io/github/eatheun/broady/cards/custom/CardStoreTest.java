@@ -140,6 +140,27 @@ public class CardStoreTest {
         assertEquals(second.fingerprint, broken.loaded.fingerprint);
     }
 
+    /** A script the page loads as ./app.js is still app.js: a broken edit of it keeps the last working version. */
+    @Test public void aBrokenScriptIsFoundHoweverThePageNamesIt() throws IOException {
+        write("index.html", "<html><body><script src=\"./app.js?v=2\"></script></body></html>");
+        CardStore.Loaded first = load().loaded;
+        write("app.js", "var a = 1;\nvar s = 'open;\n");
+        CardStore.Result r = load();
+        assertEquals("app.js", r.brokenFile);
+        assertEquals(2, r.brokenLine);
+        assertEquals(first.fingerprint, r.loaded.fingerprint);
+    }
+
+    /** A script written inside index.html is checked too, and the message names the page's own line. */
+    @Test public void aBrokenInlineScriptKeepsTheLastWorkingVersion() throws IOException {
+        CardStore.Loaded first = load().loaded;
+        write("index.html", "<!DOCTYPE html>\n<html><body>\n<script>\nrefresh(;\n</script>\n</body></html>\n");
+        CardStore.Result r = load();
+        assertEquals(CardStore.ENTRY, r.brokenFile);
+        assertEquals(4, r.brokenLine);
+        assertEquals(first.fingerprint, r.loaded.fingerprint);
+    }
+
     /** A card always starts from the index.html at the top of its folder, whatever card.json says. */
     @Test public void theCardAlwaysStartsFromItsIndexHtml() throws IOException {
         write("card.json", "{\"format\": 1, \"id\": \"hello\", \"title\": \"Hello\", \"entry\": \"pages/main.html\"}");

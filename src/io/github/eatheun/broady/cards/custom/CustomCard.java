@@ -36,15 +36,16 @@ import io.github.eatheun.broady.ui.Ui;
  * even loaded then. The engine is the unit's WebView, whose version is unknown, so only APIs present on Android 7 are
  * called unguarded and the version is logged at first creation.
  *
- * <p>The page is served from the card's checked snapshot under {@link CardRequests#ORIGIN}, never from the folder the
- * user edits, and every request the engine asks about passes through {@link #serve}: the card's own files, the sites
- * its {@code card.json} lists, and nothing else. WebRTC does not ask, so it is not held to that list; the approval
- * prompt says so.
+ * <p>The page is served from the card's checked snapshot under a host of its own, {@link CardRequests#host}, never
+ * from the folder the user edits, and every request the engine asks about passes through {@link #serve}: the card's
+ * own files, the sites its {@code card.json} lists, and nothing else. WebRTC does not ask, so it is not held to that
+ * list; the approval prompt says so.
  *
- * <p>A card whose script keeps throwing, whose page does not finish loading, or whose renderer dies is dropped from
- * Home and the rest of the dash stays up. A script runs on the engine's own thread, not the UI thread, and a watchdog
- * asks the page for an answer the whole time the card is on screen: a page that does not answer, such as a script
- * that loops forever, has stopped responding. On Android 10 and later its renderer is stopped, which also takes any
+ * <p>A card whose script keeps throwing or whose renderer dies is dropped from Home, and the rest of the dash stays
+ * up; {@link PageWatch} holds the rules. A script runs on the engine's own thread, not the UI thread, and a watchdog
+ * asks the page for an answer the whole time the card is on screen, while it loads and after: a page that does not
+ * answer, such as a script that loops forever, has stopped responding. A page that is only slow to load, waiting on a
+ * listed site, still answers and is left alone. On Android 10 and later its renderer is stopped, which also takes any
  * other custom card off Home, since they share it. On older Android nothing can stop it: the card is taken off, the
  * stuck script runs on until Broady restarts, and every custom card after it is stuck behind it until then. A card
  * that was alone on screen when it stopped, with a renderer that was not already stuck, is kept off until its files
@@ -52,10 +53,8 @@ import io.github.eatheun.broady.ui.Ui;
  */
 public final class CustomCard extends FrameLayout {
     private static final String TAG = "Broady";
-    /** How long a page has to answer the watchdog, and to finish loading before it is reloaded once, then dropped. */
+    /** How long a page has to answer the watchdog. */
     private static final long WATCH_MS = 10_000L;
-    /** Script errors a card may make before it is dropped. */
-    private static final int MAX_SCRIPT_ERRORS = 3;
     private static boolean engineLogged;
     /** Custom cards with a web view now. They share one renderer, so a hang cannot be told apart between them. */
     private static int withWeb;
@@ -71,8 +70,8 @@ public final class CustomCard extends FrameLayout {
     private WebView web;
     private BroadyBridge bridge;
     private AlertDialog dialog;
-    private boolean pageFinished, reloaded, answered, dropped;
-    private int consoleErrors;
+    private boolean dropped;
+    private final PageWatch page = new PageWatch();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable watchdog = this::watch;
 
@@ -207,15 +206,11 @@ public final class CustomCard extends FrameLayout {
             /** The page never navigates away from the card's own files, so no other page gets the bridge. */
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
-                return url == null || !CardRequests.isOwn(url.getScheme(), url.getHost());
+                return url == null || !CardRequests.isOwn(id, url.getScheme(), url.getHost());
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return serve(request);
-            }
-
-            @Override public void onPageFinished(WebView view, String url) {
-                pageFinished = true;
             }
 
             @Override public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
@@ -232,7 +227,7 @@ public final class CustomCard extends FrameLayout {
             @Override public boolean onConsoleMessage(ConsoleMessage message) {
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
                     Log.w(TAG, "card " + id + " script error at line " + message.lineNumber() + ": " + message.message());
-                    if (++consoleErrors > MAX_SCRIPT_ERRORS) drop();
+                    if (page.error(message.message())) drop();
                 }
                 return true;
             }
@@ -240,9 +235,8 @@ public final class CustomCard extends FrameLayout {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) watchRenderer();
         addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        answered = true;
         main.postDelayed(watchdog, WATCH_MS);
-        web.loadUrl(CardRequests.ENTRY_URL);
+        web.loadUrl(CardRequests.entryUrl(id));
     }
 
     /** Android 10 and later also say when the renderer stops taking input: the page has stopped responding. */
@@ -264,7 +258,7 @@ public final class CustomCard extends FrameLayout {
     private WebResourceResponse serve(WebResourceRequest request) {
         Uri url = request.getUrl();
         String scheme = url == null ? null : url.getScheme(), host = url == null ? null : url.getHost();
-        if (CardRequests.isOwn(scheme, host)) {
+        if (CardRequests.isOwn(id, scheme, host)) {
             String path = CardRequests.localPath(url.getPath());
             File file = path == null ? null : new File(loaded.dir, path);
             if (file == null || !file.isFile()) return status(404, "Not Found");
@@ -285,29 +279,14 @@ public final class CustomCard extends FrameLayout {
                 new ByteArrayInputStream(new byte[0]));
     }
 
-    /**
-     * The watchdog, every {@link #WATCH_MS} while the card is on screen. A page that did not answer the last call has
-     * stopped responding. A page that answers but has not finished loading is reloaded once, then dropped, so the
-     * rest of the dash keeps going.
-     */
+    /** The watchdog, every {@link #WATCH_MS} while the card is on screen: a page that did not answer has stopped. */
     private void watch() {
         if (web == null || dropped) return;
-        if (!answered) {
+        if (page.tick()) {
             stoppedResponding();
             return;
         }
-        if (!pageFinished && reloaded) {
-            Log.w(TAG, "card " + id + " did not finish loading; dropped");
-            drop();
-            return;
-        }
-        answered = false;
-        web.evaluateJavascript("0", value -> answered = true);
-        if (!pageFinished) {
-            reloaded = true;
-            Log.w(TAG, "card " + id + " did not finish loading; reloading once");
-            web.loadUrl(CardRequests.ENTRY_URL);
-        }
+        web.evaluateJavascript("0", value -> page.answered());
         main.postDelayed(watchdog, WATCH_MS);
     }
 

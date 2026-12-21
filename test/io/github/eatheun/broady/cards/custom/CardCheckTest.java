@@ -76,6 +76,7 @@ public class CardCheckTest {
 
     @Test public void dispatchesByFileName() {
         assertEquals(2, CardCheck.checkFile("app.js", "var a = 1;\n\"oops"));
+        assertEquals(2, CardCheck.checkFile("lib/util.mjs", "export var a = 1;\n\"oops"));
         assertEquals(2, CardCheck.checkFile("index.html", "<div>\n</span>"));
         assertEquals(0, CardCheck.checkFile("logo.png", "\u0000\u0001"));
     }
@@ -84,10 +85,27 @@ public class CardCheckTest {
         String html = "<script src=\"app.js\"></script>\n"
                 + "<link rel=\"stylesheet\" href=\"style.css\">\n"
                 + "<script src=\"https://example.com/x.js\"></script>\n"
-                + "<script src=\"../escape.js\"></script>\n"
+                + "<script src=\"//example.com/y.js\"></script>\n"
                 + "<link href='data:text/css,body{}'>\n"
                 + "<script src=\"app.js\"></script>";
         assertEquals(Arrays.asList("app.js", "style.css"), CardCheck.localRefs(html));
+    }
+
+    /**
+     * A reference is the file the page loads, resolved against {@code https://<id>.card.broady.invalid/index.html} as a
+     * browser resolves it (the URL Standard): {@code ./} and a leading {@code /} name the top of the folder, and
+     * {@code ..} cannot climb above it.
+     */
+    @Test public void aReferenceIsTheFileThePageLoads() {
+        String html = "<script src=\"./app.js\"></script>\n"
+                + "<script type=\"module\" src=\"/lib/util.mjs\"></script>\n"
+                + "<link rel=\"stylesheet\" href=\"css/./../css/style.css\">\n"
+                + "<script src=\"../../top.js\"></script>\n"
+                + "<script src=app.js></script>\n"
+                + "<link rel=stylesheet href=/css/style.css>";
+        assertEquals(Arrays.asList("app.js", "lib/util.mjs", "css/style.css", "top.js"), CardCheck.localRefs(html));
+        assertEquals(Arrays.asList(),
+                CardCheck.localRefs("<script src=\"./\"></script><script src=\"js/..\"></script>"));
     }
 
     /** A query or fragment names no part of the file: {@code app.js?v=2} is the file {@code app.js}. */
@@ -120,5 +138,23 @@ public class CardCheckTest {
                 "<!-- <script src=\"old.js\"></script> -->\n"
                         + "<script>document.write('<script src=\"later.js\"><\\/script>');</script>\n"
                         + "<script src=\"app.js\"></script>"));
+    }
+
+    /** The scripts and styles written inside a page are code it runs, so they are checked, at the page's own lines. */
+    @Test public void inlineScriptsAndStylesAreChecked() {
+        assertEquals(5, CardCheck.checkHtml(
+                "<html>\n<body>\n<script>\nvar a = 1;\nvar s = 'open;\n</script>\n</body>"));
+        assertEquals(4, CardCheck.checkHtml("<html><head>\n<style>\n.a { color: red; }\n}\n</style>\n</head></html>"));
+        assertEquals(2, CardCheck.checkHtml(
+                "<p>x</p>\n<script type=\"module\">import a from './a.js'; var s = \"open;</script>"));
+        assertEquals(0, CardCheck.checkHtml("<script>\nvar re = /'/g;\n</script>\n<style>a { color: red; }</style>"));
+    }
+
+    /** A script with its own file does not run what is written inside it, and a data block is not code at all. */
+    @Test public void inlineTextThatIsNotRunIsNotChecked() {
+        assertEquals(0, CardCheck.checkHtml("<script src=\"app.js\">var s = 'open;</script>"));
+        assertEquals(0, CardCheck.checkHtml("<script type=\"text/template\"><p>don't</p></script>"));
+        assertEquals(0, CardCheck.checkHtml("<script type=application/json>{\"a\": [1, 2}</script>"));
+        assertEquals(0, CardCheck.checkHtml("<style type=\"text/x-other\">{</style>"));
     }
 }

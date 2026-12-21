@@ -83,7 +83,7 @@ public final class CardFile {
         if (!(format instanceof Double) || ((Double) format) != FORMAT)
             return bad("format", lineOf(text, "format"), unknown);
         String id = string(file.get("id"));
-        if (id == null || !ID.matcher(id).matches())
+        if (!isId(id))
             return bad("id", lineOf(text, "id"), unknown);
         String title = string(file.get("title"));
         if (title == null || title.trim().isEmpty())
@@ -111,6 +111,14 @@ public final class CardFile {
             }
         }
         return new Attempt(new CardFile(id, title, permissions, internet), null, 0, unknown);
+    }
+
+    /**
+     * Whether {@code id} is a card id: a lower-case letter, then lower-case letters, digits, {@code -} and {@code _},
+     * up to 64 in all. A layout file names a custom card by the same rule.
+     */
+    public static boolean isId(String id) {
+        return id != null && ID.matcher(id).matches();
     }
 
     private static Attempt bad(String error, int line, List<String> unknown) {
