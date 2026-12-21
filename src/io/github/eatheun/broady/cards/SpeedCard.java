@@ -59,6 +59,7 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
         placeW = RIGHT - (x + 26);
         place = Ui.text(c, 15, Ui.medium, Ui.TEXT);
         place.setSingleLine(false);
+        place.setMaxLines(2);
         Ui.add(this, place, x + 26, PLACE_Y, placeW, PLACE_H);
         hintW = RIGHT - x;
         hint = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), x, 86, hintW, 18);
