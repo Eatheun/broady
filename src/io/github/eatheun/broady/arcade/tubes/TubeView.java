@@ -51,7 +51,8 @@ public final class TubeView extends FrameLayout {
         text.setColor(Ui.TEXT);
         text.setTextAlign(Paint.Align.LEFT);
         board = new Board(c);
-        addView(board, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        // FrameLayout ignores layout_weight; the board fills the frame and the button overlays it.
+        addView(board, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         TextView newGame = Ui.text(c, 22, Ui.medium, Ui.TEXT);
         newGame.setText(c.getString(R.string.tubes_new_game));
         newGame.setGravity(Gravity.CENTER);

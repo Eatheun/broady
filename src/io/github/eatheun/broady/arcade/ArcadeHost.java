@@ -125,7 +125,8 @@ public final class ArcadeHost extends FrameLayout {
         if (v == null) return;
         game = fresh;
         gameView = v;
-        gameArea.addView(v, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        // FrameLayout ignores layout_weight, so the game view takes the whole area.
+        gameArea.addView(v, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // Keep the title bar above the game view.
         for (View child : chrome) gameArea.bringChildToFront(child);
         gameTitle.setText(getContext().getString(fresh.titleRes()));
