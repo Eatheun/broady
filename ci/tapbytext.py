@@ -16,8 +16,13 @@ Use: tapbytext.py <text> [--exact]
 
 Whitespace is collapsed on both sides before matching, so a two-line label such as
 "All\\nApps" matches its one-line form. Exits 0 when the text is present, non-zero
-when it is not. When several views match, the top-most left one wins; the callers
-pass labels that appear once on the screen they tap on.
+when it is not.
+
+When several views match, the one nearest the top or the left edge of the screen
+wins. Broady's menu runs along an edge: across the top of Home, and down the side of
+All Apps and Settings, which is the left side whenever this script taps the menu.
+Content can carry the same name further in, such as the Android Settings app among
+the Home shortcuts or in the All Apps grid, and must not be tapped in its place.
 """
 import re
 import subprocess
@@ -81,7 +86,7 @@ def main():
     if not hits:
         sys.exit("text %r is not on screen" % needle)
 
-    (x1, y1, x2, y2), text = min(hits)
+    (x1, y1, x2, y2), text = min(hits, key=lambda hit: (min(hit[0][0], hit[0][1]), hit))
     cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
     adb("shell", "input", "tap", str(cx), str(cy))
     print("tapped %r at %d %d" % (text, cx, cy))
