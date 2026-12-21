@@ -120,6 +120,13 @@ public final class CustomCards {
             return;
         }
         writeStarts(prefs(c), Recovery.record(starts, now));
+        // A start that stays up for a minute was not a crash, so forget it: frequent clean restarts must not
+        // trip recovery. A process that dies sooner leaves its start behind, and three of those enter recovery.
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            SharedPreferences p = prefs(c);
+            List<Long> current = readStarts(p.getString("starts", ""));
+            if (!current.isEmpty() && current.get(current.size() - 1) == now) writeStarts(p, new ArrayList<Long>());
+        }, 60_000L);
     }
 
     private static List<Long> readStarts(String saved) {
