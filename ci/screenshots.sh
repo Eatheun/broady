@@ -311,9 +311,9 @@ logged() { # logged <text>
     adb logcat -d -s Broady:W | grep -qF "$1"
 }
 
-log "a layout file of its own"
+log "a layout file of its own, saved with a byte-order mark first"
 apply_prefs lang=en
-put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "speed", "x": 20, "y": 218, "w": 264, "h": 140}]}'
+put_look layout.json $'\xEF\xBB\xBF''{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "speed", "x": 20, "y": 218, "w": 264, "h": 140}]}'
 open_app
 check_alive
 on_screen nav_hint || fail "Home does not show the speed panel the layout file names"

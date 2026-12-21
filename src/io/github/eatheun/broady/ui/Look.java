@@ -135,7 +135,8 @@ public final class Look {
             byte[] buf = new byte[4096];
             int n;
             while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-            return new String(b.toByteArray(), "UTF-8");
+            String s = new String(b.toByteArray(), "UTF-8");
+            return s.startsWith("\uFEFF") ? s.substring(1) : s;
         } finally {
             close(in);
         }
