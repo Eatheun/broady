@@ -12,7 +12,7 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya di bawah 150 KB.
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 170 KB.
 - Butuh Android 7.0 atau lebih baru. Tata letaknya dirancang untuk layar landscape 1280x720 dan
   terskala.
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server sendiri.
@@ -30,8 +30,10 @@ jadi build APK dari sumbernya.
 
 Kode sudah dipecah menjadi `core`, `ui`, `cards`, dan `units`, dan kode khusus head unit berada di
 satu tempat, yaitu `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) menjelaskan cara menambah
-head unit lain. Rencana untuk tema dan kartu khusus ditulis di [docs/VISION.md](docs/VISION.md), dan
-berkas itu menandainya sebagai rencana, bukan sebagai apa yang dilakukan aplikasi sekarang.
+head unit lain. Tema dan kartu khusus sudah dibangun: tema dan tata letak Home berasal dari berkas, dan
+kartu khusus adalah HTML, CSS, dan JavaScript dalam satu folder, dengan formatnya di
+[docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). Yang masih rencana ditulis di
+[docs/VISION.md](docs/VISION.md), yang menandai rencana sebagai rencana.
 
 ## Apa yang ada di layar home
 
@@ -61,7 +63,10 @@ Pengaturan memuat tema: Terang, Gelap, atau Otomatis (gelap dari pukul 18.00 sam
 memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
 kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda
-berikan sendiri, dengan statusnya dan tombol untuk memberikannya.
+berikan sendiri, dengan statusnya dan tombol untuk memberikannya. Untuk
+[kartu kustom](docs/CUSTOM_CARDS.md) ada baris Kartu kustom, yang bila ditekan lama mematikan semua
+berkas kustom, baris Mode pengembang yang melewati persetujuan kartu sampai mulai ulang berikutnya,
+dan baris Debugging USB yang memberi peringatan selama USB debugging menyala.
 
 Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
 `res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk kartu
@@ -215,7 +220,9 @@ atur ulang di Broady, termasuk baris "jadikan tampilan utama".
 
 ## Apa yang diubah Broady di unit, dan cara membatalkannya
 
-Broady tidak menghapus, menonaktifkan, atau mengubah aplikasi lain. Ini semua yang ia ubah:
+Broady tidak menghapus, menonaktifkan, atau mengubah aplikasi lain. Kartu kustom yang Anda izinkan
+mengatur volume atau kecerahan, atau menjalankan perintah sistem, bisa mengubah lebih banyak (lihat
+[docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md#permissions)). Ini semua yang diubah Broady sendiri:
 
 | Perubahan | Kapan | Cara membatalkannya |
 |---|---|---|
@@ -245,7 +252,7 @@ adb uninstall io.github.eatheun.broady
 | Izin | Mengapa |
 |---|---|
 | Lokasi (fine dan coarse) | Speedometer, peta langsung, dan cuaca semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
-| Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo. |
+| Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo, dan bagi kartu kustom yang Anda tambahkan, untuk menjangkau situs yang tercantum di `card.json`-nya. |
 | Status jaringan | Untuk menggambar ikon status WiFi di bilah atas dan bilah samping, dan mengunduh tile peta hanya saat unit online. |
 | Bluetooth | Untuk menggambar ikon status Bluetooth di bilah atas dan bilah samping. |
 | Ubah setelan sistem | Supaya pengatur kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya pengatur tetap berfungsi, tetapi hanya untuk jendela Broady. |
@@ -272,8 +279,13 @@ sana.
   bergerak lebih dari 10 km.
 - Nama kota datang dari Geocoder Android sendiri, yang mendapat posisi sama dan mungkin mencarinya
   lewat layanan jaringan di unit.
+- Kartu kustom yang Anda tambahkan bisa menjangkau situs yang tercantum di `card.json`-nya, dan lewat
+  WebRTC juga host lain; permintaan persetujuan menyebut situs itu dan, bagi kartu yang membaca
+  kecepatan, musik, cuaca, atau navigasi, memperingatkan hal ini. Broady tidak
+  memasang kartu kustom apa pun. Lihat
+  [What a card can reach](docs/CUSTOM_CARDS.md#what-a-card-can-reach).
 - Satu-satunya koneksi lain adalah koneksi USB debugging opsional ke ADB unit sendiri, yang dipakai
-  tombol "jadikan tampilan utama" dan yang tetap di 127.0.0.1.
+  tombol "jadikan tampilan utama" dan perintah sistem kartu kustom, dan yang tetap di 127.0.0.1.
 - Tile peta adalah © OpenStreetMap contributors dan atribusinya digambar di peta.
 
 ## Pemeriksaan otomatis

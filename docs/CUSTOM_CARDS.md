@@ -1,0 +1,196 @@
+# Custom cards and scripts
+
+Built-in cards stay native. A custom card is HTML, CSS and JavaScript in one folder, loaded only when a
+`layout.json` puts it on Home. This page is the format as it is built; the code that reads it is
+`cards/custom/CardFile.java` (the `card.json` reader), `cards/custom/CardCheck.java` (the first check of the
+files), `cards/custom/CardStore.java` (the checked snapshot a card is served from) and
+`cards/custom/CardRequests.java` (what a card's page may reach), all covered by unit tests.
+
+## Where cards live
+
+```
+Android/data/io.github.eatheun.broady/files/
+  layout.json            (optional: your own Home layout)
+  cards/
+    hello/               one folder per card, named by its id
+      card.json
+      index.html
+      style.css
+      app.js
+```
+
+Put a card there from a USB stick or a computer, then name it in a `layout.json` as `custom:<id>`:
+
+```json
+{ "format": 1, "default": [
+  { "id": "map", "x": 0, "y": 0, "w": 1280, "h": 720 },
+  { "id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220 }
+] }
+```
+
+The folder name must match the `id` in `card.json`; a `card.json` whose `id` is another name is refused, and the
+dash names its line. A card may keep files in subfolders. The built-in layout in `res/raw/layout.json` names no custom
+card, so a fresh install never loads the web engine.
+
+## card.json
+
+Format 1. Read by a hand-written reader (no library); a file that is damaged is refused whole, and the last
+working version stays on the dash.
+
+```json
+{
+  "format": 1,
+  "id": "hello",
+  "title": "Hello speed",
+  "permissions": ["speed", "theme"],
+  "internet": ["example.com", "api.example.org"]
+}
+```
+
+| Key | Required | Meaning |
+|---|---|---|
+| `format` | yes | Must be `1`. |
+| `id` | yes | Lower-case letters, digits, `-` and `_`, starting with a letter, up to 64 characters. Must match the folder name. |
+| `title` | yes | The name shown in the approval prompt. |
+| `permissions` | no | What the card needs (see below). Default empty. An unknown name, or one listed twice, refuses the file. |
+| `internet` | no | Host names the card may reach over https (and wss), such as `example.com`. Each one is that exact host: `example.com` does not cover `api.example.com`, so list each one. No scheme, path, port or wildcard. Default empty. |
+
+The card always starts from the `index.html` at the top of its folder.
+
+A key the schema does not know is ignored and logged once, so a card written for a newer Broady still loads here.
+The reader reports the line a damaged file breaks on, and the dash says which file and line that is.
+
+## Permissions
+
+A card lists what it needs and the user approves it once. The approval is tied to a fingerprint of every file in
+the folder and its subfolders, so a new version of any file asks again. "Not now", or closing the prompt, is not
+remembered: the card says it is not allowed, and a tap on that asks again. The approval prompt names each permission
+in plain language, and for a card that reads the speed, music, weather or navigation it also says the card could
+still send them off the unit (see [What a card can reach](#what-a-card-can-reach)):
+
+| Permission | Opens |
+|---|---|
+| `speed` | Read the speed and its unit. |
+| `music` | Read what is playing. |
+| `weather` | Read the weather. |
+| `navigation` | Read the last turn instruction. |
+| `theme` | Read whether the theme is dark, and the accent colour. |
+| `open-apps` | Open an installed app by package name. |
+| `music-control` | Play, pause, next and previous. |
+| `volume` | Read and set the volume, 0 to 1. |
+| `brightness` | Read and set the screen brightness, 0 to 1. |
+| `system-commands` | Run shell commands. See below. |
+
+`system-commands` is a second approval with its own plain warning, separate from the permission list. "Not now"
+on that warning approves the card without system commands: its other permissions work, and every system command
+is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Developer
+mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css` and
+`layout.json`, so the built-in look is used - until it is switched back on. It comes on at a third start within
+ten minutes after two starts that each ended within a minute (a run that stays up for a minute clears the count),
+or with a long press on the Custom cards row in Settings.
+
+## The `broady` interface
+
+One object, added to the page as `broady`, one method group per permission. Every method checks its permission
+afresh on every call; a denied call returns an error object or `false`, never throws into the page. Getters
+return JSON strings; actions are run on the app's main thread and return `true` when they were allowed and
+queued. The speed is in the unit `getSpeedUnit` reports.
+
+```js
+JSON.parse(broady.getSpeed())        // {speed: 42}        (speed)
+JSON.parse(broady.getSpeedUnit())    // "kmh" | "mph"      (speed)
+JSON.parse(broady.getMusic())        // {playing, title, artist, package, position, duration}  (music)
+JSON.parse(broady.getWeather())      // {temperature, code, description, city, day}  (weather)
+JSON.parse(broady.getNavigation())   // {active, primary, secondary, footer}  (navigation)
+JSON.parse(broady.getTheme())        // {dark, setting, accent}  (theme)
+broady.openApp("com.example.maps")   // true / false       (open-apps)
+broady.playPause()                   // true / false       (music-control)
+broady.next() / broady.prev()        // true / false       (music-control)
+JSON.parse(broady.getVolume())       // {volume: 0.5}      (volume)
+broady.setVolume(0.5)                // true / false       (volume)
+JSON.parse(broady.getBrightness())   // {brightness: 0.8}  (brightness)
+broady.setBrightness(0.8)            // true / false       (brightness)
+```
+
+### System commands
+
+```js
+var r = JSON.parse(broady.systemCommand("getprop ro.product.model"));
+window.broadyResult = function (id, ok, output) { /* the result, when the command finishes */ };
+```
+
+The command runs through the unit's own ADB connection, so it works only while USB debugging is on and the unit
+has opened ADB to apps (port 5555); otherwise the call is denied with `{"error":"denied","reason":"usb-off"}` and
+nothing runs. Leaving USB debugging on also leaves the unit open to anyone on the same network, which Settings
+says plainly. Normal cards do not need it. Commands are capped at 256 characters and run on a background thread;
+the page is told the result through `broadyResult`.
+
+## Files and hot loading
+
+Saving a file reloads the card without a restart; files in subfolders are watched too. The cards folder is watched
+while the layout names a custom card, even one that is not on screen, so fixing a card whose first version is
+broken, or one that was dropped, brings it back. Before a new version is shown it is copied into Broady's private
+storage and the copy is checked: `card.json` must read and carry the folder's id, and `index.html`, the scripts
+and styles written inside it, and every script and style sheet of the card it loads must exist and balance
+(strings, regular expressions, comments, brackets and tags; end tags HTML lets a page leave out, such as `</li>` or
+`</p>`, may be left out). The page loads a script with `<script src>`, and a style sheet or module with a `<link>`
+whose `rel` is `stylesheet` or `modulepreload`; other links, such as an icon or a manifest, need not exist. A
+missing file is reported at the line of `index.html` that names it. A reference is read as the page reads it, so
+`app.js`, `./app.js` and `/app.js` are the same file; `.mjs` files are checked as JavaScript. Files a script loads
+by itself, such as a module's imports or a `fetch`, are not checked. A copy that passes becomes the
+card's snapshot, and the card is served from that snapshot, never from the folder you edit. If a check fails, the
+copy is thrown away: the last working snapshot stays, with its own approval, and a message names the file and the
+line. The snapshot is on disk, so it is still there after a restart and costs no memory.
+
+This is a balance check, not a parser: it does not catch a script that runs and throws, or one that loops
+forever. Those are contained while the card runs. More than three uncaught script errors, or a dead renderer, drop
+the card, and the rest of the dash keeps going; a request that fails or is refused, and a `console.error`, do not
+count. A watchdog asks the page for an answer every 10 seconds the whole time the card is on screen, while it
+loads and after. A page that is only slow to load, waiting on a listed site, still answers and stays. A page that
+does not answer, such as a script stuck in a loop, has stopped responding:
+
+- On Android 10 and later Broady stops the card's renderer and takes the card off Home. Android 10 also reports a
+  renderer that stops taking touches, which is handled the same way.
+- On Android 7 to 9 nothing can stop the renderer. The card is taken off Home, but its stuck script keeps a CPU
+  core busy until Broady restarts, and every custom card shown after it, even a fixed version of the same card,
+  waits behind it and is taken off too until then.
+
+When it was the only custom card on screen, that version of the card is kept off Home, after restarts too, until its
+files change, and a message says so. Custom cards on screen together share one renderer, so Broady cannot tell
+which of them hung: stopping it takes them all off, and none is kept off, so they come back at the next rebuild.
+The same goes for a card that stops behind a renderer Broady could not stop. To find the one that hangs, put one
+custom card on Home at a time. Repeated crashes soon after start switch on recovery mode.
+
+## What a card can reach
+
+The page is served from `https://<id>.card.broady.invalid/`, a name that never resolves. Each card has a host of
+its own, so no card shares another's origin or the storage that goes with it (IndexedDB, caches, cookies). Broady
+answers every request the web engine asks it about: the card's own files come from its snapshot, a site listed in `internet` is
+reached over https, and any other such request is refused. That covers what the page loads and fetches: pages,
+scripts, styles, images, fonts and media, `fetch` and `XMLHttpRequest`. The page never navigates away from its own
+files, so no other page gets the `broady` object. Every file is served with a Content-Security-Policy that holds
+WebSockets (wss), frames and forms to the same rules: only the card's own content may be framed, because every frame
+would get `broady` too. Plain http is not reached at all.
+
+The site list cannot cover every way a web page can connect. WebRTC (`RTCPeerConnection`) reaches its servers
+without asking the app, and no Content-Security-Policy rule covers it, so a card can still send data to a host the
+list does not name. A card allowed to read the speed, music, weather or navigation could send that off the unit
+this way, so the approval prompt says so plainly for such a card. Approve those only for cards you trust.
+
+## The web engine
+
+The engine starts only while a custom card is on screen - Home shown and Broady in front - and the view is
+destroyed when it is not: when All Apps or Settings hides Home, another app comes in front, or the card leaves.
+Coming back starts the page again from the beginning. The approval prompt, too, waits until the card is on
+screen. If the engine cannot be started, as on a unit whose WebView is missing or updating, the card is taken
+off Home and the rest of the dash stays. The unit's WebView version is unknown, so only APIs present on Android
+7, the oldest Android Broady runs on, are called unguarded, and the version is logged at first creation. DOM
+storage, the database, and file and content access are off.
+
+## Examples
+
+`examples/cards/hello` reads the speed and the theme and needs no special permission. `examples/cards/crashy`
+asks for a permission it did not list and then throws; it stays on Home, because one error does not drop a
+card. `examples/cards/loop` loops forever once its page has loaded, so the watchdog finds it stopped responding
+and takes it off Home. Both are test cards: Broady must stay up, and Home usable, with either on Home. The
+emulator check also runs a card whose script loops from the start, while its page is still loading.

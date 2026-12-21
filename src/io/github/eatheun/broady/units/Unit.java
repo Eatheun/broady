@@ -35,7 +35,11 @@ public interface Unit {
     /** Go back to the unit's built-in launcher; Broady stays installed. */
     void restoreHome(HomeActivity a, Runnable done);
 
-    /** A shell command through the unit's own ADB. Internal only: no card, user or other app runs one. */
+    /**
+     * A shell command through the unit's own ADB. Broady runs one to switch the home screen, and an approved custom
+     * card can run one through its {@code broady} bridge, only with its own system-command approval or while
+     * developer mode is on, with USB debugging on, and at most 256 characters long. No other app can start one.
+     */
     void systemCommand(Context c, String cmd, Runnable onAsk, LocalAdb.Result done);
 
     /** What this unit can repair, or an empty list. Settings does not read it yet; see {@link Repair}. */

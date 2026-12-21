@@ -12,7 +12,13 @@
 # Last, the look files. A layout.json put in Broady's own folder must change Home; a
 # broken theme.css and layout.json must leave the built-in look, and Home must still
 # open; and a damaged setting that makes the shortcuts card throw as it is attached must
-# leave that card out, and Home must still open.
+# leave that card out, and Home must still open. Then the custom cards: a broken
+# card.json and a card whose script throws must leave Home up, a card whose script loops
+# forever, once its page has loaded or from the start, must be taken off with Home still
+# usable, "Not now" must leave a note that asks again on a tap, "Not now" on the system
+# command warning must still approve the rest of a card, a card's web view must live only
+# while the card is on screen, and recovery mode must use the built-in look whatever files
+# are in Broady's folder.
 #
 # Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
 # so the script works in every language. ar-XB is Android's pseudo-locale and is a check
@@ -38,6 +44,7 @@ HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
 PREFS="/data/data/$PKG/shared_prefs/ui.xml"
+CARD_PREFS="/data/data/$PKG/shared_prefs/cards.xml"
 APK="$ROOT/build/broady.apk"
 EN="$ROOT/res/values/strings.xml"
 ID="$ROOT/res/values-in/strings.xml"
@@ -126,15 +133,22 @@ prefs_xml() { # prefs_xml <file> [name=value ...]
 # Stop the app, write its ui preferences, so the pass starts from a known state. The
 # file is the one the app made itself when a Settings button was tapped, written in place
 # so it keeps its owner and the app can still store settings. Needs adb root; the
-# google_apis image has it.
-apply_prefs() { # apply_prefs [name=value ...]
-    local xml="$TMP/ui.xml"
+# google_apis image has it. The custom-card state is reset the same way: no approvals, no
+# recent starts, and recovery mode only when RECOVERY=true, so the quick restarts of
+# this script never switch recovery mode on by themselves.
+apply_prefs() { # [RECOVERY=true] apply_prefs [name=value ...]
+    local xml="$TMP/ui.xml" cards="$TMP/cards.xml"
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
     prefs_xml "$xml" "$@"
+    printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
+        "    <boolean name=\"recovery\" value=\"${RECOVERY:-false}\" />" "</map>" > "$cards"
     adb push "$xml" /sdcard/broady-pass.xml >/dev/null || fail "could not push the preferences file"
     adb shell "cat /sdcard/broady-pass.xml > $PREFS" ||
         fail "could not write the preferences; adb root must work on this emulator"
-    adb shell rm -f /sdcard/broady-pass.xml >/dev/null 2>&1 || true
+    adb push "$cards" /sdcard/broady-cards.xml >/dev/null || fail "could not push the custom-card state"
+    adb shell "if [ -f $CARD_PREFS ]; then cat /sdcard/broady-cards.xml > $CARD_PREFS; fi" ||
+        fail "could not write the custom-card state"
+    adb shell rm -f /sdcard/broady-pass.xml /sdcard/broady-cards.xml >/dev/null 2>&1 || true
 }
 
 # The stored value is read as proof that a Settings button really works.
@@ -308,7 +322,7 @@ on_screen() { # on_screen <string key>
 
 # The app wrote this to the log since the log was last cleared.
 logged() { # logged <text>
-    adb logcat -d -s Broady:W | grep -qF "$1"
+    adb logcat -d -s Broady:I | grep -qF "$1"
 }
 
 log "a layout file of its own, saved with a byte-order mark first"
@@ -338,6 +352,139 @@ check_alive
 on_screen nav_hint || fail "Home did not open without the shortcuts card"
 ! on_screen shortcuts_title || fail "the shortcuts card that throws was not left out"
 logged "the shortcuts card was left out" || fail "the card that throws was not reported in the log"
+apply_prefs lang=en
+
+# Custom cards: a broken card.json and a card whose script throws must both leave Home up, with the
+# rest of the layout standing. The cards come from examples/cards, as a user would put them in.
+log "custom cards: a broken card.json"
+CARDS="$LOOK/cards"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
+printf '{\n  "format": 1,\n  "id": "hello\n}\n' > "$TMP/card.json"
+adb push "$TMP/card.json" "$CARDS/hello/card.json" >/dev/null || fail "could not put a broken card.json"
+apply_prefs lang=en
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+on_screen shortcuts_title || fail "Home did not open with a broken card.json"
+logged "card.json is broken at line" || fail "the broken card.json was not reported in the log"
+
+log "custom cards: a script that throws"
+adb shell rm -rf "$CARDS/hello" >/dev/null 2>&1 || true
+adb shell mkdir -p "$CARDS/crashy" >/dev/null 2>&1 || true
+adb push "$ROOT/examples/cards/crashy/." "$CARDS/crashy/" >/dev/null || fail "could not put the crashy card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:crashy", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+# The card asks first; once it is allowed, its script runs, is denied the volume it never
+# listed, and throws.
+tap_key card_approve_button --exact
+sleep 6
+check_alive
+on_screen shortcuts_title || fail "Home did not stay up with the crashing card"
+logged "card crashy script error" || fail "the crashing card's script did not run"
+
+# A card whose script loops forever must be taken off, with Home up and usable. The watchdog
+# asks every 10 seconds, and the stuck page does not answer.
+check_loop() { # check_loop <card id> <folder with the card's files>
+    adb shell mkdir -p "$CARDS/$1" >/dev/null 2>&1 || true
+    adb push "$2/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
+    put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:'"$1"'", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+    apply_prefs lang=en
+    adb logcat -c >/dev/null 2>&1 || true
+    open_app
+    tap_key card_approve_button --exact
+    sleep 30
+    check_alive
+    logged "card $1 stopped responding" || fail "the $1 card, which loops forever, was not stopped"
+    on_screen shortcuts_title || fail "Home did not stay up with the $1 card, which loops forever"
+    tap_key nav_apps --exact
+    sleep 4
+    on_screen tab_nav || fail "Home did not stay usable with the $1 card, which loops forever"
+    tap_key nav_home --exact
+    sleep 2
+    adb shell rm -rf "$CARDS/$1" >/dev/null 2>&1 || true
+}
+
+log "custom cards: a script that loops forever once the page has loaded"
+adb shell rm -rf "$CARDS/crashy" >/dev/null 2>&1 || true
+check_loop loop "$ROOT/examples/cards/loop"
+
+log "custom cards: a script that loops from the start, while the page loads"
+mkdir -p "$TMP/loopstart"
+printf '{"format": 1, "id": "loopstart", "title": "Loop from the start (test card)", "permissions": []}\n' > "$TMP/loopstart/card.json"
+printf '<!DOCTYPE html>\n<html><body><p>Loop from the start</p>\n<script>while (true) { }</script>\n</body></html>\n' > "$TMP/loopstart/index.html"
+check_loop loopstart "$TMP/loopstart"
+
+log "custom cards: Not now asks again on a tap, and Not now on the system command warning still approves the rest"
+mkdir -p "$TMP/sys"
+printf '{"format": 1, "id": "sys", "title": "System test", "permissions": ["speed", "system-commands"]}\n' > "$TMP/sys/card.json"
+printf '<!DOCTYPE html>\n<html><body><p>System test</p></body></html>\n' > "$TMP/sys/index.html"
+adb shell mkdir -p "$CARDS/sys" >/dev/null 2>&1 || true
+adb push "$TMP/sys/." "$CARDS/sys/" >/dev/null || fail "could not put the system test card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:sys", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+tap_key card_deny_button --exact
+sleep 2
+on_screen card_denied || fail "Not now did not leave a note on the card"
+tap_key card_denied --exact
+sleep 2
+tap_key card_approve_button --exact
+sleep 2
+on_screen card_sys_warn_title || fail "system commands were not asked about separately"
+tap_key card_deny_button --exact
+sleep 4
+check_alive
+adb logcat -d -s Broady:I | grep -qF "card sys approved without system commands" ||
+    fail "Not now on the system command warning did not approve the card without them"
+
+# The web view lives only while the card is on screen: Home shown and Broady in front. Choosing
+# a theme in Settings rebuilds every screen behind it, and that must not start the card either.
+log "custom cards: the web view lives only while the card is on screen"
+adb shell rm -rf "$CARDS/sys" >/dev/null 2>&1 || true
+adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
+adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en theme=dark
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+tap_key card_approve_button --exact
+sleep 4
+logged "card hello web view made" || fail "the card made no web view on Home"
+adb logcat -c >/dev/null 2>&1 || true
+tap_key nav_settings --exact
+sleep 4
+logged "card hello web view let go" || fail "the card kept its web view behind Settings"
+tap_key theme_light --exact
+check_pref theme light
+sleep 4
+! logged "card hello web view made" || fail "a rebuild behind Settings started the card's web view"
+tap_key nav_home --exact
+sleep 4
+logged "card hello web view made" || fail "the card did not start again when Home came back"
+adb logcat -c >/dev/null 2>&1 || true
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+sleep 4
+logged "card hello web view let go" || fail "the card kept its web view with another app in front"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+logged "card hello web view made" || fail "the card did not start again when Broady came back"
+
+log "recovery mode: the built-in look, whatever files are in Broady's folder"
+adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "speed", "x": 20, "y": 218, "w": 264, "h": 140}]}'
+RECOVERY=true apply_prefs lang=en
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+on_screen shortcuts_title || fail "recovery mode still used the layout file in Broady's folder"
+logged "recovery mode is on: layout.json is not read" || fail "recovery mode did not report the layout file it left off"
+
+clear_look
 apply_prefs lang=en
 
 adb shell rm -f /sdcard/broady-ui.xml >/dev/null 2>&1 || true

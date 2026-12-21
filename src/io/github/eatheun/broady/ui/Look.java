@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.cards.custom.CustomCards;
 
 /**
  * The look of the app: the theme and the Home layout, read from files.
@@ -22,6 +23,8 @@ import io.github.eatheun.broady.R;
  * copy is used, and a line saying so is written to the log each time. A broken user file leaves the normal look in
  * place. The built-in theme is the only definition of the look, so it must read; ThemeFileTest checks that it does, and
  * {@link #theme(Context)} throws if it ever does not.
+ *
+ * <p>In recovery mode every custom file is off, so neither user file is read and the built-in look is used.
  *
  * <p>Both files are read once and kept. Nothing is read again while the app is idle and nothing is read while a screen
  * is drawn; {@link #reload} is the only way to read them again.
@@ -61,6 +64,7 @@ public final class Look {
     }
 
     private static ThemeFile readTheme(Context c) {
+        if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + THEME_NAME + " is not read");
         ThemeFile t = ThemeFile.parse(user(c, THEME_NAME));
         if (t != null) return t;
         if (userExists(c, THEME_NAME)) dropped(THEME_NAME);
@@ -70,6 +74,7 @@ public final class Look {
     }
 
     private static LayoutFile readLayout(Context c, int width, int height) {
+        if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + LAYOUT_NAME + " is not read");
         boolean own = userExists(c, LAYOUT_NAME);
         if (own) Log.i(TAG, LAYOUT_NAME + " is read for a Home of " + width + "x" + height + " pixels");
         LayoutFile f = LayoutFile.parse(user(c, LAYOUT_NAME), width, height, LayoutFile.CARDS);
@@ -84,8 +89,9 @@ public final class Look {
         Log.w(TAG, file + " was not read; the built-in look is used instead");
     }
 
-    /** Broady's own folder on the unit, where a user puts their own files; null when there is none. */
+    /** Broady's own folder on the unit, where a user puts their own files; null when there is none or in recovery. */
     private static File dir(Context c) {
+        if (CustomCards.recoveryOn(c)) return null;
         try {
             return c.getExternalFilesDir(null);
         } catch (RuntimeException e) {

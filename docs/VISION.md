@@ -65,28 +65,23 @@ shared corners, spacing and fonts, and a `layout.json` says which cards appear, 
 screen size. The built-in look, design A, ships as these same files, so there is only one system.
 [ARCHITECTURE.md](ARCHITECTURE.md#the-theme-and-layout-files) describes what they may hold.
 
-### Custom cards and scripts
+### Custom cards and scripts - built
 
-- One folder per card: `card.json`, `index.html`, and its own CSS and JavaScript.
-- A small script interface: read speed, music, weather, navigation and theme; open apps; control
-  music, volume and brightness; run system commands.
-- The web engine starts only when a custom card is on screen, and is released afterwards.
-- Files live in Broady's own folder on the unit, filled from a USB stick or a computer. Saving a
-  file updates the dash without a restart. A new file is checked first: if it is broken, the last
-  working version stays and a message says which line is wrong.
-- Recovery, following principle 7: repeated crashes soon after start, or a long press in Settings,
-  start Broady with all custom files off.
+Built as `cards/custom`, with the format in [CUSTOM_CARDS.md](CUSTOM_CARDS.md): one folder per card
+(`card.json`, `index.html`, its own CSS and JavaScript), the `broady` script interface, the web engine
+starting only when a custom card is on screen, hot loading with a check before a new version replaces the
+last working one, and recovery (repeated crashes soon after start, or a long press in Settings) that starts
+Broady with all custom files off.
 
-### Full system access, with guard rails
+### Full system access, with guard rails - built
 
-- Each card lists what it needs, and the user approves it once. System commands are a separate
-  approval with a plain warning.
-- If an approved card's files change, it asks again. A developer mode skips this while editing and
-  turns itself off at restart.
-- Cards load only local files. Internet access is limited to the sites listed in the card's own file.
-- System commands go through the unit's own USB debugging connection, so they work only while that is
-  on. Leaving it on also leaves the unit open to others on the same network, and Settings will say
-  so. Normal cards do not need it.
+Built with the cards: each card lists what it needs and the user approves it once (tied to a fingerprint
+of its files, so a change asks again), system commands are a separate approval with a plain warning, a
+developer mode skips approvals while editing and turns itself off at restart, cards load only local files
+plus the sites listed in `card.json` (WebRTC goes around that list, so the approval prompt warns that a
+card reading the speed, music, weather or navigation could still send it off the unit), and system
+commands go through the unit's own USB debugging connection, so they work only while that is on. Settings
+says leaving it on leaves the unit open to others on the same network.
 
 ### AI connections
 

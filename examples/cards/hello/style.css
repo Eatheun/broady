@@ -1,0 +1,31 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #22252b;
+  color: #f5f2ea;
+  font-family: sans-serif;
+}
+#card {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+}
+#speed {
+  font-size: 96px;
+  font-weight: bold;
+  line-height: 1;
+}
+#unit {
+  font-size: 28px;
+  margin-top: 8px;
+}
+#theme {
+  font-size: 20px;
+  margin-top: 16px;
+  opacity: 0.8;
+}
+body.night #speed {
+  color: #ffd166;
+}

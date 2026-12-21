@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import io.github.eatheun.broady.cards.custom.CardFile;
+
 /**
  * Reads a Broady layout file: which cards appear on the Home screen, where each one sits, and for which screen size.
  *
@@ -25,6 +27,23 @@ public final class LayoutFile {
 
     /** The cards Home can build, by the name a layout file uses. An unknown name rejects the file. */
     public static final String[] CARDS = {"map", "clock", "drive", "turn", "speed", "shortcuts", "media", "volume", "brightness"};
+
+    /** The prefix a layout file uses for a custom card: {@code custom:hello} is the card with id {@code hello}. */
+    public static final String CUSTOM_PREFIX = "custom:";
+
+    /** Whether {@code id} names a custom card, {@code custom:} followed by a card id. The card itself may still be
+     *  missing or broken; that is decided when Home builds it, so a bad custom card leaves the rest of the layout
+     *  standing. */
+    public static boolean isCustom(String id) {
+        return customCardId(id) != null;
+    }
+
+    /** The card id behind a {@code custom:} layout id, or null when what follows is not one ({@link CardFile#isId}). */
+    public static String customCardId(String id) {
+        if (id == null || !id.startsWith(CUSTOM_PREFIX)) return null;
+        String rest = id.substring(CUSTOM_PREFIX.length());
+        return CardFile.isId(rest) ? rest : null;
+    }
 
     /** One card on the Home screen: which one, and where. */
     public static final class Card {
@@ -94,7 +113,7 @@ public final class LayoutFile {
             if (!(item instanceof Map)) return null;
             @SuppressWarnings("unchecked") Map<String, Object> o = (Map<String, Object>) item;
             Object id = o.get("id");
-            if (!(id instanceof String) || !isKnown((String) id, known)) return null;
+            if (!(id instanceof String) || (!isKnown((String) id, known) && !isCustom((String) id))) return null;
             Float x = number(o.get("x")), y = number(o.get("y"));
             Float w = number(o.get("w")), h = number(o.get("h"));
             if (x == null || y == null || w == null || h == null) return null;

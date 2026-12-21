@@ -19,6 +19,7 @@ import java.util.Locale;
 
 import io.github.eatheun.broady.cards.Clock;
 import io.github.eatheun.broady.cards.TopStrip;
+import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
@@ -45,6 +46,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     private AppsScreen apps;
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
+    /** A custom card file changed while another screen was up; rebuild Home when it comes back. */
+    private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
     private Locale shown, unit;
 
@@ -57,6 +60,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Recovery first: repeated crashes soon after start turn every custom file off before any card is built.
+        CustomCards.startup(this);
+        CustomCards.hotReload = this::refreshCustomCards;
         applyLocale();
         Ui.loadDisplay(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -80,7 +86,28 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     @Override protected void onDestroy() {
         unregisterReceiver(tick);
+        CustomCards.hotReload = null;
         super.onDestroy();
+    }
+
+    /** A custom card file changed: rebuild Home so the new version is checked and shown. */
+    void refreshCustomCards() {
+        if (stage == null) return;
+        if (screen != Sidebar.HOME) {
+            customDirty = true;
+            return;
+        }
+        customDirty = false;
+        rebuild();
+    }
+
+    /** Custom files were switched on or off in Settings: read the look again and rebuild every screen. */
+    void customFilesSwitched() {
+        Ui.theme(Look.theme(this), Ui.wantDark(this));
+        windowColors();
+        backdrop.refresh();
+        customDirty = false;
+        rebuild();
     }
 
     /** The theme choice from Settings (Ui.LIGHT / DARK / AUTO). */
@@ -268,6 +295,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         strip.setVisibility(onHome ? View.VISIBLE : View.GONE);
         sidebar.setVisibility(onHome ? View.GONE : View.VISIBLE);
         sidebar.select(s);
+        if (s == Sidebar.HOME && customDirty) refreshCustomCards();
     }
 
     @Override protected void onResume() {

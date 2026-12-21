@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "id": "hello",
+  "title": "Hello speed",
+  "permissions": ["speed", "theme"],
+  "internet": []
+}

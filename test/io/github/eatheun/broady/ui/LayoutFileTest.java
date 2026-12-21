@@ -14,6 +14,8 @@ import java.util.List;
 
 import org.junit.Test;
 
+import io.github.eatheun.broady.cards.custom.CardFile;
+
 /**
  * The layout file reader. Besides reading a good file, these check the three cases the app depends on: a damaged
  * file, a file for another screen size, and a file naming a card the app does not know. Each must come back as null
@@ -48,6 +50,45 @@ public class LayoutFileTest {
         assertEquals("clock", LayoutFile.parse(text, 1280, 720, KNOWN).cards().get(0).id);
         // No screen matches, so the default list is used.
         assertEquals("media", LayoutFile.parse(text, 800, 480, KNOWN).cards().get(0).id);
+    }
+
+    /** A {@code custom:<id>} card is a name Home can try to build; the card itself may still be missing. */
+    @Test public void acceptsACustomCardId() {
+        LayoutFile f = LayoutFile.parse(file("      {\"id\": \"custom:hello\", \"x\": 0, \"y\": 0, \"w\": 100, \"h\": 100}"),
+                1280, 720, KNOWN);
+        assertNotNull(f);
+        assertEquals("custom:hello", f.cards().get(0).id);
+        assertEquals("hello", LayoutFile.customCardId("custom:hello"));
+        assertNull(LayoutFile.customCardId("clock"));
+        for (String bad : new String[] {"custom:", "custom:Hello", "custom:../x", "custom:a b", "custom:1x"}) {
+            assertNull("must be rejected: " + bad, LayoutFile.parse(
+                    file("      {\"id\": \"" + bad + "\", \"x\": 0, \"y\": 0, \"w\": 10, \"h\": 10}"),
+                    1280, 720, KNOWN));
+        }
+    }
+
+    /**
+     * A layout names a custom card by its card.json id, so both files take exactly the ids docs/CUSTOM_CARDS.md
+     * allows: lower-case letters, digits, {@code -} and {@code _}, starting with a letter, up to 64 characters.
+     */
+    @Test public void aCustomCardIdIsACardJsonId() {
+        String max = "a" + repeat('b', 63);
+        Object[][] cases = {{"a", true}, {"hello", true}, {"a-b_9", true}, {max, true}, {max + "c", false},
+                {"", false}, {"Hello", false}, {"1x", false}, {"-x", false}, {"a b", false}, {"a.b", false},
+                {"\u00e9t\u00e9", false}, {"a/b", false}};
+        for (Object[] c : cases) {
+            String id = (String) c[0];
+            boolean ok = (Boolean) c[1];
+            assertEquals("layout " + id, ok, LayoutFile.customCardId("custom:" + id) != null);
+            assertEquals("card.json " + id, ok,
+                    CardFile.parse("{\"format\": 1, \"id\": \"" + id + "\", \"title\": \"T\"}") != null);
+        }
+    }
+
+    private static String repeat(char c, int n) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < n; i++) b.append(c);
+        return b.toString();
     }
 
     @Test public void readsAnEmptyLayout() {

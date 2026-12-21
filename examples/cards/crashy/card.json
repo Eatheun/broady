@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "id": "crashy",
+  "title": "Crashy (test card)",
+  "permissions": ["speed"],
+  "internet": []
+}

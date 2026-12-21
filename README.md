@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is under 150 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 170 KB.
 - Needs Android 7.0 or newer. The layout is designed for a 1280x720 landscape screen and scales.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
@@ -26,9 +26,10 @@ Indonesia is the first translation; see [Languages and accessibility](#languages
 below. There is no published release yet, so build the APK from source.
 
 The code is split into `core`, `ui`, `cards` and `units`, and unit-specific code has one home in
-`units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Plans for
-themes and custom cards are written down in [docs/VISION.md](docs/VISION.md), and that file marks
-them as plans rather than as what the app does now.
+`units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Themes and
+custom cards are built: the theme and Home layout come from files, and a custom card is HTML, CSS and
+JavaScript in one folder, with the format in [docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). What is still
+planned is written down in [docs/VISION.md](docs/VISION.md), which marks plans as plans.
 
 ## What is on the home screen
 
@@ -57,7 +58,10 @@ Settings holds the theme: Light, Dark, or Auto, which is dark from 18:00 to 06:0
 the menu position (left or right), whether to show the speedometer, the language, speed unit, text
 size, high contrast and reduced motion choices described under
 [Languages and accessibility](#languages-and-accessibility), and a row for each permission you
-grant yourself, with its current status and a button to grant it.
+grant yourself, with its current status and a button to grant it. For
+[custom cards](docs/CUSTOM_CARDS.md) it has a Custom cards row, whose long press turns every custom
+file off, a Developer mode row that skips card approvals until the next restart, and a USB debugging
+row that warns while USB debugging is on.
 
 The look itself ships as two small files rather than as numbers in the code:
 `res/raw/theme.css` for the colours, corners, spacing and fonts, and `res/raw/layout.json` for
@@ -205,7 +209,9 @@ in Broady, including the "Make home screen" row.
 
 ## What Broady changes on the unit, and how to undo it
 
-Broady does not remove, disable or change other apps. This is everything it changes:
+Broady does not remove, disable or change other apps. A custom card you allow to set the volume or
+brightness, or to run system commands, can change more (see
+[docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md#permissions)). This is everything Broady itself changes:
 
 | Change | When | How to undo it |
 |---|---|---|
@@ -235,7 +241,7 @@ adb uninstall io.github.eatheun.broady
 | Permission | Why |
 |---|---|
 | Fine and coarse location | The speedometer, the live map and the weather all need your position. It is read only while Broady is in front. The speedometer uses it on the unit only; the map and the weather send it out as described in [Privacy](#privacy). |
-| Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo. |
+| Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo, and for a custom card you add, to reach the sites its `card.json` lists. |
 | Network state | To draw the WiFi status icon in the top strip and the sidebar, and to download map tiles only when the unit is online. |
 | Bluetooth | To draw the Bluetooth status icon in the top strip and the sidebar. |
 | Modify system settings | So the brightness control changes the system brightness, not just Broady's own window. Without it the control still works, but only for Broady's window. |
@@ -261,8 +267,12 @@ Bluetooth when Broady is installed, so they have no row there.
   10 km.
 - The city name comes from Android's own Geocoder, which gets the same position and may look it up
   through a network service on the unit.
+- A custom card you add can reach the sites its `card.json` lists, and through WebRTC other hosts too;
+  the approval prompt names the sites and, for a card that reads the speed, music, weather or
+  navigation, warns about this. Broady installs no custom card. See
+  [What a card can reach](docs/CUSTOM_CARDS.md#what-a-card-can-reach).
 - The only other connection is the optional USB debugging one to the unit's own ADB, which the button
-  on the "Make home screen" row uses and which stays on 127.0.0.1.
+  on the "Make home screen" row and a custom card's system commands use, and which stays on 127.0.0.1.
 - Map tiles are © OpenStreetMap contributors and the attribution is drawn on the map.
 
 ## Checks
