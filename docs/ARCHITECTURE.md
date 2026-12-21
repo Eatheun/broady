@@ -184,17 +184,21 @@ Home's menu, and All Apps and Settings keep the sidebar.
 ### Custom cards
 
 A layout file may name `custom:<id>` for a card in Broady's own folder, `files/cards/<id>/`, with a
-`card.json` and its entry file; the format is [CUSTOM_CARDS.md](CUSTOM_CARDS.md). The pure rules live in
+`card.json` and an `index.html`; the format is [CUSTOM_CARDS.md](CUSTOM_CARDS.md). The pure rules live in
 `cards/custom` with no Android imports: `CardFile` reads `card.json` (format 1, unknown keys logged once and
-ignored), `CardCheck` balances the entry file and the local scripts and styles it references, `CardFingerprint`
+ignored), `CardCheck` balances `index.html` and the local scripts and styles it references, `CardFingerprint`
 ties an approval to the exact files, `CardStore` copies a new version into private storage, checks the copy and
 keeps it as the snapshot the card is served from (so a broken edit never runs, and the last working version
-survives a restart), `CardRequests` decides what a card's page may reach, `BridgeRules` decides every `broady`
+survives a restart) and marks a version that stopped responding so it stays off until its files change,
+`CardRequests` decides what a card's page may reach, `BridgeRules` decides every `broady`
 call and every load, and `Recovery` decides when repeated starts mean recovery mode. `CustomCards` is the only
 place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
-flag, and watches the folder and its subfolders so saving a file reloads Home. `CustomCard` creates the web view
-only when the card is on screen and destroys it when the card leaves, so a layout without a `custom:` card never
-loads the engine; it serves the page from the snapshot and answers every request through `CardRequests`.
+flag, and, while Home's layout names a custom card, watches the folder and its subfolders so saving a file
+reloads Home, even for a card that is not on screen. `CustomCard` creates the web view only when the card is on
+screen and destroys it when the card leaves, so a layout without a `custom:` card never loads the engine; it
+serves the page from the snapshot and answers every request the engine asks about through `CardRequests` (WebRTC
+does not ask, which the approval prompt says). A watchdog asks the page for an answer the whole time the card is
+on screen; a page that stops responding is taken off Home, and on Android 10 and later its renderer is stopped.
 `BroadyBridge` is the `broady` object in the page, one method group per permission, checked on every call, with
 its actions run on the main thread.
 System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their separate approval

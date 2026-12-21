@@ -12,8 +12,8 @@ import java.util.Set;
  * A first check of a card's files before they are shown, so a broken edit leaves the last working version on the
  * dash and a message can say which line is wrong. This is a balance check, not a parser: it tracks strings,
  * comments and brackets in JavaScript and CSS, and open and close tags in HTML, and reports the first line where
- * they do not meet. It does not catch a script that runs and throws, or one that loops forever - the web view
- * contains those, and the host drops a card whose page does not finish or whose renderer dies.
+ * they do not meet. It does not catch a script that runs and throws, or one that loops forever - those are
+ * contained while the card runs, see {@code CustomCard}.
  *
  * <p>Every method returns 0 when the text is sound, or the 1-based line of the first problem.
  */
@@ -148,8 +148,10 @@ public final class CardCheck {
             "td", "th"));
 
     /**
-     * HTML: open and close tags balance. {@code script} and {@code style} hold raw text until their close tag, and an
-     * element whose end tag may be left out, such as {@code li} or {@code p}, is closed by the end of its parent.
+     * HTML: open and close tags balance. A {@code <} starts a tag only before a letter, {@code /}, {@code !} or
+     * {@code ?}, as in HTML itself, so {@code speed < 50} is text. {@code script} and {@code style} hold raw text until
+     * their close tag, and an element whose end tag may be left out, such as {@code li} or {@code p}, is closed by the
+     * end of its parent.
      */
     public static int checkHtml(String text) {
         if (text == null) return 1;
@@ -159,7 +161,7 @@ public final class CardCheck {
         while (i < n) {
             char c = text.charAt(i);
             if (c == '\n') { line++; i++; continue; }
-            if (c != '<') { i++; continue; }
+            if (!tagStart(text, i)) { i++; continue; }
             int tagLine = line;
             if (text.startsWith("<!--", i)) {
                 int end = text.indexOf("-->", i + 4);
@@ -222,6 +224,13 @@ public final class CardCheck {
         return 0;
     }
 
+    /** Whether a tag starts at {@code at}: {@code <} and then an ASCII letter, {@code /}, {@code !} or {@code ?}. */
+    private static boolean tagStart(String text, int at) {
+        if (text.charAt(at) != '<' || at + 1 >= text.length()) return false;
+        char next = text.charAt(at + 1);
+        return next >= 'a' && next <= 'z' || next >= 'A' && next <= 'Z' || next == '/' || next == '!' || next == '?';
+    }
+
     /** The index just past the {@code >} that ends a tag starting after {@code from}, ignoring {@code >} in quotes. */
     private static int tagEnd(String text, int from) {
         char quote = 0;
@@ -243,28 +252,46 @@ public final class CardCheck {
     /**
      * The local files an HTML file asks for: {@code <script src="...">} and {@code <link href="...">} that are
      * relative names inside the card's folder, without any {@code ?query} or {@code #fragment}. Absolute,
-     * {@code file:}, {@code http:} and {@code data:} references are not local files and are left to the host. Order
-     * is as written; duplicates are kept out.
+     * {@code file:}, {@code http:} and {@code data:} references are not local files and are left to the host. Tags
+     * are read as {@link #checkHtml} reads them, so a tag inside a comment or inside a script is not one. Order is
+     * as written; duplicates are kept out.
      */
     public static List<String> localRefs(String html) {
         List<String> out = new ArrayList<String>();
         if (html == null) return out;
         String lower = html.toLowerCase();
-        for (int at = 0;;) {
-            int script = lower.indexOf("<script", at), link = lower.indexOf("<link", at);
-            int next = -1, kind = 0;
-            if (script >= 0 && (link < 0 || script < link)) { next = script; kind = 1; }
-            else if (link >= 0) { next = link; kind = 2; }
-            if (next < 0) break;
-            int end = tagEnd(html, next + 1);
+        for (int at = 0; at < html.length(); ) {
+            if (!tagStart(html, at)) { at++; continue; }
+            if (lower.startsWith("<!--", at)) {
+                int close = lower.indexOf("-->", at + 4);
+                if (close < 0) break;
+                at = close + 3;
+                continue;
+            }
+            int end = tagEnd(html, at + 1);
             if (end < 0) break;
-            String attr = html.substring(next, end + 1);
-            String value = attribute(attr, kind == 1 ? "src" : "href");
+            String tag = html.substring(at, end + 1);
+            String name = tagName(lower, at + 1);
+            String value = name.equals("script") ? attribute(tag, "src")
+                    : name.equals("link") ? attribute(tag, "href") : null;
             if (value != null) value = withoutQuery(value);
             if (value != null && isLocal(value) && !out.contains(value)) out.add(value);
             at = end + 1;
+            if (name.equals("script") || name.equals("style")) {
+                int close = lower.indexOf("</" + name, at);
+                if (close < 0) break;
+                at = close;
+            }
         }
         return out;
+    }
+
+    /** The lower-case name of the tag whose name starts at {@code from}. */
+    private static String tagName(String lower, int from) {
+        int end = from;
+        while (end < lower.length() && !Character.isWhitespace(lower.charAt(end)) && lower.charAt(end) != '>'
+                && lower.charAt(end) != '/') end++;
+        return lower.substring(from, end);
     }
 
     /** A reference without its {@code ?query} or {@code #fragment}, which name no part of the file. */
@@ -276,20 +303,26 @@ public final class CardCheck {
         return value.substring(0, cut);
     }
 
-    /** The value of {@code name="..."} or {@code name='...'} in a tag, or null. */
+    /**
+     * The value of {@code name="..."} or {@code name='...'} in a tag, or null. The name must stand alone, after a
+     * space, so {@code hreflang} or {@code data-src} is not taken for {@code href} or {@code src}.
+     */
     private static String attribute(String tag, String name) {
         String lower = tag.toLowerCase();
-        int at = lower.indexOf(name);
-        if (at < 0) return null;
-        int eq = lower.indexOf('=', at + name.length());
-        if (eq < 0) return null;
-        int i = eq + 1;
-        while (i < tag.length() && Character.isWhitespace(tag.charAt(i))) i++;
-        if (i >= tag.length()) return null;
-        char q = tag.charAt(i);
-        if (q != '"' && q != '\'') return null;
-        int end = tag.indexOf(q, i + 1);
-        return end < 0 ? null : tag.substring(i + 1, end);
+        for (int at = lower.indexOf(name); at >= 0; at = lower.indexOf(name, at + 1)) {
+            if (at == 0 || !Character.isWhitespace(lower.charAt(at - 1))) continue;
+            int i = at + name.length();
+            while (i < tag.length() && Character.isWhitespace(tag.charAt(i))) i++;
+            if (i >= tag.length() || tag.charAt(i) != '=') continue;
+            i++;
+            while (i < tag.length() && Character.isWhitespace(tag.charAt(i))) i++;
+            if (i >= tag.length()) return null;
+            char q = tag.charAt(i);
+            if (q != '"' && q != '\'') return null;
+            int end = tag.indexOf(q, i + 1);
+            return end < 0 ? null : tag.substring(i + 1, end);
+        }
+        return null;
     }
 
     /** A relative name inside the card's folder: no scheme, no leading slash, no {@code ..} part. */

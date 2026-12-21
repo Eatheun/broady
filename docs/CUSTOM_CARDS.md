@@ -42,9 +42,8 @@ working version stays on the dash.
   "format": 1,
   "id": "hello",
   "title": "Hello speed",
-  "entry": "index.html",
   "permissions": ["speed", "theme"],
-  "internet": ["example.com", "*.example.org"]
+  "internet": ["example.com", "api.example.org"]
 }
 ```
 
@@ -53,9 +52,10 @@ working version stays on the dash.
 | `format` | yes | Must be `1`. |
 | `id` | yes | Lower-case letters, digits, `-` and `_`, starting with a letter, up to 64 characters. Must match the folder name. |
 | `title` | yes | The name shown in the approval prompt. |
-| `entry` | no | The file that starts the card, inside the folder or a subfolder, such as `pages/main.html`. Default `index.html`. A `..` part or a leading `/` is refused. |
 | `permissions` | no | What the card needs (see below). Default empty. An unknown name, or one listed twice, refuses the file. |
-| `internet` | no | Hosts the card may reach over https (and wss), such as `example.com` or `*.example.org`, which is every site under example.org but not example.org itself. No scheme, path or port. Default empty. |
+| `internet` | no | Host names the card may reach over https (and wss), such as `example.com`. Each one is that exact host: `example.com` does not cover `api.example.com`, so list each one. No scheme, path, port or wildcard. Default empty. |
+
+The card always starts from the `index.html` at the top of its folder.
 
 A key the schema does not know is ignored and logged once, so a card written for a newer Broady still loads here.
 The reader reports the line a damaged file breaks on, and the dash says which file and line that is.
@@ -64,7 +64,8 @@ The reader reports the line a damaged file breaks on, and the dash says which fi
 
 A card lists what it needs and the user approves it once. The approval is tied to a fingerprint of every file in
 the folder and its subfolders, so a new version of any file asks again. The approval prompt names each permission
-in plain language:
+in plain language, and for a card that reads the speed, music, weather or navigation it also says the card could
+still send them off the unit (see [What a card can reach](#what-a-card-can-reach)):
 
 | Permission | Opens |
 |---|---|
@@ -124,28 +125,48 @@ the page is told the result through `broadyResult`.
 
 ## Files and hot loading
 
-Saving a file reloads the card without a restart; files in subfolders are watched too. Before a new version is
-shown it is copied into Broady's private storage and the copy is checked: `card.json` must read and carry the
-folder's id, and the entry file and every local script and style it references (relative to the entry file)
-must exist and balance (strings, regular expressions, comments, brackets and tags; end tags HTML lets a page
-leave out, such as `</li>` or `</p>`, may be left out). A copy that passes becomes the card's snapshot, and the
-card is served from that snapshot, never from the folder you edit. If a check fails, the copy is thrown away:
-the last working snapshot stays, with its own approval, and a message names the file and the line. The snapshot
-is on disk, so it is still there after a restart and costs no memory.
+Saving a file reloads the card without a restart; files in subfolders are watched too. The cards folder is watched
+while the layout names a custom card, even one that is not on screen, so fixing a card whose first version is
+broken, or one that was dropped, brings it back. Before a new version is shown it is copied into Broady's private
+storage and the copy is checked: `card.json` must read and carry the folder's id, and `index.html` and every local
+script and style it references must exist and balance (strings, regular expressions, comments, brackets and tags;
+end tags HTML lets a page leave out, such as `</li>` or `</p>`, may be left out). A copy that passes becomes the
+card's snapshot, and the card is served from that snapshot, never from the folder you edit. If a check fails, the
+copy is thrown away: the last working snapshot stays, with its own approval, and a message names the file and the
+line. The snapshot is on disk, so it is still there after a restart and costs no memory.
 
 This is a balance check, not a parser: it does not catch a script that runs and throws, or one that loops
-forever. Those are contained instead: repeated script errors, a page that does not finish loading, or a dead
-renderer drop the card and the rest of the dash keeps going, and repeated crashes soon after start switch on
-recovery mode.
+forever. Those are contained while the card runs. More than three script errors, a page that does not finish
+loading (it is reloaded once first), or a dead renderer drop the card, and the rest of the dash keeps going. A
+watchdog asks the page for an answer every 10 seconds the whole time the card is on screen; a page that does not
+answer, such as a script stuck in a loop, has stopped responding:
+
+- On Android 10 and later Broady stops the card's renderer and takes the card off Home. Android 10 also reports a
+  renderer that stops taking touches, which is handled the same way.
+- On Android 7 to 9 nothing can stop the renderer. The card is taken off Home, but its stuck script keeps a CPU
+  core busy until Broady restarts, and every custom card shown after it, even a fixed version of the same card,
+  waits behind it and is taken off too until then.
+
+When it was the only custom card on screen, that version of the card is kept off Home, after restarts too, until its
+files change, and a message says so. Custom cards on screen together share one renderer, so Broady cannot tell
+which of them hung: stopping it takes them all off, and none is kept off, so they come back at the next rebuild.
+The same goes for a card that stops behind a renderer Broady could not stop. To find the one that hangs, put one
+custom card on Home at a time. Repeated crashes soon after start switch on recovery mode.
 
 ## What a card can reach
 
 The page is served from `https://card.broady.invalid/`, a name that never resolves, and Broady answers every
-request it makes: the card's own files come from its snapshot, a site listed in `internet` is reached over
-https, and anything else is refused. The page never navigates away from its own files, so no other page gets
-the `broady` object. Every file is served with a Content-Security-Policy that holds WebSockets (wss), frames and
-forms to the same rules: only the card's own content may be framed, because every frame would get `broady` too.
-Plain http is not reached at all.
+request the web engine asks it about: the card's own files come from its snapshot, a site listed in `internet` is
+reached over https, and any other such request is refused. That covers what the page loads and fetches: pages,
+scripts, styles, images, fonts and media, `fetch` and `XMLHttpRequest`. The page never navigates away from its own
+files, so no other page gets the `broady` object. Every file is served with a Content-Security-Policy that holds
+WebSockets (wss), frames and forms to the same rules: only the card's own content may be framed, because every frame
+would get `broady` too. Plain http is not reached at all.
+
+The site list cannot cover every way a web page can connect. WebRTC (`RTCPeerConnection`) reaches its servers
+without asking the app, and no Content-Security-Policy rule covers it, so a card can still send data to a host the
+list does not name. A card allowed to read the speed, music, weather or navigation could send that off the unit
+this way, so the approval prompt says so plainly for such a card. Approve those only for cards you trust.
 
 ## The web engine
 
@@ -158,5 +179,5 @@ access are off.
 
 `examples/cards/hello` reads the speed and the theme and needs no special permission. `examples/cards/crashy`
 asks for a permission it did not list and then throws; it stays on Home, because one error does not drop a
-card. `examples/cards/loop` loops forever, so the load watchdog drops it. Both are test cards: Broady must stay
-up with either on Home.
+card. `examples/cards/loop` loops forever, so the watchdog finds it stopped responding and takes it off Home. Both
+are test cards: Broady must stay up, and Home usable, with either on Home.

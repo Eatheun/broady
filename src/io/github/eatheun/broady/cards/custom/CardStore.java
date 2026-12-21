@@ -21,8 +21,9 @@ import java.util.List;
  * on the dash. The snapshot is on disk, so it costs no memory and is still there after a restart.
  *
  * <p>Each card has one folder of snapshots, {@code <snapshots>/<id>/}, holding the current snapshot under its own
- * fingerprint, so the name and the files can never disagree. Nothing here touches Android, so the whole sequence is
- * a unit test.
+ * fingerprint, so the name and the files can never disagree. A version whose page stopped responding is marked
+ * there too, and is not shown again until the card's files change. Nothing here touches Android, so the whole
+ * sequence is a unit test.
  */
 public final class CardStore {
     /** A version of a card that passed the check: its card.json, the snapshot it is served from, and the
@@ -41,7 +42,8 @@ public final class CardStore {
 
     /** What {@link #load} found. */
     public static final class Result {
-        /** The version to show: the new one, the last working one when the new one is broken, or null. */
+        /** The version to show: the new one, the last working one when the new one is broken, or null - also when
+         *  that version stopped responding, see {@link #hung}. */
         public final Loaded loaded;
         /** The file that is broken, by its path inside the card's folder, {@link CardStore#FOLDER} when the folder as a whole
          *  could not be copied, or null when nothing is. */
@@ -50,19 +52,27 @@ public final class CardStore {
         public final int brokenLine;
         /** Keys the new card.json has that the schema does not know. */
         public final List<String> unknownKeys;
+        /** Whether the version that would be shown stopped responding before, so it is kept off until the card's
+         *  files change. */
+        public final boolean hung;
 
-        Result(Loaded loaded, String brokenFile, int brokenLine, List<String> unknownKeys) {
+        Result(Loaded loaded, String brokenFile, int brokenLine, List<String> unknownKeys, boolean hung) {
             this.loaded = loaded;
             this.brokenFile = brokenFile;
             this.brokenLine = brokenLine;
             this.unknownKeys = unknownKeys;
+            this.hung = hung;
         }
     }
 
     /** The name {@link Result#brokenFile} has when the card's folder as a whole could not be copied. */
     public static final String FOLDER = ".";
+    /** The file every card starts from, at the top of its folder. */
+    public static final String ENTRY = "index.html";
     /** The folder a new version is copied into while it is checked. Not a fingerprint, so never shown. */
     private static final String NEXT = "next";
+    /** The file naming the fingerprint of a version that stopped responding. Not a fingerprint, so never shown. */
+    private static final String HUNG = "hung";
 
     private final File snapshots;
 
@@ -74,17 +84,38 @@ public final class CardStore {
     /**
      * The version of card {@code id} to show, from the user's folder {@code live}. When the files there are the
      * snapshot's, the snapshot is used as it is. Otherwise they are copied, and the copy is checked: a copy that
-     * passes replaces the snapshot, and a broken one is thrown away and the last working snapshot stays.
+     * passes replaces the snapshot, and a broken one is thrown away and the last working snapshot stays. A version
+     * {@link #markHung marked} as stopped is not returned.
      */
     public Result load(String id, File live) {
+        Result r = pick(id, live);
+        if (r.loaded == null || !r.loaded.fingerprint.equals(readText(new File(new File(snapshots, id), HUNG))))
+            return r;
+        return new Result(null, r.brokenFile, r.brokenLine, r.unknownKeys, true);
+    }
+
+    /** Keep this version of a card off the dash until its files change: its page stopped responding. */
+    public void markHung(Loaded loaded) {
+        File home = new File(snapshots, loaded.card.id);
+        OutputStream out = null;
+        try {
+            out = new FileOutputStream(new File(home, HUNG));
+            out.write(loaded.fingerprint.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException ignored) {
+        } finally {
+            close(out);
+        }
+    }
+
+    private Result pick(String id, File live) {
         List<String> none = Collections.emptyList();
-        if (!live.isDirectory()) return new Result(null, null, 0, none);
+        if (!live.isDirectory()) return new Result(null, null, 0, none, false);
         File home = new File(snapshots, id);
         File current = current(home);
         String fingerprint = fingerprint(live);
         if (current != null && current.getName().equals(fingerprint)) {
             Loaded same = read(id, current);
-            if (same != null) return new Result(same, null, 0, none);
+            if (same != null) return new Result(same, null, 0, none, false);
         }
         File next = new File(home, NEXT);
         delete(next);
@@ -92,23 +123,23 @@ public final class CardStore {
         String fresh = unreadable == null ? fingerprint(next) : null;
         if (fresh == null) {
             delete(next);
-            return new Result(read(id, current), unreadable == null ? FOLDER : unreadable, 0, none);
+            return new Result(read(id, current), unreadable == null ? FOLDER : unreadable, 0, none, false);
         }
         Check check = check(id, next);
         if (check.card == null) {
             delete(next);
-            return new Result(read(id, current), check.file, check.line, check.unknownKeys);
+            return new Result(read(id, current), check.file, check.line, check.unknownKeys, false);
         }
         File snapshot = new File(home, fresh);
         if (snapshot.isDirectory()) delete(next);
         else if (!next.renameTo(snapshot)) {
             delete(next);
-            return new Result(read(id, current), FOLDER, 0, check.unknownKeys);
+            return new Result(read(id, current), FOLDER, 0, check.unknownKeys, false);
         }
         snapshot.setLastModified(System.currentTimeMillis());
         File[] all = home.listFiles();
         if (all != null) for (File f : all) if (!f.equals(snapshot)) delete(f);
-        return new Result(new Loaded(check.card, snapshot, fresh), null, 0, check.unknownKeys);
+        return new Result(new Loaded(check.card, snapshot, fresh), null, 0, check.unknownKeys, false);
     }
 
     /**
@@ -186,8 +217,8 @@ public final class CardStore {
     }
 
     /**
-     * Check a card's files: card.json must read and name the folder's own id, and the entry file and every local
-     * script and style it references must exist and balance. References are relative to the entry file's folder.
+     * Check a card's files: card.json must read and name the folder's own id, and {@link #ENTRY} and every local
+     * script and style it references must exist and balance.
      */
     private static Check check(String id, File dir) {
         String manifest = readText(new File(dir, "card.json"));
@@ -197,18 +228,15 @@ public final class CardStore {
         List<String> unknown = attempt.unknownKeys;
         if (attempt.card == null) return new Check(null, "card.json", attempt.errorLine, unknown);
         if (!attempt.card.id.equals(id)) return new Check(null, "card.json", CardFile.lineOf(manifest, "id"), unknown);
-        String entry = attempt.card.entry;
-        String html = readText(new File(dir, entry));
-        if (html == null) return new Check(null, entry, 1, unknown);
+        String html = readText(new File(dir, ENTRY));
+        if (html == null) return new Check(null, ENTRY, 1, unknown);
         int bad = CardCheck.checkHtml(html);
-        if (bad != 0) return new Check(null, entry, bad, unknown);
-        String base = entry.substring(0, entry.lastIndexOf('/') + 1);
+        if (bad != 0) return new Check(null, ENTRY, bad, unknown);
         for (String ref : CardCheck.localRefs(html)) {
-            String path = base + ref;
-            String text = readText(new File(dir, path));
-            if (text == null) return new Check(null, path, 1, unknown);
-            int line = CardCheck.checkFile(path, text);
-            if (line != 0) return new Check(null, path, line, unknown);
+            String text = readText(new File(dir, ref));
+            if (text == null) return new Check(null, ref, 1, unknown);
+            int line = CardCheck.checkFile(ref, text);
+            if (line != 0) return new Check(null, ref, line, unknown);
         }
         return new Check(attempt.card, null, 0, unknown);
     }

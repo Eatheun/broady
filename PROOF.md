@@ -19,9 +19,10 @@ Android 10 (API 29) emulator with WebView 74.0.3729.185, from `dumpsys meminfo`,
 | Map and `custom:hello` | 80,408 - 80,686 | 55,498 - 55,502 | 1 |
 | Map and `custom:hello`, again | 77,301 - 77,529 | 56,355 - 56,359 | 1 |
 
-With no custom card on Home, the web engine is never started: there is no WebView and no renderer process.
-One custom card costs about 36 to 39 MB in Broady's own process and about 55 to 56 MB in the renderer process,
-about 92 to 95 MB in all, and that is released when the card leaves Home.
+With no custom card named at start, the web engine is never started: there is no WebView and no renderer
+process. One custom card costs about 36 to 39 MB in Broady's own process and about 55 to 56 MB in the renderer
+process, about 92 to 95 MB in all. Each row is a fresh start; what comes back when a card leaves Home while Broady
+keeps running was not measured.
 
 ## Which build
 

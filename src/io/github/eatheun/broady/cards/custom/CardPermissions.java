@@ -1,6 +1,7 @@
 package io.github.eatheun.broady.cards.custom;
 
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * The names a card may ask for in {@code card.json}, and what each one opens. A card lists what it needs and the
@@ -43,5 +44,28 @@ public final class CardPermissions {
     /** Whether {@code permissions} includes {@code name}. */
     public static boolean has(List<String> permissions, String name) {
         return permissions != null && permissions.contains(name);
+    }
+
+    /**
+     * The text of the approval prompt: the card's title, the plain name of each permission it needs ({@code name}
+     * gives it), and the sites it may reach, under the {@code needs} and {@code internet} headings. When the card can
+     * read the speed, music, weather or navigation, {@code dataWarning} follows: the site list holds what the page
+     * loads and fetches, but not every way a web page can connect - WebRTC goes around it - so such a card could
+     * still send what it reads off the unit.
+     */
+    public static String approvalText(CardFile card, Function<String, String> name, String needs, String internet,
+                                      String dataWarning) {
+        StringBuilder message = new StringBuilder(card.title).append("\n\n");
+        if (!card.permissions.isEmpty()) {
+            message.append(needs).append("\n");
+            for (String perm : card.permissions) message.append("- ").append(name.apply(perm)).append("\n");
+        }
+        if (!card.internet.isEmpty()) {
+            message.append("\n").append(internet).append("\n");
+            for (String host : card.internet) message.append("- ").append(host).append("\n");
+        }
+        if (has(card.permissions, SPEED) || has(card.permissions, MUSIC) || has(card.permissions, WEATHER)
+                || has(card.permissions, NAVIGATION)) message.append("\n").append(dataWarning).append("\n");
+        return message.toString();
     }
 }

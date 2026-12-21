@@ -2,7 +2,6 @@
   "format": 1,
   "id": "crashy",
   "title": "Crashy (test card)",
-  "entry": "index.html",
   "permissions": ["speed"],
   "internet": []
 }

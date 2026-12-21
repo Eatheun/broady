@@ -78,7 +78,8 @@ Broady with all custom files off.
 Built with the cards: each card lists what it needs and the user approves it once (tied to a fingerprint of
 its files, so a change asks again), system commands are a separate approval with a plain warning, a developer
 mode skips approvals while editing and turns itself off at restart, cards load only local files plus the
-sites listed in `card.json`, and system commands go through the unit's own USB debugging connection, so they
+sites listed in `card.json` (WebRTC goes around that list, so the approval prompt warns that a card reading the
+speed, music, weather or navigation could still send it off the unit), and system commands go through the unit's own USB debugging connection, so they
 work only while that is on. Settings says leaving it on leaves the unit open to others on the same network.
 
 ### AI connections

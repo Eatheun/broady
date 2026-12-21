@@ -124,22 +124,52 @@ public class CardStoreTest {
 
     /** Files in subfolders are part of the card: changing one changes the fingerprint, and they are checked. */
     @Test public void filesInSubfoldersAreFingerprintedAndChecked() throws IOException {
-        write("card.json", "{\"format\": 1, \"id\": \"hello\", \"title\": \"Hello\", \"entry\": \"pages/main.html\"}");
-        write("pages/main.html", "<html><body><script src=\"js/app.js\"></script></body></html>");
-        write("pages/js/app.js", APP_V1);
+        write("index.html", "<html><body><script src=\"js/app.js\"></script></body></html>");
+        write("js/app.js", APP_V1);
         CardStore.Loaded first = load().loaded;
-        assertEquals("pages/main.html", first.card.entry);
-        assertEquals(APP_V1, read(new File(first.dir, "pages/js/app.js")));
+        assertEquals(APP_V1, read(new File(first.dir, "js/app.js")));
 
-        write("pages/js/app.js", APP_V2);
+        write("js/app.js", APP_V2);
         CardStore.Loaded second = load().loaded;
         assertNotEquals(first.fingerprint, second.fingerprint);
 
-        write("pages/js/app.js", "var s = 'open;\n");
+        write("js/app.js", "var s = 'open;\n");
         CardStore.Result broken = load();
-        assertEquals("pages/js/app.js", broken.brokenFile);
+        assertEquals("js/app.js", broken.brokenFile);
         assertEquals(1, broken.brokenLine);
         assertEquals(second.fingerprint, broken.loaded.fingerprint);
+    }
+
+    /** A card always starts from the index.html at the top of its folder, whatever card.json says. */
+    @Test public void theCardAlwaysStartsFromItsIndexHtml() throws IOException {
+        write("card.json", "{\"format\": 1, \"id\": \"hello\", \"title\": \"Hello\", \"entry\": \"pages/main.html\"}");
+        write("pages/main.html", "<html><body></body></html>");
+        write("index.html", "<html><body><div></body></html>");
+        CardStore.Result r = load();
+        assertNull(r.loaded);
+        assertEquals(CardStore.ENTRY, r.brokenFile);
+        assertEquals(Arrays.asList("entry"), r.unknownKeys);
+    }
+
+    /** A version whose page stopped responding stays off, after a restart too, until the card's files change. */
+    @Test public void aVersionThatStoppedRespondingStaysOffUntilItsFilesChange() throws IOException {
+        CardStore.Loaded first = load().loaded;
+        new CardStore(snapshots).markHung(first);
+        CardStore.Result restarted = new CardStore(snapshots).load("hello", live);
+        assertNull(restarted.loaded);
+        assertTrue(restarted.hung);
+
+        write("app.js", "var s = 'open;\n");
+        CardStore.Result broken = load();
+        assertNull("a broken edit must not bring back the version that hung", broken.loaded);
+        assertTrue(broken.hung);
+        assertEquals("app.js", broken.brokenFile);
+
+        write("app.js", APP_V2);
+        CardStore.Result fixed = load();
+        assertFalse(fixed.hung);
+        assertNotNull(fixed.loaded);
+        assertNotEquals(first.fingerprint, fixed.loaded.fingerprint);
     }
 
     /** Approvals and snapshots are kept by the folder's name, so card.json must carry the same id. */

@@ -95,4 +95,30 @@ public class CardCheckTest {
         assertEquals(Arrays.asList("app.js", "style.css"), CardCheck.localRefs(
                 "<script src=\"app.js?v=2\"></script><link rel=\"stylesheet\" href=\"style.css#x\">"));
     }
+
+    /** As in HTML, a {@code <} before a space or a digit is text, not a tag. */
+    @Test public void aLessThanSignInTextIsNotATag() {
+        assertEquals(0, CardCheck.checkHtml("<html><body>\n<p>Speed < 50</p>\n<p>3 <4</p>\n</body></html>"));
+        assertEquals(0, CardCheck.checkHtml("<p>1 < 2 > 0</p>"));
+        assertEquals(3, CardCheck.checkHtml("<div>\n<p>Speed < 50</p>\n</span>"));
+        assertEquals(Arrays.asList("app.js"), CardCheck.localRefs(
+                "<p>a < b</p><script src=\"app.js\"></script>"));
+    }
+
+    /** An attribute is matched by its whole name: {@code hreflang} is not {@code href}, {@code data-src} not {@code src}. */
+    @Test public void anAttributeIsMatchedByItsWholeName() {
+        assertEquals(Arrays.asList("style.css", "app.js"), CardCheck.localRefs(
+                "<link hreflang=\"en\" href=\"style.css\" rel=\"stylesheet\">\n"
+                        + "<script data-src=\"x\" src=\"app.js\"></script>"));
+        assertEquals(Arrays.asList("app.js"), CardCheck.localRefs("<script\n  src = 'app.js'></script>"));
+        assertEquals(Arrays.asList(), CardCheck.localRefs("<script data-src=\"x\"></script>"));
+    }
+
+    /** A tag in a comment, or written by a script, is not one the page loads, so its file need not exist. */
+    @Test public void tagsInCommentsAndScriptsAreNotReferences() {
+        assertEquals(Arrays.asList("app.js"), CardCheck.localRefs(
+                "<!-- <script src=\"old.js\"></script> -->\n"
+                        + "<script>document.write('<script src=\"later.js\"><\\/script>');</script>\n"
+                        + "<script src=\"app.js\"></script>"));
+    }
 }

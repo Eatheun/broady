@@ -18,15 +18,18 @@ import org.junit.Test;
  * else. A mistake here is a card that sends what it reads to a site the user never saw in the approval prompt.
  */
 public class CardRequestsTest {
-    private static final List<String> SITES = Arrays.asList("example.com", "*.example.org");
+    private static final List<String> SITES = Arrays.asList("example.com", "api.example.org");
 
     @Test public void onlyListedSitesOverHttpsAreLetThrough() {
         assertTrue(CardRequests.allowsSite(SITES, "https", "example.com"));
         assertTrue(CardRequests.allowsSite(SITES, "HTTPS", "Example.COM"));
+        assertTrue(CardRequests.allowsSite(SITES, "https", "example.com."));
         assertTrue(CardRequests.allowsSite(SITES, "https", "api.example.org"));
-        assertTrue(CardRequests.allowsSite(SITES, "https", "a.b.example.org"));
-        // *.example.org is the sites under it, not example.org itself.
+        // Each listed name is that exact host: not the sites under it, and not the one above it.
+        assertFalse(CardRequests.allowsSite(SITES, "https", "www.example.com"));
+        assertFalse(CardRequests.allowsSite(SITES, "https", "a.api.example.org"));
         assertFalse(CardRequests.allowsSite(SITES, "https", "example.org"));
+        assertFalse(CardRequests.allowsSite(Arrays.asList("*.example.org"), "https", "api.example.org"));
         assertFalse(CardRequests.allowsSite(SITES, "https", "evil.com"));
         assertFalse(CardRequests.allowsSite(SITES, "https", "example.com.evil.com"));
         assertFalse(CardRequests.allowsSite(SITES, "https", "evilexample.org"));
@@ -42,7 +45,7 @@ public class CardRequestsTest {
         assertFalse(CardRequests.isOwn("http", CardRequests.HOST));
         assertFalse(CardRequests.isOwn("https", "example.com"));
         assertFalse(CardRequests.isOwn("file", null));
-        assertEquals("https://card.broady.invalid/pages/main.html", CardRequests.entryUrl("pages/main.html"));
+        assertEquals("https://card.broady.invalid/index.html", CardRequests.ENTRY_URL);
     }
 
     @Test public void aPathStaysInsideTheCardsFolder() {
@@ -75,10 +78,10 @@ public class CardRequestsTest {
         assertTrue(fallback.contains("'self'"));
         assertTrue(fallback.contains("https://example.com"));
         assertTrue(fallback.contains("wss://example.com"));
-        assertTrue(fallback.contains("https://*.example.org"));
-        assertTrue(fallback.contains("wss://*.example.org"));
+        assertTrue(fallback.contains("https://api.example.org"));
+        assertTrue(fallback.contains("wss://api.example.org"));
         for (String source : fallback) {
-            assertFalse(source, source.equals("*") || source.equals("https:") || source.equals("wss:")
+            assertFalse(source, source.contains("*") || source.equals("https:") || source.equals("wss:")
                     || source.equals("http:") || source.equals("ws:"));
         }
         // Frames would get the broady object, so only the card's own content may be framed.

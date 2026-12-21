@@ -22,11 +22,11 @@ import io.github.eatheun.broady.units.LocalAdb;
 
 /**
  * The custom cards in Broady's own folder: {@code Android/data/io.github.eatheun.broady/files/cards/<id>/}, one
- * folder per card with a {@code card.json} and its entry file. This class is the only place that reads those
+ * folder per card with a {@code card.json} and its {@code index.html}. This class is the only place that reads those
  * folders. {@link CardStore} checks a new version before it is shown and serves the card from a private snapshot of
- * the last version that passed - a broken {@code card.json}, entry file or referenced script keeps the last working
- * version on the dash and says which line is wrong - and this class keeps the approvals, tied to the fingerprint of
- * the files that were approved, plus the recovery and developer-mode state.
+ * the last version that passed - a broken {@code card.json}, {@code index.html} or referenced script keeps the last
+ * working version on the dash and says which line is wrong - and this class keeps the approvals, tied to the
+ * fingerprint of the files that were approved, plus the recovery and developer-mode state.
  *
  * <p>Nothing here loads a web view. {@code HomeScreen} asks {@link #load} for a checked card and only then creates a
  * {@link CustomCard}, so a layout without a {@code custom:} card costs nothing. Developer mode is a process-wide flag
@@ -74,6 +74,11 @@ public final class CustomCards {
 
     private static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** The checked snapshots, in Broady's private storage. */
+    private static CardStore store(Context c) {
+        return new CardStore(new File(c.getFilesDir(), "card-snapshots"));
     }
 
     // ---------- recovery ----------
@@ -163,10 +168,11 @@ public final class CustomCards {
     // ---------- loading ----------
 
     /**
-     * The checked card for {@code id}, or null when there is no such folder, recovery mode is on, or the files are
-     * broken and there is no last working version to fall back to. When a new version is broken, the last working
-     * one is returned and a message says which file and line is wrong. A card that loads here is not yet approved:
-     * {@link CustomCard} asks, and {@link #state} decides every call from then on.
+     * The checked card for {@code id}, or null when there is no such folder, recovery mode is on, the files are
+     * broken and there is no last working version to fall back to, or the version to show stopped responding. When a
+     * new version is broken, the last working one is returned and a message says which file and line is wrong. A
+     * card that loads here is not yet approved: {@link CustomCard} asks, and {@link #state} decides every call from
+     * then on.
      */
     public static synchronized CardStore.Loaded load(Context c, String id) {
         if (recoveryOn(c)) {
@@ -175,14 +181,22 @@ public final class CustomCards {
         }
         File root = cardsRoot(c);
         if (root == null) return null;
-        CardStore.Result r = new CardStore(new File(c.getFilesDir(), "card-snapshots")).load(id, new File(root, id));
+        CardStore.Result r = store(c).load(id, new File(root, id));
         logUnknown(id, r.unknownKeys);
         if (r.brokenFile != null) {
             if (r.brokenLine == 0) Log.w(TAG, "card " + id + ": " + r.brokenFile + " is missing or could not be read");
             else broken(c, id, r.brokenFile, r.brokenLine, r.loaded != null);
             if (r.loaded != null) Log.w(TAG, "card " + id + " kept its last working version");
         }
+        if (r.hung) Log.w(TAG, "card " + id + " stopped responding before; not shown until its files change");
         return r.loaded;
+    }
+
+    /** A card's page stopped responding: keep this version off the dash until its files change, and say so. */
+    public static synchronized void stoppedResponding(Context c, CardStore.Loaded loaded) {
+        store(c).markHung(loaded);
+        Context app = c.getApplicationContext();
+        Toast.makeText(app, app.getString(R.string.card_stopped, loaded.card.title), Toast.LENGTH_LONG).show();
     }
 
     /** Log each unknown {@code card.json} key once per card and per process. */
@@ -210,16 +224,18 @@ public final class CustomCards {
     };
 
     /**
-     * Watch the cards folder and every folder in it, so saving a file updates the dash without a restart. Called
-     * when a custom card goes on screen and released when the last one leaves, so an unused feature watches
-     * nothing. A burst of file events - one save is several - is debounced into one {@link #hotReload}, which
-     * rebuilds Home, where {@link #load} checks the new version before it replaces the last working one. A rebuild
-     * starts watching afresh, so a new subfolder is watched from then on.
+     * Watch the cards folder and every folder in it - or Broady's own folder while there is no cards folder yet - so
+     * saving a file updates the dash without a restart. Called by Home when its layout names a custom card, whether
+     * or not that card is shown, and released when that Home goes: a card whose first version is broken, whose
+     * folder is missing, or that was dropped still comes back when its files are saved, and a layout without a custom
+     * card watches nothing. A burst of file events - one save is several - is debounced into one {@link #hotReload},
+     * which rebuilds Home, where {@link #load} checks the new version before it replaces the last working one. A
+     * rebuild starts watching afresh, so a new subfolder is watched from then on.
      */
     public static synchronized void startWatching(Context c) {
         if (++watchers > 1) return;
         File root = cardsRoot(c);
-        if (root != null) watchTree(root);
+        if (root != null) watchTree(root.isDirectory() ? root : root.getParentFile());
     }
 
     public static synchronized void stopWatching() {

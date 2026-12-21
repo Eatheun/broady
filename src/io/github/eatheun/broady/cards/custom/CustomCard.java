@@ -15,6 +15,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebViewRenderProcess;
+import android.webkit.WebViewRenderProcessClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -29,25 +31,37 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * A custom card on Home: a web view over the card's entry file, created only when the card is on screen and released
- * when it leaves. The web engine is never touched while no custom card is on screen - this class is not even loaded
- * then - and the view is destroyed on detach, so a card that leaves costs no memory. The engine is the unit's
- * WebView, whose version is unknown, so only APIs present on Android 7 are called unguarded and the version is
- * logged at first creation.
+ * A custom card on Home: a web view over the card's {@code index.html}, created only when the card is on screen and
+ * destroyed when it leaves. The web engine is never touched while no custom card is on screen - this class is not
+ * even loaded then. The engine is the unit's WebView, whose version is unknown, so only APIs present on Android 7 are
+ * called unguarded and the version is logged at first creation.
  *
  * <p>The page is served from the card's checked snapshot under {@link CardRequests#ORIGIN}, never from the folder the
- * user edits, and every request it makes passes through {@link #serve}: the card's own files, the sites its
- * {@code card.json} lists, and nothing else. A card that keeps throwing in its script, whose page does not finish, or
- * whose renderer dies is dropped from Home and the rest of the dash stays up. A script that loops forever runs on the
- * engine's own thread, not the UI thread, and the load watchdog drops a page that never finishes.
+ * user edits, and every request the engine asks about passes through {@link #serve}: the card's own files, the sites
+ * its {@code card.json} lists, and nothing else. WebRTC does not ask, so it is not held to that list; the approval
+ * prompt says so.
+ *
+ * <p>A card whose script keeps throwing, whose page does not finish loading, or whose renderer dies is dropped from
+ * Home and the rest of the dash stays up. A script runs on the engine's own thread, not the UI thread, and a watchdog
+ * asks the page for an answer the whole time the card is on screen: a page that does not answer, such as a script
+ * that loops forever, has stopped responding. On Android 10 and later its renderer is stopped, which also takes any
+ * other custom card off Home, since they share it. On older Android nothing can stop it: the card is taken off, the
+ * stuck script runs on until Broady restarts, and every custom card after it is stuck behind it until then. A card
+ * that was alone on screen when it stopped, with a renderer that was not already stuck, is kept off until its files
+ * change.
  */
 public final class CustomCard extends FrameLayout {
     private static final String TAG = "Broady";
-    /** How long a page may take before it is reloaded once, then dropped. */
-    private static final long LOAD_TIMEOUT_MS = 10_000L;
+    /** How long a page has to answer the watchdog, and to finish loading before it is reloaded once, then dropped. */
+    private static final long WATCH_MS = 10_000L;
     /** Script errors a card may make before it is dropped. */
     private static final int MAX_SCRIPT_ERRORS = 3;
     private static boolean engineLogged;
+    /** Custom cards with a web view now. They share one renderer, so a hang cannot be told apart between them. */
+    private static int withWeb;
+    /** A renderer that stopped responding could not be stopped: every page after it waits behind it until Broady
+     *  restarts, so no card is blamed from then on. */
+    private static boolean rendererStuck;
 
     private final Activity activity;
     private final String id;
@@ -57,10 +71,10 @@ public final class CustomCard extends FrameLayout {
     private WebView web;
     private BroadyBridge bridge;
     private AlertDialog dialog;
-    private boolean pageFinished, reloaded;
+    private boolean pageFinished, reloaded, answered, dropped;
     private int consoleErrors;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable loadWatchdog = this::watchLoad;
+    private final Runnable watchdog = this::watch;
 
     /** A card for a version {@link CustomCards#load} has checked. */
     public CustomCard(Activity activity, CardStore.Loaded loaded) {
@@ -74,7 +88,6 @@ public final class CustomCard extends FrameLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        CustomCards.startWatching(activity);
         switch (BridgeRules.loadGate(CustomCards.state(activity, loaded))) {
             case LOAD: buildWeb(); break;
             case ASK: askApproval(); break;
@@ -83,7 +96,6 @@ public final class CustomCard extends FrameLayout {
     }
 
     @Override protected void onDetachedFromWindow() {
-        CustomCards.stopWatching();
         if (dialog != null) {
             dialog.dismiss();
             dialog = null;
@@ -95,20 +107,12 @@ public final class CustomCard extends FrameLayout {
     // ---------- approval ----------
 
     private void askApproval() {
-        StringBuilder message = new StringBuilder();
-        message.append(loaded.card.title).append("\n\n");
-        if (!loaded.card.permissions.isEmpty()) {
-            message.append(activity.getString(R.string.card_approve_needs)).append("\n");
-            for (String perm : loaded.card.permissions)
-                message.append("- ").append(permissionName(perm)).append("\n");
-        }
-        if (!loaded.card.internet.isEmpty()) {
-            message.append("\n").append(activity.getString(R.string.card_approve_internet)).append("\n");
-            for (String host : loaded.card.internet) message.append("- ").append(host).append("\n");
-        }
+        String message = CardPermissions.approvalText(loaded.card, this::permissionName,
+                activity.getString(R.string.card_approve_needs), activity.getString(R.string.card_approve_internet),
+                activity.getString(R.string.card_approve_data_warning));
         dialog = new AlertDialog.Builder(activity, Ui.DIALOG)
                 .setTitle(R.string.card_approve_title)
-                .setMessage(message.toString())
+                .setMessage(message)
                 .setNegativeButton(R.string.card_deny_button, (d, w) -> denied())
                 .setPositiveButton(R.string.card_approve_button, (d, w) -> {
                     if (CardPermissions.wantsSystemCommands(loaded.card.permissions)) askSystemApproval();
@@ -170,6 +174,7 @@ public final class CustomCard extends FrameLayout {
     private void buildWeb() {
         if (web != null) return;
         web = new WebView(activity);
+        withWeb++;
         if (!engineLogged) {
             engineLogged = true;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -211,7 +216,6 @@ public final class CustomCard extends FrameLayout {
 
             @Override public void onPageFinished(WebView view, String url) {
                 pageFinished = true;
-                main.removeCallbacks(loadWatchdog);
             }
 
             @Override public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
@@ -233,9 +237,23 @@ public final class CustomCard extends FrameLayout {
                 return true;
             }
         });
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) watchRenderer();
         addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        load();
+        answered = true;
+        main.postDelayed(watchdog, WATCH_MS);
+        web.loadUrl(CardRequests.ENTRY_URL);
+    }
+
+    /** Android 10 and later also say when the renderer stops taking input: the page has stopped responding. */
+    private void watchRenderer() {
+        web.setWebViewRenderProcessClient(new WebViewRenderProcessClient() {
+            @Override public void onRenderProcessUnresponsive(WebView view, WebViewRenderProcess renderer) {
+                stoppedResponding();
+            }
+
+            @Override public void onRenderProcessResponsive(WebView view, WebViewRenderProcess renderer) { }
+        });
     }
 
     /**
@@ -267,39 +285,66 @@ public final class CustomCard extends FrameLayout {
                 new ByteArrayInputStream(new byte[0]));
     }
 
-    private void load() {
-        if (web == null) return;
-        pageFinished = false;
-        main.postDelayed(loadWatchdog, LOAD_TIMEOUT_MS);
-        web.loadUrl(CardRequests.entryUrl(loaded.card.entry));
-    }
-
-    /** A page that never finishes is reloaded once, then the card is dropped so the rest of the dash keeps going. */
-    private void watchLoad() {
-        if (web == null || pageFinished) return;
-        if (!reloaded) {
-            reloaded = true;
-            Log.w(TAG, "card " + id + " did not finish loading; reloading once");
-            load();
-        } else {
+    /**
+     * The watchdog, every {@link #WATCH_MS} while the card is on screen. A page that did not answer the last call has
+     * stopped responding. A page that answers but has not finished loading is reloaded once, then dropped, so the
+     * rest of the dash keeps going.
+     */
+    private void watch() {
+        if (web == null || dropped) return;
+        if (!answered) {
+            stoppedResponding();
+            return;
+        }
+        if (!pageFinished && reloaded) {
             Log.w(TAG, "card " + id + " did not finish loading; dropped");
             drop();
+            return;
         }
+        answered = false;
+        web.evaluateJavascript("0", value -> answered = true);
+        if (!pageFinished) {
+            reloaded = true;
+            Log.w(TAG, "card " + id + " did not finish loading; reloading once");
+            web.loadUrl(CardRequests.ENTRY_URL);
+        }
+        main.postDelayed(watchdog, WATCH_MS);
     }
 
-    /** Take the card off Home and release the engine. Safe to call twice. */
+    /**
+     * The page stopped responding: stop its renderer where Android allows it, and take the card off Home. A card that
+     * was the only one with a web view, on a renderer that was not already stuck, is the one that hung, so this
+     * version is kept off until its files change.
+     */
+    private void stoppedResponding() {
+        if (web == null || dropped) return;
+        Log.w(TAG, "card " + id + " stopped responding; taken off Home");
+        if (withWeb == 1 && !rendererStuck) CustomCards.stoppedResponding(activity, loaded);
+        boolean stopped = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            WebViewRenderProcess renderer = web.getWebViewRenderProcess();
+            stopped = renderer != null && renderer.terminate();
+        }
+        if (!stopped) rendererStuck = true;
+        drop();
+    }
+
+    /** Take the card off Home; it lets go of the engine as it leaves. Safe to call twice. */
     private void drop() {
-        if (!isAttachedToWindow()) return;
+        if (dropped || !isAttachedToWindow()) return;
+        dropped = true;
+        main.removeCallbacks(watchdog);
         main.post(() -> {
             if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
         });
     }
 
     private void releaseWeb() {
-        main.removeCallbacks(loadWatchdog);
+        main.removeCallbacks(watchdog);
         if (bridge != null) bridge.attach(null);
         bridge = null;
         if (web != null) {
+            withWeb--;
             try {
                 web.stopLoading();
                 web.destroy();

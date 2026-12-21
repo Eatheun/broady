@@ -16,7 +16,7 @@ import org.junit.Test;
 public class CardFileTest {
     private static final String GOOD =
             "{\"format\": 1, \"id\": \"hello\", \"title\": \"Hello\", "
-                    + "\"permissions\": [\"speed\", \"theme\"], \"internet\": [\"example.com\", \"*.example.org\"]}";
+                    + "\"permissions\": [\"speed\", \"theme\"], \"internet\": [\"example.com\", \"api.example.org\"]}";
 
     @Test public void readsACompleteCard() {
         CardFile.Attempt a = CardFile.parseDetailed(GOOD);
@@ -24,9 +24,8 @@ public class CardFileTest {
         assertNotNull(a.card);
         assertEquals("hello", a.card.id);
         assertEquals("Hello", a.card.title);
-        assertEquals("index.html", a.card.entry);
         assertEquals(Arrays.asList("speed", "theme"), a.card.permissions);
-        assertEquals(Arrays.asList("example.com", "*.example.org"), a.card.internet);
+        assertEquals(Arrays.asList("example.com", "api.example.org"), a.card.internet);
         assertTrue(a.unknownKeys.isEmpty());
     }
 
@@ -62,13 +61,12 @@ public class CardFileTest {
         assertEquals("title", CardFile.parseDetailed("{\"format\": 1, \"id\": \"hello\"}").error);
     }
 
-    @Test public void rejectsAnEntryOutsideTheCardFolder() {
-        for (String entry : new String[] {"../escape.html", "/abs.html", "sub/../../x.html", "script.js", ""}) {
-            assertEquals("entry " + entry, "entry", CardFile.parseDetailed(
-                    "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"entry\": \"" + entry + "\"}").error);
-        }
-        assertNotNull(CardFile.parse(
-                "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"entry\": \"pages/main.html\"}"));
+    /** A card always starts from its index.html: an {@code entry} key is not part of the schema, so it is ignored. */
+    @Test public void entryIsAnUnknownKey() {
+        CardFile.Attempt a = CardFile.parseDetailed(
+                "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"entry\": \"../escape.html\"}");
+        assertNotNull(a.card);
+        assertEquals(Arrays.asList("entry"), a.unknownKeys);
     }
 
     /** A permission the schema does not know, or one asked twice, refuses the file: the approval must be exact. */
@@ -81,8 +79,9 @@ public class CardFileTest {
                 "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"permissions\": \"speed\"}").error);
     }
 
-    @Test public void rejectsSitesWrittenWithASchemeOrPath() {
-        for (String site : new String[] {"https://example.com", "example.com/x", "example.com:8080", "user@example.com"}) {
+    @Test public void rejectsSitesWrittenWithASchemeOrPathOrWildcard() {
+        for (String site : new String[] {"https://example.com", "example.com/x", "example.com:8080", "user@example.com",
+                "*.example.org", "*"}) {
             assertEquals("site " + site, "internet", CardFile.parseDetailed(
                     "{\"format\": 1, \"id\": \"hello\", \"title\": \"H\", \"internet\": [\"" + site + "\"]}").error);
         }

@@ -29,10 +29,14 @@ import io.github.eatheun.broady.ui.Ui;
  * is left out and the rest are still placed, so one bad card cannot stop the screen from coming up. A card that throws
  * later, when it redraws itself alone, is not caught: that would mean drawing Home in software, which a weak unit
  * cannot afford.
+ *
+ * <p>While its layout names a custom card, Home watches the cards folder, so saving a file brings the card back even
+ * when it is not on screen.
  */
 final class HomeScreen extends FrameLayout {
     private static final String TAG = "Broady";
     private final Activity a;
+    private boolean watching;
 
     HomeScreen(Activity a) {
         super(a);
@@ -47,6 +51,10 @@ final class HomeScreen extends FrameLayout {
         LayoutFile layout = Look.layout(a, width, height);
         if (layout == null) return;
         for (LayoutFile.Card card : layout.cards()) {
+            if (!watching && LayoutFile.isCustom(card.id)) {
+                watching = true;
+                CustomCards.startWatching(a);
+            }
             View view = null;
             try {
                 view = build(a, card.id);
@@ -62,7 +70,7 @@ final class HomeScreen extends FrameLayout {
     private static View build(Activity a, String id) {
         String custom = LayoutFile.customCardId(id);
         if (custom != null) {
-            // A custom card that is missing or broken is left out here; CustomCard decides approval and loading.
+            // A missing, broken or stopped custom card is left out here; CustomCard decides approval and loading.
             CardStore.Loaded loaded = CustomCards.load(a, custom);
             return loaded == null ? null : new CustomCard(a, loaded);
         }
@@ -78,6 +86,14 @@ final class HomeScreen extends FrameLayout {
             case "brightness": return SliderCard.brightness(a);
             default: return null;
         }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (watching) {
+            watching = false;
+            CustomCards.stopWatching();
+        }
+        super.onDetachedFromWindow();
     }
 
     @Override protected void measureChildWithMargins(View child, int wSpec, int wUsed, int hSpec, int hUsed) {

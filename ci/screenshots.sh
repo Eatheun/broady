@@ -13,9 +13,10 @@
 # broken theme.css and layout.json must leave the built-in look, and Home must still
 # open; and a damaged setting that makes the shortcuts card throw as it is attached must
 # leave that card out, and Home must still open. Then the custom cards: a broken
-# card.json and a card whose script throws must leave Home up, "Not now" on the system
-# command warning must still approve the rest of a card, and recovery mode must use the
-# built-in look whatever files are in Broady's folder.
+# card.json and a card whose script throws must leave Home up, a card whose script loops
+# forever must be taken off with Home still usable, "Not now" on the system command
+# warning must still approve the rest of a card, and recovery mode must use the built-in
+# look whatever files are in Broady's folder.
 #
 # Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
 # so the script works in every language. ar-XB is Android's pseudo-locale and is a check
@@ -382,8 +383,28 @@ check_alive
 on_screen shortcuts_title || fail "Home did not stay up with the crashing card"
 logged "card crashy script error" || fail "the crashing card's script did not run"
 
-log "custom cards: Not now on the system command warning still approves the rest"
+log "custom cards: a script that loops forever"
 adb shell rm -rf "$CARDS/crashy" >/dev/null 2>&1 || true
+adb shell mkdir -p "$CARDS/loop" >/dev/null 2>&1 || true
+adb push "$ROOT/examples/cards/loop/." "$CARDS/loop/" >/dev/null || fail "could not put the loop card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:loop", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+# The watchdog asks every 10 seconds: the stuck page does not answer the second time.
+tap_key card_approve_button --exact
+sleep 30
+check_alive
+logged "card loop stopped responding" || fail "the card that loops forever was not stopped"
+on_screen shortcuts_title || fail "Home did not stay up with the card that loops forever"
+tap_key nav_apps --exact
+sleep 4
+on_screen tab_nav || fail "Home did not stay usable with the card that loops forever"
+tap_key nav_home --exact
+sleep 2
+
+log "custom cards: Not now on the system command warning still approves the rest"
+adb shell rm -rf "$CARDS/loop" >/dev/null 2>&1 || true
 mkdir -p "$TMP/sys"
 printf '{"format": 1, "id": "sys", "title": "System test", "permissions": ["speed", "system-commands"]}\n' > "$TMP/sys/card.json"
 printf '<!DOCTYPE html>\n<html><body><p>System test</p></body></html>\n' > "$TMP/sys/index.html"

@@ -5,10 +5,12 @@ import java.util.Locale;
 
 /**
  * What a card's web view may reach, as pure rules. A card is served from its snapshot under one made-up https origin,
- * {@link #ORIGIN}, and the host answers every request itself: a file of the card's own is served, a site that
- * {@code card.json} lists is let through, and anything else is refused. The {@code .invalid} name never resolves, so
- * nothing for the card's origin can leave the unit. WebSockets do not pass through the host, so every file is also
- * served with {@link #contentPolicy}, which the engine enforces for them and for frames. Nothing here touches Android.
+ * {@link #ORIGIN}, and the host answers every request the engine asks it about: a file of the card's own is served,
+ * a site that {@code card.json} lists is let through, and anything else is refused. The {@code .invalid} name never
+ * resolves, so nothing for the card's origin can leave the unit. WebSockets do not pass through the host, so every
+ * file is also served with {@link #contentPolicy}, which the engine enforces for them and for frames. WebRTC passes
+ * through neither, so a page can still connect to a host the list does not name that way; the approval prompt says
+ * so. Nothing here touches Android.
  */
 public final class CardRequests {
     /** The host a card's own files are served from. */
@@ -18,10 +20,8 @@ public final class CardRequests {
 
     private CardRequests() { }
 
-    /** The address a card's entry file is loaded from. */
-    public static String entryUrl(String entry) {
-        return ORIGIN + "/" + entry;
-    }
+    /** The address a card starts from: its {@code index.html}. */
+    public static final String ENTRY_URL = ORIGIN + "/" + CardStore.ENTRY;
 
     /** Whether a request with this scheme and host is for the card's own files. */
     public static boolean isOwn(String scheme, String host) {
@@ -42,18 +42,15 @@ public final class CardRequests {
     }
 
     /**
-     * Whether a card that lists {@code internet} may reach {@code host} over {@code scheme}. Only https is let
-     * through: the card's own origin is https, so the engine blocks plain http from it anyway. {@code *.example.org}
-     * covers every site under example.org but not example.org itself.
+     * Whether a card that lists {@code internet} may reach {@code host} over {@code scheme}: the host is one of the
+     * listed names exactly. Only https is let through: the card's own origin is https, so the engine blocks plain
+     * http from it anyway.
      */
     public static boolean allowsSite(List<String> internet, String scheme, String host) {
         if (internet == null || host == null || !"https".equals(lower(scheme))) return false;
         String h = lower(host);
         if (h.endsWith(".")) h = h.substring(0, h.length() - 1);
-        for (String site : internet) {
-            if (site.startsWith("*.") ? h.endsWith(site.substring(1)) : h.equals(site)) return true;
-        }
-        return false;
+        return internet.contains(h);
     }
 
     /**
