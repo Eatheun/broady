@@ -10,7 +10,24 @@
     <string name="nav_maps">Maps</string>
     <string name="nav_music">Music</string>
     <string name="nav_apps">All\nApps</string>
+    <string name="nav_arcade">Arcade</string>
     <string name="nav_settings">Settings</string>
+
+    <!-- Arcade: opened from the sidebar; games load only while it is open -->
+    <string name="arcade_title">Arcade</string>
+    <string name="arcade_back">Back</string>
+    <string name="arcade_paused">Paused while driving</string>
+    <string name="arcade_match3">Gem Swap</string>
+    <string name="arcade_breakout">Brick Break</string>
+    <string name="arcade_tubes">Liquid Tubes</string>
+    <string name="match3_score">Score %1$d</string>
+    <string name="breakout_score">Score %1$d</string>
+    <string name="breakout_lives">%1$d lives</string>
+    <string name="breakout_game_over">Game over</string>
+    <string name="breakout_new_game">New game</string>
+    <string name="tubes_moves">%1$d moves</string>
+    <string name="tubes_solved">Solved</string>
+    <string name="tubes_new_game">New game</string>
 
     <!-- Common actions and states -->
     <string name="action_cancel">Cancel</string>

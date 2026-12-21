@@ -8,7 +8,24 @@
     <string name="nav_maps">Maps</string>
     <string name="nav_music">Musik</string>
     <string name="nav_apps">Semua\nAplikasi</string>
+    <string name="nav_arcade">Arcade</string>
     <string name="nav_settings">Pengaturan</string>
+
+    <!-- Arcade: dibuka dari bilah menu; permainan dimuat hanya saat dibuka -->
+    <string name="arcade_title">Arcade</string>
+    <string name="arcade_back">Kembali</string>
+    <string name="arcade_paused">Jeda saat berkendara</string>
+    <string name="arcade_match3">Tukar Permata</string>
+    <string name="arcade_breakout">Pecah Bata</string>
+    <string name="arcade_tubes">Tabung Cairan</string>
+    <string name="match3_score">Skor %1$d</string>
+    <string name="breakout_score">Skor %1$d</string>
+    <string name="breakout_lives">%1$d nyawa</string>
+    <string name="breakout_game_over">Permainan selesai</string>
+    <string name="breakout_new_game">Permainan baru</string>
+    <string name="tubes_moves">%1$d langkah</string>
+    <string name="tubes_solved">Selesai</string>
+    <string name="tubes_new_game">Permainan baru</string>
 
     <!-- Common actions and states -->
     <string name="action_cancel">Batal</string>
