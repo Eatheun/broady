@@ -76,6 +76,7 @@
     <string name="media_playing">Memutar</string>
 
     <!-- Home screen: navigation panel -->
+    <string name="nav_hint">Dari aplikasi navigasi</string>
     <string name="nav_active_footer">Navigasi aktif - ketuk untuk membuka</string>
     <string name="nav_off_footer">Navigasi tidak aktif - ketuk untuk membuka Maps</string>
     <string name="nav_need_notif">Izinkan akses notifikasi untuk petunjuk belokan</string>

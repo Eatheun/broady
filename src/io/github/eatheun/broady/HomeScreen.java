@@ -9,6 +9,8 @@ import io.github.eatheun.broady.cards.DriveCard;
 import io.github.eatheun.broady.cards.MapBackdrop;
 import io.github.eatheun.broady.cards.MediaCard;
 import io.github.eatheun.broady.cards.ShortcutsCard;
+import io.github.eatheun.broady.cards.SpeedCard;
+import io.github.eatheun.broady.cards.TurnCard;
 import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
@@ -39,6 +41,8 @@ final class HomeScreen extends FrameLayout {
                 case "map": return new MapBackdrop(a);
                 case "clock": return new ClockCard(a);
                 case "drive": return new DriveCard(a);
+                case "turn": return new TurnCard(a);
+                case "speed": return new SpeedCard(a);
                 case "shortcuts": return new ShortcutsCard(a);
                 case "media": return new MediaCard(a);
                 case "volume": return SliderCard.volume(a);

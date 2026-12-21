@@ -78,6 +78,7 @@
     <string name="media_playing">Playing</string>
 
     <!-- Home screen: navigation panel -->
+    <string name="nav_hint">From your navigation app</string>
     <string name="nav_active_footer">Navigation active - tap to open</string>
     <string name="nav_off_footer">Navigation off - tap to open Maps</string>
     <string name="nav_need_notif">Allow notification access for turn directions</string>
