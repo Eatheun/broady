@@ -27,6 +27,8 @@ import io.github.eatheun.broady.ui.Ui;
 public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Listener {
     /** Where the destination and the hint end, short of the panel's right edge. */
     private static final float RIGHT = 254;
+    /** The destination starts level with the pin and wraps down to the hint. */
+    private static final float PLACE_Y = 28, PLACE_H = 86 - PLACE_Y;
     private final SpeedGauge gauge;
     private final TextView place, hint;
     private final float placeW, hintW;
@@ -55,7 +57,9 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
         }
         Ui.add(this, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), x, 32, 20, 20);
         placeW = RIGHT - (x + 26);
-        place = Ui.add(this, Ui.text(c, 15, Ui.medium, Ui.TEXT), x + 26, 28, placeW, 22);
+        place = Ui.text(c, 15, Ui.medium, Ui.TEXT);
+        place.setSingleLine(false);
+        Ui.add(this, place, x + 26, PLACE_Y, placeW, PLACE_H);
         hintW = RIGHT - x;
         hint = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), x, 86, hintW, 18);
         Ui.pressable(this, 21);
@@ -74,7 +78,7 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
             foot = c.getString(Media.allowed(c) ? R.string.nav_off_footer : R.string.nav_need_notif);
             spoken = foot;
         }
-        Ui.textIn(place, foot, 15, placeW);
+        Ui.textIn(place, foot, 15, placeW, PLACE_H);
         Ui.textIn(hint, c.getString(R.string.nav_hint), 11, hintW);
         setContentDescription(spoken);
     }

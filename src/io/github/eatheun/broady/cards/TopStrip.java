@@ -36,6 +36,9 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
 
     private static final int HOME = 0, APPS = 1, SETTINGS = 2;
 
+    /** How wide the volume and the brightness readings are. */
+    private static final float VOL_W = 56, BRI_W = 68;
+
     /** Where each menu button sits, and the gap between them. */
     private static final float[] SLOT_X = {25f, 87f, 149f, 211f, 273f};
 
@@ -82,8 +85,8 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
         temp = Ui.add(this, ClockCard.tempView(c, 28), 706, 14, 150, 34);
         cond = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 706, 48, 180, 20);
 
-        volValue = levelButton(c, 900, 108, R.drawable.ic_volume, c.getString(R.string.volume), 56, true);
-        briValue = levelButton(c, 1014, 116, R.drawable.ic_brightness, c.getString(R.string.brightness), 68, false);
+        volValue = levelButton(c, 900, 108, R.drawable.ic_volume, c.getString(R.string.volume), VOL_W, true);
+        briValue = levelButton(c, 1014, 116, R.drawable.ic_brightness, c.getString(R.string.brightness), BRI_W, false);
         showLevels();
 
         wifi = Ui.add(this, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), 1144, 25, 24, 24);
@@ -126,8 +129,8 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
     }
 
     private void showLevels() {
-        volValue.setText(Math.round(vol.get() * 100) + "%");
-        briValue.setText(Math.round(bri.get() * 100) + "%");
+        Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 20, VOL_W);
+        Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 20, BRI_W);
     }
 
     private void refresh() {

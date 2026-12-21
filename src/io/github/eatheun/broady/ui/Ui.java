@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.text.StaticLayout;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -313,6 +314,28 @@ public final class Ui {
             px = Math.max(normal, px - 0.25f);
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
         }
+    }
+
+    /**
+     * Show a text of the given size wrapped onto as many lines as fit in a box w by h; a larger text size is held back
+     * as far as needed for all of it to fit. A text that does not fit even at the normal size ends in an ellipsis.
+     */
+    public static void textIn(TextView t, String text, float size, float w, float h) {
+        t.setText(text);
+        float normal = pxf(size), px = normal * fontScale;
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
+        while (px > normal && height(t, w) > pxf(h)) {
+            px = Math.max(normal, px - 0.25f);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
+        }
+        t.setMaxLines(Math.max(1, (int) (pxf(h) / t.getLineHeight())));
+    }
+
+    /** The height in pixels of the text of t wrapped at a width of w design units. */
+    private static int height(TextView t, float w) {
+        CharSequence s = t.getText();
+        return StaticLayout.Builder.obtain(s, 0, s.length(), t.getPaint(), Math.round(pxf(w)))
+                .setIncludePad(false).build().getHeight();
     }
 
     /** The spoken description of a control made of several texts; empty ones are skipped. */
