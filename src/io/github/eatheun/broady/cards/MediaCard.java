@@ -45,28 +45,29 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
 
     public MediaCard(Context c) {
         super(c);
+        // Design A's music panel: 330x220, cover on the left, everything else in one column beside it.
         setBackground(Ui.card());
-        art = Ui.add(this, new ImageView(c), 20, 20, 184, 232);
-        Ui.clip(art, 16);
-        appIcon = Ui.add(this, new ImageView(c), 224, 22, 36, 36);
+        art = Ui.add(this, new ImageView(c), 10, 10, 120, 120);
+        Ui.clip(art, 14);
+        appIcon = Ui.add(this, new ImageView(c), 142, 12, 24, 24);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        appName = Ui.add(this, Ui.text(c, 17, Ui.medium, Ui.TEXT), 270, 20, 360, 22);
-        status = Ui.add(this, Ui.text(c, 13, Ui.regular, Ui.TEXT2), 270, 44, 360, 18);
-        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 640, 16, 48, 48);
-        heart.setPadding(Env.px(9), Env.px(9), Env.px(9), Env.px(9));
+        appName = Ui.add(this, Ui.text(c, 13, Ui.medium, Ui.TEXT), 174, 12, 100, 20);
+        status = Ui.add(this, Ui.text(c, 12, Ui.regular, Ui.TEXT2), 142, 38, 178, 18);
+        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 290, 12, 30, 30);
+        heart.setPadding(Env.px(5), Env.px(5), Env.px(5), Env.px(5));
         heart.setContentDescription(c.getString(R.string.cd_like));
         Ui.pressable(heart, -1);
         heart.setOnClickListener(v -> Media.get(c).like());
-        title = Ui.add(this, Ui.text(c, 30, Ui.bold, Ui.TEXT), 224, 82, 460, 38);
-        artist = Ui.add(this, Ui.text(c, 18, Ui.regular, Ui.TEXT2), 224, 124, 460, 24);
-        bar = Ui.add(this, new Bar(c), 224, 160, 460, 8);
+        title = Ui.add(this, Ui.text(c, 19, Ui.bold, Ui.TEXT), 142, 62, 178, 26);
+        artist = Ui.add(this, Ui.text(c, 13, Ui.regular, Ui.TEXT2), 142, 88, 178, 20);
+        bar = Ui.add(this, new Bar(c), 142, 112, 178, 6);
         // The progress runs left to right in every language, so the elapsed time is always on the left.
         boolean rtl = Ui.layoutRtl;
-        pos = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), rtl ? 564 : 224, 174, 120, 18);
-        dur = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), rtl ? 224 : 564, 174, 120, 18);
+        pos = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), rtl ? 250 : 142, 124, 70, 16);
+        dur = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), rtl ? 142 : 250, 124, 70, 16);
         (rtl ? pos : dur).setGravity(Gravity.END);
-        float cw = Controls.width(66, 40, 52);
-        controls = Ui.add(this, new Controls(c, 66, 40, 52), 454 - cw / 2f, 188, cw, 66);
+        float cw = Controls.width(46, 30, 20);
+        controls = Ui.add(this, new Controls(c, 46, 30, 20), 142, 148, cw, 46);
         setOnClickListener(v -> open());
         show();
     }
