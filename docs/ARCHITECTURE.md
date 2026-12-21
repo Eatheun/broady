@@ -251,6 +251,8 @@ break and needs no device:
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
   `theme.css` and `layout.json` shipped in `res/raw` read cleanly with the cards Home builds.
+- `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
+  language, fits its three lines at the normal text size, measured with the widths of Roboto Medium.
 
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the

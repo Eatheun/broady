@@ -82,6 +82,9 @@
     <string name="nav_active_footer">Navigation active - tap to open</string>
     <string name="nav_off_footer">Navigation off - tap to open Maps</string>
     <string name="nav_need_notif">Allow notification access for turn directions</string>
+    <!-- The same two, short enough for the three short lines of the speed panel on Home -->
+    <string name="nav_off_short">Navigation off - tap to open Maps</string>
+    <string name="nav_need_notif_short">Allow notification access</string>
 
     <!-- Home screen: clock and weather -->
     <string name="weather_city">Weather</string>

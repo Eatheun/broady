@@ -76,8 +76,9 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
             foot = Nav.footer != null ? Nav.footer : tap;
             spoken = Ui.spoken(Nav.footer, tap);
         } else {
-            foot = c.getString(Media.allowed(c) ? R.string.nav_off_footer : R.string.nav_need_notif);
-            spoken = foot;
+            boolean allowed = Media.allowed(c);
+            foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
+            spoken = c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif);
         }
         Ui.textIn(place, foot, 15, placeW, PLACE_H);
         Ui.textIn(hint, c.getString(R.string.nav_hint), 11, hintW);

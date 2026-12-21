@@ -80,6 +80,9 @@
     <string name="nav_active_footer">Navigasi aktif - ketuk untuk membuka</string>
     <string name="nav_off_footer">Navigasi tidak aktif - ketuk untuk membuka Maps</string>
     <string name="nav_need_notif">Izinkan akses notifikasi untuk petunjuk belokan</string>
+    <!-- The same two, short enough for the three short lines of the speed panel on Home -->
+    <string name="nav_off_short">Navigasi mati - ketuk untuk buka Maps</string>
+    <string name="nav_need_notif_short">Izinkan akses notifikasi</string>
 
     <!-- Home screen: clock and weather -->
     <string name="weather_city">Cuaca</string>
