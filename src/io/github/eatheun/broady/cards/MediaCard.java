@@ -97,7 +97,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             appIcon.setImageResource(R.drawable.ic_music);
             appIcon.setImageTintList(ColorStateList.valueOf(Ui.WHITE));
             appIcon.setBackground(Ui.accent(-1));
-            int pad = Env.px(8);
+            int pad = Env.px(5);
             appIcon.setPadding(pad, pad, pad, pad);
         }
         appName.setText(app != null ? app.label : c.getString(R.string.media_music));
@@ -154,7 +154,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private void placeholderArt() {
         art.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Ui.dark ? new int[] {0xFF5A5DA8, 0xFF25263F} : new int[] {0xFFF0D3A8, 0xFFC4936A}));
         art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = Env.px(62);
+        int pad = Env.px(38);
         art.setPadding(pad, pad, pad, pad);
         art.setImageResource(R.drawable.ic_music);
         art.setImageTintList(ColorStateList.valueOf(0xE6FFFFFF));

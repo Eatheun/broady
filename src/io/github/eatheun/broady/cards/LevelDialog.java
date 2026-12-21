@@ -18,7 +18,6 @@ import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.units.Units;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -30,9 +29,12 @@ import io.github.eatheun.broady.ui.Ui;
  */
 public final class LevelDialog extends Dialog {
 
-    /** Show the dialog for volume, or for brightness when volume is false. */
-    public static void show(Activity a, boolean volume) {
-        LevelDialog d = new LevelDialog(a, volume);
+    private final Track track;
+    private final TextView value;
+
+    /** Show the dialog for volume, or for brightness when volume is false, moving the level {@code src}. */
+    public static LevelDialog show(Activity a, boolean volume, SliderCard.Source src) {
+        LevelDialog d = new LevelDialog(a, volume, src);
         d.show();
         Window w = d.getWindow();
         if (w != null) {
@@ -42,13 +44,13 @@ public final class LevelDialog extends Dialog {
             lp.gravity = Gravity.CENTER;
             w.setAttributes(lp);
         }
+        return d;
     }
 
-    private LevelDialog(Context c, boolean volume) {
+    private LevelDialog(Context c, boolean volume, SliderCard.Source src) {
         super(c);
-        SliderCard.Source src = volume ? Units.get(c).volume(c) : Units.get(c).brightness((Activity) c);
         FrameLayout panel = new FrameLayout(c);
-        panel.setBackground(Ui.glass(26, Ui.DIALOG, Ui.DIALOG));
+        panel.setBackground(Ui.over(26));
         setContentView(panel);
 
         ImageView close = Ui.add(panel, Ui.icon(c, R.drawable.ic_close, Ui.TEXT2), 314, 12, 48, 48);
@@ -61,17 +63,27 @@ public final class LevelDialog extends Dialog {
         TextView title = Ui.add(panel, Ui.text(c, 24, Ui.bold, Ui.TEXT), 70, 22, 200, 32);
         title.setText(getContext().getString(volume ? R.string.volume : R.string.brightness));
 
-        Track track = new Track(c, src);
+        track = new Track(c, src);
         Ui.add(panel, track, 120, 80, 140, 320);
 
-        TextView value = Ui.add(panel, Ui.text(c, 44, Ui.bold, Ui.TEXT), 120, 412, 140, 52);
+        value = Ui.add(panel, Ui.text(c, 44, Ui.bold, Ui.TEXT), 120, 412, 140, 52);
         value.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView hint = Ui.add(panel, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 28, 470, 324, 20);
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
         hint.setText(getContext().getString(R.string.level_hint));
 
-        track.onChange = () -> value.setText(Math.round(track.value() * 100) + "%");
+        track.onChange = this::showValue;
+        showValue();
+    }
+
+    private void showValue() {
         value.setText(Math.round(track.value() * 100) + "%");
+    }
+
+    /** The level was changed somewhere else, by the knob, the steering wheel or the system. */
+    void pull() {
+        track.pull();
+        showValue();
     }
 
     /** One vertical level track: drag anywhere on it, the fill comes up from the bottom. */
@@ -80,6 +92,7 @@ public final class LevelDialog extends Dialog {
         private final SliderCard.Source src;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float level;
+        private boolean dragging;
         Runnable onChange;
 
         Track(Context c, SliderCard.Source src) {
@@ -90,6 +103,12 @@ public final class LevelDialog extends Dialog {
 
         float value() {
             return level;
+        }
+
+        void pull() {
+            if (dragging) return;
+            level = Math.max(0f, Math.min(1f, src.get()));
+            invalidate();
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -107,16 +126,30 @@ public final class LevelDialog extends Dialog {
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() == MotionEvent.ACTION_DOWN
-                    || e.getActionMasked() == MotionEvent.ACTION_MOVE) {
-                float h = Math.max(1f, getHeight());
-                level = Math.max(0f, Math.min(1f, 1f - e.getY() / h));
-                src.set(level);
-                invalidate();
-                if (onChange != null) onChange.run();
-                return true;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragging = true;
+                    move(e.getY());
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    move(e.getY());
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging = false;
+                    src.release();
+                    return true;
+                default:
+                    return super.onTouchEvent(e);
             }
-            return super.onTouchEvent(e);
+        }
+
+        private void move(float y) {
+            float h = Math.max(1f, getHeight());
+            level = Math.max(0f, Math.min(1f, 1f - y / h));
+            src.set(level);
+            invalidate();
+            if (onChange != null) onChange.run();
         }
     }
 }

@@ -37,31 +37,34 @@ described under [Languages and accessibility](#languages-and-accessibility).
 
 | Card | What it does |
 |---|---|
-| Clock and weather | A large clock, the date, and the current temperature with the city name. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
-| Speed and navigation | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. The panel behind it shows a live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position, with the turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications drawn over it. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
-| Shortcuts | Six app icons in a 3x2 grid. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
+| Top strip | The menu across the top: Home, Maps, music, All Apps and Settings as icons. Beside it the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
+| Volume and brightness | Each top strip button shows its level and opens a dialog with a vertical track to drag. Both follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the dialog steps the volume one step at a time like the knob does. |
+| Map | A live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position fills the screen, with no card border; the panels below float over it. |
+| Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
+| Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
+| Shortcuts | Six app icons in a 3x2 grid. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
 | Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
-| Volume and brightness | Two sliders. They follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the slider steps the volume one step at a time like the knob does. |
 
-The sidebar holds a small clock, the WiFi and Bluetooth status, and the way to Home, Maps, music
-(or the name of your music app once Broady finds one), All Apps and Settings. Settings puts it on
-the left or on the right.
+All Apps and Settings keep the menu as a sidebar instead, with a small clock, the WiFi and Bluetooth
+status, and the way to Home, Maps, music (or the name of your music app once Broady finds one), All
+Apps and Settings. Settings puts it on the left or on the right.
 
 All Apps is a searchable list with All, Navigation, Media and System tabs, a paged 6x2 grid, a mini
 player, and a Manage menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
 an icon to add it to a shortcut, open its app info, or hide it.
 
-Settings holds the theme: Light, Dark, or Auto, which is dark from 18:00 to 06:00.
-
-The look itself ships as two small files rather than as numbers in the code:
-`res/raw/theme.css` for the colours and `res/raw/layout.json` for where each Home card
-sits. A head unit can be given its own copies of either, and a file that is missing or
-damaged falls back to the built-in look instead of stopping the launcher.
- It also holds
+Settings holds the theme: Light, Dark, or Auto, which is dark from 18:00 to 06:00. It also holds
 the menu position (left or right), whether to show the speedometer, the language, speed unit, text
 size, high contrast and reduced motion choices described under
 [Languages and accessibility](#languages-and-accessibility), and a row for each permission you
 grant yourself, with its current status and a button to grant it.
+
+The look itself ships as two small files rather than as numbers in the code:
+`res/raw/theme.css` for the colours, corners, spacing and fonts, and `res/raw/layout.json` for
+which cards Home has and where each one sits. A head unit can be given its own copies of either in
+`Android/data/io.github.eatheun.broady/files`, and a file that is missing or damaged falls back to
+the built-in look instead of stopping the launcher. See
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) for what the files may hold.
 
 ## Languages and accessibility
 

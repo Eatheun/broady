@@ -55,7 +55,9 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         aturText.setText(c.getString(R.string.apps_manage));
         // The Manage button is 108 wide, or wider for a longer label; the search field then moves towards the title.
         float more = Math.max(0, Math.min(120, Ui.width(aturText) + 10 - 54));
-        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), 140, 44, 580 - more, 68);
+        // The content runs from the theme's content edge to 24 short of the far edge: 128..1256 in the built-in theme.
+        float edge = Ui.contentEdge, wide = Ui.W - 24 - edge;
+        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), edge + 12, 44, 708 - edge - more, 68);
         title.setText(c.getString(R.string.apps_title));
 
         FrameLayout box = Ui.add(this, new FrameLayout(c), 752 - more, 46, 382, 64);
@@ -98,7 +100,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         Ui.pressable(atur, 22);
         atur.setOnClickListener(v -> arrange());
 
-        FrameLayout bar = Ui.add(this, new FrameLayout(c), 140, 126, TAB_W * tabNames.length, 56);
+        FrameLayout bar = Ui.add(this, new FrameLayout(c), edge + 12, 126, TAB_W * tabNames.length, 56);
         bar.setBackground(Ui.field(28));
         for (int i = 0; i < tabNames.length; i++) {
             final int k = i;
@@ -114,16 +116,16 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             seps[i].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
-        FrameLayout card = Ui.add(this, new FrameLayout(c), 128, 196, 1128, 396);
+        FrameLayout card = Ui.add(this, new FrameLayout(c), edge, 196, wide, 396);
         card.setBackground(Ui.card());
-        grid = Ui.add(card, new AppGrid(c, 1128, this), 0, 0, 1128, 362);
-        dots = Ui.add(card, new AppGrid.Dots(c), 0, 362, 1128, 20);
-        empty = Ui.add(card, Ui.text(c, 20, Ui.medium, Ui.TEXT2), 0, 170, 1128, 30);
+        grid = Ui.add(card, new AppGrid(c, wide, this), 0, 0, wide, 362);
+        dots = Ui.add(card, new AppGrid.Dots(c), 0, 362, wide, 20);
+        empty = Ui.add(card, Ui.text(c, 20, Ui.medium, Ui.TEXT2), 0, 170, wide, 30);
         empty.setGravity(Gravity.CENTER_HORIZONTAL);
         empty.setText(c.getString(R.string.apps_empty));
         grid.setOnPage(dots::set);
 
-        Ui.add(this, new MiniPlayer(c), 128, 606, 980, 90);
+        Ui.add(this, new MiniPlayer(c), edge, 606, 1108 - edge, 90);
         FrameLayout homeBtn = Ui.add(this, new FrameLayout(c), 1122, 606, 134, 90);
         homeBtn.setBackground(Ui.card());
         Ui.add(homeBtn, Ui.icon(c, R.drawable.ic_home, Ui.TEXT2), 47, 12, 40, 40);

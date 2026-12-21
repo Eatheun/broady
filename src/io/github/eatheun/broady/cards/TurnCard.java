@@ -33,7 +33,7 @@ public final class TurnCard extends FrameLayout implements Nav.Listener {
         small.setMaxLines(2);
         Ui.add(this, small, 72, 50, 178, 34);
         Ui.pressable(this, 18);
-        setOnClickListener(v -> open());
+        setOnClickListener(v -> open(getContext()));
         show();
     }
 
@@ -58,8 +58,8 @@ public final class TurnCard extends FrameLayout implements Nav.Listener {
                 c.getString(R.string.nav_active_footer)));
     }
 
-    private void open() {
-        Context c = getContext();
+    /** Open the app that gave the instruction, or a maps app when there is none. */
+    static void open(Context c) {
         if (Nav.active && Nav.open != null) {
             try {
                 Nav.open.send();

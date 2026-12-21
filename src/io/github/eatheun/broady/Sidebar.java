@@ -58,10 +58,11 @@ final class Sidebar extends FrameLayout {
         addView(edge, new LayoutParams(Math.max(1, Env.px(1.5f)), ViewGroup.LayoutParams.MATCH_PARENT,
                 right ? Gravity.LEFT : Gravity.RIGHT));
 
-        clock = Ui.add(this, Ui.text(c, 30, Ui.medium, Ui.TEXT), 0, 22, 108, 38);
+        float w = Ui.sidebarWidth;
+        clock = Ui.add(this, Ui.text(c, 30, Ui.medium, Ui.TEXT), 0, 22, w, 38);
         clock.setGravity(Gravity.CENTER_HORIZONTAL);
-        wifi = Ui.add(this, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), 29, 70, 22, 22);
-        bt = Ui.add(this, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), 57, 70, 22, 22);
+        wifi = Ui.add(this, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), (w - 50) / 2f, 70, 22, 22);
+        bt = Ui.add(this, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), (w - 50) / 2f + 28, 70, 22, 22);
 
         home = item(c, 112, R.drawable.ic_home, c.getString(R.string.nav_home));
         home.setOnClickListener(v -> nav.go(HOME));
@@ -78,7 +79,7 @@ final class Sidebar extends FrameLayout {
         View line = new View(c);
         line.setBackgroundColor(Ui.LINE);
         line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        Ui.add(this, line, 24, 562, 60, 1.5f);
+        Ui.add(this, line, (w - 60) / 2f, 562, 60, 1.5f);
 
         settings = item(c, 584, R.drawable.ic_gear, c.getString(R.string.nav_settings));
         settings.setOnClickListener(v -> nav.go(SETTINGS));
@@ -87,7 +88,7 @@ final class Sidebar extends FrameLayout {
 
     private Item item(Context c, float y, int icon, String label) {
         float w = Ui.fontScale > 1f ? 100 : 88;
-        return Ui.add(this, new Item(c, icon, label, w), (108 - w) / 2f, y, w, 100);
+        return Ui.add(this, new Item(c, icon, label, w), (Ui.sidebarWidth - w) / 2f, y, w, 100);
     }
 
     void select(int screen) {

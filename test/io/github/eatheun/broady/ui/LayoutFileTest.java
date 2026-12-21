@@ -1,7 +1,16 @@
 package io.github.eatheun.broady.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.Test;
 
@@ -68,5 +77,38 @@ public class LayoutFileTest {
             "{\"format\": 1, \"default\": [], \"screens\": [[],[]]}",
         };
         for (String text : broken) assertNull("must be rejected: " + text, LayoutFile.parse(text, 1280, 720, KNOWN));
+    }
+
+    /** A mistake in the list for another screen size still rejects the file, so it shows on every unit it is tried on. */
+    @Test public void rejectsAMistakeInAnyScreen() {
+        String text = "{\n  \"format\": 1,\n  \"default\": [" + CARD + "],\n"
+                + "  \"screens\": [\n"
+                + "    {\"width\": 1280, \"height\": 720, \"cards\": [" + CARD + "]},\n"
+                + "    {\"width\": 1024, \"height\": 600, \"cards\": [" + CARD.replace("clock", "nope") + "]}\n"
+                + "  ]\n}";
+        assertNull(LayoutFile.parse(text, 1280, 720, KNOWN));
+        assertNull(LayoutFile.parse(text, 1024, 600, KNOWN));
+        assertNull(LayoutFile.parse(text, 800, 480, KNOWN));
+    }
+
+    /**
+     * The layout.json shipped in the app is the built-in Home, so it must read with the cards Home builds, on any
+     * screen. The design board chose design A: the map is the whole screen, at the back, with no card around it, and
+     * the turn, speed, shortcuts and player panels float over it.
+     */
+    @Test public void theShippedLayoutIsDesignA() throws IOException {
+        String text = new String(Files.readAllBytes(Paths.get("res/raw/layout.json")), StandardCharsets.UTF_8);
+        for (int[] size : new int[][] {{1280, 720}, {1024, 600}, {800, 480}}) {
+            LayoutFile f = LayoutFile.parse(text, size[0], size[1], LayoutFile.CARDS);
+            assertNotNull("the shipped layout must read at " + size[0] + "x" + size[1], f);
+            List<String> ids = new ArrayList<String>();
+            for (LayoutFile.Card c : f.cards()) ids.add(c.id);
+            assertEquals(Arrays.asList("map", "turn", "speed", "shortcuts", "media"), ids);
+            LayoutFile.Card map = f.cards().get(0);
+            assertEquals(0f, map.x, 0f);
+            assertEquals(0f, map.y, 0f);
+            assertEquals(1280f, map.w, 0f);
+            assertEquals(720f, map.h, 0f);
+        }
     }
 }

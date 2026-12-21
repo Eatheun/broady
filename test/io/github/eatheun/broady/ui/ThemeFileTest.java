@@ -1,8 +1,14 @@
 package io.github.eatheun.broady.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 import org.junit.Test;
 
@@ -91,5 +97,22 @@ public class ThemeFileTest {
         int at = text.indexOf(line);
         assertTrue("the test file must contain: " + line, at >= 0);
         return text.substring(0, at) + text.substring(at + line.length());
+    }
+
+    /**
+     * The theme.css shipped in the app is the built-in look, so it must read, and it must keep the screens where they
+     * were drawn before the look moved into a file: the window colours of the light and dark themes, the 108-unit menu
+     * bar and the content starting at 128.
+     */
+    @Test public void theShippedThemeIsTheBuiltInLook() throws IOException {
+        String text = new String(Files.readAllBytes(Paths.get("res/raw/theme.css")), StandardCharsets.UTF_8);
+        ThemeFile t = ThemeFile.parse(text);
+        assertNotNull(t);
+        assertEquals(Integer.valueOf(0xFFE9DCCB), t.day.get("window"));
+        assertEquals(Integer.valueOf(0xFF15151F), t.night.get("window"));
+        assertEquals(Integer.valueOf(0xFF16161A), t.day.get("text"));
+        assertEquals(Integer.valueOf(0xFFF1F0F8), t.night.get("text"));
+        assertEquals(Float.valueOf(108f), t.numbers.get("sidebar-width"));
+        assertEquals(Float.valueOf(128f), t.numbers.get("content-edge"));
     }
 }

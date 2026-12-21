@@ -13,13 +13,16 @@ import java.util.Map;
  * default} list is used when no screen matches. Every card is an object with an {@code id} and the four numbers
  * {@code x}, {@code y}, {@code w} and {@code h}, in design units on the 1280x720 stage.
  *
- * <p>A file that is damaged, that names a card this app does not know, or that leaves out a number is rejected whole:
- * {@link #parse} returns null and the caller keeps the built-in layout, so a broken file shows the normal Home screen
- * instead of a half-built one. Nothing here throws.
+ * <p>A file that is damaged, that names a card this app does not know, or that leaves out a number is rejected whole,
+ * whichever screen size the mistake is in: {@link #parse} returns null and the caller keeps the built-in layout, so a
+ * broken file shows the normal Home screen instead of a half-built one. Nothing here throws.
  */
 public final class LayoutFile {
     /** The format number this reader understands. */
     public static final int FORMAT = 1;
+
+    /** The cards Home can build, by the name a layout file uses. An unknown name rejects the file. */
+    public static final String[] CARDS = {"map", "clock", "drive", "turn", "speed", "shortcuts", "media", "volume", "brightness"};
 
     /** One card on the Home screen: which one, and where. */
     public static final class Card {
@@ -63,6 +66,7 @@ public final class LayoutFile {
         if (!(format instanceof Double) || ((Double) format) != FORMAT) return null;
         List<Card> def = cards(file.get("default"), known);
         if (def == null) return null;
+        List<Card> hit = null;
         Object screens = file.get("screens");
         if (screens != null) {
             if (!(screens instanceof List)) return null;
@@ -72,13 +76,12 @@ public final class LayoutFile {
                 Float w = number(s.get("width")), h = number(s.get("height"));
                 // A screen must name its size; one that leaves it out is a damaged file, not a match for anything.
                 if (w == null || h == null) return null;
-                if (w != width || h != height) continue;
-                List<Card> hit = cards(s.get("cards"), known);
-                if (hit == null) return null;
-                return new LayoutFile(hit);
+                List<Card> list = cards(s.get("cards"), known);
+                if (list == null) return null;
+                if (hit == null && w == width && h == height) hit = list;
             }
         }
-        return new LayoutFile(def);
+        return new LayoutFile(hit != null ? hit : def);
     }
 
     /** One card object, or null when it is malformed. */

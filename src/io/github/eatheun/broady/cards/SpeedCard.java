@@ -19,12 +19,14 @@ import io.github.eatheun.broady.ui.Ui;
 
 /**
  * The speed and destination panel: the GPS speedometer beside where the navigation app wants you
- * to be. It floats over the map, so it carries no map of its own.
+ * to be. It floats over the map, so it carries no map of its own. Tap it to open the navigation app.
  *
  * <p>The speedometer can be hidden in Settings; the panel then gives its whole width to the
  * destination.</p>
  */
 public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Listener {
+    /** Where the destination and the hint end, short of the panel's right edge. */
+    private static final float RIGHT = 254;
     private final SpeedGauge gauge;
     private final TextView place, hint;
     private final float placeW, hintW;
@@ -51,25 +53,30 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
             gauge = null;
             x = 16;
         }
-        Ui.add(this, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 132, 32, 20, 20);
-        place = Ui.add(this, Ui.text(c, 15, Ui.medium, Ui.TEXT), 158, 28, 96, 22);
-        placeW = 124;
-        hintW = 124;
-        hint = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), 132, 86, hintW, 18);
+        Ui.add(this, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), x, 32, 20, 20);
+        placeW = RIGHT - (x + 26);
+        place = Ui.add(this, Ui.text(c, 15, Ui.medium, Ui.TEXT), x + 26, 28, placeW, 22);
+        hintW = RIGHT - x;
+        hint = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), x, 86, hintW, 18);
+        Ui.pressable(this, 21);
+        setOnClickListener(v -> TurnCard.open(getContext()));
         show();
     }
 
     private void show() {
         Context c = getContext();
-        String foot;
+        String foot, spoken;
         if (Nav.active) {
-            foot = Nav.footer != null ? Nav.footer : c.getString(R.string.nav_active_footer);
+            String tap = c.getString(R.string.nav_active_footer);
+            foot = Nav.footer != null ? Nav.footer : tap;
+            spoken = Ui.spoken(Nav.footer, tap);
         } else {
             foot = c.getString(Media.allowed(c) ? R.string.nav_off_footer : R.string.nav_need_notif);
+            spoken = foot;
         }
         Ui.textIn(place, foot, 15, placeW);
         Ui.textIn(hint, c.getString(R.string.nav_hint), 11, hintW);
-        setContentDescription(Ui.spoken(foot, null, null, c.getString(R.string.nav_off_footer)));
+        setContentDescription(spoken);
     }
 
     @Override public void onLocation(Location l) {

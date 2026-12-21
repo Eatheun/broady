@@ -7,7 +7,12 @@
 # preferences and save Home, All Apps and Settings. Settings is taller than the screen, so
 # it is saved twice: at the first row and, after scrolling, at the last. The passes are
 # English, Indonesian, the right-to-left test language ar-XB, the largest text size, and
-# the high-contrast theme. Last comes the Home screen in the dark high-contrast theme.
+# the high-contrast theme. Then comes the Home screen in the dark high-contrast theme.
+#
+# Last, the look files. A layout.json put in Broady's own folder must change Home; a
+# broken theme.css and layout.json must leave the built-in look, and Home must still
+# open; and a damaged setting that makes the shortcuts card throw as it is attached must
+# leave that card out, and Home must still open.
 #
 # Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
 # so the script works in every language. ar-XB is Android's pseudo-locale and is a check
@@ -282,6 +287,58 @@ log "dark high contrast"
 apply_prefs lang=en theme=dark highContrast=true
 open_app
 shot home-dark-contrast shortcuts_title
+
+# ---------- look files and a card that throws ----------
+STRINGS=$EN
+LOOK="/sdcard/Android/data/$PKG/files"
+
+put_look() { # put_look <file name> <text>
+    printf '%s\n' "$2" > "$TMP/$1"
+    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+    adb push "$TMP/$1" "$LOOK/$1" >/dev/null || fail "could not put $1 in Broady's folder"
+}
+
+clear_look() {
+    adb shell rm -f "$LOOK/theme.css" "$LOOK/layout.json" >/dev/null 2>&1 || true
+}
+
+on_screen() { # on_screen <string key>
+    python3 "$HERE/expecttext.py" "$(label "$1")" 2>/dev/null
+}
+
+# The app wrote this to the log since the log was last cleared.
+logged() { # logged <text>
+    adb logcat -d -s Broady:W | grep -qF "$1"
+}
+
+log "a layout file of its own"
+apply_prefs lang=en
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "speed", "x": 20, "y": 218, "w": 264, "h": 140}]}'
+open_app
+check_alive
+on_screen nav_hint || fail "Home does not show the speed panel the layout file names"
+! on_screen shortcuts_title || fail "Home did not follow the layout file: the shortcuts are still there"
+
+log "a broken theme and a broken layout"
+apply_prefs lang=en
+put_look theme.css 'day { text: red; }'
+put_look layout.json '{"format": 1, "default": [{"id": "nope"'
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+shot home-broken-look shortcuts_title
+logged "theme.css was not read" || fail "the broken theme.css was not reported in the log"
+logged "layout.json was not read" || fail "the broken layout.json was not reported in the log"
+clear_look
+
+log "a card that throws as it is attached"
+apply_prefs lang=en shortcutsFolded=broken
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+on_screen nav_hint || fail "Home did not open without the shortcuts card"
+! on_screen shortcuts_title || fail "the shortcuts card that throws was not left out"
+logged "the shortcuts card was left out" || fail "the card that throws was not reported in the log"
+apply_prefs lang=en
 
 adb shell rm -f /sdcard/broady-ui.xml >/dev/null 2>&1 || true
 log "done: $(ls "$SHOTS"/*.png | wc -l) screenshots"

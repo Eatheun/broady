@@ -40,32 +40,36 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 
 | Kartu | Fungsinya |
 |---|---|
-| Jam dan cuaca | Jam besar, tanggal, dan suhu saat ini dengan nama kota. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
-| Kecepatan dan navigasi | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Panel di belakangnya menampilkan peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi Anda, dengan petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd digambar di atasnya. Ketuk panelnya untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
-| Pintasan | Enam ikon aplikasi dalam grid 3x2. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. |
+| Bilah atas | Menu di bagian atas: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon. Di sebelahnya ada jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
+| Volume dan kecerahan | Setiap tombol di bilah atas menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi dialog menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
+| Peta | Peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi Anda memenuhi layar, tanpa bingkai kartu; panel-panel di bawah ini melayang di atasnya. |
+| Belokan | Petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd, tampil selama navigasi berjalan. Ketuk untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
+| Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi. |
+| Pintasan | Enam ikon aplikasi dalam grid 3x2. Ketuk bilah judulnya untuk melipat atau membukanya lagi. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. |
 | Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada yang diputar, tombol putar dan tombol Musik membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
-| Volume dan kecerahan | Dua slider. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi slider menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
 
-Bilah samping memuat jam kecil, status WiFi dan Bluetooth, serta jalan ke Home, Maps, musik (atau
-nama aplikasi musik Anda setelah Broady menemukannya), Semua Aplikasi, dan Pengaturan. Pengaturan
-meletakkannya di kiri atau kanan.
+Semua Aplikasi dan Pengaturan tetap memakai menu sebagai bilah samping, dengan jam kecil, status WiFi
+dan Bluetooth, serta jalan ke Home, Maps, musik (atau nama aplikasi musik Anda setelah Broady
+menemukannya), Semua Aplikasi, dan Pengaturan. Pengaturan meletakkannya di kiri atau kanan.
 
 Semua Aplikasi adalah daftar dengan pencarian, tab Semua, Navigasi, Media, dan Sistem, grid 6x2 yang
 bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau menurut paling sering
 dibuka serta mengembalikan aplikasi tersembunyi. Tekan lama sebuah ikon untuk menambahkannya ke
 pintasan, membuka info aplikasi, atau menyembunyikannya.
 
-Pengaturan memuat tema: Terang, Gelap, atau Otomatis (gelap dari pukul 18.00 sampai 06.00).
-
-Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
-`res/raw/theme.css` untuk warna dan `res/raw/layout.json` untuk letak setiap kartu di Beranda.
-Setiap head unit dapat diberi salinannya sendiri, dan berkas yang hilang atau rusak akan kembali
-ke tampilan bawaan alih-alih menghentikan peluncur.
- Ia juga
+Pengaturan memuat tema: Terang, Gelap, atau Otomatis (gelap dari pukul 18.00 sampai 06.00). Ia juga
 memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
 kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda
 berikan sendiri, dengan statusnya dan tombol untuk memberikannya.
+
+Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
+`res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk kartu
+apa saja yang ada di Home dan letak masing-masing. Setiap head unit dapat diberi salinannya sendiri
+di `Android/data/io.github.eatheun.broady/files`, dan berkas yang hilang atau rusak akan kembali ke
+tampilan bawaan alih-alih menghentikan peluncur. Lihat
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) untuk isi yang boleh ada di
+berkas itu.
 
 ## Bahasa dan aksesibilitas
 

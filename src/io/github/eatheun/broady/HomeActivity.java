@@ -34,13 +34,14 @@ import io.github.eatheun.broady.ui.Ui;
  */
 public final class HomeActivity extends Activity implements Sidebar.Nav, TopStrip.Nav {
     static final int REQ_LOC = 1;
-    private static final float SIDE_SHIFT = 104;
+    /** The gap between the content and the screen edge on the side away from the menu bar. */
+    private static final float FAR_EDGE = 24;
 
     private FrameLayout root, stage;
     private SilkBackground backdrop;
     private Sidebar sidebar;
     private TopStrip strip;
-    private View home;
+    private HomeScreen home;
     private AppsScreen apps;
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
@@ -58,8 +59,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         super.onCreate(b);
         applyLocale();
         Ui.loadDisplay(this);
-        // The theme and the Home layout are read once here, from a file the user may have replaced. Reading them is
-        // the only time they are read: nothing looks at a file again while a screen is drawn.
+        // The theme and the Home layout are read here, from a file the user may have replaced, and again only when the
+        // day or night theme changes: nothing looks at a file while a screen is drawn.
         Look.theme(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.theme(Ui.wantDark(this));
@@ -127,6 +128,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     void applyTheme() {
         boolean d = Ui.wantDark(this);
         if (d == Ui.dark) return;
+        Look.reload();
+        Look.theme(this);
         Ui.theme(d);
         windowColors();
         backdrop.refresh();
@@ -174,16 +177,19 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         // Right-to-left languages mirror the whole stage.
         stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.addView(stage, new FrameLayout.LayoutParams(Env.px(Ui.W), Env.px(Ui.H), Gravity.CENTER));
-        // The screen is laid out for the sidebar at the start edge (content starts at x=128). Sidebar at the end edge: shift
-        // the content 104 towards the start (it becomes 24..1152) and put the sidebar at 1172..1280, keeping the same margins
-        // and gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
+        // The screen is laid out for the sidebar at the start edge (content starts at the theme's content edge, 128 in
+        // the built-in theme). Sidebar at the end edge: shift the content towards the start so it starts 24 from the
+        // edge (24..1152 in the built-in theme) and put the sidebar at the other edge, keeping the same margins and
+        // gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
         boolean right = Ui.sidebarRight(this), atEnd = right != Ui.layoutRtl;
-        float off = atEnd ? -SIDE_SHIFT : 0;
+        float off = atEnd ? FAR_EDGE - Ui.contentEdge : 0;
         // Home has no side menu: its menu is the strip across the top, so Home uses the whole width.
-        home = Ui.add(stage, new HomeScreen(this, w, h), 0, 0, Ui.W, Ui.H);
+        home = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
+        home.fill(w, h);
         apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
         settings = Ui.add(stage, new SettingsScreen(this, scrolled), off, 0, Ui.W, Ui.H);
-        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - 108 : 0, 0, 108, Ui.H);
+        float side = Ui.sidebarWidth;
+        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - side : 0, 0, side, Ui.H);
         strip = Ui.add(stage, new TopStrip(this, this), 20, 18, 1240, 74);
         go(screen);
     }

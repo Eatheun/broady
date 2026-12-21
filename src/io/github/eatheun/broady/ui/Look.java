@@ -30,9 +30,6 @@ public final class Look {
     /** The names a user's own files have in Broady's folder. */
     public static final String THEME_NAME = "theme.css", LAYOUT_NAME = "layout.json";
 
-    /** The cards Home can build, by the name layout.json uses. An unknown name rejects the file. */
-    public static final String[] CARDS = {"map", "clock", "drive", "turn", "speed", "shortcuts", "media", "volume", "brightness"};
-
     private static ThemeFile theme;
     private static LayoutFile layout;
     private static int layoutW = -1, layoutH = -1;
@@ -65,8 +62,8 @@ public final class Look {
         return layout;
     }
 
-    /** Read both files again, for when a user has changed one. */
-    public static synchronized void reload(Context c) {
+    /** Forget both files, so the next {@link #theme} and {@link #layout} read them again. */
+    public static synchronized void reload() {
         theme = null;
         layout = null;
         layoutW = layoutH = -1;
@@ -82,10 +79,10 @@ public final class Look {
     }
 
     private static LayoutFile readLayout(Context c, int width, int height) {
-        LayoutFile f = LayoutFile.parse(user(c, LAYOUT_NAME), width, height, CARDS);
+        LayoutFile f = LayoutFile.parse(user(c, LAYOUT_NAME), width, height, LayoutFile.CARDS);
         if (f != null) return f;
         if (userExists(c, LAYOUT_NAME)) warn(false, LAYOUT_NAME);
-        f = LayoutFile.parse(builtIn(c, R.raw.layout), width, height, CARDS);
+        f = LayoutFile.parse(builtIn(c, R.raw.layout), width, height, LayoutFile.CARDS);
         if (f == null) warn(false, "the built-in " + LAYOUT_NAME);
         return f;
     }

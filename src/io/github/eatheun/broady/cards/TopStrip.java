@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.ColorStateList;
+import android.location.Location;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.view.Gravity;
@@ -34,7 +35,7 @@ import io.github.eatheun.broady.ui.Ui;
  * the screen is the furthest place from a driving thumb. All Apps and Settings keep their side menu;
  * this strip is Home only.</p>
  */
-public final class TopStrip extends FrameLayout {
+public final class TopStrip extends FrameLayout implements Loc.Listener {
 
     /** The screens the menu can go to, matching what the side menu offers. */
     public interface Nav {
@@ -49,8 +50,16 @@ public final class TopStrip extends FrameLayout {
     private final ImageView[] icons = new ImageView[SLOT_X.length];
     private final FrameLayout[] boxes = new FrameLayout[SLOT_X.length];
     private final TextView time, date, temp, cond;
+    private final WeatherIcon weather;
     private final ImageView wifi, bt;
-    private TextView volValue, briValue;
+    private final TextView volValue, briValue;
+    /** The two levels the buttons show and the dialog changes; one of each, so the dialog and the strip agree. */
+    private final SliderCard.Source vol, bri;
+    private LevelDialog dialog;
+    private final Runnable levels = () -> {
+        showLevels();
+        if (dialog != null) dialog.pull();
+    };
     private final Context c;
 
     private final BroadcastReceiver rx = new BroadcastReceiver() {
@@ -62,6 +71,8 @@ public final class TopStrip extends FrameLayout {
     public TopStrip(Context c, final Nav nav) {
         super(c);
         this.c = c;
+        vol = Units.get(c).volume(c);
+        bri = Units.get(c).brightness((Activity) c);
 
         button(c, 0, R.drawable.ic_home, c.getString(R.string.nav_home), v -> nav.go(HOME));
         button(c, 1, R.drawable.ic_pin, c.getString(R.string.nav_maps), v -> launch(Apps.MAPS));
@@ -81,12 +92,13 @@ public final class TopStrip extends FrameLayout {
         time = Ui.add(this, Ui.text(c, 34, Ui.medium, Ui.TEXT), 414, 12, 200, 40);
         date = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 416, 50, 200, 20);
 
-        Ui.add(this, new WeatherIcon(c), 640, 18, 58, 44);
+        weather = Ui.add(this, new WeatherIcon(c), 640, 18, 58, 44);
         temp = Ui.add(this, Ui.text(c, 28, Ui.bold, Ui.TEXT), 706, 14, 150, 34);
         cond = Ui.add(this, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 706, 48, 180, 20);
 
         volValue = levelButton(c, 900, 108, R.drawable.ic_volume, c.getString(R.string.volume), 56, true);
         briValue = levelButton(c, 1014, 116, R.drawable.ic_brightness, c.getString(R.string.brightness), 68, false);
+        showLevels();
 
         wifi = Ui.add(this, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), 1144, 25, 24, 24);
         bt = Ui.add(this, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), 1180, 25, 24, 24);
@@ -120,8 +132,21 @@ public final class TopStrip extends FrameLayout {
         TextView v = Ui.add(box, Ui.text(c, 20, Ui.medium, Ui.TEXT), 48, 14, valueW, 26);
         box.setContentDescription(label);
         Ui.pressable(box, 22);
-        box.setOnClickListener(ev -> LevelDialog.show((Activity) getContext(), volume));
+        box.setOnClickListener(ev -> open(volume));
         return v;
+    }
+
+    private void open(boolean volume) {
+        dialog = LevelDialog.show((Activity) getContext(), volume, volume ? vol : bri);
+        dialog.setOnDismissListener(d -> {
+            dialog = null;
+            showLevels();
+        });
+    }
+
+    private void showLevels() {
+        volValue.setText(Math.round(vol.get() * 100) + "%");
+        briValue.setText(Math.round(bri.get() * 100) + "%");
     }
 
     private void launch(String[] pkgs) {
@@ -133,14 +158,7 @@ public final class TopStrip extends FrameLayout {
     private void refresh() {
         time.setText(Clock.time(c, new Date()));
         date.setText(Clock.date(c, new Date()));
-        boolean has = Weather.temp != Weather.NO_TEMP;
-        temp.setText(has ? Weather.temp + "°" : "--°");
-        volValue.setText(Math.round(Units.get(c).volume(c).get() * 100) + "%");
-        briValue.setText(Math.round(Units.get(c).brightness((Activity) c).get() * 100) + "%");
-        String key = Weather.descKey();
-        int text = key != null ? ClockCard.weatherRes(key)
-                : Loc.allowed(c) ? R.string.weather_waiting_gps : R.string.weather_allow_location;
-        cond.setText(c.getString(text));
+        showWeather();
         ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
         NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
         boolean wifiOn = ni != null && ni.isConnected() && ni.getType() == ConnectivityManager.TYPE_WIFI;
@@ -153,6 +171,20 @@ public final class TopStrip extends FrameLayout {
         bt.setImageTintList(ColorStateList.valueOf(btOn ? Ui.TEXT : Ui.OFF));
     }
 
+    private void showWeather() {
+        boolean has = Weather.temp != Weather.NO_TEMP;
+        temp.setText(has ? Weather.temp + "°" : "--°");
+        String key = Weather.descKey();
+        int text = key != null ? ClockCard.weatherRes(key)
+                : Loc.allowed(c) ? R.string.weather_waiting_gps : R.string.weather_allow_location;
+        cond.setText(c.getString(text));
+        weather.invalidate();
+    }
+
+    @Override public void onLocation(Location l) {
+        Weather.update(c, l, Env.locale(c), this::showWeather);
+    }
+
     @SuppressWarnings("deprecation")
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -160,11 +192,19 @@ public final class TopStrip extends FrameLayout {
         f.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
         f.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
         c.registerReceiver(rx, f);
+        Loc.get(c).add(this);
+        vol.watch(levels);
+        bri.watch(levels);
         refresh();
+        showLevels();
     }
 
     @Override protected void onDetachedFromWindow() {
         c.unregisterReceiver(rx);
+        Loc.get(c).remove(this);
+        vol.unwatch();
+        bri.unwatch();
+        if (dialog != null) dialog.dismiss();
         super.onDetachedFromWindow();
     }
 }

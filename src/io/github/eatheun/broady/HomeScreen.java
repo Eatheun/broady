@@ -1,6 +1,8 @@
 package io.github.eatheun.broady;
 
 import android.app.Activity;
+import android.graphics.Canvas;
+import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -20,39 +22,88 @@ import io.github.eatheun.broady.ui.Ui;
  * The Home screen: the cards layout.json names, where it puts them, and in the order it lists them.
  *
  * <p>The layout is read once for the size of the screen ({@link Look#layout}), so nothing looks at a file while a
- * screen is drawn. A card that cannot be built is left out and the rest are still placed, so one bad card cannot stop
- * the screen from coming up.
+ * screen is drawn. A card that throws while it is built, attached to the screen or measured, or while Home draws it,
+ * is left out and the rest are still placed, so one bad card cannot stop the screen from coming up. A card that throws
+ * later, when it redraws itself alone, is not caught: that would mean drawing Home in software, which a weak unit
+ * cannot afford.
  */
 final class HomeScreen extends FrameLayout {
-    HomeScreen(Activity a, int width, int height) {
+    private static final String TAG = "Broady";
+    private final Activity a;
+
+    HomeScreen(Activity a) {
         super(a);
+        this.a = a;
+    }
+
+    /**
+     * Put up the cards for a screen of this size. Called once Home is on the stage, so that each card is attached as
+     * it is added, where a card that throws on attach can still be caught.
+     */
+    void fill(int width, int height) {
         LayoutFile layout = Look.layout(a, width, height);
         if (layout == null) return;
         for (LayoutFile.Card card : layout.cards()) {
-            View view = build(a, card.id);
-            if (view != null) Ui.add(this, view, card.x, card.y, card.w, card.h);
+            View view = null;
+            try {
+                view = build(a, card.id);
+                if (view != null) Ui.add(this, view, card.x, card.y, card.w, card.h);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "the " + card.id + " card was left out", e);
+                if (view != null) drop(view);
+            }
         }
     }
 
-    /** One card by the name layout.json uses, or null when it cannot be built. */
+    /** One card by the name layout.json uses, or null when the name is not one Home builds. */
     private static View build(Activity a, String id) {
-        try {
-            switch (id) {
-                case "map": return new MapBackdrop(a);
-                case "clock": return new ClockCard(a);
-                case "drive": return new DriveCard(a);
-                case "turn": return new TurnCard(a);
-                case "speed": return new SpeedCard(a);
-                case "shortcuts": return new ShortcutsCard(a);
-                case "media": return new MediaCard(a);
-                case "volume": return SliderCard.volume(a);
-                case "brightness": return SliderCard.brightness(a);
-                default: return null;
-            }
-        } catch (RuntimeException e) {
-            // A card that throws on this unit is left out rather than taking the screen with it.
-            android.util.Log.w("Broady", "the " + id + " card was not built");
-            return null;
+        switch (id) {
+            case "map": return new MapBackdrop(a);
+            case "clock": return new ClockCard(a);
+            case "drive": return new DriveCard(a);
+            case "turn": return new TurnCard(a);
+            case "speed": return new SpeedCard(a);
+            case "shortcuts": return new ShortcutsCard(a);
+            case "media": return new MediaCard(a);
+            case "volume": return SliderCard.volume(a);
+            case "brightness": return SliderCard.brightness(a);
+            default: return null;
         }
+    }
+
+    @Override protected void measureChildWithMargins(View child, int wSpec, int wUsed, int hSpec, int hUsed) {
+        try {
+            super.measureChildWithMargins(child, wSpec, wUsed, hSpec, hUsed);
+        } catch (RuntimeException e) {
+            failed(child, e);
+        }
+    }
+
+    @Override protected boolean drawChild(Canvas canvas, View child, long time) {
+        int saved = canvas.getSaveCount();
+        try {
+            return super.drawChild(canvas, child, time);
+        } catch (RuntimeException e) {
+            canvas.restoreToCount(saved);
+            failed(child, e);
+            return false;
+        }
+    }
+
+    /** A card failed while Home was measuring or drawing it; it is taken off once that pass is over. */
+    private void failed(final View card, RuntimeException e) {
+        Log.w(TAG, "a card was left out", e);
+        post(() -> drop(card));
+    }
+
+    /**
+     * Take a card off Home without telling it, so a card that failed half-way is not asked to undo what it never
+     * did; telling it could throw again.
+     */
+    private void drop(View card) {
+        if (card.getParent() != this) return;
+        detachViewFromParent(card);
+        requestLayout();
+        invalidate();
     }
 }

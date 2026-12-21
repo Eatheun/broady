@@ -5,12 +5,14 @@
  *
  * This is not CSS. It is a small set of rules in a CSS-like shape and only these are read: a block named day,
  * night or both, and inside it lines of name and value. Comments may be written anywhere between the rules.
- * written the way CSS writes them, #RGB, #RRGGBB or #RRGGBBAA. Corners and spacing are design units on the
- * 1280x720 stage, and a font is a family name.
+ * Colours are written the way CSS writes them, #RGB, #RRGGBB or #RRGGBBAA. Corners and spacing are design units
+ * on the 1280x720 stage, and a font is a family name. Corners, spacing and fonts go in the both block only.
+ * Later rules win, so both comes first and day or night can then change one colour.
  *
  * A rule the app does not know, or a file that is missing one of these, is not read at all: Broady keeps the
  * built-in look and writes the reason to the log once. Put your own copy of this file in Broady's folder on the
- * unit to change the look without rebuilding the app.
+ * unit, Android/data/io.github.eatheun.broady/files, to change the look without rebuilding the app. It is read
+ * when Broady starts and again when the day or night theme changes.
  */
 
 /* The corners and spacing every screen shares, and the fonts. These do not change with the theme. */
