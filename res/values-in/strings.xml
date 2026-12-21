@@ -202,4 +202,35 @@
     <string name="homeswitch_fail_no_adb">USB debugging sudah aktif, tapi headunit ini belum membuka ADB untuk aplikasi (port 5555). Buka sekali dari komputer dengan: adb tcpip 5555, lalu ketuk tombolnya lagi.</string>
     <string name="homeswitch_fail_refused">Headunit ini menolak mengganti tampilan utama lewat ADB.</string>
     <string name="homeswitch_fail_title">Belum berhasil</string>
+
+    <!-- Custom cards: Settings rows and the approval prompts -->
+    <string name="settings_custom_cards_title">Kartu kustom</string>
+    <string name="settings_custom_cards_desc">Kartu HTML dari folder Broady. Tekan lama tombolnya untuk mematikan semuanya.</string>
+    <string name="settings_devmode_title">Mode pengembang</string>
+    <string name="settings_devmode_desc">Kartu dimuat tanpa persetujuan saat mengedit. Mati sendiri saat restart.</string>
+    <string name="settings_usb_title">Debugging USB</string>
+    <string name="settings_usb_desc">Perintah sistem butuh ini aktif. Kartu biasa tidak butuh.</string>
+    <string name="settings_usb_warning">Debugging USB aktif: unit terbuka untuk siapa saja di jaringan yang sama. Matikan saat tidak dibutuhkan.</string>
+    <string name="toast_custom_cards_off">Kartu kustom mati. Buka Pengaturan untuk menghidupkannya lagi.</string>
+    <string name="card_approve_title">Izinkan kartu ini?</string>
+    <string name="card_approve_needs">Kartu ini butuh:</string>
+    <string name="card_approve_internet">Akses internet ke:</string>
+    <string name="card_approve_button">Izinkan</string>
+    <string name="card_deny_button">Bukan sekarang</string>
+    <string name="card_sys_warn_title">Perintah sistem</string>
+    <string name="card_sys_warn_message">Kartu ini dapat menjalankan perintah shell di head unit. Ini dapat mengubah cara unit bekerja. Hanya izinkan kartu yang Anda percaya. Perintah sistem butuh debugging USB aktif.</string>
+    <string name="card_sys_allow">Izinkan perintah sistem</string>
+    <string name="card_broken">%1$s rusak di baris %2$d. Versi terakhir yang berfungsi masih ditampilkan.</string>
+    <string name="card_broken_hidden">%1$s rusak di baris %2$d. Kartu tidak ditampilkan.</string>
+    <string name="card_denied">Kartu ini tidak diizinkan. Buka lagi untuk menyetujuinya.</string>
+    <string name="card_perm_speed">Membaca kecepatan</string>
+    <string name="card_perm_music">Membaca yang sedang diputar</string>
+    <string name="card_perm_weather">Membaca cuaca</string>
+    <string name="card_perm_navigation">Membaca petunjuk navigasi</string>
+    <string name="card_perm_theme">Membaca tema (siang atau malam)</string>
+    <string name="card_perm_open_apps">Membuka aplikasi</string>
+    <string name="card_perm_music_control">Mengontrol pemutaran musik</string>
+    <string name="card_perm_volume">Mengubah volume</string>
+    <string name="card_perm_brightness">Mengubah kecerahan</string>
+    <string name="card_perm_system_commands">Menjalankan perintah sistem</string>
 </resources>

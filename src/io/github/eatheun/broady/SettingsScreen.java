@@ -19,10 +19,12 @@ import android.widget.Toast;
 
 import java.util.Locale;
 
+import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.units.LocalAdb;
 import io.github.eatheun.broady.units.Unit;
 import io.github.eatheun.broady.units.UnitInfo;
 import io.github.eatheun.broady.units.Units;
@@ -36,8 +38,8 @@ final class SettingsScreen extends ScrollView {
     private static final String[] TEXT_SIZES = {"small", "normal", "large"};
 
     private static final float ROW_H = 66, BTN_Y = 8, BTN_H = 50, STEP = 74, TOP = 96;
-    /** Fourteen rows, then the version line. */
-    private static final float CONTENT_H = TOP + 13 * STEP + ROW_H + 42;
+    /** Seventeen rows, then the version line. */
+    private static final float CONTENT_H = TOP + 16 * STEP + ROW_H + 42;
 
     /**
      * The rows run from the theme's content edge to 24 short of the far edge (128..1256 in the built-in theme), and
@@ -49,7 +51,9 @@ final class SettingsScreen extends ScrollView {
     /** The scroll position to start at, in design units. */
     private final float startAt;
     private FrameLayout content;
-    private final TextView langBtn, launcherBtn, locBtn, notifBtn, brightBtn;
+    private final TextView langBtn, launcherBtn, locBtn, notifBtn, brightBtn, customBtn, usbBtn;
+    private final TextView usbDescView;
+    private final TextView[] devBtns = new TextView[2];
     private final TextView[] themeBtns = new TextView[THEMES.length];
     private final TextView[] sideBtns = new TextView[2];
     private final TextView[] speedBtns = new TextView[2];
@@ -146,6 +150,42 @@ final class SettingsScreen extends ScrollView {
                 a.getString(R.string.settings_android_desc),
                 v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
         state(sys, false, "", a.getString(R.string.action_open));
+        // USB debugging: the description itself warns while it is on, because system commands need it and
+        // leaving it on leaves the unit open to anyone on the same network.
+        FrameLayout usb = Ui.add(content, new FrameLayout(a), edge, y += STEP, rowW, ROW_H);
+        usb.setBackground(Ui.card());
+        usb.setTag(a.getString(R.string.settings_usb_title));
+        TextView usbTitle = Ui.add(usb, Ui.text(a, 21, Ui.medium, Ui.TEXT), 28, 7, 700, 28);
+        usbTitle.setText(a.getString(R.string.settings_usb_title));
+        usbDescView = Ui.add(usb, Ui.text(a, 16, Ui.regular, Ui.TEXT2), 28, 37, end - 250, 22);
+        Ui.textIn(usbDescView, a.getString(R.string.settings_usb_desc), 16, end - 250);
+        usbBtn = Ui.add(usb, Ui.text(a, 18, Ui.medium, Ui.WHITE), end - 200, BTN_Y, 200, BTN_H);
+        usbBtn.setGravity(Gravity.CENTER);
+        usbBtn.setText(a.getString(R.string.action_open));
+        Ui.pressable(usbBtn, 26);
+        usbBtn.setOnClickListener(v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
+        customBtn = row(y += STEP, a.getString(R.string.settings_custom_cards_title),
+                a.getString(R.string.settings_custom_cards_desc),
+                v -> {
+                    CustomCards.setRecovery(act, !CustomCards.recoveryOn(act));
+                    refresh();
+                });
+        // A long press turns every custom file off and restarts, so a crashing card cannot lock the user out.
+        customBtn.setOnLongClickListener(v -> {
+            CustomCards.setRecovery(act, true);
+            Toast.makeText(act, act.getString(R.string.toast_custom_cards_off), Toast.LENGTH_LONG).show();
+            act.recreate();
+            return true;
+        });
+        FrameLayout dev = rowBox(y += STEP, a.getString(R.string.settings_devmode_title),
+                a.getString(R.string.settings_devmode_desc), 700);
+        for (int i = 0; i < 2; i++) {
+            final boolean on = i == 0;
+            devBtns[i] = choice(dev, i, 2, 172, onOff[i], v -> {
+                CustomCards.setDeveloperMode(on);
+                refresh();
+            });
+        }
 
         TextView ver = Ui.add(content, Ui.text(a, 15, Ui.regular, Ui.TEXT3), edge + 12, y + ROW_H + 12, 600, 20);
         ver.setText(a.getString(R.string.app_name) + " " + version());
@@ -282,6 +322,12 @@ final class SettingsScreen extends ScrollView {
         state(locBtn, Loc.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
         state(notifBtn, Media.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_open));
         state(brightBtn, Settings.System.canWrite(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
+        boolean usbOn = LocalAdb.debuggingOn(act);
+        usbDescView.setText(usbOn ? act.getString(R.string.settings_usb_warning) : act.getString(R.string.settings_usb_desc));
+        Ui.textIn(usbDescView, usbDescView.getText().toString(), 16, end - 250);
+        state(usbBtn, usbOn, act.getString(R.string.status_active), act.getString(R.string.action_open));
+        state(customBtn, !CustomCards.recoveryOn(act), act.getString(R.string.toggle_on), act.getString(R.string.toggle_off));
+        select(devBtns, CustomCards.developerMode() ? 0 : 1);
     }
 
     private static int indexOf(String[] values, String v) {

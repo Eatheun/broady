@@ -204,4 +204,35 @@
     <string name="homeswitch_fail_no_adb">USB debugging is on, but this head unit has not opened ADB to apps (port 5555). Open it once from a computer with: adb tcpip 5555, then tap the button again.</string>
     <string name="homeswitch_fail_refused">This head unit refused to change the home screen over ADB.</string>
     <string name="homeswitch_fail_title">That did not work</string>
+
+    <!-- Custom cards: Settings rows and the approval prompts -->
+    <string name="settings_custom_cards_title">Custom cards</string>
+    <string name="settings_custom_cards_desc">HTML cards from Broady\'s folder. Long-press the button to turn them all off.</string>
+    <string name="settings_devmode_title">Developer mode</string>
+    <string name="settings_devmode_desc">Cards load without approval while editing. Turns itself off at restart.</string>
+    <string name="settings_usb_title">USB debugging</string>
+    <string name="settings_usb_desc">System commands need it on. Normal cards do not.</string>
+    <string name="settings_usb_warning">USB debugging is on: the unit is open to anyone on the same network. Turn it off when you do not need it.</string>
+    <string name="toast_custom_cards_off">Custom cards are off. Open Settings to turn them back on.</string>
+    <string name="card_approve_title">Allow this card?</string>
+    <string name="card_approve_needs">This card needs:</string>
+    <string name="card_approve_internet">Internet access to:</string>
+    <string name="card_approve_button">Allow</string>
+    <string name="card_deny_button">Not now</string>
+    <string name="card_sys_warn_title">System commands</string>
+    <string name="card_sys_warn_message">This card can run shell commands on the head unit. That can change how the unit works. Only allow cards you trust. System commands need USB debugging on.</string>
+    <string name="card_sys_allow">Allow system commands</string>
+    <string name="card_broken">%1$s is broken at line %2$d. The last working version is still shown.</string>
+    <string name="card_broken_hidden">%1$s is broken at line %2$d. The card is not shown.</string>
+    <string name="card_denied">This card is not allowed. Open it again to approve it.</string>
+    <string name="card_perm_speed">Read the speed</string>
+    <string name="card_perm_music">Read what is playing</string>
+    <string name="card_perm_weather">Read the weather</string>
+    <string name="card_perm_navigation">Read navigation directions</string>
+    <string name="card_perm_theme">Read the theme (day or night)</string>
+    <string name="card_perm_open_apps">Open apps</string>
+    <string name="card_perm_music_control">Control music playback</string>
+    <string name="card_perm_volume">Change the volume</string>
+    <string name="card_perm_brightness">Change the brightness</string>
+    <string name="card_perm_system_commands">Run system commands</string>
 </resources>
