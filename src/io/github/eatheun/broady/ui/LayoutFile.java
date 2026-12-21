@@ -8,11 +8,12 @@ import java.util.Map;
 /**
  * Reads a Broady layout file: which cards appear on the Home screen, where each one sits, and for which screen size.
  *
- * <p>The file is JSON, read by {@link Json}. It holds a {@code default} list of cards and any number of {@code
- * screens}, each naming a screen size; the first screen whose size matches the real one wins, and the {@code
- * default} list is used when no screen matches. The size is the pixels of the area Broady is drawn in, the screen
- * less any system bar that stays on it. Every card is an object with an {@code id} and the four numbers
- * {@code x}, {@code y}, {@code w} and {@code h}, in design units on the 1280x720 stage.
+ * <p>The file is JSON, read by {@link Json}. It holds {@code "format": 1}, a {@code default} list of cards and, if
+ * it likes, a {@code screens} list. Each screen is an object with a {@code width}, a {@code height} and its own
+ * {@code cards} list; the first screen whose size matches the real one wins, and the {@code default} list is used
+ * when no screen matches. The size is the pixels of the area Broady is drawn in, the screen less any system bar
+ * that stays on it. Every card is an object with an {@code id} and the four numbers {@code x}, {@code y}, {@code w}
+ * and {@code h}, in design units on the 1280x720 stage; {@code w} and {@code h} must be more than zero.
  *
  * <p>A file that is damaged, that names a card this app does not know, or that leaves out a number is rejected whole,
  * whichever screen size the mistake is in: {@link #parse} returns null and the caller keeps the built-in layout, so a
@@ -85,7 +86,7 @@ public final class LayoutFile {
         return new LayoutFile(hit != null ? hit : def);
     }
 
-    /** One card object, or null when it is malformed. */
+    /** A list of cards, or null when it is not a list or any card in it is malformed. */
     private static List<Card> cards(Object list, String[] known) {
         if (!(list instanceof List)) return null;
         List<Card> out = new ArrayList<Card>();

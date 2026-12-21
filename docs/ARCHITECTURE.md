@@ -132,18 +132,29 @@ widen it without breaking files written now.
     { "id": "map", "x": 0, "y": 0, "w": 1280, "h": 720 },
     { "id": "turn", "x": 20, "y": 106, "w": 264, "h": 100 }
   ],
-  "screens": []
+  "screens": [
+    {
+      "width": 1280, "height": 672,
+      "cards": [
+        { "id": "map", "x": 0, "y": 0, "w": 1280, "h": 720 },
+        { "id": "speed", "x": 20, "y": 218, "w": 264, "h": 140 }
+      ]
+    }
+  ]
 }
 ```
 
-Cards are added in the order they are listed, so the first is furthest back: that is how the map
-becomes the screen and the panels float over it. `screens` holds the same list for one screen size
-instead of `default`, matched by `width` and `height`. Those are the pixels of the area Broady is
-drawn in: the screen less any system bar that stays on it, so a 1280x720 unit with a 48-pixel
-navigation bar is 1280x672. Whenever Broady reads a `layout.json` of your own it writes the size it
-looked for to the log (tag `Broady`, `adb logcat -s Broady`). A card whose name is unknown, or an
-entry missing a number, in any of the lists means the whole file is refused and the built-in layout
-is used.
+`format` must be 1. `default` is the list of cards for any screen size. Cards are added in the
+order they are listed, so the first is furthest back: that is how the map becomes the screen and
+the panels float over it. `screens` may be left out; each entry in it names one screen size with
+`width` and `height` and gives its own list in `cards`, and the first entry whose size matches is
+used instead of `default`. Those are the pixels of the area Broady is drawn in: the screen less any
+system bar that stays on it, so a 1280x720 unit with a 48-pixel navigation bar is 1280x672.
+Whenever Broady reads a `layout.json` of your own it writes the size it looked for to the log (tag
+`Broady`, `adb logcat -s Broady`). Any of these, in any of the lists, means the whole file is
+refused and the built-in layout is used: a `format` other than 1, a missing `default`, a card whose
+name is unknown, a card missing a number or with a `w` or `h` of zero or less, or a screen entry
+missing its `width`, `height` or `cards`.
 
 A card that is named but throws while it is built, attached or measured, or while Home draws it, is
 left out and the rest are still placed. A card that throws later, when it redraws itself alone, is

@@ -39,8 +39,6 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
     /** Where each menu button sits, and the gap between them. */
     private static final float[] SLOT_X = {25f, 87f, 149f, 211f, 273f};
 
-    private final ImageView[] icons = new ImageView[SLOT_X.length];
-    private final FrameLayout[] boxes = new FrameLayout[SLOT_X.length];
     private final TextView time, date, temp, cond;
     private final WeatherIcon weather;
     private final ImageView wifi, bt;
@@ -71,7 +69,6 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
         button(c, 2, R.drawable.ic_music, c.getString(R.string.nav_music), v -> Menu.music(getContext()));
         button(c, 3, R.drawable.ic_grid, c.getString(R.string.nav_apps), v -> nav.go(APPS));
         button(c, 4, R.drawable.ic_gear, c.getString(R.string.nav_settings), v -> nav.go(SETTINGS));
-        select(HOME);
 
         View line = new View(c);
         line.setBackgroundColor(Ui.LINE);
@@ -96,22 +93,17 @@ public final class TopStrip extends FrameLayout implements Loc.Listener {
         refresh();
     }
 
+    /** One menu button. The first, Home, is shown as the current screen, because the strip is only on Home. */
     private void button(Context c, int slot, int res, String label, View.OnClickListener onClick) {
+        boolean on = slot == 0;
         FrameLayout box = Ui.add(this, new FrameLayout(c), SLOT_X[slot] - 13, 11, 52, 52);
-        icons[slot] = Ui.add(box, Ui.icon(c, res, Ui.TEXT2), 13, 13, 26, 26);
+        ImageView icon = Ui.add(box, Ui.icon(c, res, Ui.TEXT2), 13, 13, 26, 26);
+        icon.setImageTintList(ColorStateList.valueOf(on ? Ui.SELECT_FG : Ui.TEXT2));
         box.setOnClickListener(onClick);
         box.setContentDescription(label);
         Ui.pressable(box, 22);
-        boxes[slot] = box;
-    }
-
-    void select(int screen) {
-        for (int i = 0; i < SLOT_X.length; i++) {
-            boolean on = i == 0 ? screen == HOME : i == 3 ? screen == APPS : i == 4 ? screen == SETTINGS : false;
-            boxes[i].setSelected(on);
-            boxes[i].setBackground(on ? Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B) : null);
-            icons[i].setImageTintList(ColorStateList.valueOf(on ? Ui.SELECT_FG : Ui.TEXT2));
-        }
+        box.setSelected(on);
+        if (on) box.setBackground(Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B));
     }
 
     /** One top-strip button that opens the level dialog for volume or brightness. */
