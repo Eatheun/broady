@@ -340,5 +340,34 @@ on_screen nav_hint || fail "Home did not open without the shortcuts card"
 logged "the shortcuts card was left out" || fail "the card that throws was not reported in the log"
 apply_prefs lang=en
 
+# Custom cards: a broken card.json and a card whose script throws must both leave Home up, with the
+# rest of the layout standing. The cards come from examples/cards, as a user would put them in.
+log "custom cards: a broken card.json"
+CARDS="$LOOK/cards"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
+printf '{\n  "format": 1,\n  "id": "hello\n}\n' > "$TMP/card.json"
+adb push "$TMP/card.json" "$CARDS/hello/card.json" >/dev/null || fail "could not put a broken card.json"
+adb logcat -c >/dev/null 2>&1 || true
+apply_prefs lang=en
+open_app
+check_alive
+on_screen shortcuts_title || fail "Home did not open with a broken card.json"
+logged "card.json is broken at line" || fail "the broken card.json was not reported in the log"
+
+log "custom cards: a script that throws"
+adb shell rm -rf "$CARDS/hello" >/dev/null 2>&1 || true
+adb shell mkdir -p "$CARDS/crashy" >/dev/null 2>&1 || true
+adb push "$ROOT/examples/cards/crashy/." "$CARDS/crashy/" >/dev/null || fail "could not put the crashy card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:crashy", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+# Approving the card is a tap on its prompt; the script then throws and the card is dropped.
+open_app
+check_alive
+on_screen shortcuts_title || fail "Home did not open with the crashing card"
+
+adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true
+clear_look
+apply_prefs lang=en
+
 adb shell rm -f /sdcard/broady-ui.xml >/dev/null 2>&1 || true
 log "done: $(ls "$SHOTS"/*.png | wc -l) screenshots"
