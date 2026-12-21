@@ -50,6 +50,21 @@ public class LayoutFileTest {
         assertEquals("media", LayoutFile.parse(text, 800, 480, KNOWN).cards().get(0).id);
     }
 
+    /** A {@code custom:<id>} card is a name Home can try to build; the card itself may still be missing. */
+    @Test public void acceptsACustomCardId() {
+        LayoutFile f = LayoutFile.parse(file("      {\"id\": \"custom:hello\", \"x\": 0, \"y\": 0, \"w\": 100, \"h\": 100}"),
+                1280, 720, KNOWN);
+        assertNotNull(f);
+        assertEquals("custom:hello", f.cards().get(0).id);
+        assertEquals("hello", LayoutFile.customCardId("custom:hello"));
+        assertNull(LayoutFile.customCardId("clock"));
+        for (String bad : new String[] {"custom:", "custom:Hello", "custom:../x", "custom:a b", "custom:1x"}) {
+            assertNull("must be rejected: " + bad, LayoutFile.parse(
+                    file("      {\"id\": \"" + bad + "\", \"x\": 0, \"y\": 0, \"w\": 10, \"h\": 10}"),
+                    1280, 720, KNOWN));
+        }
+    }
+
     @Test public void readsAnEmptyLayout() {
         assertEquals(0, LayoutFile.parse(file(""), 1280, 720, KNOWN).cards().size());
     }

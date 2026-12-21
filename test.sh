@@ -60,6 +60,9 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/GpsSpeed.java" "$SRC/core/TilesCache.java" \
     "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
     "$SRC/ui/Json.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/LayoutFile.java" \
+    "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \
+    "$SRC/cards/custom/CardCheck.java" "$SRC/cards/custom/CardFingerprint.java" \
+    "$SRC/cards/custom/BridgeRules.java" "$SRC/cards/custom/Recovery.java" \
     "$SRC/core/Weather.java" $(find test -name '*.java')
 
 TESTS=$(cd test && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g')

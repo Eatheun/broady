@@ -26,6 +26,29 @@ public final class LayoutFile {
     /** The cards Home can build, by the name a layout file uses. An unknown name rejects the file. */
     public static final String[] CARDS = {"map", "clock", "drive", "turn", "speed", "shortcuts", "media", "volume", "brightness"};
 
+    /** The prefix a layout file uses for a custom card: {@code custom:hello} is the card with id {@code hello}. */
+    public static final String CUSTOM_PREFIX = "custom:";
+
+    /** Whether {@code id} names a custom card, {@code custom:} followed by a card id. The card itself may still be
+     *  missing or broken; that is decided when Home builds it, so a bad custom card leaves the rest of the layout
+     *  standing. */
+    public static boolean isCustom(String id) {
+        return customCardId(id) != null;
+    }
+
+    /** The card id behind a {@code custom:} layout id, or null when the id is not a well-formed one. */
+    public static String customCardId(String id) {
+        if (id == null || !id.startsWith(CUSTOM_PREFIX)) return null;
+        String rest = id.substring(CUSTOM_PREFIX.length());
+        if (rest.isEmpty() || rest.length() > 64) return null;
+        if (!Character.isLowerCase(rest.charAt(0))) return null;
+        for (int i = 0; i < rest.length(); i++) {
+            char c = rest.charAt(i);
+            if (!(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '_')) return null;
+        }
+        return rest;
+    }
+
     /** One card on the Home screen: which one, and where. */
     public static final class Card {
         /** The card's name, as {@code HomeScreen} knows it. */
@@ -94,7 +117,7 @@ public final class LayoutFile {
             if (!(item instanceof Map)) return null;
             @SuppressWarnings("unchecked") Map<String, Object> o = (Map<String, Object>) item;
             Object id = o.get("id");
-            if (!(id instanceof String) || !isKnown((String) id, known)) return null;
+            if (!(id instanceof String) || (!isKnown((String) id, known) && !isCustom((String) id))) return null;
             Float x = number(o.get("x")), y = number(o.get("y"));
             Float w = number(o.get("w")), h = number(o.get("h"));
             if (x == null || y == null || w == null || h == null) return null;
