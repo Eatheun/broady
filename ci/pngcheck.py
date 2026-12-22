@@ -99,4 +99,5 @@ def main():
     print("%s: %dx%d, %d distinct colours" % (path, width, height, len(seen)))
 
 
-main()
+if __name__ == "__main__":
+    main()

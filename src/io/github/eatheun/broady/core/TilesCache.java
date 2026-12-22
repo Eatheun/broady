@@ -35,6 +35,15 @@ public final class TilesCache {
         return queue.pollFirst();
     }
 
+    /**
+     * Drop every request still waiting, so nothing more is loaded while the map is hidden. A tile already taken through
+     * {@link #next} stays requested until {@link #done}, and tiles that failed keep their retry delay.
+     */
+    public void clear() {
+        pending.removeAll(queue);
+        queue.clear();
+    }
+
     /** Record the result of one tile taken through {@link #next}. */
     public void done(String key, boolean ok, long now) {
         pending.remove(key);

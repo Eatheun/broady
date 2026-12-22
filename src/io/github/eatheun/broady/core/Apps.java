@@ -31,6 +31,7 @@ import java.util.Set;
 /**
  * The installed app list with icons, category (Navigation/Media/System), hidden apps and open counts.
  * Loaded on a background thread and reloaded automatically when an app is installed, updated or removed.
+ * While Broady is hidden the icons keep no pixels ({@link #letGo}); each is decoded again when it is next drawn.
  */
 public final class Apps {
     public static final int OTHER = 0, NAV = 1, MEDIA = 2, SYSTEM = 3;
@@ -47,9 +48,10 @@ public final class Apps {
         public final ComponentName cn;
         public final String label;
         public final int cat;
-        public final Bitmap icon;
+        /** Null when the app's icon could not be drawn. */
+        public final AppIcon icon;
 
-        public App(ComponentName cn, String label, int cat, Bitmap icon) {
+        public App(ComponentName cn, String label, int cat, AppIcon icon) {
             this.cn = cn;
             this.label = label;
             this.cat = cat;
@@ -70,6 +72,8 @@ public final class Apps {
     }
 
     private static Apps instance;
+    /** Broady is hidden, from {@link #letGo} until {@link #shown}. Main thread only. */
+    private static boolean hidden;
 
     private final Context ctx;
     private final SharedPreferences prefs;
@@ -81,6 +85,26 @@ public final class Apps {
     public static Apps get(Context c) {
         if (instance == null) instance = new Apps(c.getApplicationContext());
         return instance;
+    }
+
+    /**
+     * Broady is hidden: free every icon's pixels, and those of a list that finishes loading before it is shown again.
+     * The list is not loaded for this when nothing has needed it yet. Returns how many icons let go.
+     */
+    public static int letGo() {
+        hidden = true;
+        return instance == null ? 0 : free(instance.all);
+    }
+
+    /** Broady can be seen again: an icon keeps its pixels once more after it is drawn. */
+    public static void shown() {
+        hidden = false;
+    }
+
+    private static int free(List<App> list) {
+        int n = 0;
+        for (App a : list) if (a.icon != null && a.icon.letGo()) n++;
+        return n;
     }
 
     private Apps(Context c) {
@@ -203,6 +227,7 @@ public final class Apps {
         new Thread(() -> {
             final List<App> list = load(size);
             main.post(() -> {
+                if (hidden) free(list);
                 all = list;
                 loaded = true;
                 loading = false;
@@ -227,9 +252,9 @@ public final class Apps {
             ComponentName cn = new ComponentName(ai.packageName, ai.name);
             if (!seen.add(cn.flattenToShortString())) continue;
             String label = String.valueOf(ri.loadLabel(pm)).trim();
-            Bitmap icon;
+            AppIcon icon;
             try {
-                icon = render(sharpIcon(pm, ri), size);
+                icon = AppIcon.of(render(sharpIcon(pm, ri), size));
             } catch (RuntimeException e) {
                 icon = null;
             }

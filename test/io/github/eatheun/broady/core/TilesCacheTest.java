@@ -92,6 +92,43 @@ public class TilesCacheTest {
         assertTrue(c.request("a", NOW + 1));
     }
 
+    @Test public void clearDropsTheWaitingRequestsSoTheyCanBeAskedForAgain() {
+        TilesCache c = new TilesCache();
+        assertTrue(c.request("a", NOW));
+        assertTrue(c.request("b", NOW));
+        c.clear();
+        assertNull(c.next());
+
+        assertTrue(c.request("a", NOW));
+        assertTrue(c.request("b", NOW));
+        assertEquals("b", c.next());
+        assertEquals("a", c.next());
+        assertNull(c.next());
+    }
+
+    @Test public void clearKeepsATileBeingLoadedRequestedUntilItIsDone() {
+        TilesCache c = new TilesCache();
+        assertTrue(c.request("a", NOW));
+        assertTrue(c.request("b", NOW));
+        assertEquals("b", c.next());
+        c.clear();
+        assertFalse(c.request("b", NOW));
+        assertNull(c.next());
+
+        c.done("b", true, NOW);
+        assertTrue(c.request("b", NOW));
+    }
+
+    @Test public void clearKeepsTheRetryDelayOfAFailedTile() {
+        TilesCache c = new TilesCache();
+        assertTrue(c.request("a", NOW));
+        assertEquals("a", c.next());
+        c.done("a", false, NOW);
+        c.clear();
+        assertFalse(c.request("a", NOW + 29_999L));
+        assertTrue(c.request("a", NOW + 30_000L));
+    }
+
     @Test public void diskIsLeftAloneUpToFortyMebibytes() throws IOException {
         File[] byAge = tiles(40);
         TilesCache.trim(tmp.getRoot());

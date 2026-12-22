@@ -56,7 +56,7 @@ public final class AppPicker {
                     tv.setText(c.getString(R.string.action_clear));
                 } else {
                     iv.setImageTintList(null);
-                    iv.setImageBitmap(a.icon);
+                    iv.setImageDrawable(a.icon != null ? a.icon.drawable(c.getResources()) : null);
                     tv.setText(a.label);
                 }
                 return row;

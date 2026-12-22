@@ -21,6 +21,9 @@
 # while the card is on screen, and recovery mode must use the built-in look whatever files
 # are in Broady's folder.
 #
+# Then Home is hidden behind another app and shown again: Broady must say it let go of its app
+# icons, and Home must come back the same, pixel for pixel, below the clock and date.
+#
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again.
 #
@@ -38,7 +41,8 @@
 # Fails when the app crashes, is not in front, the screen is not the one expected, the
 # screenshot size is wrong, the screenshot is blank, a setting is not stored, the last
 # Settings row cannot be scrolled to, a clickable or adjustable control has no spoken
-# description (ci/check_a11y.py), or the right-to-left layout is wrong (ci/check_rtl.py).
+# description (ci/check_a11y.py), the right-to-left layout is wrong (ci/check_rtl.py), or Home
+# does not come back the same after being hidden (ci/samepng.py).
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
 # the pictures; only the Auto theme check switches it on, and back off after. The clock and
@@ -512,6 +516,26 @@ logged "recovery mode is on: layout.json is not read" || fail "recovery mode did
 
 clear_look
 apply_prefs lang=en
+
+# ---------- hidden, then shown again ----------
+# Hidden behind another app, Broady frees the pixels of its app icons and its map tiles, and
+# draws them again when Home is back: the icons from a saved copy, the tiles from the disk cache.
+# The shortcuts show app icons, so Home must look the same as before it was hidden. The top strip
+# is left out of the comparison, because the clock and date change with the time; it ends above
+# row 100 on this screen. Location is off, so there is no map and no tile to let go of here;
+# ci/perf.sh measures the memory that is freed.
+log "Home hidden behind another app, and shown again"
+open_app
+shot home-before-hidden shortcuts_title
+adb logcat -c >/dev/null 2>&1 || true
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+sleep 4
+adb logcat -d -s Broady:I | grep -qE "hidden: let go of [0-9]+ map tiles and [1-9][0-9]* app icons" ||
+    fail "Broady did not let go of its app icons when it was hidden"
+open_app
+shot home-after-hidden shortcuts_title
+python3 "$HERE/samepng.py" "$SHOTS/home-before-hidden.png" "$SHOTS/home-after-hidden.png" 100 ||
+    fail "Home did not come back the same after being hidden"
 
 # ---------- the Auto theme follows the sun ----------
 # Two places on the equator, where the sun is up from about 06:00 to 18:00 local solar time all

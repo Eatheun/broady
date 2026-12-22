@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -17,6 +16,7 @@ import java.util.Date;
 
 import io.github.eatheun.broady.cards.Clock;
 import io.github.eatheun.broady.cards.Menu;
+import io.github.eatheun.broady.core.AppIcon;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
@@ -143,11 +143,11 @@ final class Sidebar extends FrameLayout {
             Ui.pressable(this, 22);
         }
 
-        void app(Bitmap b, String text) {
-            if (b == null) return;
+        void app(AppIcon appIcon, String text) {
+            if (appIcon == null) return;
             hasApp = true;
             icon.setImageTintList(null);
-            icon.setImageBitmap(b);
+            icon.setImageDrawable(appIcon.drawable(getResources()));
             icon.setLayoutParams(Ui.at(2, 2, 48, 48));
             box.setBackground(null);
             label.setText(text);

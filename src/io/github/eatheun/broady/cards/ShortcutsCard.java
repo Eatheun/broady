@@ -125,7 +125,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
             ImageView iv = icons[i];
             if (a != null && a.icon != null) {
                 iv.setImageTintList(null);
-                iv.setImageBitmap(a.icon);
+                iv.setImageDrawable(a.icon.drawable(getResources()));
                 iv.setBackground(null);
                 iv.setPadding(0, 0, 0, 0);
                 labels[i].setText(a.label);

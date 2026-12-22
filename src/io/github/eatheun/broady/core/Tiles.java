@@ -16,6 +16,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -23,6 +24,9 @@ import java.util.List;
  * It follows the OSM tile policy: a clear User-Agent, attribution and caching, with no bulk download up front.
  * Kept in memory (about 8 MB, RGB_565) and in a disk cache (7 days, at most about 40 MB), so a road driven often is
  * not downloaded again. One download thread; the newest request goes first because the car keeps moving.
+ *
+ * <p>While Broady is hidden nothing is kept in memory ({@link #letGo}): the map asks for its tiles again when it is
+ * next drawn, and they come back from the disk cache.
  */
 public final class Tiles {
     public static final String OSM = "osm";
@@ -37,6 +41,8 @@ public final class Tiles {
     private static final String AGENT = "Broady/0.3.0 (+https://github.com/Eatheun/broady)";
 
     private static Tiles instance;
+    /** Broady is hidden, from {@link #letGo} until {@link #shown}. Main thread only. */
+    private static boolean hidden;
 
     private final Context ctx;
     private final File dir;
@@ -61,6 +67,29 @@ public final class Tiles {
         Thread t = new Thread(this::work, "tiles");
         t.setDaemon(true);
         t.start();
+    }
+
+    /**
+     * Broady is hidden: free the tiles in memory, drop the requests still waiting, and drop any tile that finishes
+     * loading before it is shown again. Nothing is started for this when there was no map. Returns how many tiles let go.
+     */
+    public static int letGo() {
+        hidden = true;
+        if (instance == null) return 0;
+        synchronized (instance.cache) {
+            instance.cache.clear();
+        }
+        // The map takes its tiles from here at each draw and keeps none, and a frame Android still has to draw keeps
+        // its own reference, so the pixels can be freed now rather than when the garbage collector next runs.
+        Collection<Bitmap> held = instance.mem.snapshot().values();
+        instance.mem.evictAll();
+        for (Bitmap b : held) b.recycle();
+        return held.size();
+    }
+
+    /** Broady can be seen again: tiles are kept in memory once more. */
+    public static void shown() {
+        hidden = false;
     }
 
     public void add(Listener l) {
@@ -102,6 +131,10 @@ public final class Tiles {
                 final Bitmap fb = b;
                 final String fk = key;
                 main.post(() -> {
+                    if (hidden) {
+                        fb.recycle();
+                        return;
+                    }
                     mem.put(fk, fb);
                     for (Listener l : new ArrayList<>(listeners)) l.onTile();
                 });

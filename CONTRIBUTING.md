@@ -67,7 +67,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   store and show the choice, or when the right-to-left layout is wrong. Fail too when Home does not
   follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
   `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
-  broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix.
+  broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix,
+  or when Home does not come back the same after it was hidden behind another app.
   Last, install the APK afresh, and fail unless the first-run card comes up, its three one-tap grants
   and Done bring up a working Home, and a grant taken back brings the card back; the run logs the taps
   it took in Broady and in Android's own screens.

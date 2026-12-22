@@ -69,6 +69,16 @@ the next tap goes the way the unit has without it.
 Location is asked for from the card or the Settings row only, never at start; once Android stops
 asking, the next ask opens Broady's app info instead.
 
+Nothing that only showing needs is kept while Broady is hidden. `onStop` lets go of the map tiles in
+memory, the map's waiting tile requests and the pixels of the app icons (`HomeActivity.letGo`, which
+logs `hidden: let go of ...`); a tile or an app list that finishes loading while hidden keeps no
+pixels either. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or above does the same, but Android sends it
+only once the process has dropped to the background, and the notification listener, once it has
+access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
+the disk cache, and each icon is decoded again from its PNG copy as it is drawn. Android drops the
+drawn frames of a hidden window itself, and the cards' own timers - the player's 1 s progress and the
+speedometer's check for a fix that stopped - stop whenever their card is not seen.
+
 ## Layout and theme
 
 Every position in the code is written in 1280x720 design units and turned into pixels by `Env.px()`,
@@ -246,10 +256,10 @@ only the built-in theme and layout - until the user turns them back on.
   `HomeActivity` checks every minute, once more as soon as the first fix comes, and whenever the
   night mode changes.
 - `Tiles` downloads 256 px map tiles from the OpenStreetMap tile server. It keeps them in an 8 MB
-  memory cache and a disk cache that lives 7 days and is trimmed to about 40 MB. One download thread
-  works through a queue of at most 24 tiles, newest first, because the car keeps moving. `TilesCache`
-  holds the queue, the ages and the retry delay as pure rules; `LiveMap` turns light tiles into dark
-  ones with a colour matrix.
+  memory cache while Broady can be seen, and in a disk cache that lives 7 days and is trimmed to
+  about 40 MB. One download thread works through a queue of at most 24 tiles, newest first, because
+  the car keeps moving. `TilesCache` holds the queue, the ages and the retry delay as pure rules;
+  `LiveMap` turns light tiles into dark ones with a colour matrix.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The city
   name comes from Android's own Geocoder.
@@ -259,7 +269,8 @@ only the built-in theme and layout - until the user turns them back on.
   the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. `NotifText` picks the distance
   out of that notification text as a pure rule.
 - `Apps` loads the installed app list on a background thread, sorts it, categorises it and reloads it
-  when an app is installed, updated or removed.
+  when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy, and pixels that
+  are freed while Broady is hidden and decoded again from the copy the next time a view draws it.
 
 ## Preferences
 
