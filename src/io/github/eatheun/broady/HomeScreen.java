@@ -68,7 +68,7 @@ final class HomeScreen extends FrameLayout {
         this.layout = layout;
         this.nav = nav;
         this.width = width;
-        mirror = menuAtEnd && layout != null && layout.format == LayoutFile.GRID && LayoutFile.START.equals(layout.shell.id);
+        mirror = layout != null && layout.mirrored(menuAtEnd);
     }
 
     /**

@@ -278,7 +278,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
      */
     private void showSetup() {
         if (stage == null) return;
-        setup = new FirstRunCard(this, builtW, builtH);
+        setup = new FirstRunCard(this, builtW, builtH, atEnd);
         root.addView(setup);
         setup.refresh(grants);
     }

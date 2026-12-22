@@ -1,6 +1,7 @@
 package io.github.eatheun.broady.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -84,6 +85,22 @@ public class BlueprintTest {
         near("start card x", 104 + 16, start.cards().get(0).x);
         assertEquals("start", start.shell.id);
         assertEquals(Arrays.asList("home"), start.items);
+    }
+
+    /**
+     * A start shell follows the menu position: Home is mirrored only for a format 2 start shell that the menu puts at
+     * the end edge. A top or bottom shell, a format 1 layout and a refused file are never mirrored.
+     */
+    @Test public void onlyAStartShellAtTheEndEdgeIsMirrored() throws IOException {
+        LayoutFile column = at(read(COLUMN), 1280, 720);
+        assertTrue(column.mirrored(true));
+        assertFalse(column.mirrored(false));
+        assertFalse("Solid", at(read(SOLID), 1280, 720).mirrored(true));
+        assertFalse("Dock", at(read(DOCK), 1280, 720).mirrored(true));
+        String format1 = "{\"format\": 1, \"default\": [{\"id\": \"clock\", \"x\": 128, \"y\": 36, \"w\": 410,"
+                + " \"h\": 270}]}";
+        assertFalse("format 1", at(format1, 1280, 720).mirrored(true));
+        assertFalse("refused", at("{\"format\": 3}", 1280, 720).mirrored(true));
     }
 
     /** A panel covers its area and the margin and gutters around it, inside the grid's area. */

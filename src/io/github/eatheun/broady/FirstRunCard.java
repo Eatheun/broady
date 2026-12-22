@@ -43,6 +43,8 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     private final HomeActivity act;
     private final TextView[] buttons = new TextView[GRANTS.length];
     private int grants;
+    /** The preview is mirrored as Home is: a format 2 start shell that the menu position puts at the end edge. */
+    private final boolean mirror;
 
     /** The card's own preferences: whether it was ever closed with Done, and the grants Broady had then and since. */
     static SharedPreferences prefs(Context c) {
@@ -61,8 +63,11 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         p.edit().putInt("had", FirstRun.givenUp(p.getInt("had", 0), grant)).apply();
     }
 
-    /** The card for a Home built at {@code w} by {@code h} pixels. */
-    FirstRunCard(HomeActivity a, int w, int h) {
+    /**
+     * The card for a Home built at {@code w} by {@code h} pixels; {@code menuAtEnd} says the menu position puts a start
+     * shell at the end edge.
+     */
+    FirstRunCard(HomeActivity a, int w, int h, boolean menuAtEnd) {
         super(a);
         act = a;
         // Home stays dimly in sight behind the card, in the theme's own window colour, across the whole window.
@@ -83,8 +88,10 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         }
 
         // The layout Home uses at its size, drawn to scale: the map in the map colour, the shell and panels in their
-        // colours, every other card as a card. A format 2 layout fills the screen; a format 1 layout, the stage.
+        // colours, every other card as a card, mirrored when Home is. A format 2 layout fills the screen; a format 1
+        // layout, the stage.
         LayoutFile f = Look.layout(a, w, h);
+        mirror = f != null && f.mirrored(menuAtEnd);
         boolean grid = f != null && f.format == LayoutFile.GRID;
         float k = PREVIEW_W / (grid ? Ui.screenW : Ui.W), ph = (grid ? Ui.screenH : Ui.H) * k;
         FrameLayout tile = Ui.add(card, new FrameLayout(a), PAD, TILE_Y, PREVIEW_W + 16, ph + 56);
@@ -112,7 +119,8 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
 
     /** One part of the layout preview, at {@code k} of its size, flat in one colour. */
     private void box(FrameLayout preview, LayoutFile.Card c, float k, int color) {
-        Ui.add(preview, new View(getContext()), c.x * k, c.y * k, c.w * k, c.h * k).setBackgroundColor(color);
+        float x = mirror ? Ui.screenW - c.x - c.w : c.x;
+        Ui.add(preview, new View(getContext()), x * k, c.y * k, c.w * k, c.h * k).setBackgroundColor(color);
     }
 
     private TextView button(FrameLayout parent, float x, float y, int tag) {

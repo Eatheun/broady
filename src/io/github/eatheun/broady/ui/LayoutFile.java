@@ -185,6 +185,14 @@ public final class LayoutFile {
     }
 
     /**
+     * Whether Home mirrors this layout, x measured from the other edge: a format 2 start shell that the menu position
+     * ({@code menuAtEnd}) puts at the end edge, so the shell stays beside its cards.
+     */
+    public boolean mirrored(boolean menuAtEnd) {
+        return menuAtEnd && format == GRID && START.equals(shell.id);
+    }
+
+    /**
      * The layout for a screen of {@code width} by {@code height} pixels, or null when it cannot be used there; see
      * {@link #read}. {@code known} lists the format 1 cards the app can build.
      */
