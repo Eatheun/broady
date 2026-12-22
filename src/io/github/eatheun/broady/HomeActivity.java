@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
+import android.location.Location;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -55,6 +56,17 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         }
     };
 
+    /**
+     * Until the first fix the Auto theme follows the clock; check it again as soon as that fix comes, so it follows the
+     * sun from then on. Later fixes wait for the check every minute.
+     */
+    private final Loc.Listener firstFix = new Loc.Listener() {
+        @Override public void onLocation(Location l) {
+            Loc.get(HomeActivity.this).remove(this);
+            applyTheme();
+        }
+    };
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         // Recovery first: repeated crashes soon after start turn every custom file off before any card is built.
@@ -75,11 +87,13 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         };
         setContentView(root);
         registerReceiver(tick, Clock.filter());
+        Loc.get(this).add(firstFix);
         if (!Loc.allowed(this)) askLocation();
     }
 
     @Override protected void onDestroy() {
         unregisterReceiver(tick);
+        Loc.get(this).remove(firstFix);
         CustomCards.hotReload = null;
         super.onDestroy();
     }

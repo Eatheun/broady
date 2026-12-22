@@ -8,8 +8,10 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.location.Location;
 import android.text.StaticLayout;
 import android.text.TextUtils;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -24,6 +26,8 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Sun;
 
 /**
  * Shared units, colours and view builders. Every position is written in 1280x720 design units (the NWD K2401 screen)
@@ -39,6 +43,8 @@ public final class Ui {
     public static final String LIGHT = "light", DARK = "dark", AUTO = "auto";
 
     public static boolean dark;
+    /** The last Auto answer and what decided it, so the log has a line only when either changes. */
+    private static String autoWhy;
     public static int TEXT, TEXT2, TEXT3, ACCENT, ACCENT_LIGHT, TRACK, OFF, LINE, STROKE, RIPPLE;
     /** Top/bottom gradients: cards, inner panels, fields (search, tabs, chips), boxes over the map, the play button, the sidebar, active items. */
     public static int CARD_T, CARD_B, INNER_T, INNER_B, FIELD_T, FIELD_B, OVER_T, OVER_B, BUTTON_T, BUTTON_B;
@@ -251,14 +257,27 @@ public final class Ui {
         return TextUtils.getLayoutDirectionFromLocale(Env.locale(c)) == View.LAYOUT_DIRECTION_RTL;
     }
 
-    /** The theme that should be active now; Auto means dark from 18:00 to 06:00. */
+    /**
+     * The theme that should be active now. Auto is dark while the sun is down at the last fix ({@link Sun}), and from
+     * 18:00 to 06:00 by the unit's clock until there is a fix. Each time the Auto answer or what decided it changes, it
+     * goes to the log, without the position.
+     */
     public static boolean wantDark(Context c) {
         String t = themePref(c);
-        if (AUTO.equals(t)) {
-            int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            return h >= 18 || h < 6;
+        if (!AUTO.equals(t)) {
+            autoWhy = null;
+            return DARK.equals(t);
         }
-        return DARK.equals(t);
+        Location l = Loc.get(c).last();
+        boolean fix = l != null;
+        boolean d = Sun.autoDark(fix, fix ? l.getLatitude() : 0, fix ? l.getLongitude() : 0,
+                System.currentTimeMillis(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+        String why = (d ? "dark" : "light") + (fix ? ", from the sun at the last fix" : ", from the clock: no fix yet");
+        if (!why.equals(autoWhy)) {
+            autoWhy = why;
+            Log.i("Broady", "auto theme: " + why);
+        }
+        return d;
     }
 
     public static void init(int w, int h) {

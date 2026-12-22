@@ -20,6 +20,9 @@
 # while the card is on screen, and recovery mode must use the built-in look whatever files
 # are in Broady's folder.
 #
+# Very last, the Auto theme must follow the sun at a geo fix: light where it is solar noon,
+# dark where it is solar midnight, and light again.
+#
 # Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
 # so the script works in every language. ar-XB is Android's pseudo-locale and is a check
 # only. The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
@@ -31,7 +34,8 @@
 # description (ci/check_a11y.py), or the right-to-left layout is wrong (ci/check_rtl.py).
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
-# the pictures. The clock and date still follow the time the screenshot is taken.
+# the pictures; only the Auto theme check switches it on, and back off after. The clock and
+# date still follow the time the screenshot is taken.
 set -euo pipefail
 
 PKG=io.github.eatheun.broady
@@ -488,6 +492,49 @@ on_screen shortcuts_title || fail "recovery mode still used the layout file in B
 logged "recovery mode is on: layout.json is not read" || fail "recovery mode did not report the layout file it left off"
 
 clear_look
+apply_prefs lang=en
+
+# ---------- the Auto theme follows the sun ----------
+# Two places on the equator, where the sun is up from about 06:00 to 18:00 local solar time all
+# year: one where it is solar noon now and one where it is solar midnight. Auto must be light at
+# the first and dark at the second, which the clock rule, the fallback while there is no fix,
+# cannot give within a few minutes. The app checks the theme as soon as the first fix comes and
+# then every minute, so each place gets a fix a second until the app logs the theme the sun gives
+# there. Noon, midnight and noon again make both switches the fixes' doing, whatever position the
+# emulator knew before.
+log "the Auto theme follows the sun at a geo fix"
+now=$(adb shell date -u +%s | tr -d '\r')
+case "$now" in ''|*[!0-9]*) fail "could not read the emulator's clock: '$now'" ;; esac
+NOON_LON=$(awk -v t="$now" 'BEGIN { l = (12 - (t % 86400) / 3600) * 15; if (l >= 180) l -= 360; printf "%.4f", l }')
+NIGHT_LON=$(awk -v l="$NOON_LON" 'BEGIN { l += 180; if (l >= 180) l -= 360; printf "%.4f", l }')
+
+sun_theme() { # sun_theme <longitude> <light|dark> <up|down>
+    local i
+    for i in $(seq 1 90); do
+        adb emu geo fix "$1" 1 40 8 0 >/dev/null || fail "adb emu geo fix $1 1 failed"
+        sleep 1
+        if logged "auto theme: $2, from the sun"; then
+            log "Auto turned $2 after $i s of fixes"
+            return 0
+        fi
+    done
+    fail "the Auto theme did not turn $2 within 90 s of fixes where the sun is $3"
+}
+
+apply_prefs lang=en theme=auto
+adb shell settings put secure location_mode 3
+[ "$(adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+sun_theme "$NOON_LON" light up
+shot home-auto-sun-day shortcuts_title
+adb logcat -c >/dev/null 2>&1 || true
+sun_theme "$NIGHT_LON" dark down
+shot home-auto-sun-night shortcuts_title
+adb logcat -c >/dev/null 2>&1 || true
+sun_theme "$NOON_LON" light up
+adb shell settings put secure location_mode 0
 apply_prefs lang=en
 
 adb shell rm -f /sdcard/broady-ui.xml >/dev/null 2>&1 || true

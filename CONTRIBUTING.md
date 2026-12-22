@@ -67,7 +67,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   store and show the choice, or when the right-to-left layout is wrong. Fail too when Home does not
   follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
   `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
-  broken, throws or loops forever.
+  broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix.
 - Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
   start, memory on Home and hidden, view count, janky frames during a scripted drive with and
   without music and navigation, and APK size. Fail when memory, the view count or APK size is over

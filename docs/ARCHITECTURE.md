@@ -215,6 +215,11 @@ then reads only the built-in theme and layout - until the user turns them back o
 
 - `Loc` reads GPS fixes and is only running while home is in front. `GpsSpeed` turns a fix into a
   speed and treats a fix older than four seconds, or one that is not from GPS, as no speed at all.
+- The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
+  and `Ui.wantDark` makes the theme dark from sunset to sunrise. Until the first fix it falls back to
+  dark from 18:00 to 06:00 by the unit's clock. `HomeActivity` checks every minute, and once more as
+  soon as the first fix comes. No head unit Broady knows gives the car's headlight signal through an
+  API it can use, so the headlights are not read.
 - `Tiles` downloads 256 px map tiles from the OpenStreetMap tile server. It keeps them in an 8 MB
   memory cache and a disk cache that lives 7 days and is trimmed to about 40 MB. One download thread
   works through a queue of at most 24 tiles, newest first, because the car keeps moving. `TilesCache`
@@ -283,6 +288,8 @@ break and needs no device:
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
+- `Sun` - sunrise and sunset at given places and dates against the US Naval Observatory's times, the
+  midnight sun and the polar night, and the Auto theme's rule with a fix and with the clock fallback.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
   `theme.css` and `layout.json` shipped in `res/raw` read cleanly with the cards Home builds.
 - `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
@@ -302,7 +309,9 @@ theme and a broken layout, with which Home must still open with the built-in loo
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
-lives only while the card is on screen, and that recovery mode uses the built-in look.
+lives only while the card is on screen, and that recovery mode uses the built-in look. Last, it turns
+the emulator's location on with the Auto theme and sends geo fixes on the equator where it is solar
+noon and then solar midnight, and Home must turn light, dark and light again.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

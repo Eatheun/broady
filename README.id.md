@@ -59,11 +59,12 @@ bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau m
 dibuka serta mengembalikan aplikasi tersembunyi. Tekan lama sebuah ikon untuk menambahkannya ke
 pintasan, membuka info aplikasi, atau menyembunyikannya.
 
-Pengaturan memuat tema: Terang, Gelap, atau Otomatis (gelap dari pukul 18.00 sampai 06.00). Ia juga
-memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
-kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di
-[Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda
-berikan sendiri, dengan statusnya dan tombol untuk memberikannya. Untuk
+Pengaturan memuat tema: Terang, Gelap, atau Otomatis, yang gelap dari matahari terbenam sampai
+terbit di posisi GPS terakhir, dihitung di headunit tanpa jaringan, dan dari pukul 18.00 sampai
+06.00 selama posisi belum ada. Ia juga memuat posisi menu (kiri atau kanan), apakah speedometer
+ditampilkan, pilihan bahasa, satuan kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang
+dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap
+izin yang Anda berikan sendiri, dengan statusnya dan tombol untuk memberikannya. Untuk
 [kartu kustom](docs/CUSTOM_CARDS.md) ada baris Kartu kustom, yang bila ditekan lama mematikan semua
 berkas kustom, baris Mode pengembang yang melewati persetujuan kartu sampai mulai ulang berikutnya,
 dan baris Debugging USB yang memberi peringatan selama USB debugging menyala.
