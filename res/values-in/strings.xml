@@ -19,6 +19,7 @@
     <string name="action_close">Tutup</string>
     <string name="action_go_back">Kembali</string>
     <string name="action_make_default">Jadikan utama</string>
+    <string name="action_done">Selesai</string>
     <string name="action_clear">Kosongkan</string>
     <string name="action_dev_options">Opsi pengembang</string>
     <string name="status_active">Aktif</string>
@@ -121,6 +122,9 @@
     <string name="settings_menu_pos_desc">Sisi bilah menu di Semua Aplikasi dan Pengaturan.</string>
     <string name="settings_speedo_title">Speedometer</string>
     <string name="settings_speedo_desc">Sembunyikan bila mobil sudah punya; keterangan perjalanan mengisi tempatnya.</string>
+    <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
+    <string name="firstrun_title">Siapkan Broady</string>
+    <string name="layout_standard">Standar</string>
     <string name="settings_make_home_title">Jadikan tampilan utama</string>
     <string name="settings_make_home_desc">Tetap tampil setiap headunit menyala. Di firmware NWD perlu USB debugging aktif (tanpa komputer).</string>
     <string name="settings_location_title">Lokasi (GPS)</string>

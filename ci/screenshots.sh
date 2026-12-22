@@ -1,13 +1,14 @@
 #!/bin/bash
 # Screenshots on an Android 10 emulator (API 29, 1280x720 landscape, 160 dpi).
 #
-# Flow: install the APK, grant permissions, then use the Settings buttons the way a user
-# does: choose Light and Dark, save the three screens in the dark theme, and change the
-# language with the Language row. After that, for each pass, start the app with the pass's
-# preferences and save Home, All Apps and Settings. Settings is taller than the screen, so
-# it is saved twice: at the first row and, after scrolling, at the last. The passes are
-# English, Indonesian, the right-to-left test language ar-XB, the largest text size, and
-# the high-contrast theme. Then comes the Home screen in the dark high-contrast theme.
+# Flow: install the APK, grant permissions, close the first-run card that the first start
+# shows, then use the Settings buttons the way a user does: choose Light and Dark, save
+# the three screens in the dark theme, and change the language with the Language row.
+# After that, for each pass, start the app with the pass's preferences and save Home, All
+# Apps and Settings. Settings is taller than the screen, so it is saved twice: at the
+# first row and, after scrolling, at the last. The passes are English, Indonesian, the
+# right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
+# Then comes the Home screen in the dark high-contrast theme.
 #
 # Last, the look files. A layout.json put in Broady's own folder must change Home; a
 # broken theme.css and layout.json must leave the built-in look, and Home must still
@@ -20,12 +21,18 @@
 # while the card is on screen, and recovery mode must use the built-in look whatever files
 # are in Broady's folder.
 #
-# Very last, the Auto theme must follow the sun at a geo fix: light where it is solar noon,
+# Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again.
 #
-# Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
-# so the script works in every language. ar-XB is Android's pseudo-locale and is a check
-# only. The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
+# Finally, a fresh install: the first-run card must come up, one tap each in it must make
+# Broady the home screen, allow location and allow notification access, Done must bring
+# up Home, and a grant taken back must bring the card back. The run logs the taps it took
+# in Broady and in Android's own screens.
+#
+# Broady's buttons and screen checks are resolved from the strings files by key
+# (ci/strkey.py), and Android's own dialogs by resource-id (ci/tapbyid.py), so the
+# script works in every language. ar-XB is Android's pseudo-locale and is a check only.
+# The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
 # before this build; it is not in the repository, so a normal build never offers it.
 #
 # Fails when the app crashes, is not in front, the screen is not the one expected, the
@@ -254,8 +261,20 @@ check_rtl() { # check_rtl <left|right>
         fail "the right-to-left layout is wrong"
 }
 
+# ---------- the first-run card ----------
+# The first start has no stored settings, so the first-run card comes up over Home. Done
+# closes it, and nothing is taken back during the run, so it stays closed. The first run
+# itself, from a fresh install, is checked last.
+log "closing the first-run card"
+open_app
+if python3 "$HERE/expecttext.py" "$(label firstrun_title)" 2>/dev/null; then
+    tap_key action_done --exact
+    sleep 2
+    ! python3 "$HERE/expecttext.py" "$(label firstrun_title)" 2>/dev/null || fail "Done did not close the first-run card"
+fi
+
 # ---------- Settings buttons ----------
-# The first start has no stored settings: the emulator's own language, English, and the light theme.
+# No setting is stored yet: the emulator's own language, English, and the light theme.
 log "choosing the theme"
 open_app
 tap_key nav_settings --exact
@@ -536,6 +555,99 @@ adb logcat -c >/dev/null 2>&1 || true
 sun_theme "$NOON_LON" light up
 adb shell settings put secure location_mode 0
 apply_prefs lang=en
+
+# ---------- a fresh install: the first run ----------
+# Broady is installed again from scratch, with nothing granted and nothing stored, as on a
+# new head unit. The first-run card must come up over Home. One tap each in it must make
+# Broady the home screen, allow location and allow notification access, and Done is the
+# fourth tap. Android confirms each grant in its own screens; those are tapped by
+# resource-id, or by Broady's name in the home app and notification access lists, and
+# counted apart.
+# Then a grant taken back must bring the card back, and Done on it must let that be.
+# Broady stays the home screen afterwards, so this check runs last.
+log "a fresh install: the first run"
+STRINGS=$EN
+adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
+adb install "$APK" >/dev/null || fail "could not install the APK again"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+shot first-run firstrun_title
+
+BROADY_TAPS=0
+ANDROID_TAPS=0
+in_broady() { # in_broady <spoken description of a button on the first-run card>
+    BROADY_TAPS=$((BROADY_TAPS + 1))
+    tap_text "$1" --exact
+    sleep 4
+}
+in_android() { # in_android <resource-id pattern> <what it is>
+    ANDROID_TAPS=$((ANDROID_TAPS + 1))
+    python3 "$HERE/tapbyid.py" "$1" || fail "could not tap $2"
+    sleep 4
+}
+card_shows() { # card_shows <row title key> <button key>: the row's button says this
+    python3 "$HERE/expecttext.py" "$(label "$1"), $(label "$2")" --desc ||
+        fail "the first-run card does not show '$(label "$1")' as '$(label "$2")'"
+}
+# Another app in front, then the Home key: Broady must come back as the home screen.
+back_home() {
+    adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+    sleep 4
+    adb shell input keyevent KEYCODE_HOME
+    sleep 6
+    check_alive
+}
+
+in_broady "$(label settings_make_home_title), $(label action_make_default)"
+# Android 10's home app dialog lists the home apps with the current default picked, and its
+# Set as default stays disabled until another one is: Broady in the list first, then Set as
+# default.
+ANDROID_TAPS=$((ANDROID_TAPS + 1))
+tap_text "$(label app_name)" --exact
+sleep 2
+in_android '^android:id/button1$' "Set as default in Android's home app dialog"
+check_alive
+card_shows settings_make_home_title status_active
+
+in_broady "$(label settings_location_title), $(label action_allow)"
+in_android ':id/permission_allow' "Allow in Android's location dialog"
+check_alive
+card_shows settings_location_title status_allowed
+
+# Android 10 opens its list of apps with notification access: Broady's switch, Allow on
+# the warning, then Back to Broady.
+in_broady "$(label settings_notif_title), $(label action_allow)"
+ANDROID_TAPS=$((ANDROID_TAPS + 1))
+tap_text "$(label app_name)" --exact
+sleep 3
+in_android '^android:id/button1$' "Allow on Android's notification access warning"
+ANDROID_TAPS=$((ANDROID_TAPS + 1))
+adb shell input keyevent KEYCODE_BACK
+sleep 4
+check_alive
+card_shows settings_notif_title status_allowed
+shot first-run-granted firstrun_title
+
+in_broady "$(label action_done)"
+check_alive
+on_screen shortcuts_title || fail "Home is not up after Done on the first-run card"
+! on_screen firstrun_title || fail "Done did not close the first-run card"
+log "first run: Home after $BROADY_TAPS taps in Broady and $ANDROID_TAPS in Android's own screens"
+back_home
+! on_screen firstrun_title || fail "the first-run card came back with every grant in place"
+
+log "a grant taken back brings the first-run card back"
+adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" ||
+    fail "could not take back notification access"
+back_home
+on_screen firstrun_title || fail "the first-run card did not come back when notification access was taken back"
+card_shows settings_notif_title action_allow
+card_shows settings_make_home_title status_active
+shot first-run-again firstrun_title
+tap_key action_done --exact
+sleep 2
+back_home
+! on_screen firstrun_title || fail "the first-run card came back after Done, with nothing more taken back"
 
 adb shell rm -f /sdcard/broady-ui.xml >/dev/null 2>&1 || true
 log "done: $(ls "$SHOTS"/*.png | wc -l) screenshots"

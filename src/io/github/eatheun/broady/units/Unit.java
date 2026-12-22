@@ -29,7 +29,11 @@ public interface Unit {
     /** Whether Broady is the home screen of this unit now. */
     boolean isDefaultHome(Context c);
 
-    /** Make Broady the home screen. {@code done} runs on the UI thread when the attempt is finished. */
+    /**
+     * Make Broady the home screen. {@code done} runs on the UI thread when the attempt is finished; when Android's own
+     * dialog asks instead, Broady reads the answer when it is resumed and {@code done} is not called. Once that dialog
+     * has come back without Broady as the home screen, later calls in the process do not ask it again.
+     */
     void makeDefaultHome(HomeActivity a, Runnable done);
 
     /** Go back to the unit's built-in launcher; Broady stays installed. */

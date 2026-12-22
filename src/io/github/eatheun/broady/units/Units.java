@@ -16,7 +16,7 @@ public final class Units {
     private Units() { }
 
     /** The unit for this head unit: {@link NwdUnit} when its detection matches, {@link GenericUnit} otherwise. */
-    public static Unit get(Context c) {
+    public static synchronized Unit get(Context c) {
         if (unit == null) {
             NwdUnit nwd = new NwdUnit();
             boolean isNwd = nwd.detect(c);

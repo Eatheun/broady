@@ -65,6 +65,12 @@ row for each permission you grant yourself, with its current status and a button
 file off, a Developer mode row that skips card approvals until the next restart, and a USB debugging
 row that warns while USB debugging is on.
 
+After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
+home screen, location, and notification access. Each is one tap on the card, then Android's own
+confirmation, and Done closes the card, so Home works after four taps in Broady. The card also shows
+the Home layout with a preview; Broady ships one layout today, so there is nothing to choose yet. If
+Android later takes back one of the three, the card comes back once, and Done lets it be.
+
 The look itself ships as two small files rather than as numbers in the code:
 `res/raw/theme.css` for the colours, corners, spacing and fonts, and `res/raw/layout.json` for
 which cards Home has and where each one sits. A head unit can be given its own copies of either in
@@ -165,11 +171,11 @@ From a USB stick, without a computer:
 1. Copy `build/broady.apk` to the stick.
 2. On the head unit, open the APK with a file manager, tap INSTALL, then OPEN. Allow installs from
    unknown sources if it asks.
-3. Allow Location when it asks.
-4. Open Settings in Broady and use the button on each row you need:
-   - notification access, for the player card and turn instructions;
-   - modify system settings, so the brightness control covers the whole system;
-   - Make home screen, so Broady shows every time the unit starts.
+3. On the first-run card, tap the button on each row and confirm in Android's own screen: Make home
+   screen, so Broady shows every time the unit starts; Location; and Notification access, for the
+   player card and turn instructions. Then tap Done.
+4. Open Settings in Broady and use the Change screen brightness row, so the brightness control
+   covers the whole system. Settings also has a row for each grant you skipped on the card.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
 
 On NWD firmware the unit picks its launcher from the `persist.nwd.launcher.default` property at boot,

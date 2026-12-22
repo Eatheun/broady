@@ -30,7 +30,7 @@ unit through the `Unit` interface.
 | `volume(Context)` | The 0..1 volume value the slider shows and sets, as a `SliderCard.Source`. |
 | `brightness(Activity)` | The same for screen brightness. |
 | `isDefaultHome(Context)` | Is Broady the home screen of this unit now? |
-| `makeDefaultHome(HomeActivity, Runnable)` | Make Broady the home screen; `done` runs when the attempt finishes. |
+| `makeDefaultHome(HomeActivity, Runnable)` | Make Broady the home screen; `done` runs when the attempt finishes. When Android's own dialog asks instead, Broady reads the answer when it is resumed and `done` is not called; once that dialog has come back without Broady as the home screen, later calls in the process do not ask it again. |
 | `restoreHome(HomeActivity, Runnable)` | Go back to the unit's built-in launcher. |
 | `systemCommand(Context, String, Runnable, LocalAdb.Result)` | A shell command through the unit's own ADB. |
 | `repairs()` | What this unit can repair, or an empty list. |

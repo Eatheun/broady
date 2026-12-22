@@ -21,6 +21,7 @@ import java.util.Locale;
 
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
@@ -132,14 +133,19 @@ final class SettingsScreen extends ScrollView {
                 a.getString(R.string.settings_make_home_desc),
                 v -> {
                     Unit u = Units.get(act);
-                    if (u.isDefaultHome(act)) u.restoreHome(act, this::refresh);
-                    else u.makeDefaultHome(act, this::refresh);
+                    if (u.isDefaultHome(act)) {
+                        FirstRunCard.givenUp(act, FirstRun.HOME);
+                        u.restoreHome(act, this::refresh);
+                    } else u.makeDefaultHome(act, this::refresh);
                 });
         locBtn = row(y += STEP, a.getString(R.string.settings_location_title),
                 a.getString(R.string.settings_location_desc), v -> act.askLocation());
         notifBtn = row(y += STEP, a.getString(R.string.settings_notif_title),
                 a.getString(R.string.settings_notif_desc),
-                v -> Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+                v -> {
+                    if (Media.allowed(act)) FirstRunCard.givenUp(act, FirstRun.NOTIFICATIONS);
+                    Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                });
         brightBtn = row(y += STEP, a.getString(R.string.settings_brightness_title),
                 a.getString(R.string.settings_brightness_desc),
                 v -> Env.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));

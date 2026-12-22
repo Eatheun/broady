@@ -71,6 +71,13 @@ ada baris Kartu kustom, yang bila ditekan lama mematikan semua berkas kustom, ba
 yang melewati persetujuan kartu sampai mulai ulang berikutnya, dan baris Debugging USB yang memberi
 peringatan selama USB debugging menyala.
 
+Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
+tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
+dari Android sendiri, dan Selesai menutup kartu, sehingga Home siap setelah empat ketukan di Broady.
+Kartu itu juga menampilkan tata letak Home beserta pratinjaunya; saat ini Broady baru membawa satu
+tata letak, jadi belum ada yang perlu dipilih. Bila kemudian Android mencabut salah satu dari ketiganya,
+kartu itu muncul sekali lagi, dan Selesai membiarkannya.
+
 Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
 `res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk kartu
 apa saja yang ada di Home dan letak masing-masing. Setiap head unit dapat diberi salinannya sendiri
@@ -175,11 +182,12 @@ Dari USB stick, tanpa komputer:
 1. Salin `build/broady.apk` ke stick.
 2. Di head unit, buka APK dengan file manager, ketuk INSTALL, lalu OPEN. Izinkan pemasangan dari
    sumber tidak dikenal bila ditanya.
-3. Izinkan Lokasi saat ditanya.
-4. Buka Pengaturan di Broady dan gunakan tombol di setiap baris yang Anda butuh:
-   - akses notifikasi, untuk kartu pemutar dan petunjuk belokan;
-   - ubah setelan sistem, supaya pengatur kecerahan berlaku untuk seluruh sistem;
-   - jadikan tampilan utama, supaya Broady tampil setiap kali unit menyala.
+3. Di kartu awal, ketuk tombol di setiap baris dan konfirmasi di layar Android sendiri: Jadikan
+   tampilan utama, supaya Broady tampil setiap kali unit menyala; Lokasi; dan Akses notifikasi, untuk
+   kartu pemutar dan petunjuk belokan. Lalu ketuk Selesai.
+4. Buka Pengaturan di Broady dan gunakan baris Ubah kecerahan layar, supaya pengatur kecerahan
+   berlaku untuk seluruh sistem. Pengaturan juga punya baris untuk setiap izin yang Anda lewati di
+   kartu.
 5. Dengan mobil terparkir, jalankan pemeriksaan di [Sebelum menyetir](#sebelum-menyetir) di bawah.
 
 Pada firmware NWD, unit memilih launcher-nya dari properti `persist.nwd.launcher.default` saat
