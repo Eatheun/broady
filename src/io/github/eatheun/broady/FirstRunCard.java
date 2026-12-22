@@ -25,8 +25,8 @@ import io.github.eatheun.broady.units.Units;
  * grant Broady had is taken back ({@link FirstRun}). It is built only while it is up, and the layout is read for the
  * preview only then.
  *
- * <p>The layout pick offers the layouts Broady ships. Today that is one, the built-in layout, so it is shown as the
- * one in use and there is nothing to choose yet.
+ * <p>The layout pick shows the layout Home uses, as {@link Look} picks it: the user's own layout.json when it reads,
+ * otherwise the built-in one. Broady ships one layout today, so there is nothing to choose yet.
  */
 final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     /** The card on the 1280x720 stage, its grant rows, buttons and layout preview, in design units. */
@@ -82,7 +82,12 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         FrameLayout preview = Ui.add(tile, new FrameLayout(a), 8, 8, PREVIEW_W, Ui.H * k);
         preview.setBackground(Ui.round(Ui.WINDOW, 6));
         Ui.clip(preview, 6);
-        LayoutFile f = LayoutFile.parse(Look.builtInLayout(a), (int) Ui.W, (int) Ui.H, LayoutFile.CARDS);
+        String label = Look.LAYOUT_NAME;
+        LayoutFile f = LayoutFile.parse(Look.userLayout(a), (int) Ui.W, (int) Ui.H, LayoutFile.CARDS);
+        if (f == null) {
+            label = a.getString(R.string.layout_standard);
+            f = LayoutFile.parse(Look.builtInLayout(a), (int) Ui.W, (int) Ui.H, LayoutFile.CARDS);
+        }
         if (f != null) {
             for (LayoutFile.Card c : f.cards()) {
                 View v = Ui.add(preview, new View(a), c.x * k, c.y * k, c.w * k, c.h * k);
@@ -91,7 +96,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         }
         TextView name = Ui.add(tile, Ui.text(a, 24, Ui.medium, Ui.WHITE), 8, Ui.H * k + 14, PREVIEW_W, 32);
         name.setGravity(Gravity.CENTER);
-        Ui.textIn(name, a.getString(R.string.layout_standard), 24, PREVIEW_W);
+        Ui.textIn(name, label, 24, PREVIEW_W);
 
         TextView done = button(card, W - PAD - BTN_W, H - PAD - BTN_H, -1);
         Ui.textIn(done, a.getString(R.string.action_done), 24, BTN_W - 16);

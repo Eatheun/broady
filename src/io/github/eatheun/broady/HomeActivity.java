@@ -34,6 +34,7 @@ import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.units.HomeSwitch;
 import io.github.eatheun.broady.units.Units;
 
 /**
@@ -519,6 +520,10 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     @Override public void onBackPressed() {
         if (screen != Sidebar.HOME) go(Sidebar.HOME);
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == HomeSwitch.REQ_ROLE) HomeSwitch.roleRefused = !Units.get(this).isDefaultHome(this);
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] results) {

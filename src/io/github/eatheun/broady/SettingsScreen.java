@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -21,6 +22,7 @@ import java.util.Locale;
 
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
@@ -132,8 +134,11 @@ final class SettingsScreen extends ScrollView {
                 a.getString(R.string.settings_make_home_desc),
                 v -> {
                     Unit u = Units.get(act);
-                    if (u.isDefaultHome(act)) u.restoreHome(act, this::refresh);
-                    else u.makeDefaultHome(act, this::refresh);
+                    if (u.isDefaultHome(act)) {
+                        SharedPreferences p = FirstRunCard.prefs(act);
+                        p.edit().putInt("had", FirstRun.givenUp(p.getInt("had", 0), FirstRun.HOME)).apply();
+                        u.restoreHome(act, this::refresh);
+                    } else u.makeDefaultHome(act, this::refresh);
                 });
         locBtn = row(y += STEP, a.getString(R.string.settings_location_title),
                 a.getString(R.string.settings_location_desc), v -> act.askLocation());

@@ -23,7 +23,12 @@ import io.github.eatheun.broady.ui.Ui;
  */
 public final class HomeSwitch {
     /** The request code of the home role dialog; HomeActivity's location request is 1. */
-    private static final int REQ_ROLE = 2;
+    public static final int REQ_ROLE = 2;
+    /**
+     * The home role dialog came back without Broady as the home screen, which HomeActivity records. It is not asked
+     * again in this process: after "Don't ask again" Android closes it unseen, so the next tap goes the way without it.
+     */
+    public static boolean roleRefused;
 
     private HomeSwitch() { }
 
@@ -70,10 +75,11 @@ public final class HomeSwitch {
 
     /**
      * From Android 10: ask for the home role with Android's own dialog, one tap to confirm. False when the unit has
-     * no such dialog. The answer needs no callback: Broady is resumed when the dialog closes, and reads the choice then.
+     * no such dialog, or when it already came back without Broady ({@link #roleRefused}). Broady is resumed when the
+     * dialog closes, and reads the choice then.
      */
     static boolean askRole(Activity a) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false;
+        if (roleRefused || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false;
         try {
             RoleManager rm = a.getSystemService(RoleManager.class);
             if (rm == null || !rm.isRoleAvailable(RoleManager.ROLE_HOME)) return false;

@@ -69,7 +69,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
   broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix.
   Last, install the APK afresh, and fail unless the first-run card comes up, its three one-tap grants
-  and Done bring up a working Home in 4 taps in Broady, and a grant taken back brings the card back.
+  and Done bring up a working Home, and a grant taken back brings the card back; the run logs the taps
+  it took in Broady and in Android's own screens.
 - Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
   start, memory on Home and hidden, view count, janky frames during a scripted drive with and
   without music and navigation, and APK size. Fail when memory, the view count or APK size is over

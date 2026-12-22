@@ -56,9 +56,14 @@ public final class Look {
         return layout;
     }
 
-    /** The text of the built-in Home layout, which the first-run card previews. */
+    /** The text of the built-in Home layout, used when the user's own layout.json does not read. */
     public static String builtInLayout(Context c) {
         return builtIn(c, R.raw.layout);
+    }
+
+    /** The text of the user's own layout.json in Broady's folder, or null when there is none or in recovery. */
+    public static String userLayout(Context c) {
+        return user(c, LAYOUT_NAME);
     }
 
     /** Forget both files, so the next {@link #theme(Context)} and {@link #layout} read them again. */
@@ -82,7 +87,7 @@ public final class Look {
         if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + LAYOUT_NAME + " is not read");
         boolean own = userExists(c, LAYOUT_NAME);
         if (own) Log.i(TAG, LAYOUT_NAME + " is read for a Home of " + width + "x" + height + " pixels");
-        LayoutFile f = LayoutFile.parse(user(c, LAYOUT_NAME), width, height, LayoutFile.CARDS);
+        LayoutFile f = LayoutFile.parse(userLayout(c), width, height, LayoutFile.CARDS);
         if (f != null) return f;
         if (own) dropped(LAYOUT_NAME);
         f = LayoutFile.parse(builtInLayout(c), width, height, LayoutFile.CARDS);

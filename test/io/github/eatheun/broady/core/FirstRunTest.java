@@ -41,6 +41,15 @@ public class FirstRunTest {
         assertTrue(FirstRun.show(true, ALL, 0));
     }
 
+    @Test public void theHomeScreenGivenUpInBroadyDoesNotBringTheCardBack() {
+        // Done with all three, then the stock launcher chosen again from Broady's own Settings row.
+        int had = FirstRun.givenUp(ALL, HOME);
+        assertFalse(FirstRun.show(true, had, LOCATION | NOTIFICATIONS));
+        // Location and notification access are still Broady's: losing one of them still brings the card back.
+        assertTrue(FirstRun.show(true, had, NOTIFICATIONS));
+        assertTrue(FirstRun.show(true, had, LOCATION));
+    }
+
     @Test public void aGrantGivenAfterDoneIsNoticedWhenItIsTakenBack() {
         // Done with location only; notification access was given later and remembered alongside it.
         assertTrue(FirstRun.show(true, LOCATION | NOTIFICATIONS, LOCATION));
