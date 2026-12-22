@@ -98,7 +98,7 @@ public final class CustomCards {
         if (on) Log.w(TAG, "recovery mode on: all custom files are off");
     }
 
-    /** The recent crashes, as {@link Recovery#write} saves them. */
+    /** The recent crashes, as {@link Recovery#atCrash} saves them. */
     private static final String CRASHES = "crashes";
     /** Whether this process already marks its crashes, so a second activity does not wrap the handler again. */
     private static boolean markingCrashes;
@@ -112,12 +112,9 @@ public final class CustomCards {
     public static void startup(Context c) {
         markCrashes(c);
         SharedPreferences p = prefs(c);
-        // The short-run record kept before crashes were counted; nothing reads it now.
-        if (p.contains("starts")) p.edit().remove("starts").apply();
-        if (Recovery.shouldEnter(Recovery.read(p.getString(CRASHES, "")), System.currentTimeMillis())) {
-            setRecovery(c, true);
-            p.edit().remove(CRASHES).commit();
-        }
+        Recovery.Start start = Recovery.atStart(p.getString(CRASHES, ""), System.currentTimeMillis());
+        if (start.recovery) setRecovery(c, true);
+        p.edit().putString(CRASHES, start.saved).commit();
     }
 
     /**
@@ -135,21 +132,17 @@ public final class CustomCards {
             } catch (Throwable ignored) {
                 // Marking the crash must never stand in the way of the crash itself.
             }
-            if (previous != null) previous.uncaughtException(thread, e);
-            else {
-                android.os.Process.killProcess(android.os.Process.myPid());
-                System.exit(10);
-            }
+            previous.uncaughtException(thread, e);
         });
     }
 
     /** Save a crash now, with the earlier ones still inside the window. */
     private static void crashed(Context c) {
         SharedPreferences p = prefs(c);
-        List<Long> crashes = Recovery.record(Recovery.read(p.getString(CRASHES, "")), System.currentTimeMillis());
-        p.edit().putString(CRASHES, Recovery.write(crashes)).commit();
-        Log.w(TAG, "crash marked: " + crashes.size() + " of the " + Recovery.MAX_CRASHES
-                + " that turn recovery mode on");
+        String crashes = Recovery.atCrash(p.getString(CRASHES, ""), System.currentTimeMillis());
+        p.edit().putString(CRASHES, crashes).commit();
+        Log.w(TAG, "crash marked; recent crashes: " + crashes + " (" + Recovery.MAX_CRASHES
+                + " turn recovery mode on)");
     }
 
     // ---------- approvals ----------
