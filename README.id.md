@@ -61,13 +61,15 @@ pintasan, membuka info aplikasi, atau menyembunyikannya.
 
 Pengaturan memuat tema: Terang, Gelap, atau Otomatis, yang gelap dari matahari terbenam sampai
 terbit di posisi GPS terakhir, dihitung di headunit tanpa jaringan, dan dari pukul 18.00 sampai
-06.00 selama posisi belum ada. Ia juga memuat posisi menu (kiri atau kanan), apakah speedometer
-ditampilkan, pilihan bahasa, satuan kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang
-dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap
-izin yang Anda berikan sendiri, dengan statusnya dan tombol untuk memberikannya. Untuk
-[kartu kustom](docs/CUSTOM_CARDS.md) ada baris Kartu kustom, yang bila ditekan lama mematikan semua
-berkas kustom, baris Mode pengembang yang melewati persetujuan kartu sampai mulai ulang berikutnya,
-dan baris Debugging USB yang memberi peringatan selama USB debugging menyala.
+06.00 selama posisi belum ada. Otomatis juga gelap setiap kali mode malam Android menyala, yang
+dinyalakan sebagian headunit bersama lampu utama; belum ada headunit yang diperiksa melakukannya. Ia
+juga memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
+kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di [Bahasa dan
+aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda berikan
+sendiri, dengan statusnya dan tombol untuk memberikannya. Untuk [kartu kustom](docs/CUSTOM_CARDS.md)
+ada baris Kartu kustom, yang bila ditekan lama mematikan semua berkas kustom, baris Mode pengembang
+yang melewati persetujuan kartu sampai mulai ulang berikutnya, dan baris Debugging USB yang memberi
+peringatan selama USB debugging menyala.
 
 Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
 `res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk kartu

@@ -109,24 +109,34 @@ public class SunTest {
 
     @Test public void autoIsDarkOnAWinterAfternoonTheClockCallsDay() {
         // 17:00 in London on 21 December: the sun set at 15:54, the clock rule would still say day.
-        assertTrue(Sun.autoDark(true, LONDON_LAT, LONDON_LON, at("2025-12-21T17:00:00Z"), 17));
-        assertFalse(Sun.autoDark(false, 0, 0, at("2025-12-21T17:00:00Z"), 17));
+        assertTrue(Sun.autoDark(false, true, LONDON_LAT, LONDON_LON, at("2025-12-21T17:00:00Z"), 17));
+        assertFalse(Sun.autoDark(false, false, 0, 0, at("2025-12-21T17:00:00Z"), 17));
     }
 
     @Test public void autoIsLightOnASummerEveningTheClockCallsNight() {
         // 19:00 in London on 21 June (18:00 UTC): the sun sets at 21:22 local time, the clock rule would say night.
-        assertFalse(Sun.autoDark(true, LONDON_LAT, LONDON_LON, at("2025-06-21T18:00:00Z"), 19));
-        assertTrue(Sun.autoDark(false, 0, 0, at("2025-06-21T18:00:00Z"), 19));
+        assertFalse(Sun.autoDark(false, true, LONDON_LAT, LONDON_LON, at("2025-06-21T18:00:00Z"), 19));
+        assertTrue(Sun.autoDark(false, false, 0, 0, at("2025-06-21T18:00:00Z"), 19));
     }
 
     @Test public void withoutAFixTheClockRuleIsTheFallback() {
         long now = at("2025-06-21T12:00:00Z");
-        assertTrue(Sun.autoDark(false, 0, 0, now, 18));
-        assertTrue(Sun.autoDark(false, 0, 0, now, 23));
-        assertTrue(Sun.autoDark(false, 0, 0, now, 0));
-        assertTrue(Sun.autoDark(false, 0, 0, now, 5));
-        assertFalse(Sun.autoDark(false, 0, 0, now, 6));
-        assertFalse(Sun.autoDark(false, 0, 0, now, 12));
-        assertFalse(Sun.autoDark(false, 0, 0, now, 17));
+        assertTrue(Sun.autoDark(false, false, 0, 0, now, 18));
+        assertTrue(Sun.autoDark(false, false, 0, 0, now, 23));
+        assertTrue(Sun.autoDark(false, false, 0, 0, now, 0));
+        assertTrue(Sun.autoDark(false, false, 0, 0, now, 5));
+        assertFalse(Sun.autoDark(false, false, 0, 0, now, 6));
+        assertFalse(Sun.autoDark(false, false, 0, 0, now, 12));
+        assertFalse(Sun.autoDark(false, false, 0, 0, now, 17));
+    }
+
+    @Test public void theUnitsNightModeIsDarkEvenAtNoon() {
+        // 12:00 UTC on 21 June is near solar noon in London (the sun is up from 03:43 to 20:22 UTC), and 12:00 is day
+        // by the clock: only the night mode, set in a tunnel by the headlights on some units, can make Auto dark.
+        long noon = at("2025-06-21T12:00:00Z");
+        assertTrue(Sun.autoDark(true, true, LONDON_LAT, LONDON_LON, noon, 13));
+        assertTrue(Sun.autoDark(true, false, 0, 0, noon, 12));
+        assertFalse(Sun.autoDark(false, true, LONDON_LAT, LONDON_LON, noon, 13));
+        assertFalse(Sun.autoDark(false, false, 0, 0, noon, 12));
     }
 }

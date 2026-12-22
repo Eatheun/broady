@@ -2,6 +2,7 @@ package io.github.eatheun.broady.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Outline;
 import android.graphics.Paint;
@@ -258,9 +259,10 @@ public final class Ui {
     }
 
     /**
-     * The theme that should be active now. Auto is dark while the sun is down at the last fix ({@link Sun}), and from
-     * 18:00 to 06:00 by the unit's clock until there is a fix. Each time the Auto answer or what decided it changes, it
-     * goes to the log, without the position.
+     * The theme that should be active now. Auto is dark whenever Android's night mode is on (Configuration.uiMode),
+     * which some head units set from the headlights. Otherwise it is dark while the sun is down at the last fix
+     * ({@link Sun}), and from 18:00 to 06:00 by the unit's clock until there is a fix. Each time the Auto answer or
+     * what decided it changes, it goes to the log, without the position.
      */
     public static boolean wantDark(Context c) {
         String t = themePref(c);
@@ -268,11 +270,14 @@ public final class Ui {
             autoWhy = null;
             return DARK.equals(t);
         }
+        boolean night = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
         Location l = Loc.get(c).last();
         boolean fix = l != null;
-        boolean d = Sun.autoDark(fix, fix ? l.getLatitude() : 0, fix ? l.getLongitude() : 0,
+        boolean d = Sun.autoDark(night, fix, fix ? l.getLatitude() : 0, fix ? l.getLongitude() : 0,
                 System.currentTimeMillis(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
-        String why = (d ? "dark" : "light") + (fix ? ", from the sun at the last fix" : ", from the clock: no fix yet");
+        String why = (d ? "dark" : "light") + (night ? ", from the unit's night mode"
+                : fix ? ", from the sun at the last fix" : ", from the clock: no fix yet");
         if (!why.equals(autoWhy)) {
             autoWhy = why;
             Log.i("Broady", "auto theme: " + why);

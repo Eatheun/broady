@@ -56,13 +56,14 @@ an icon to add it to a shortcut, open its app info, or hide it.
 
 Settings holds the theme: Light, Dark, or Auto, which is dark from sunset to sunrise at the last GPS
 position, worked out on the unit with no network, and from 18:00 to 06:00 until there is a position.
-It also holds the menu position (left or right), whether to show the speedometer, the language,
-speed unit, text size, high contrast and reduced motion choices described under
-[Languages and accessibility](#languages-and-accessibility), and a row for each permission you grant
-yourself, with its current status and a button to grant it. For [custom cards](docs/CUSTOM_CARDS.md)
-it has a Custom cards row, whose long press turns every custom file off, a Developer mode row that
-skips card approvals until the next restart, and a USB debugging row that warns while USB debugging
-is on.
+Auto is also dark whenever Android's night mode is on, which some head units switch on with the
+headlights; no unit has been checked to do so yet. It also holds the menu position (left or right),
+whether to show the speedometer, the language, speed unit, text size, high contrast and reduced
+motion choices described under [Languages and accessibility](#languages-and-accessibility), and a
+row for each permission you grant yourself, with its current status and a button to grant it. For
+[custom cards](docs/CUSTOM_CARDS.md) it has a Custom cards row, whose long press turns every custom
+file off, a Developer mode row that skips card approvals until the next restart, and a USB debugging
+row that warns while USB debugging is on.
 
 The look itself ships as two small files rather than as numbers in the code:
 `res/raw/theme.css` for the colours, corners, spacing and fonts, and `res/raw/layout.json` for

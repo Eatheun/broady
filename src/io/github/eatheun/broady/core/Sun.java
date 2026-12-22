@@ -40,10 +40,12 @@ public final class Sun {
     }
 
     /**
-     * The Auto theme: dark while the sun is down at the last fix. With no fix yet, the clock rule: dark from 18:00 to
-     * 06:00 by the unit's clock, given as {@code hour}, 0 to 23.
+     * The Auto theme: dark whenever the unit's night mode is on ({@code night}), which some head units set from the
+     * headlights. Otherwise dark while the sun is down at the last fix, and with no fix yet, the clock rule: dark from
+     * 18:00 to 06:00 by the unit's clock, given as {@code hour}, 0 to 23.
      */
-    public static boolean autoDark(boolean fix, double lat, double lon, long now, int hour) {
+    public static boolean autoDark(boolean night, boolean fix, double lat, double lon, long now, int hour) {
+        if (night) return true;
         if (fix) return !up(lat, lon, now);
         return hour >= 18 || hour < 6;
     }

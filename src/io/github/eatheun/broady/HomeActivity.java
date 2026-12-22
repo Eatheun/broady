@@ -148,6 +148,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         syncLocale();
+        applyTheme();
     }
 
     /** The language choice from Settings. */
