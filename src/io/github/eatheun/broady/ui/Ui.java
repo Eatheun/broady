@@ -50,6 +50,8 @@ public final class Ui {
     /** Top/bottom gradients: cards, inner panels, fields (search, tabs, chips), boxes over the map, the play button, the sidebar, active items. */
     public static int CARD_T, CARD_B, INNER_T, INNER_B, FIELD_T, FIELD_B, OVER_T, OVER_B, BUTTON_T, BUTTON_B;
     public static int SIDE_A, SIDE_B, SELECT_T, SELECT_B, SELECT_FG, CHIP, WINDOW, MAP;
+    /** What the dark parts of map tiles are drawn in; its alpha is how strongly tiles are muted (MapRules.muted). */
+    public static int MAP_INK;
     /** The accent as a fill behind white text and icons; ACCENT and ACCENT_LIGHT are for lines, icons and dots. */
     public static int FILL_T, FILL_B;
     public static int DIALOG;
@@ -108,6 +110,7 @@ public final class Ui {
         CHIP = c.get("chip");
         WINDOW = c.get("window");
         MAP = c.get("map");
+        MAP_INK = c.get("map-ink");
         DIALOG = d ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         cornerCard = f.numbers.get("corner-card");

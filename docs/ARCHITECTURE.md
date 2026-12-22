@@ -12,7 +12,7 @@ listener stay in the root package, because the manifest names them and a firmwar
 setting follows the activity's name; the screens and the sidebar stay next to them. There is no
 Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly, and
 `test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
-downloaded at run time except map tiles and weather.
+downloaded at run time except weather, and map tiles from a tile source the owner sets.
 
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service
@@ -85,7 +85,8 @@ layout plus a few `Ui` calls.
 
 The whole-screen background is the theme's `window` colour, set as the window background by
 `HomeActivity.windowColors()`: no bitmap is drawn behind the screens. Where a map has no tiles
-to draw yet, the theme's `map` colour takes that place instead.
+to draw, the theme's `map` colour takes that place instead; with no tile source, that colour and the
+car marker are all the map is.
 
 The interface language is a choice in shared preferences, not a system setting: `Env.locale` reads
 it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
@@ -141,7 +142,8 @@ There are blocks named `day`, `night` and `both`, and `name: value;` rules insid
 go in any block; the corners, spacing and fonts only in `both`. Unknown rule names, a rule in the
 wrong block, a missing rule or a broken value all mean the built-in look, not a half-applied file.
 The one exception is a colour added after files were first written, listed in `ThemeFile.ADDED`
-(today only `map`): a user's file may leave it out and takes the built-in value, so it still reads.
+(today `map` and `map-ink`): a user's file may leave it out and takes the built-in value, so it
+still reads.
 The set of numbers is deliberately small - the corner radii, the sidebar width and the content edge,
 which the sidebar and the All Apps and Settings screens are laid out from - so a later change can
 widen it without breaking files written now.
@@ -183,6 +185,36 @@ A card that is named but throws while it is built, attached or measured, or whil
 left out and the rest are still placed. A card that throws later, when it redraws itself alone, is
 not caught: catching that would mean drawing Home in software, which a weak unit cannot afford.
 
+### Map tiles
+
+Broady ships no map tile source, no provider and no key: heavy tile servers set their own terms, and
+the owner picks one. Without a source the map is a plain backdrop in the theme's `map` colour with
+the car marker at the position, and nothing fetches tiles at all. The owner names a source in a third
+file in Broady's folder, `tiles.json`, read by `Look.tiles` and `core/TileSource.java`:
+
+```json
+{
+  "url": "https://tiles.example.com/{z}/{x}/{y}.png?key={key}",
+  "key": "your own key",
+  "attribution": "© the provider, © OpenStreetMap contributors"
+}
+```
+
+`url` is the provider's tile address with `{z}`, `{x}` and `{y}` in it, and must be https; `{key}`
+in it, if there is one, becomes `key`, so the key is written once and never goes to the log. Or
+`url` is a path inside Broady's folder, such as `tiles/{z}/{x}/{y}.png`, for tiles kept on the unit,
+which are read from there and never downloaded. `attribution` is drawn small in a top corner of the
+map, as most providers require. A file with no `url`, a `url` without the three places, an address
+that is not https or a path that leaves the folder, or a `{key}` with no `key` is not read: the log
+says so, and the map stays plain. Like the other files, `tiles.json` is read once at start and again
+when the day or night theme changes, and not at all in recovery mode. The map asks for 256 px tiles
+at zoom 16, as most providers serve them.
+
+The tiles are drawn muted in the theme's colours: `MapRules.muted` makes a colour matrix that draws
+a tile's light parts in `map` and its dark parts in `map-ink`, by their brightness, so in the night
+look light tiles turn dark. The alpha of `map-ink` says how strongly: opaque leaves only the two
+theme colours, and lower keeps that share of the tiles' own colours.
+
 ## Cards
 
 A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` places the cards
@@ -196,7 +228,8 @@ Home's menu, and All Apps and Settings keep the sidebar.
   Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the top strip opens, with a vertical track.
 - `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`.
-- `MapBackdrop`, `LiveMap`, `Tiles`, `TilesCache` - the map that fills Home.
+- `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache` - the map that fills
+  Home.
 - `TurnCard`, `Nav` - the turn instruction.
 - `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `AppPicker` - the six shortcuts, which fold away.
@@ -238,6 +271,15 @@ only the built-in theme and layout - until the user turns them back on.
 
 - `Loc` reads GPS fixes and is only running while home is in front. `GpsSpeed` turns a fix into a
   speed and treats a fix older than four seconds, or one that is not from GPS, as no speed at all.
+  `Loc` saves the last fix in Broady's private data: the first fix of a run at once, then when one is
+  at least 50 m from the saved one and 30 s have passed (`MapRules.saveDue`), and as Home goes to the
+  background. The next start, with GPS still off or not fixed yet, begins from it, while location is
+  allowed; it is never a speed.
+- `LiveMap` draws the map at the position, and draws again only when its picture changes: the first
+  position, a turn of the marker, a tile that arrives, or, with tiles, a move of at least a whole
+  pixel (`MapRules.moved`). Without tiles a move changes nothing on screen, so it draws nothing. A
+  parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
+  starts, it logs each frame it draws, which is how CI counts them.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
   and `Ui.wantDark` makes the theme dark from sunset to sunrise. Until the first fix it falls back to
   dark from 18:00 to 06:00 by the unit's clock. Before either, Auto is dark whenever Android's night
@@ -245,11 +287,11 @@ only the built-in theme and layout - until the user turns them back on.
   illumination wire; no head unit has been checked to drive it from the headlights yet.
   `HomeActivity` checks every minute, once more as soon as the first fix comes, and whenever the
   night mode changes.
-- `Tiles` downloads 256 px map tiles from the OpenStreetMap tile server. It keeps them in an 8 MB
-  memory cache and a disk cache that lives 7 days and is trimmed to about 40 MB. One download thread
-  works through a queue of at most 24 tiles, newest first, because the car keeps moving. `TilesCache`
-  holds the queue, the ages and the retry delay as pure rules; `LiveMap` turns light tiles into dark
-  ones with a colour matrix.
+- `Tiles` fetches 256 px map tiles from the owner's `TileSource`, and starts only once there is one.
+  It keeps them in an 8 MB memory cache, and tiles it downloads also in a disk cache that lives 7 days
+  and is trimmed to about 40 MB. One thread works through a queue of at most 24 tiles, newest first,
+  because the car keeps moving. `TilesCache` holds the queue, the ages and the retry delay as pure
+  rules.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The city
   name comes from Android's own Geocoder.
@@ -312,6 +354,10 @@ break and needs no device:
 - `NotifText` - picking the distance out of a navigation notification.
 - `GpsSpeed` - when a fix counts as a speed.
 - `TilesCache` - the request queue, retry delay, age and disk trimming.
+- `MapRules` - where a position falls on the map, that the map draws again only for a move of at
+  least a pixel, when a fix is saved, and the muted tile colours from the theme.
+- `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
+  address.
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a press
   is a tap until it moves past the touch slop, and that a drag starts from the current level.
@@ -344,11 +390,16 @@ without it. It then puts custom cards there: a broken `card.json`, a script that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
 lives only while the card is on screen, and that recovery mode uses the built-in look. It then turns
 the emulator's location on with the Auto theme and sends geo fixes on the equator where it is solar
-noon and then solar midnight, and Home must turn light, dark and light again. Last, it installs
-the APK afresh and goes through the first-run card as a driver would: the card must come up, its three
-one-tap grants, each with Android's own confirmation, and Done must bring up a working Home, and a
-grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's
-own screens.
+noon and then solar midnight, and Home must turn light, dark and light again. It puts made-up tiles
+in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is used), and
+takes Home with them by day and by night; then the map must draw no frame for 16 fixes that move it
+by under a pixel, and must draw again for a move of about 11 m. Then it installs the APK afresh and
+goes through the first-run card as a driver would: the card must come up, its three one-tap grants,
+each with Android's own confirmation, and Done must bring up a working Home, and a grant taken back
+must bring the card back. The run logs the taps it took in Broady and in Android's own screens. Last,
+Broady, now the home screen, gets a fix, location goes off and the emulator boots again: the Home it
+comes up on must start from the saved fix and draw the map at that position. `ci/perf.sh` counts the
+map's frames over 60 s parked on Home, which must be 0.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

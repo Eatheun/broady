@@ -2,11 +2,13 @@
 # fails when a measured value is over its budget.
 #
 # Only the metrics that hold steady on GitHub's runners have a budget:
-# memory on Home and hidden, the view count and APK size. The timing
-# metrics, cold_start_ms, hot_start_ms, janky_drive_pct and
-# janky_drive_music_nav_pct, are report-only: ci/perf.sh measures and
-# prints them on every run, with no budget, because emulation on GitHub's
-# runners is slow and noisy. The two runs of the build at PR 9 in
+# memory on Home and hidden, the view count, the map's frames while parked
+# and APK size. The timing metrics, cold_start_ms, hot_start_ms,
+# janky_drive_pct and janky_drive_music_nav_pct, are report-only, and so
+# is parked_frames_per_min, all of Broady's frames while parked: ci/perf.sh
+# measures and prints them on every run, with no budget, because
+# emulation on GitHub's runners is slow and noisy. The two runs of the
+# build at PR 9 in
 # https://github.com/Eatheun/broady/actions/runs/50974115863 measured a
 # 1551 ms cold start, a 428 ms hot start, and 98.9% and 66.1% janky
 # frames on the first run, and 840 ms and 182 ms on the second.
@@ -25,8 +27,14 @@
 # Tighten a budget in place as a later foundation PR lands and the number
 # really falls; do not loosen one to make a run pass.
 #
+# map_frames_parked is a count, not a measurement: the frames the map
+# draws over 60 s parked on Home, with a GPS fix a second that jitters by
+# under a pixel. It is not set from runs and has no margin. The map draws
+# again only when its picture changes, so a parked car draws none (F11).
+#
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
 mem_home_mb=43
 mem_hidden_mb=39
 views=287
+map_frames_parked=0
 apk_kb=177

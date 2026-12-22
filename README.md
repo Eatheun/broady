@@ -3,7 +3,7 @@
 **English** | [Bahasa Indonesia](README.id.md)
 
 Broady is a light, free and open source launcher for Android car head units. It replaces the stock
-home screen with one dashboard: a live map across the whole screen; the clock, the weather and
+home screen with one dashboard: a map across the whole screen; the clock, the weather and
 volume and brightness buttons along the top; and, floating over the map, a GPS speedometer,
 turn-by-turn instructions from the navigation app, a player card for any music app and six shortcuts
 you choose. Everything is reachable with a thumb, without opening another app.
@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 170 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 174 KB.
 - Needs Android 7.0 or newer. The layout is designed for a 1280x720 landscape screen and scales.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
@@ -40,7 +40,7 @@ described under [Languages and accessibility](#languages-and-accessibility).
 |---|---|
 | Top strip | The menu across the top: Home, Maps, music, All Apps and Settings as icons. Beside it the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
 | Volume and brightness | Each top strip button shows its level and opens a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the dialog steps the volume one step at a time like the knob does. |
-| Map | A live [OpenStreetMap](https://www.openstreetmap.org) map centred on your position fills the screen, with no card border; the panels below float over it. |
+| Map | The map fills the screen, with no card border; the panels below float over it. It is centred on your position, with a car marker, and the last position is kept, so the map shows it as soon as the unit starts, even with GPS off. Broady ships no map tiles: with no tile source set, the map is a plain backdrop in the theme's map colour with the car marker. With a source you set in `tiles.json` (below), it shows those tiles, muted in the theme's colours. It draws again only when the picture changes, so a parked car costs no map frames. |
 | Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
 | Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
 | Shortcuts | Six app icons in a 3x2 grid. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
@@ -77,6 +77,10 @@ which cards Home has and where each one sits. A head unit can be given its own c
 `Android/data/io.github.eatheun.broady/files`, and a file that is missing or damaged falls back to
 the built-in look instead of stopping the launcher. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) for what the files may hold.
+
+The map's tiles come from a third file in that folder, `tiles.json`, which names a tile provider you
+choose, with your own key if it needs one, or tiles you keep on the unit. Broady ships no tile source
+and no key. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#map-tiles) for the file.
 
 ## Languages and accessibility
 
@@ -248,8 +252,8 @@ adb uninstall io.github.eatheun.broady
 
 | Permission | Why |
 |---|---|
-| Fine and coarse location | The speedometer, the live map, the weather and the Auto theme all need your position. It is read only while Broady is in front. The speedometer and the Auto theme use it on the unit only; the map and the weather send it out as described in [Privacy](#privacy). |
-| Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo, and for a custom card you add, to reach the sites its `card.json` lists. |
+| Fine and coarse location | The speedometer, the map, the weather and the Auto theme all need your position. It is read only while Broady is in front. The speedometer, the Auto theme and the map use it on the unit only; the weather, and a map tile source on the internet if you set one, send it out as described in [Privacy](#privacy). |
+| Internet | To download current weather from Open-Meteo, and map tiles from the tile source you set, if it is on the internet; and for a custom card you add, to reach the sites its `card.json` lists. |
 | Network state | To draw the WiFi status icon in the top strip and the sidebar, and to download map tiles only when the unit is online. |
 | Bluetooth | To draw the Bluetooth status icon in the top strip and the sidebar. |
 | Modify system settings | So the brightness control changes the system brightness, not just Broady's own window. Without it the control still works, but only for Broady's window. |
@@ -264,12 +268,16 @@ Bluetooth when Broady is installed, so they have no row there.
 ## Privacy
 
 - No account, no ads, no analytics, and no Broady server. Nothing is collected.
-- The speedometer and the Auto theme use your location on the unit only. The map and the weather
-  send it to the services below. They start once you allow location, and there is no separate switch
-  for them; if you do not allow location, none of it is sent.
-- The map downloads 256 px tiles for the area around the car from the OpenStreetMap tile server, so
-  that server can tell roughly where the car is. Tiles are kept in an 8 MB memory cache and a disk
-  cache that lives 7 days and is trimmed to about 40 MB.
+- The speedometer, the Auto theme and the map use your location on the unit only. The weather, and
+  a map tile source on the internet if you set one, send it to the services below. They start once
+  you allow location, and there is no separate switch for them; if you do not allow location, none
+  of it is sent.
+- The last position is kept in Broady's private data on the unit, so the map and the Auto theme have
+  it at the next start. It is used only while location is allowed.
+- Broady ships no map tile source. If you set one on the internet in `tiles.json`, the map downloads
+  256 px tiles for the area around the car from it, with your key if the file gives one, so that
+  provider can tell roughly where the car is. Those tiles are kept in an 8 MB memory cache and a disk
+  cache that lives 7 days and is trimmed to about 40 MB. Tiles kept on the unit send nothing.
 - For the weather, your coordinates rounded to 4 decimals (about 11 m) go to
   [Open-Meteo](https://open-meteo.com), at most every 30 minutes, or sooner when you move more than
   10 km.
@@ -281,7 +289,7 @@ Bluetooth when Broady is installed, so they have no row there.
   [What a card can reach](docs/CUSTOM_CARDS.md#what-a-card-can-reach).
 - The only other connection is the optional USB debugging one to the unit's own ADB, which the button
   on the "Make home screen" row and a custom card's system commands use, and which stays on 127.0.0.1.
-- Map tiles are © OpenStreetMap contributors and the attribution is drawn on the map.
+- The map draws the attribution that your tile source's file gives; most providers require one.
 
 ## Checks
 
@@ -307,7 +315,7 @@ Use this at your own risk. The software is provided "as it is", without any warr
   Android 7.0, and the local ADB client used by the "Make home screen" row.
 - [Material Icons](https://fonts.google.com/icons) by Google (Apache 2.0) for the interface icons.
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (data © OpenStreetMap contributors, ODbL)
-  for the map.
+  for the map data most tile sources draw from.
 - [Open-Meteo](https://open-meteo.com) (CC BY 4.0) for the weather.
 
 Broady is not affiliated with NWD, Google, Waze, Spotify or any other brand mentioned here. All

@@ -22,12 +22,16 @@
 # are in Broady's folder.
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
-# dark where it is solar midnight, and light again.
+# dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
+# Broady's folder and named in tiles.json (ci/maptiles.py): they must show, muted in the
+# theme's colours, by day and by night, and the map must draw no frame for a parked car's
+# fixes, which move it by under a pixel, and draw again for a move of a few pixels.
 #
 # Finally, a fresh install: the first-run card must come up, one tap each in it must make
 # Broady the home screen, allow location and allow notification access, Done must bring
 # up Home, and a grant taken back must bring the card back. The run logs the taps it took
-# in Broady and in Android's own screens.
+# in Broady and in Android's own screens. After that the emulator boots again with location
+# off, and Home, which Broady now is, must show the position saved before the boot.
 #
 # Broady's buttons and screen checks are resolved from the strings files by key
 # (ci/strkey.py), and Android's own dialogs by resource-id (ci/tapbyid.py), so the
@@ -41,8 +45,8 @@
 # description (ci/check_a11y.py), or the right-to-left layout is wrong (ci/check_rtl.py).
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
-# the pictures; only the Auto theme check switches it on, and back off after. The clock and
-# date still follow the time the screenshot is taken.
+# the pictures; only the Auto theme, map and boot checks switch it on, and back off after.
+# The clock and date still follow the time the screenshot is taken.
 set -euo pipefail
 
 PKG=io.github.eatheun.broady
@@ -335,7 +339,7 @@ put_look() { # put_look <file name> <text>
 }
 
 clear_look() {
-    adb shell rm -f "$LOOK/theme.css" "$LOOK/layout.json" >/dev/null 2>&1 || true
+    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
 }
 
 on_screen() { # on_screen <string key>
@@ -553,6 +557,53 @@ sun_theme "$NIGHT_LON" dark down
 shot home-auto-sun-night shortcuts_title
 adb logcat -c >/dev/null 2>&1 || true
 sun_theme "$NOON_LON" light up
+
+# ---------- the map with tiles kept on the unit ----------
+# Broady ships no tile source; an owner names one in tiles.json in Broady's folder. Here it is a
+# folder of made-up tiles there, so no provider is used and nothing is downloaded. LiveMap logs
+# each frame it draws while log.tag.BroadyMap is DEBUG, which it reads as Broady starts.
+log "the map with tiles from Broady's folder, by day and by night"
+TILE_LAT=1.0
+TILE_LON=10.0
+python3 "$HERE/maptiles.py" "$TMP/tiles" "$TILE_LAT" "$TILE_LON" || fail "could not draw the test tiles"
+adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test tiles in Broady's folder"
+put_look tiles.json '{"url": "tiles/{z}/{x}/{y}.png", "attribution": "Test tiles"}'
+adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
+
+fixes_at() { # fixes_at <latitude> <seconds>: a parked car's fix there every second
+    local i
+    for i in $(seq 1 "$2"); do
+        adb emu geo fix "$TILE_LON" "$1" 40 8 0 >/dev/null || fail "adb emu geo fix $TILE_LON $1 failed"
+        sleep 1
+    done
+}
+map_frames() { adb logcat -d -s BroadyMap:D | grep -c 'map drawn' || true; }
+
+for theme in light dark; do
+    apply_prefs lang=en theme=$theme
+    open_app
+    check_alive
+    fixes_at "$TILE_LAT" 8
+    shot "home-map-tiles-$theme" shortcuts_title
+done
+
+log "the map draws no frame for a parked car's fixes, and draws again when it moves"
+adb logcat -c >/dev/null 2>&1 || true
+JITTER_LAT=$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.000005 }')
+for _ in $(seq 1 8); do
+    fixes_at "$JITTER_LAT" 1
+    fixes_at "$TILE_LAT" 1
+done
+frames=$(map_frames)
+[ "$frames" = 0 ] || fail "the map drew $frames frames for 16 fixes that moved it by under a pixel"
+fixes_at "$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.0001 }')" 3
+frames=$(map_frames)
+[ "$frames" -ge 1 ] || fail "the map drew no frame when the position moved about 11 m"
+log "parked: 0 map frames for 16 fixes under a pixel apart; $frames after a move of about 11 m"
+check_alive
+clear_look
+adb shell setprop log.tag.BroadyMap "''" >/dev/null 2>&1 || true
 adb shell settings put secure location_mode 0
 apply_prefs lang=en
 
@@ -648,6 +699,45 @@ tap_key action_done --exact
 sleep 2
 back_home
 ! on_screen firstrun_title || fail "the first-run card came back after Done, with nothing more taken back"
+
+# ---------- the position at boot, with GPS off ----------
+# Broady is the home screen now. It gets a fix, then location goes off, as in a garage, and the
+# emulator boots again: the Home it comes up on must show the fix saved before, at once. The log
+# property for the map's frames must outlive the boot, so it is the persist one.
+log "the position at boot, with GPS off"
+adb shell settings put secure location_mode 3
+[ "$(adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
+# Away and back, so Broady asks for fixes again with location on.
+back_home
+for _ in $(seq 1 5); do
+    adb emu geo fix 20.0 1.0 40 8 0 >/dev/null || fail "adb emu geo fix 20.0 1.0 failed"
+    sleep 1
+done
+# Another app in front: Broady saves the fix as it goes to the background, if it has not yet.
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+sleep 4
+adb shell settings put secure location_mode 0
+[ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
+adb shell setprop persist.log.tag.BroadyMap DEBUG || fail "could not set persist.log.tag.BroadyMap"
+boot_id() { adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r'; }
+before=$(boot_id)
+adb reboot || fail "the emulator did not take the reboot"
+sleep 10
+adb wait-for-device
+for _ in $(seq 1 150); do
+    if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+    sleep 2
+done
+[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
+[ "$(boot_id)" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
+[ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location is on after the boot"
+sleep 20
+check_alive
+logged "position: the fix saved before this start" || fail "Broady did not start from the saved fix after the boot"
+adb logcat -d -s BroadyMap:D | grep -qF "map drawn at a position" ||
+    fail "the map did not draw the saved position after the boot"
+shot home-boot-gps-off shortcuts_title
+adb shell setprop persist.log.tag.BroadyMap "''" >/dev/null 2>&1 || true
 
 adb shell rm -f /sdcard/broady-ui.xml >/dev/null 2>&1 || true
 log "done: $(ls "$SHOTS"/*.png | wc -l) screenshots"

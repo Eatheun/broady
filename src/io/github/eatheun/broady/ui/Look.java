@@ -11,6 +11,7 @@ import java.io.InputStream;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.custom.CustomCards;
+import io.github.eatheun.broady.core.TileSource;
 
 /**
  * The look of the app: the theme and the Home layout, read from files.
@@ -24,20 +25,24 @@ import io.github.eatheun.broady.cards.custom.CustomCards;
  * place. The built-in theme is the only definition of the look, so it must read; ThemeFileTest checks that it does, and
  * {@link #theme(Context)} throws if it ever does not.
  *
- * <p>In recovery mode every custom file is off, so neither user file is read and the built-in look is used.
+ * <p>The map's tile source is a third file, {@code tiles.json}, with no copy in the app: Broady ships no tile
+ * source, and without the file the map is a plain backdrop with the position ({@link TileSource}).
  *
- * <p>Both files are read once and kept. Nothing is read again while the app is idle and nothing is read while a screen
+ * <p>In recovery mode every custom file is off, so no user file is read and the built-in look is used.
+ *
+ * <p>The files are read once and kept. Nothing is read again while the app is idle and nothing is read while a screen
  * is drawn; {@link #reload} is the only way to read them again.
  */
 public final class Look {
     private static final String TAG = "Broady";
     /** The names a user's own files have in Broady's folder. */
-    public static final String THEME_NAME = "theme.css", LAYOUT_NAME = "layout.json";
+    public static final String THEME_NAME = "theme.css", LAYOUT_NAME = "layout.json", TILES_NAME = "tiles.json";
 
     private static ThemeFile theme;
     private static LayoutFile layout;
     private static int layoutW = -1, layoutH = -1;
-    private static boolean layoutOwn;
+    private static boolean layoutOwn, tilesRead;
+    private static TileSource tiles;
 
     private Look() { }
 
@@ -62,11 +67,22 @@ public final class Look {
         return layoutOwn;
     }
 
-    /** Forget both files, so the next {@link #theme(Context)} and {@link #layout} read them again. */
+    /** The owner's map tile source from tiles.json in Broady's folder, or null when there is none or it does not read. */
+    public static synchronized TileSource tiles(Context c) {
+        if (!tilesRead) {
+            tilesRead = true;
+            tiles = TileSource.parse(user(c, TILES_NAME));
+            if (tiles == null && userExists(c, TILES_NAME)) Log.w(TAG, TILES_NAME + " was not read; the map has no tiles");
+        }
+        return tiles;
+    }
+
+    /** Forget the files, so the next {@link #theme(Context)}, {@link #layout} and {@link #tiles} read them again. */
     public static synchronized void reload() {
         theme = null;
         layout = null;
         layoutW = layoutH = -1;
+        tilesRead = false;
     }
 
     private static ThemeFile readTheme(Context c) {
