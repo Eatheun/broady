@@ -11,12 +11,20 @@
 # 1551 ms cold start, a 428 ms hot start, and 98.9% and 66.1% janky
 # frames on the first run, and 840 ms and 182 ms on the second.
 #
-# Set from two full runs of this version of ci/perf.sh in CI's
+# Each budget is set from two full runs of ci/perf.sh in CI's
 # "Performance budgets" job on a GitHub runner (the API 29 emulator at
-# 1280x720, 160 dpi, with CPU drawing), for the build at PR 10, in
+# 1280x720, 160 dpi, with CPU drawing).
+#
+# Memory on Home and hidden, for the build at PR 17, in
+# https://github.com/Eatheun/broady/actions/runs/51172866469:
+#   run 1, job 158047022549: cold_start_ms=1725 hot_start_ms=128 mem_home_mb=27.4 mem_hidden_mb=22.4 views=85 janky_drive_pct=18.5 janky_drive_music_nav_pct=0.0 apk_kb=174.4
+#   run 2, the run's re-run, job 158060800336: cold_start_ms=1512 hot_start_ms=88 mem_home_mb=33.4 mem_hidden_mb=24.2 views=85 janky_drive_pct=4.3 janky_drive_music_nav_pct=0.0 apk_kb=174.4
+#
+# The view count and APK size, for the build at PR 10, in
 # https://github.com/Eatheun/broady/actions/runs/51006485938:
 #   run 1, job 157471882577: cold_start_ms=473 hot_start_ms=120 mem_home_mb=35.7 mem_hidden_mb=35.9 views=284 janky_drive_pct=1.1 janky_drive_music_nav_pct=1.1 apk_kb=174.4
 #   run 2, the perf job's re-run, job 157486604936: cold_start_ms=314 hot_start_ms=106 mem_home_mb=38.8 mem_hidden_mb=35.4 views=284 janky_drive_pct=1.1 janky_drive_music_nav_pct=2.4 apk_kb=174.4
+#
 # Each budget is the worse (larger) value of the two runs plus a margin
 # for emulator noise: memory on Home and hidden x1.10, rounded to a whole
 # MB; views +3; APK size x1.02, rounded down to a whole KB.
@@ -26,7 +34,7 @@
 # really falls; do not loosen one to make a run pass.
 #
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
-mem_home_mb=43
-mem_hidden_mb=39
+mem_home_mb=37
+mem_hidden_mb=27
 views=287
 apk_kb=177
