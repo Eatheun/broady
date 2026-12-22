@@ -59,14 +59,17 @@ bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau m
 dibuka serta mengembalikan aplikasi tersembunyi. Tekan lama sebuah ikon untuk menambahkannya ke
 pintasan, membuka info aplikasi, atau menyembunyikannya.
 
-Pengaturan memuat tema: Terang, Gelap, atau Otomatis (gelap dari pukul 18.00 sampai 06.00). Ia juga
-memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
-kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di
-[Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda
-berikan sendiri, dengan statusnya dan tombol untuk memberikannya. Untuk
-[kartu kustom](docs/CUSTOM_CARDS.md) ada baris Kartu kustom, yang bila ditekan lama mematikan semua
-berkas kustom, baris Mode pengembang yang melewati persetujuan kartu sampai mulai ulang berikutnya,
-dan baris Debugging USB yang memberi peringatan selama USB debugging menyala.
+Pengaturan memuat tema: Terang, Gelap, atau Otomatis, yang gelap dari matahari terbenam sampai
+terbit di posisi GPS terakhir, dihitung di headunit tanpa jaringan, dan dari pukul 18.00 sampai
+06.00 selama posisi belum ada. Otomatis juga gelap setiap kali mode malam Android menyala, yang
+dinyalakan sebagian headunit bersama lampu utama; belum ada headunit yang diperiksa melakukannya. Ia
+juga memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
+kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di [Bahasa dan
+aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda berikan
+sendiri, dengan statusnya dan tombol untuk memberikannya. Untuk [kartu kustom](docs/CUSTOM_CARDS.md)
+ada baris Kartu kustom, yang bila ditekan lama mematikan semua berkas kustom, baris Mode pengembang
+yang melewati persetujuan kartu sampai mulai ulang berikutnya, dan baris Debugging USB yang memberi
+peringatan selama USB debugging menyala.
 
 Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
 `res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk kartu
@@ -251,7 +254,7 @@ adb uninstall io.github.eatheun.broady
 
 | Izin | Mengapa |
 |---|---|
-| Lokasi (fine dan coarse) | Speedometer, peta langsung, dan cuaca semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
+| Lokasi (fine dan coarse) | Speedometer, peta langsung, cuaca, dan tema Otomatis semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer dan tema Otomatis menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
 | Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo, dan bagi kartu kustom yang Anda tambahkan, untuk menjangkau situs yang tercantum di `card.json`-nya. |
 | Status jaringan | Untuk menggambar ikon status WiFi di bilah atas dan bilah samping, dan mengunduh tile peta hanya saat unit online. |
 | Bluetooth | Untuk menggambar ikon status Bluetooth di bilah atas dan bilah samping. |
@@ -268,9 +271,9 @@ sana.
 ## Privasi
 
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server Broady. Tidak ada yang dikumpulkan.
-- Speedometer memakai lokasi Anda di unit saja. Peta dan cuaca mengirimkannya ke layanan di bawah.
-  Keduanya mulai saat Anda mengizinkan lokasi, dan tidak ada sakelar terpisah untuk mereka; bila
-  Anda tidak mengizinkan lokasi, tidak ada yang dikirim.
+- Speedometer dan tema Otomatis memakai lokasi Anda di unit saja. Peta dan cuaca mengirimkannya ke
+  layanan di bawah. Keduanya mulai saat Anda mengizinkan lokasi, dan tidak ada sakelar terpisah untuk
+  mereka; bila Anda tidak mengizinkan lokasi, tidak ada yang dikirim.
 - Peta mengunduh tile 256 px untuk area sekitar mobil dari server tile OpenStreetMap, sehingga
   server itu bisa tahu kira-kira di mana mobil berada. Tile disimpan dalam cache memori 8 MB dan
   cache disk yang hidup 7 hari dan dipangkas ke sekitar 40 MB.

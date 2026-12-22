@@ -54,11 +54,13 @@ All Apps is a searchable list with All, Navigation, Media and System tabs, a pag
 player, and a Manage menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
 an icon to add it to a shortcut, open its app info, or hide it.
 
-Settings holds the theme: Light, Dark, or Auto, which is dark from 18:00 to 06:00. It also holds
-the menu position (left or right), whether to show the speedometer, the language, speed unit, text
-size, high contrast and reduced motion choices described under
-[Languages and accessibility](#languages-and-accessibility), and a row for each permission you
-grant yourself, with its current status and a button to grant it. For
+Settings holds the theme: Light, Dark, or Auto, which is dark from sunset to sunrise at the last GPS
+position, worked out on the unit with no network, and from 18:00 to 06:00 until there is a position.
+Auto is also dark whenever Android's night mode is on, which some head units switch on with the
+headlights; no unit has been checked to do so yet. It also holds the menu position (left or right),
+whether to show the speedometer, the language, speed unit, text size, high contrast and reduced
+motion choices described under [Languages and accessibility](#languages-and-accessibility), and a
+row for each permission you grant yourself, with its current status and a button to grant it. For
 [custom cards](docs/CUSTOM_CARDS.md) it has a Custom cards row, whose long press turns every custom
 file off, a Developer mode row that skips card approvals until the next restart, and a USB debugging
 row that warns while USB debugging is on.
@@ -240,7 +242,7 @@ adb uninstall io.github.eatheun.broady
 
 | Permission | Why |
 |---|---|
-| Fine and coarse location | The speedometer, the live map and the weather all need your position. It is read only while Broady is in front. The speedometer uses it on the unit only; the map and the weather send it out as described in [Privacy](#privacy). |
+| Fine and coarse location | The speedometer, the live map, the weather and the Auto theme all need your position. It is read only while Broady is in front. The speedometer and the Auto theme use it on the unit only; the map and the weather send it out as described in [Privacy](#privacy). |
 | Internet | To download map tiles from OpenStreetMap and current weather from Open-Meteo, and for a custom card you add, to reach the sites its `card.json` lists. |
 | Network state | To draw the WiFi status icon in the top strip and the sidebar, and to download map tiles only when the unit is online. |
 | Bluetooth | To draw the Bluetooth status icon in the top strip and the sidebar. |
@@ -256,9 +258,9 @@ Bluetooth when Broady is installed, so they have no row there.
 ## Privacy
 
 - No account, no ads, no analytics, and no Broady server. Nothing is collected.
-- The speedometer uses your location on the unit only. The map and the weather send it to the
-  services below. They start once you allow location, and there is no separate switch for them; if you
-  do not allow location, none of it is sent.
+- The speedometer and the Auto theme use your location on the unit only. The map and the weather
+  send it to the services below. They start once you allow location, and there is no separate switch
+  for them; if you do not allow location, none of it is sent.
 - The map downloads 256 px tiles for the area around the car from the OpenStreetMap tile server, so
   that server can tell roughly where the car is. Tiles are kept in an 8 MB memory cache and a disk
   cache that lives 7 days and is trimmed to about 40 MB.
