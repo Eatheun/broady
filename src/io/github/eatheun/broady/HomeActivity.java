@@ -254,12 +254,16 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         go(screen);
     }
 
-    /** Build Home, if it is not built yet, for the stage size. Home is built before the first frame. */
+    /**
+     * Build Home, if it is not built yet, for the stage size, under a strip built before it. Home is built before the
+     * first frame.
+     */
     private void ensureHome() {
         if (home != null) return;
         home = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
         home.fill(builtW, builtH);
         home.setVisibility(View.GONE);
+        if (strip != null) strip.bringToFront();
     }
 
     /** Build the top strip, if it is not built yet. It is Home's menu. */
@@ -303,17 +307,24 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         rebuild();
     }
 
-    /** The show/hide speedometer choice from Settings: rebuild the screen that is up, which holds the speed panel. */
+    /** The show/hide speedometer choice from Settings. Only Home holds the speed panel, so only Home is built again. */
     void changeSpeed(boolean show) {
         if (show == Ui.showSpeed(this)) return;
         Ui.setShowSpeed(this, show);
-        rebuild();
+        rebuildHome();
     }
 
-    /** The speed unit choice from Settings: rebuild so the speedometer reads in the new unit. */
+    /** The speed unit choice from Settings: build Home again so the speedometer reads in the new unit. */
     void changeSpeedUnit(boolean kmh) {
         Ui.setSpeedUnitKmh(this, kmh);
-        rebuild();
+        rebuildHome();
+    }
+
+    /** Drop Home for a setting only Home shows: it is built again now if it is up, else on the next visit. */
+    private void rebuildHome() {
+        if (home != null) stage.removeView(home);
+        home = null;
+        go(screen);
     }
 
     /** The text size choice from Settings. */
