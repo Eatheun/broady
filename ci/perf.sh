@@ -7,7 +7,8 @@
 #   clears its data, primes Home once with a GPS fix and its map tiles,
 #   then measures, in order:
 #     cold start      median of 8 `am start -W` TotalTime values after
-#                     force-stop and a cache drop, each one a COLD launch
+#                     force-stop and a cache drop, each one a COLD launch,
+#                     with the notification listener unbound
 #     hot start       median of 5 starts from Settings, each one a HOT
 #                     launch
 #     memory on Home  TOTAL PSS after 90 s on Home, and the view count
@@ -150,7 +151,7 @@ stop_app() {
         pid=$(adb shell pidof "$PKG" | tr -d '\r') || true
         if [ -z "$pid" ]; then return 0; fi
     done
-    fail "Broady is still running after 5 force-stops (pid $pid); make the stock launcher the default Home"
+    fail "Broady is still running after 5 force-stops (pid $pid): the system may have started it again to rebind its notification listener, or Broady is the default Home and the stock launcher must be"
 }
 
 fresh_start() {
@@ -246,7 +247,8 @@ adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
 adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
 adb shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow WRITE_SETTINGS"
-adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not allow the notification listener"
+LISTENER="$PKG/$PKG.NotifListener"
+adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener"
 # Ahead-of-time, as build.sh install does: background dexopt waits for the device to be idle.
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
@@ -257,7 +259,14 @@ geo_fix "$START_LON" "$START_LAT"
 wait_for_tiles
 
 # ---------- cold and hot starts ----------
-log "cold starts: $COLD_RUNS runs"
+# Cold starts are measured with the notification listener unbound: while
+# it is allowed, the system rebinds it within about a second of a
+# force-stop, which starts Broady's process again, so no start could be
+# confirmed cold. It is allowed again right after the cold starts, and
+# the trap allows it again if the run stops before then.
+log "cold starts: $COLD_RUNS runs, with the notification listener unbound"
+trap 'adb shell cmd notification allow_listener "$LISTENER" >/dev/null 2>&1 || true' EXIT
+adb shell cmd notification disallow_listener "$LISTENER" || fail "could not disallow the notification listener"
 : > "$OUT/cold.txt"
 for _ in $(seq 1 "$COLD_RUNS"); do
     adb shell input keyevent KEYCODE_HOME >/dev/null || true
@@ -268,6 +277,8 @@ for _ in $(seq 1 "$COLD_RUNS"); do
     start_timed COLD "$OUT/cold.txt"
     sleep 4
 done
+adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener again"
+trap - EXIT
 cold_ms=$(median "$OUT/cold.txt")
 record cold_start_ms "$cold_ms"
 
