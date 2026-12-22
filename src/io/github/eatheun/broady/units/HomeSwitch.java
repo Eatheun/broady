@@ -18,8 +18,9 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * The parts of making Broady the home screen that every unit shares: reading a system property, the dialogs around a
- * failed attempt, and the Android home settings. How the choice itself is made is in {@link Unit}.
+ * The parts of making Broady the home screen that every unit shares: reading a system property, Android's home app
+ * dialog, the dialogs around a failed attempt, and the Android home settings. How the choice itself is made is in
+ * {@link Unit}.
  */
 public final class HomeSwitch {
     /** The request code of the home role dialog; HomeActivity's location request is 1. */

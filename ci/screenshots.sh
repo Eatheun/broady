@@ -29,9 +29,10 @@
 # up Home, and a grant taken back must bring the card back. The run logs the taps it took
 # in Broady and in Android's own screens.
 #
-# Buttons and screen checks are resolved from the strings files by key (ci/strkey.py),
-# so the script works in every language. ar-XB is Android's pseudo-locale and is a check
-# only. The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
+# Broady's buttons and screen checks are resolved from the strings files by key
+# (ci/strkey.py), and Android's own dialogs by resource-id (ci/tapbyid.py), so the
+# script works in every language. ar-XB is Android's pseudo-locale and is a check only.
+# The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
 # before this build; it is not in the repository, so a normal build never offers it.
 #
 # Fails when the app crashes, is not in front, the screen is not the one expected, the

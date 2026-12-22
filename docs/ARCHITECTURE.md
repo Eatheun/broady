@@ -294,8 +294,8 @@ is read again while the app is idle.
   can run one through its `broady` bridge, only with its own system-command approval or while
   developer mode is on, with USB debugging on, and at most 256 characters long. No other app can
   start one.
-- `HomeSwitch` keeps the parts every unit shares: reading a property, the dialogs around a failed
-  attempt, and the Android home settings.
+- `HomeSwitch` keeps the parts every unit shares: reading a property, Android's home app dialog, the
+  dialogs around a failed attempt, and the Android home settings.
 
 `SliderCard` keeps the slider view and its `Source`, and its two builders ask `Units.get` for the
 value; no card knows which unit is running. `build.sh install` sets the NWD property after
