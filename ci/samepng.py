@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Check that two screenshots show the same pixels from one row down to the bottom.
 
-The rows above that row are left out, for what changes with the time, such as the clock. Exits
-non-zero, with how many pixels differ and where the first one is, when any compared pixel differs.
-PNG decoding uses only the standard library, as in pngcheck.py.
+The rows above that row are left out, for what changes with the time, such as the clock. A pixel
+counts as the same when no channel differs by more than TOLERANCE levels: the emulator does not
+draw the edges of text and bitmaps exactly alike in every frame (some builds are one or two levels
+apart, on text that never changed too), while a picture that is missing or drawn at another size or
+place differs by far more. Exits non-zero, with how many pixels differ and where the first one is,
+when any compared pixel differs by more. PNG decoding uses only the standard library, as in
+pngcheck.py.
 
 Use: samepng.py <first.png> <second.png> <first row to compare>
 """
@@ -12,6 +16,9 @@ import sys
 import zlib
 
 from pngcheck import chunks, rows
+
+# The most a channel may differ, in levels of 255, for a pixel to count as the same.
+TOLERANCE = 3
 
 
 def pixels(path):
@@ -47,13 +54,15 @@ def main():
         if a == b:
             continue
         for x in range(w1):
-            if a[x * bpp1:(x + 1) * bpp1] != b[x * bpp1:(x + 1) * bpp1]:
+            p, q = a[x * bpp1:(x + 1) * bpp1], b[x * bpp1:(x + 1) * bpp1]
+            if p != q and max(abs(i - j) for i, j in zip(p, q)) > TOLERANCE:
                 differ += 1
                 if where is None:
                     where = (x, y)
     if differ:
-        sys.exit("%d pixels differ from row %d down, the first at x=%d, y=%d" % (differ, top, where[0], where[1]))
-    print("%s and %s: the same from row %d down" % (first, second, top))
+        sys.exit("%d pixels differ by more than %d levels from row %d down, the first at x=%d, y=%d"
+                 % (differ, TOLERANCE, top, where[0], where[1]))
+    print("%s and %s: the same from row %d down, to within %d levels" % (first, second, top, TOLERANCE))
 
 
 main()

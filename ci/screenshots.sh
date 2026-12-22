@@ -22,7 +22,8 @@
 # are in Broady's folder.
 #
 # Then Home is hidden behind another app and shown again: Broady must say it let go of its app
-# icons, and Home must come back the same, pixel for pixel, below the clock and date.
+# icons, and Home must come back the same below the clock and date, every pixel to within a few
+# levels a channel (ci/samepng.py).
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again.
