@@ -2,6 +2,7 @@ package io.github.eatheun.broady.core;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
@@ -9,15 +10,25 @@ import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** GPS for the speedometer and the weather. Only active while home is in front (see HomeActivity.onResume/onPause). */
+/**
+ * GPS for the speedometer, the map, the weather and the Auto theme. Only active while home is in front (see
+ * HomeActivity.onResume/onPause). The last fix is saved on the unit, in Broady's private data, so the next start has a
+ * position before GPS has one, or with GPS off; {@link MapRules#saveDue} says when, and going to the background saves
+ * it too. The saved fix is used only while location is allowed, and is never a speed; its provider is {@link #SAVED}, and
+ * the weather does not use it.
+ */
 public final class Loc implements LocationListener {
     public interface Listener {
         public void onLocation(Location l);
     }
+
+    /** The provider of the fix saved before this start. */
+    public static final String SAVED = "saved";
 
     private static Loc instance;
 
@@ -26,6 +37,9 @@ public final class Loc implements LocationListener {
     private final List<Listener> listeners = new ArrayList<>();
     private Location last;
     private boolean running;
+    /** The fix saved last, or read at start; and when it was saved in this run (elapsed ms), 0 before the first save. */
+    private Location saved;
+    private long savedAt;
 
     public static Loc get(Context c) {
         if (instance == null) instance = new Loc(c.getApplicationContext());
@@ -35,6 +49,26 @@ public final class Loc implements LocationListener {
     private Loc(Context c) {
         ctx = c;
         lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        SharedPreferences p = prefs();
+        if (allowed(c) && p.contains("lat")) {
+            Location l = new Location(SAVED);
+            l.setLatitude(Double.longBitsToDouble(p.getLong("lat", 0)));
+            l.setLongitude(Double.longBitsToDouble(p.getLong("lon", 0)));
+            l.setTime(p.getLong("time", 0));
+            last = saved = l;
+            Log.i("Broady", "position: the fix saved before this start, until GPS has a new one");
+        }
+    }
+
+    private SharedPreferences prefs() {
+        return ctx.getSharedPreferences("fix", Context.MODE_PRIVATE);
+    }
+
+    private void save(Location l) {
+        saved = l;
+        savedAt = SystemClock.elapsedRealtime();
+        prefs().edit().putLong("lat", Double.doubleToRawLongBits(l.getLatitude()))
+                .putLong("lon", Double.doubleToRawLongBits(l.getLongitude())).putLong("time", l.getTime()).apply();
     }
 
     public static boolean allowed(Context c) {
@@ -83,6 +117,7 @@ public final class Loc implements LocationListener {
         try {
             lm.removeUpdates(this);
         } catch (RuntimeException ignored) { }
+        if (last != null && last != saved) save(last);
     }
 
     /** Speed from the last GPS fix; 0 when there is no fix yet or the fix is more than 4 seconds old. */
@@ -102,6 +137,8 @@ public final class Loc implements LocationListener {
         boolean gps = LocationManager.GPS_PROVIDER.equals(l.getProvider());
         if (!gps && last != null && LocationManager.GPS_PROVIDER.equals(last.getProvider()) && ageMs(last) < 10_000) return;
         last = l;
+        if (saved == null || MapRules.saveDue(saved.getLatitude(), saved.getLongitude(), savedAt, l.getLatitude(),
+                l.getLongitude(), SystemClock.elapsedRealtime())) save(l);
         dispatch();
     }
 

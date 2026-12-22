@@ -5,8 +5,7 @@
 # Use: bash ci/perf.sh
 #   Builds the APK first when build/broady.apk is missing, installs it,
 #   clears its data, closes the first-run card that the first start
-#   shows, primes Home once with a GPS fix and its map tiles, then
-#   measures, in order:
+#   shows, primes Home once with a GPS fix, then measures, in order:
 #     cold start      median of 8 `am start -W` TotalTime values after
 #                     force-stop and a cache drop, each one a COLD launch,
 #                     before notification access is allowed: Home starts
@@ -16,6 +15,11 @@
 #                     launch
 #     memory on Home  TOTAL PSS after 90 s on Home, and the view count
 #     memory hidden   TOTAL PSS after 60 s behind Settings
+#     parked          frames over 60 s on Home with a GPS fix a second
+#                     that jitters by under a pixel, as a parked car's
+#                     does: all of Broady's frames, and the map's own,
+#                     which LiveMap logs while the log.tag.BroadyMap
+#                     property is DEBUG
 #     drive           janky frames over a 60 s scripted drive
 #                     (`adb emu geo fix` once a second), after 20 s on Home
 #     drive + music   the same drive with ci/simapp running: a playing
@@ -24,16 +28,18 @@
 #     APK size        build/broady.apk
 #   Raw dumpsys output is kept in $PERF_OUT (perf-out/ by default).
 #   One line per metric is printed at the end. Memory on Home and
-#   hidden, the view count and APK size are checked against their budgets
-#   in ci/perf-budgets; cold and hot start and janky frames are printed
-#   as report-only, with no budget. The script exits non-zero when a
+#   hidden, the view count, the map's frames while parked and APK size
+#   are checked against their budgets in ci/perf-budgets; cold and hot
+#   start, all frames while parked and janky frames are printed as
+#   report-only, with no budget. The script exits non-zero when a
 #   checked value is over budget, or when a measurement cannot be taken
 #   at all.
 #
 # Every run starts from the same state: Broady's data is cleared after
-# install, so no tiles, weather or settings carry over from an earlier
-# run, and Home loads the map tiles at the drive's start point before the
-# cold starts. The header of ci/perf-budgets names the runs that set
+# install, so no saved fix, weather or settings carry over from an
+# earlier run, and Home gets a GPS fix at the drive's start point before
+# the cold starts. Broady ships no map tile source, so Home's map is the
+# plain backdrop with the position in every phase. The header of ci/perf-budgets names the runs that set
 # the budgets and the margin each budget adds to them, and says why the
 # timing metrics are report-only.
 #
@@ -43,9 +49,8 @@
 # Numbers for the K2401 head unit need a different setup, not this script.
 #
 # The emulator must already be running, on an image that allows
-# `adb root` (google_apis, for the cache drop and the tile check), with
-# CPU drawing (`-gpu swiftshader_indirect`), network for the map tiles,
-# and the stock launcher as the default Home: with Broady as Home, the
+# `adb root` (google_apis, for the cache drop and the log property), with
+# CPU drawing (`-gpu swiftshader_indirect`), and the stock launcher as the default Home: with Broady as Home, the
 # HOME key starts it again and no start is cold. Point adb at it with
 # ANDROID_SERIAL, as the evidence runs did (emulator-5580); without it,
 # adb uses its default device, which is what CI's emulator runner sets
@@ -64,6 +69,7 @@ COLD_RUNS=8
 HOT_RUNS=5
 IDLE_SECONDS=90
 HIDDEN_SECONDS=60
+PARKED_SECONDS=60
 DRIVE_SECONDS=60
 WARM_SECONDS=20
 START_LAT=52.5163
@@ -91,8 +97,8 @@ done < "$BUDGETS_FILE"
 # Enforced metrics fail the run when over budget. The timing metrics are
 # report-only: on GitHub's runners the emulator is too slow and noisy for
 # a timing budget to hold.
-ENFORCED=(mem_home_mb mem_hidden_mb views apk_kb)
-REPORT_ONLY=(cold_start_ms hot_start_ms janky_drive_pct janky_drive_music_nav_pct)
+ENFORCED=(mem_home_mb mem_hidden_mb views map_frames_parked apk_kb)
+REPORT_ONLY=(cold_start_ms hot_start_ms parked_frames_per_min janky_drive_pct janky_drive_music_nav_pct)
 for metric in "${ENFORCED[@]}"; do
     [ -n "${BUDGETS[$metric]:-}" ] || fail "no budget for $metric in $BUDGETS_FILE"
 done
@@ -122,6 +128,14 @@ views_count() {
     n=$(grep -E '^[[:space:]]*Views:' "$1" | awk '{print $2}' | head -1)
     [ -n "$n" ] || fail "no view count in $1"
     echo "$n"
+}
+
+# All frames rendered, from a dumpsys gfxinfo dump; 0 is a count too.
+frames_total() {
+    local total
+    total=$(awk '/^Total frames rendered:/ {print $4; exit}' "$1")
+    case "$total" in ''|*[!0-9]*) fail "no frame count in $1" ;; esac
+    echo "$total"
 }
 
 # Janky frames as a percentage, from the frame counts in a dumpsys gfxinfo dump.
@@ -171,9 +185,23 @@ fresh_start() {
 }
 
 # `adb emu` talks to the emulator console on the host; there is no `emu`
-# command on the device itself.
-geo_fix() { # geo_fix <lon> <lat>
-    adb emu geo fix "$1" "$2" 40 8 54 >/dev/null || fail "adb emu geo fix $1 $2 failed"
+# command on the device itself. The speed is in knots: 54 is about
+# 100 km/h, and 0 is parked.
+geo_fix() { # geo_fix <lon> <lat> [knots]
+    adb emu geo fix "$1" "$2" 40 8 "${3:-54}" >/dev/null || fail "adb emu geo fix $1 $2 failed"
+}
+
+# A parked car: a fix a second at the start point that jitters by 0.5 m
+# north and back, under a pixel of the map at zoom 16 (about 1.5 m there),
+# as GPS does while the car stands still.
+park() {
+    local lat i
+    for i in $(seq 1 "$PARKED_SECONDS"); do
+        lat=$START_LAT
+        [ $((i % 2)) -eq 0 ] || lat=$(awk -v a="$START_LAT" 'BEGIN { printf "%.6f", a + 0.000005 }')
+        geo_fix "$START_LON" "$lat" 0
+        sleep 1
+    done
 }
 
 # One fix a second from the start point, about 100 km/h north-east, as
@@ -186,22 +214,6 @@ drive() {
         geo_fix "$lon" "$lat"
         sleep 1
     done
-}
-
-# Wait until Home's map tiles are on disk and their count stops growing.
-wait_for_tiles() {
-    local n prev=-1 i
-    for i in $(seq 1 30); do
-        sleep 2
-        n=$(adb shell "ls /data/data/$PKG/cache/tiles 2>/dev/null | wc -l" | tr -d '\r ')
-        case "$n" in ''|*[!0-9]*) fail "could not count Broady's map tiles: '$n'" ;; esac
-        if [ "$n" -gt 0 ] && [ "$n" -eq "$prev" ]; then
-            log "$n map tiles loaded"
-            return 0
-        fi
-        prev=$n
-    done
-    fail "Home's map tiles did not finish loading in 60 s (the run needs the OpenStreetMap tile server)"
 }
 
 # ---------- emulator ready ----------
@@ -219,7 +231,9 @@ done
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
 [ "$(adb shell id -u | tr -d '\r')" = "0" ] ||
-    fail "adb is not root; the cache drop and the tile check need an image that allows adb root"
+    fail "adb is not root; the cache drop and the log property need an image that allows adb root"
+# LiveMap reads this once, as Broady starts: from then on it logs each frame the map draws.
+adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
 adb shell settings put global window_animation_scale 1 >/dev/null
 adb shell settings put global transition_animation_scale 1 >/dev/null
 adb shell settings put global animator_duration_scale 1 >/dev/null
@@ -280,10 +294,10 @@ done
 sleep 2
 ! python3 "$HERE/expecttext.py" "$(label firstrun_title)" 2>/dev/null || fail "Done did not close the first-run card"
 
-log "priming Home with a GPS fix at the drive's start and its map tiles"
+log "priming Home with a GPS fix at the drive's start"
 fresh_start
-geo_fix "$START_LON" "$START_LAT"
-wait_for_tiles
+geo_fix "$START_LON" "$START_LAT" 0
+sleep 5
 
 # ---------- cold and hot starts ----------
 # Cold starts are measured before the notification listener is allowed:
@@ -339,6 +353,20 @@ hidden_mb=$(decimal "$hidden_kb" 1000)
 record mem_hidden_mb "$hidden_mb"
 adb shell am start -n "$ACT" >/dev/null || true
 sleep 3
+
+# ---------- parked ----------
+# No budget can hold all of Broady's frames on a runner, so that count is
+# report-only; the map's own frames are a count with no noise in it.
+log "parked on Home for ${PARKED_SECONDS} s"
+fresh_start
+sleep "$WARM_SECONDS"
+adb logcat -c >/dev/null 2>&1 || true
+adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
+park
+adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-parked.txt" || fail "dumpsys gfxinfo failed while parked"
+adb logcat -d -s BroadyMap:D > "$OUT/map-parked.txt" || fail "could not read the map's frames from the log"
+record parked_frames_per_min "$(frames_total "$OUT/gfx-parked.txt")"
+record map_frames_parked "$(grep -c 'map drawn' "$OUT/map-parked.txt" || true)"
 
 # ---------- drive, then drive with music and navigation ----------
 log "installing the music and navigation simulator"

@@ -4,6 +4,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,17 +21,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 256 px map tiles from the OpenStreetMap tile server (no API key; the Dark theme uses the colour filter in LiveMap).
- * It follows the OSM tile policy: a clear User-Agent, attribution and caching, with no bulk download up front.
- * Kept in memory (about 8 MB, RGB_565) and in a disk cache (7 days, at most about 40 MB), so a road driven often is
- * not downloaded again. One download thread; the newest request goes first because the car keeps moving.
+ * 256 px map tiles from the owner's {@link TileSource}; Broady ships none, and nothing here runs until one is set. It
+ * fetches the way tile providers ask: a clear User-Agent, and caching, with no bulk download up front. Kept in memory
+ * (about 8 MB, RGB_565), and tiles downloaded over https in a disk cache too (7 days, at most about 40 MB), so a road
+ * driven often is not downloaded again; tiles kept in Broady's folder are read from there. One thread; the newest
+ * request goes first because the car keeps moving. A tile that failed may be asked for again once 30 s have passed, the
+ * next time the map draws, or, with a source on the internet, at once when a network comes up or gains internet.
  */
 public final class Tiles {
-    public static final String OSM = "osm";
-    public static final String ATTRIBUTION = "© OpenStreetMap contributors";
-    /** The tile server per style; change it here when using another provider (for example one with your own API key). */
-    private static final String OSM_URL = "https://tile.openstreetmap.org/";
-
     public interface Listener {
         public void onTile();
     }
@@ -49,18 +48,72 @@ public final class Tiles {
     private final TilesCache cache = new TilesCache();
     private final List<Listener> listeners = new ArrayList<>();
     private int writes;
+    private boolean watching;
+    /** The source the map uses now; a tile asked for under another one is not fetched. */
+    private volatile TileSource source;
 
-    public static Tiles get(Context c) {
+    /** The tiles of this source; the first call starts the thread, so call it only once there is a source. */
+    public static Tiles get(Context c, TileSource s) {
         if (instance == null) instance = new Tiles(c.getApplicationContext());
+        instance.source = s;
+        if (!s.local) instance.watch();
         return instance;
+    }
+
+    /** Delete the tile cache of the builds before tile sources, cacheDir/tiles, on its own thread; it needs no source. */
+    public static void dropOld(Context c) {
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            File old = new File(app.getCacheDir(), "tiles");
+            File[] files = old.listFiles();
+            if (files == null) return;
+            for (File f : files) f.delete();
+            old.delete();
+        }, "tiles-old").start();
     }
 
     private Tiles(Context c) {
         ctx = c;
-        dir = new File(c.getCacheDir(), "tiles");
+        dir = new File(c.getCacheDir(), "maptiles");
         Thread t = new Thread(this::work, "tiles");
         t.setDaemon(true);
         t.start();
+    }
+
+    /**
+     * Once a network comes up, and again the first time it gains internet, the tiles that failed are asked for again: the
+     * listeners draw once and ask for them.
+     */
+    private void watch() {
+        if (watching) return;
+        ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return;
+        watching = true;
+        cm.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+            private Network validated;
+
+            @Override public void onAvailable(Network n) {
+                retry();
+            }
+
+            @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) {
+                if (n.equals(validated) || !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return;
+                validated = n;
+                retry();
+            }
+        });
+    }
+
+    private void retry() {
+        boolean any;
+        synchronized (cache) {
+            any = cache.retry();
+        }
+        if (any) main.post(this::tell);
+    }
+
+    private void tell() {
+        for (Listener l : new ArrayList<>(listeners)) l.onTile();
     }
 
     public void add(Listener l) {
@@ -72,8 +125,8 @@ public final class Tiles {
     }
 
     /** A tile from memory, or null while it is fetched from disk/network (the caller is told through the Listener). */
-    public Bitmap get(String style, int z, int x, int y) {
-        String key = style + "/" + z + "/" + x + "/" + y;
+    public Bitmap get(int z, int x, int y) {
+        String key = source.id + "/" + z + "/" + x + "/" + y;
         Bitmap b = mem.get(key);
         if (b != null) return b;
         synchronized (cache) {
@@ -103,13 +156,25 @@ public final class Tiles {
                 final String fk = key;
                 main.post(() -> {
                     mem.put(fk, fb);
-                    for (Listener l : new ArrayList<>(listeners)) l.onTile();
+                    tell();
                 });
             }
         }
     }
 
     private Bitmap load(String key) {
+        TileSource s = source;
+        String[] k = key.split("/");
+        if (!k[0].equals(s.id)) return null;
+        String at = s.tile(Integer.parseInt(k[1]), Integer.parseInt(k[2]), Integer.parseInt(k[3]));
+        if (s.local) {
+            try {
+                File own = ctx.getExternalFilesDir(null);
+                return own == null ? null : decode(new File(own, at));
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
         File f = new File(dir, key.replace('/', '_') + ".png");
         boolean fresh = f.exists() && TilesCache.fresh(f.lastModified(), System.currentTimeMillis());
         if (fresh || (f.exists() && !online())) {
@@ -118,7 +183,7 @@ public final class Tiles {
         }
         if (!online()) return null;
         try {
-            byte[] data = download(OSM_URL + key.substring(key.indexOf('/') + 1) + ".png");
+            byte[] data = download(at);
             Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, opts());
             if (b == null) return null;
             save(f, data);

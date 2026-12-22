@@ -5,7 +5,7 @@
     <!-- Speedometer, map and weather -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Map tiles (openstreetmap.org) and weather (open-meteo.com) -->
+    <!-- Map tiles (from the owner's own tile source, if one is set) and weather (open-meteo.com) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- WiFi icon in the sidebar, and downloading map tiles only when online -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

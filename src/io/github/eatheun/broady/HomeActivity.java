@@ -32,6 +32,7 @@ import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.core.Tiles;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.HomeSwitch;
@@ -130,6 +131,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         });
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
+        Tiles.dropOld(this);
     }
 
     @Override protected void onDestroy() {
