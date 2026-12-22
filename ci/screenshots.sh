@@ -733,6 +733,11 @@ done
 [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
 [ "$(boot_id)" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
 [ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location is on after the boot"
+# The forced screen size does not outlive the boot on this image (the density does), so both are set again.
+adb shell wm size "${WANT_W}x${WANT_H}"
+adb shell wm density "$DPI"
+[ "$(applied size) @ $(applied density)" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
+    fail "screen is $(applied size) @ $(applied density)dpi after the boot, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell input keyevent 82 >/dev/null 2>&1 || true
