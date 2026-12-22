@@ -17,23 +17,20 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 
-/** Scout-only simulator: a playing media session with large album art, and a navigation notification updated every second. */
+/** The CI perf simulator for ci/perf.sh: a playing media session with large album art, and a navigation notification updated every second. */
 public final class Sim extends Service {
     private MediaSession session;
     private final Handler h = new Handler(Looper.getMainLooper());
     private int n;
-    private boolean media, nav;
     private Bitmap turn;
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
-        media = i == null || i.getBooleanExtra("media", true);
-        nav = i == null || i.getBooleanExtra("nav", true);
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("nav", "Nav", NotificationManager.IMPORTANCE_LOW));
         turn = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
         new Canvas(turn).drawColor(0xFF1A73E8);
         startForeground(1, note(500));
-        if (media) startMedia();
+        startMedia();
         h.post(tick);
         return START_STICKY;
     }
@@ -63,7 +60,7 @@ public final class Sim extends Service {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             n++;
-            if (nav) getSystemService(NotificationManager.class).notify(1, note(Math.max(10, 500 - (n * 10) % 500)));
+            getSystemService(NotificationManager.class).notify(1, note(Math.max(10, 500 - (n * 10) % 500)));
             h.postDelayed(this, 1000);
         }
     };

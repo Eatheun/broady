@@ -7,8 +7,9 @@
 #   clears its data, primes Home once with a GPS fix and its map tiles,
 #   then measures, in order:
 #     cold start      median of 8 `am start -W` TotalTime values after
-#                     force-stop and a cache drop
-#     hot start       median of 5 starts from Settings
+#                     force-stop and a cache drop, each one a COLD launch
+#     hot start       median of 5 starts from Settings, each one a HOT
+#                     launch
 #     memory on Home  TOTAL PSS after 90 s on Home, and the view count
 #     memory hidden   TOTAL PSS after 60 s behind Settings
 #     drive           janky frames over a 60 s scripted drive
@@ -25,8 +26,7 @@
 # Every run starts from the same state: Broady's data is cleared after
 # install, so no tiles, weather or settings carry over from an earlier
 # run, and Home loads the map tiles at the drive's start point before the
-# cold starts. The budgets come from runs of this script on this setup;
-# ci/perf-budgets says which.
+# cold starts. ci/perf-budgets says which runs set the budgets.
 #
 # The harness runs only on the emulator and checks that it is one before
 # it changes anything: the drive needs `adb emu geo fix`, and the screen
@@ -128,12 +128,29 @@ decimal() {
     awk -v v="$1" -v d="$2" 'BEGIN { printf "%.1f", v / d }'
 }
 
-start_timed() { # start_timed <out file>
-    local t
-    t=$(adb shell am start -W -n "$ACT" 2>/dev/null | tr -d '\r' |
-        awk -F': ' '/TotalTime/{print $2; exit}' || true)
-    case "$t" in ''|0|*[!0-9]*) fail "am start -W gave no TotalTime, or 0 because Broady was already on top: '$t'" ;; esac
-    echo "$t" >> "$1"
+# Start Broady, check that the launch was of the expected kind, and keep its time.
+start_timed() { # start_timed <COLD|HOT> <out file>
+    local out state t
+    out=$(adb shell am start -W -n "$ACT" | tr -d '\r') || fail "am start -W failed"
+    state=$(printf '%s\n' "$out" | awk -F': ' '/^LaunchState:/ {print $2; exit}')
+    [ "$state" = "$1" ] ||
+        fail "expected a $1 launch, am start -W reported '${state:-no LaunchState}' (before a cold start, the system may have started Broady again to rebind its notification listener)"
+    t=$(printf '%s\n' "$out" | awk -F': ' '/^TotalTime:/ {print $2; exit}')
+    case "$t" in ''|0|*[!0-9]*) fail "am start -W gave no TotalTime, or 0: '$t'" ;; esac
+    echo "$t" >> "$2"
+}
+
+# Force-stop Broady until its process is gone: the system may start it
+# again to rebind its notification listener.
+stop_app() {
+    local pid=
+    for _ in 1 2 3 4 5; do
+        adb shell am force-stop "$PKG" >/dev/null || true
+        sleep 1
+        pid=$(adb shell pidof "$PKG" | tr -d '\r') || true
+        if [ -z "$pid" ]; then return 0; fi
+    done
+    fail "Broady is still running after 5 force-stops (pid $pid); make the stock launcher the default Home"
 }
 
 fresh_start() {
@@ -243,15 +260,12 @@ wait_for_tiles
 log "cold starts: $COLD_RUNS runs"
 : > "$OUT/cold.txt"
 for _ in $(seq 1 "$COLD_RUNS"); do
-    adb shell am force-stop "$PKG" >/dev/null || true
     adb shell input keyevent KEYCODE_HOME >/dev/null || true
     sleep 3
-    pid=$(adb shell pidof "$PKG" | tr -d '\r') || true
-    [ -z "$pid" ] ||
-        fail "Broady is still running before a cold start (pid $pid); make the stock launcher the default Home"
+    stop_app
     adb shell 'sync; echo 3 > /proc/sys/vm/drop_caches' >/dev/null || fail "could not drop the page cache"
     sleep 1
-    start_timed "$OUT/cold.txt"
+    start_timed COLD "$OUT/cold.txt"
     sleep 4
 done
 cold_ms=$(median "$OUT/cold.txt")
@@ -262,7 +276,7 @@ log "hot starts: $HOT_RUNS runs"
 for _ in $(seq 1 "$HOT_RUNS"); do
     adb shell am start -n com.android.settings/.Settings >/dev/null || true
     sleep 3
-    start_timed "$OUT/hot.txt"
+    start_timed HOT "$OUT/hot.txt"
     sleep 2
 done
 hot_ms=$(median "$OUT/hot.txt")

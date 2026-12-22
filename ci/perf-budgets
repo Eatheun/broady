@@ -1,8 +1,10 @@
 # Performance budgets for ci/perf.sh. One `name=value` per line; ci/perf.sh
 # fails when a measured value is over its budget.
 #
-# First set from the median of two full runs of ci/perf.sh on the API 29
-# emulator at 1280x720, 160 dpi, with CPU drawing, for the build at PR 8:
+# First set from the median of two full runs of the first version of
+# ci/perf.sh, before it cleared Broady's data and primed Home with a GPS
+# fix and map tiles, on the API 29 emulator at 1280x720, 160 dpi, with
+# CPU drawing, for the build at PR 8:
 #   run 1: cold 341 ms, hot 124 ms, 42.0 MB on Home, 45.3 MB hidden,
 #          285 views, 4.3% janky frames driving and 0.6% driving with
 #          music and navigation, APK 174.4 KB
