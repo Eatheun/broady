@@ -78,8 +78,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   because the emulator on GitHub's runners is too slow and noisy for a timing budget. Run it
   locally the same way, against a running emulator set up as the header of `ci/perf.sh` describes.
 
-The screenshot script finds buttons by reading the string resources by key (`ci/strkey.py`), so
-changing a label's wording does not break it; renaming or removing a string key does. The
+The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
+so changing a label's wording does not break it; renaming or removing a string key does. The
 right-to-left pass uses Android's pseudo-locale `ar-XB`. The screenshot job adds it to its own APK the
 same way any language is added, with one copied file, so it never appears in a normal build.
 
