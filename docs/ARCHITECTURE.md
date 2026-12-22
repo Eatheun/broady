@@ -202,7 +202,7 @@ private storage, checks the copy and keeps it as the snapshot the card is served
 runs, and the last working version survives a restart) and marks a version that stopped responding so it stays
 off until its files change, `CardRequests` gives each card a host of its own and decides what its page may
 reach, `PageWatch` decides when a running page is taken off Home, `BridgeRules` decides every `broady` call
-and every load, and `Recovery` decides when repeated starts mean recovery mode. `CustomCards` is the only
+and every load, and `Recovery` decides when repeated crashes mean recovery mode. `CustomCards` is the only
 place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
 flag, and, while Home's layout names a custom card, watches the folder and its subfolders so saving a file
 reloads Home, even for a card that is not on screen. `CustomCard` creates the web view, and asks for approval,
@@ -215,9 +215,10 @@ renderer is stopped. A page that keeps throwing uncaught errors is taken off too
 `broady` object in the page, one method group per permission, checked on every call, with its actions run on
 the main thread. System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their
 separate approval, or while developer mode is on, and only while USB debugging is on. Developer mode skips
-approvals for one run only. A third start within ten minutes after two starts that each ended within a minute,
-or a long press on the Custom cards row in Settings, turns every custom file off - custom cards, and `Look`
-then reads only the built-in theme and layout - until the user turns them back on.
+approvals for one run only. Three crashes within ten minutes - an uncaught exception handler that `CustomCards`
+puts in place at start marks each one, so a short run that ends without a crash counts for nothing - or a long
+press on the Custom cards row in Settings, turns every custom file off - custom cards, and `Look` then reads
+only the built-in theme and layout - until the user turns them back on.
 
 ## Where the data comes from
 
@@ -252,7 +253,7 @@ User settings live in shared preferences, one file per area: `ui` (theme, menu p
 speedometer, language, speed unit, text size, high contrast, reduced motion, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
 each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
-method), `weather` (the last result), and `cards` (custom-card approvals, recent starts and recovery
+method), `weather` (the last result), and `cards` (custom-card approvals, recent crashes and recovery
 mode; developer mode is never saved).
 
 ## Units
