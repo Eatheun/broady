@@ -133,8 +133,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
             customDirty = true;
             return;
         }
-        customDirty = false;
-        rebuild();
+        rebuildHome();
     }
 
     /** Custom files were switched on or off in Settings: read the look again and rebuild what is shown. */
@@ -243,15 +242,21 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         // Right-to-left languages mirror the whole stage.
         stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.addView(stage, new FrameLayout.LayoutParams(Env.px(Ui.W), Env.px(Ui.H), Gravity.CENTER));
-        // The screen is laid out for the sidebar at the start edge (content starts at the theme's content edge, 128 in
-        // the built-in theme). Sidebar at the end edge: shift the content towards the start so it starts 24 from the
-        // edge (24..1152 in the built-in theme) and put the sidebar at the other edge, keeping the same margins and
-        // gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
+        placeSidebar();
+        if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
+        go(screen);
+    }
+
+    /**
+     * The screen is laid out for the sidebar at the start edge (content starts at the theme's content edge, 128 in the
+     * built-in theme). Sidebar at the end edge: shift the content towards the start so it starts 24 from the edge
+     * (24..1152 in the built-in theme) and put the sidebar at the other edge, keeping the same margins and gaps. The
+     * choice is a physical side, and the start edge is on the right in a right-to-left language.
+     */
+    private void placeSidebar() {
         right = Ui.sidebarRight(this);
         atEnd = right != Ui.layoutRtl;
         off = atEnd ? FAR_EDGE - Ui.contentEdge : 0;
-        if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
-        go(screen);
     }
 
     /**
@@ -315,11 +320,28 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         sidebar.setVisibility(View.GONE);
     }
 
-    /** The menu position choice from Settings. */
+    /** The menu position choice from Settings. Home and its strip do not use the sidebar, so they are kept. */
     void changeSidebar(boolean right) {
         if (right == Ui.sidebarRight(this)) return;
         Ui.setSidebarRight(this, right);
-        rebuild();
+        rebuildSideScreens();
+    }
+
+    /**
+     * Drop All Apps, Settings and the sidebar for a setting only they show: the one that is up is built again now, at
+     * the same scroll position, and the other on its next visit.
+     */
+    private void rebuildSideScreens() {
+        float scrolled = screen == Sidebar.SETTINGS ? settings.position() : 0;
+        if (apps != null) stage.removeView(apps);
+        if (settings != null) stage.removeView(settings);
+        if (sidebar != null) stage.removeView(sidebar);
+        apps = null;
+        settings = null;
+        sidebar = null;
+        placeSidebar();
+        if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
+        go(screen);
     }
 
     /** The show/hide speedometer choice from Settings. Only Home holds the speed panel, so only Home is built again. */
