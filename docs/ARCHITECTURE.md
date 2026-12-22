@@ -23,7 +23,7 @@ res/                       vector icons, the strings, the theme, the network sec
 src/io/github/eatheun/broady/
                            HomeActivity, the three screens, the sidebar, NotifListener
 src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env: no views
-src/io/github/eatheun/broady/ui/      design units, theme tokens, view builders, background
+src/io/github/eatheun/broady/ui/      design units, theme tokens, view builders
 src/io/github/eatheun/broady/cards/   the built-in cards, and custom/ for HTML cards
 src/io/github/eatheun/broady/units/   the Unit interface and one implementation per head unit
 ```
