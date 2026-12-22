@@ -8,7 +8,9 @@
 #   then measures, in order:
 #     cold start      median of 8 `am start -W` TotalTime values after
 #                     force-stop and a cache drop, each one a COLD launch,
-#                     with the notification listener unbound
+#                     with the notification listener unbound: Home starts
+#                     without notification access, so Media.start neither
+#                     watches media sessions nor scans notifications
 #     hot start       median of 5 starts from Settings, each one a HOT
 #                     launch
 #     memory on Home  TOTAL PSS after 90 s on Home, and the view count
@@ -27,7 +29,8 @@
 # Every run starts from the same state: Broady's data is cleared after
 # install, so no tiles, weather or settings carry over from an earlier
 # run, and Home loads the map tiles at the drive's start point before the
-# cold starts. ci/perf-budgets says which runs set the budgets.
+# cold starts. The header of ci/perf-budgets names the two runs that set
+# the budgets and the margin each budget adds to them.
 #
 # The harness runs only on the emulator and checks that it is one before
 # it changes anything: the drive needs `adb emu geo fix`, and the screen
@@ -135,14 +138,13 @@ start_timed() { # start_timed <COLD|HOT> <out file>
     out=$(adb shell am start -W -n "$ACT" | tr -d '\r') || fail "am start -W failed"
     state=$(printf '%s\n' "$out" | awk -F': ' '/^LaunchState:/ {print $2; exit}')
     [ "$state" = "$1" ] ||
-        fail "expected a $1 launch, am start -W reported '${state:-no LaunchState}' (before a cold start, the system may have started Broady again to rebind its notification listener)"
+        fail "expected a $1 launch, am start -W reported '${state:-no LaunchState}' (COLD needs Broady's process gone before the launch, HOT needs Home still alive behind Settings)"
     t=$(printf '%s\n' "$out" | awk -F': ' '/^TotalTime:/ {print $2; exit}')
     case "$t" in ''|0|*[!0-9]*) fail "am start -W gave no TotalTime, or 0: '$t'" ;; esac
     echo "$t" >> "$2"
 }
 
-# Force-stop Broady until its process is gone: the system may start it
-# again to rebind its notification listener.
+# Force-stop Broady and confirm its process is gone, a few tries at most.
 stop_app() {
     local pid=
     for _ in 1 2 3 4 5; do
@@ -151,7 +153,7 @@ stop_app() {
         pid=$(adb shell pidof "$PKG" | tr -d '\r') || true
         if [ -z "$pid" ]; then return 0; fi
     done
-    fail "Broady is still running after 5 force-stops (pid $pid): the system may have started it again to rebind its notification listener, or Broady is the default Home and the stock launcher must be"
+    fail "Broady's process survived 5 force-stops (pid $pid): something starts it again, such as the HOME key when Broady is the default Home; make the stock launcher the default"
 }
 
 fresh_start() {
@@ -262,8 +264,11 @@ wait_for_tiles
 # Cold starts are measured with the notification listener unbound: while
 # it is allowed, the system rebinds it within about a second of a
 # force-stop, which starts Broady's process again, so no start could be
-# confirmed cold. It is allowed again right after the cold starts, and
-# the trap allows it again if the run stops before then.
+# confirmed cold. So cold_start_ms measures Home without notification
+# access: Media.start does not register the media-session listener and
+# no notifications are scanned, work Home does at a start with access.
+# It is allowed again right after the cold starts, and the trap allows
+# it again if the run stops before then.
 log "cold starts: $COLD_RUNS runs, with the notification listener unbound"
 trap 'adb shell cmd notification allow_listener "$LISTENER" >/dev/null 2>&1 || true' EXIT
 adb shell cmd notification disallow_listener "$LISTENER" || fail "could not disallow the notification listener"

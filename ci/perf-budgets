@@ -1,32 +1,27 @@
 # Performance budgets for ci/perf.sh. One `name=value` per line; ci/perf.sh
 # fails when a measured value is over its budget.
 #
-# First set from the median of two full runs of the first version of
-# ci/perf.sh, before it cleared Broady's data and primed Home with a GPS
-# fix and map tiles, on the API 29 emulator at 1280x720, 160 dpi, with
-# CPU drawing, for the build at PR 8:
-#   run 1: cold 341 ms, hot 124 ms, 42.0 MB on Home, 45.3 MB hidden,
-#          285 views, 4.3% janky frames driving and 0.6% driving with
-#          music and navigation, APK 174.4 KB
-#   run 2: cold 348 ms, hot 127 ms, 37.2 MB on Home, 37.3 MB hidden,
-#          285 views, 2.6% janky frames driving and 5.5% driving with
-#          music and navigation, APK 174.4 KB
-# Timing, memory and frame budgets are that median with a margin for
-# emulator noise; memory while hidden drifts upward over the hidden
-# minute, so its budget is above Home's. Views and APK size do not vary
-# between runs, so their budgets are the measured value with almost no
-# margin (at most 3 views, at most 2% of the APK).
+# Set from two full, unmodified runs of this version of ci/perf.sh on
+# the API 29 emulator at 1280x720, 160 dpi, with CPU drawing, for the
+# build at PR 8:
+#   run 1: cold_start_ms=374 hot_start_ms=108 mem_home_mb=41.9 mem_hidden_mb=41.6 views=285 janky_drive_pct=4.3 janky_drive_music_nav_pct=0.0 apk_kb=174.4
+#   run 2: cold_start_ms=395 hot_start_ms=119 mem_home_mb=52.2 mem_hidden_mb=40.5 views=285 janky_drive_pct=9.2 janky_drive_music_nav_pct=3.3 apk_kb=174.4
+# Each budget is the worse (larger) value of the two runs plus a margin
+# for emulator noise: cold and hot start x1.10, rounded to the nearest
+# 5 ms; memory on Home and hidden x1.10, rounded to a whole MB; janky
+# frames +5 percentage points; views +3; APK size x1.02, rounded down to
+# a whole KB.
 #
 # A pull request that sets or changes a budget says which runs set it.
 # Tighten a budget in place as a later foundation PR lands and the number
 # really falls; do not loosen one to make a run pass.
 #
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
-cold_start_ms=395
-hot_start_ms=145
-mem_home_mb=46
-mem_hidden_mb=48
+cold_start_ms=435
+hot_start_ms=130
+mem_home_mb=57
+mem_hidden_mb=46
 views=288
-janky_drive_pct=9
-janky_drive_music_nav_pct=9
+janky_drive_pct=14.2
+janky_drive_music_nav_pct=8.3
 apk_kb=177
