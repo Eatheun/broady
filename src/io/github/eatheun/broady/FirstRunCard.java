@@ -87,9 +87,9 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
             buttons[i] = button(row, BTN_X, (ROW_H - BTN_H) / 2, i);
         }
 
-        // The layout Home uses at its size, drawn to scale: the map in the map colour, the shell and panels in their
-        // colours, every other card as a card, mirrored when Home is. A format 2 layout fills the screen; a format 1
-        // layout, the stage.
+        // The layout Home uses at its size, drawn to scale and in Home's order: the map in the map colour, the panels
+        // and shell in their colours, every other card as a card, mirrored when Home is. A format 2 layout fills the
+        // screen; a format 1 layout, the stage, under the shell Home puts across its top.
         LayoutFile f = Look.layout(a, w, h);
         mirror = f != null && f.mirrored(menuAtEnd);
         boolean grid = f != null && f.format == LayoutFile.GRID;
@@ -103,10 +103,11 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         if (grid) {
             if (f.map) box(preview, f.area, k, Ui.MAP);
             for (LayoutFile.Card c : f.panels) box(preview, c, k, Ui.WINDOW);
-            box(preview, f.shell, k, Ui.SIDE_A);
         }
         if (f != null) {
             for (LayoutFile.Card c : f.cards()) box(preview, c, k, "map".equals(c.id) ? Ui.MAP : Ui.CARD_T);
+            if (grid) box(preview, f.shell, k, Ui.SIDE_A);
+            else Ui.add(preview, new View(a), 0, 0, PREVIEW_W, HomeScreen.MENU_DEPTH * k).setBackgroundColor(Ui.SIDE_A);
         }
         TextView name = Ui.add(tile, Ui.text(a, 24, Ui.medium, Ui.WHITE), 8, ph + 14, PREVIEW_W, 32);
         name.setGravity(Gravity.CENTER);
