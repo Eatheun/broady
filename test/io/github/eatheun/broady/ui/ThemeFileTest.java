@@ -135,6 +135,8 @@ public class ThemeFileTest {
         assertNotNull(t);
         assertEquals(Integer.valueOf(0xFFE9DCCB), t.day.get("window"));
         assertEquals(Integer.valueOf(0xFF15151F), t.night.get("window"));
+        assertEquals(Integer.valueOf(0xFFF2EFE9), t.day.get("map"));
+        assertEquals(Integer.valueOf(0xFF262A33), t.night.get("map"));
         assertEquals(Integer.valueOf(0xFF16161A), t.day.get("text"));
         assertEquals(Integer.valueOf(0xFFF1F0F8), t.night.get("text"));
         assertEquals(Float.valueOf(108f), t.numbers.get("sidebar-width"));

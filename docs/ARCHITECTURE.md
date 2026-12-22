@@ -62,10 +62,9 @@ when they are built, which is why changing the theme means rebuilding the interf
 repainting it. The card gradients, glass panels and ripples are all built in `Ui`, so a card is a
 layout plus a few `Ui` calls.
 
-`SilkBackground` draws the whole-screen background once into a bitmap when the size or the theme
-changes, so an idle screen costs no CPU. The Dark theme can use an optional
-`res/drawable-nodpi/wall_dark.jpg`; without that file it draws fabric folds instead. The file is
-looked up by name, not by resource id, so the build works without it and git ignores it.
+The whole-screen background is the theme's `window` colour, set as the window background by
+`HomeActivity.windowColors()`: no bitmap is drawn behind the screens. Where a map has no tiles
+to draw yet, the theme's `map` colour takes that place instead.
 
 The interface language is a choice in shared preferences, not a system setting: `Env.locale` reads
 it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
@@ -173,7 +172,7 @@ Home's menu, and All Apps and Settings keep the sidebar.
 - `Menu` - what the top strip and the sidebar share: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the top strip opens, with a vertical track.
-- `MapBackdrop`, `LiveMap`, `Tiles`, `TilesCache`, `MapDecor` - the map that fills Home.
+- `MapBackdrop`, `LiveMap`, `Tiles`, `TilesCache` - the map that fills Home.
 - `TurnCard`, `Nav` - the turn instruction.
 - `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `AppPicker` - the six shortcuts, which fold away.

@@ -77,6 +77,8 @@ day {
   chip: #FFFFFF73;
   /* window */
   window: #E9DCCBFF;
+  /* map */
+  map: #F2EFE9FF;
 }
 
 /* The night look. */
@@ -127,4 +129,6 @@ night {
   chip: #FFFFFF1F;
   /* window */
   window: #15151FFF;
+  /* map */
+  map: #262A33FF;
 }

@@ -26,7 +26,7 @@ public final class ThemeFile {
         "card-top", "card-bottom", "inner-top", "inner-bottom",
         "field-top", "field-bottom", "over-top", "over-bottom",
         "button-top", "button-bottom", "side-top", "side-bottom",
-        "select-top", "select-bottom", "select-fg", "chip", "window",
+        "select-top", "select-bottom", "select-fg", "chip", "window", "map",
     };
     /**
      * The corner and spacing rules, in the {@code both} block. Every one must be set. These are the values the app

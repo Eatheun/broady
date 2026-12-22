@@ -18,7 +18,7 @@ import io.github.eatheun.broady.ui.Ui;
 /**
  * The live map in the navigation box: OpenStreetMap tiles centred on the GPS position, north at the top, with a car
  * marker that turns with the direction of travel. Before there is a GPS fix this view is transparent, so the decorative
- * map (MapDecor) behind it is what shows. A Google Maps route cannot be drawn here; DriveCard draws its turn instructions.
+ * map base colour behind it is what shows. A Google Maps route cannot be drawn here; DriveCard draws its turn instructions.
  */
 public final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     private static final int ZOOM = 16, TILE = 256;
@@ -30,7 +30,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG), attrBg = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int base = Ui.dark ? 0xFF262A33 : 0xFFF2EFE9;
+    private final int base = Ui.MAP;
     private final float attrScale = Math.max(1f, Ui.fontScale);
     private final RectF dst = new RectF();
     private final Path arrowPath = new Path();
