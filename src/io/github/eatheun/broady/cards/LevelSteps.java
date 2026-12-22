@@ -22,6 +22,14 @@ public final class LevelSteps {
     }
 
     /**
+     * Whether a press has become a drag: the finger has moved more than {@code slopPx} along the bar from where it
+     * went down. Within the slop the press is still a tap, so the small wobble of a tapping finger is not a drag.
+     */
+    public static boolean isDrag(float downPx, float nowPx, float slopPx) {
+        return Math.abs(nowPx - downPx) > slopPx;
+    }
+
+    /**
      * The level after a tap at {@code fraction} of the bar, from {@code current}: one step toward the tapped end
      * when the tap is past the current level, and no change when the tap is on the current level. Never jumps.
      * The fraction is in level terms: 0 at the low end of the bar, 1 at the high end.

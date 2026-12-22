@@ -1,6 +1,7 @@
 package io.github.eatheun.broady.cards;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -42,8 +43,10 @@ public class LevelStepsTest {
 
     /** A tap anywhere on the horizontal bar changes the level by at most one step. */
     @Test public void horizontalTapAnywhereChangesByAtMostOneStep() {
-        for (float current = 0f; current <= 1f; current += 0.1f) {
-            for (float fraction = 0f; fraction <= 1f; fraction += 0.05f) {
+        for (int i = 0; i <= 10; i++) {
+            float current = i / 10f;
+            for (int j = 0; j <= 20; j++) {
+                float fraction = j / 20f;
                 float after = LevelSteps.tap(current, fraction);
                 assertTrue("tap at " + fraction + " from " + current + " moved to " + after,
                         Math.abs(after - current) <= LevelSteps.STEP + DELTA);
@@ -73,8 +76,10 @@ public class LevelStepsTest {
 
     /** A tap anywhere on the vertical track changes the level by at most one step. */
     @Test public void verticalTapAnywhereChangesByAtMostOneStep() {
-        for (float current = 0f; current <= 1f; current += 0.1f) {
-            for (float yFraction = 0f; yFraction <= 1f; yFraction += 0.05f) {
+        for (int i = 0; i <= 10; i++) {
+            float current = i / 10f;
+            for (int j = 0; j <= 20; j++) {
+                float yFraction = j / 20f;
                 float after = LevelSteps.tapVertical(current, yFraction);
                 assertTrue("tap at y " + yFraction + " from " + current + " moved to " + after,
                         Math.abs(after - current) <= LevelSteps.STEP + DELTA);
@@ -114,6 +119,25 @@ public class LevelStepsTest {
         assertEquals(0.7f, LevelSteps.dragVertical(0.5f, 0.5f, 0.3f), DELTA);
         // Dragging down (larger y fraction) lowers the level.
         assertEquals(0.4f, LevelSteps.dragVertical(0.5f, 0.5f, 0.6f), DELTA);
+    }
+
+    /**
+     * A finger that wobbles within the touch slop while tapping is still a tap, in either direction, and so moves
+     * the level by at most one step: any movement at all counting as a drag would turn real taps into no change.
+     */
+    @Test public void aPressWithinTheSlopIsStillATap() {
+        assertFalse(LevelSteps.isDrag(100f, 100f, 8f));
+        assertFalse(LevelSteps.isDrag(100f, 101f, 8f));
+        assertFalse(LevelSteps.isDrag(100f, 99f, 8f));
+        assertFalse(LevelSteps.isDrag(100f, 108f, 8f));
+        assertFalse(LevelSteps.isDrag(100f, 92f, 8f));
+    }
+
+    /** A finger that moves past the touch slop, in either direction along the bar, is a drag. */
+    @Test public void aPressPastTheSlopIsADrag() {
+        assertTrue(LevelSteps.isDrag(100f, 108.5f, 8f));
+        assertTrue(LevelSteps.isDrag(100f, 91.5f, 8f));
+        assertTrue(LevelSteps.isDrag(100f, 160f, 8f));
     }
 
     /** A drag stays inside the level range. */
