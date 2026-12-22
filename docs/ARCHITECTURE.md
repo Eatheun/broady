@@ -174,6 +174,7 @@ Home's menu, and All Apps and Settings keep the sidebar.
 - `Menu` - what the top strip and the sidebar share: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the top strip opens, with a vertical track.
+- `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`.
 - `MapBackdrop`, `LiveMap`, `Tiles`, `TilesCache` - the map that fills Home.
 - `TurnCard`, `Nav` - the turn instruction.
 - `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
@@ -280,6 +281,8 @@ break and needs no device:
 - `GpsSpeed` - when a fix counts as a speed.
 - `TilesCache` - the request queue, retry delay, age and disk trimming.
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
+- `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a press
+  is a tap until it moves past the touch slop, and that a drag starts from the current level.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
