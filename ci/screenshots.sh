@@ -446,7 +446,8 @@ adb logcat -d -s Broady:I | grep -qF "card sys approved without system commands"
     fail "Not now on the system command warning did not approve the card without them"
 
 # The web view lives only while the card is on screen: Home shown and Broady in front. Choosing
-# a theme in Settings rebuilds every screen behind it, and that must not start the card either.
+# a theme in Settings rebuilds Settings and drops Home behind it, and that must not start the card
+# either.
 log "custom cards: the web view lives only while the card is on screen"
 adb shell rm -rf "$CARDS/sys" >/dev/null 2>&1 || true
 adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true

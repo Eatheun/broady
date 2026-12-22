@@ -40,10 +40,17 @@ All Apps and Settings - plus the sidebar, all inside a single 1280x720 "stage" t
 real screen. Switching screens only changes visibility, so there is no activity transition and no
 second activity to bring back.
 
-The stage is rebuilt from scratch when the screen size changes, when the theme changes, when the menu
-position changes, when the speedometer is shown or hidden, when the language, speed unit, text size,
-high contrast or reduced motion choice changes, and when the unit's own locale changes. That is cheap
-because building a screen is only adding views, and it keeps the code free of incremental-update bugs.
+Only what is shown is built. Home and its top strip are built in `onCreate`, from the display size,
+so the first frame already shows Home; the log line `Home drawn` (tag `Broady`) marks that frame.
+All Apps, Settings and the sidebar are built on their first visit.
+
+Nothing is updated in place: a change builds again only what it touches. When the screen size, the
+theme, the language, the text size, high contrast, reduced motion, the custom files switch or the
+unit's own locale changes, the stage is rebuilt from scratch with only the screen that is up, and the
+others are built on their next visit. Showing or hiding the speedometer, changing the speed unit and
+saving a custom card's file rebuild only Home, now if it is up or else on its next visit; changing
+the menu position rebuilds only All Apps, Settings and the sidebar. That is cheap because building a
+screen is only adding views, and it keeps the code free of incremental-update bugs.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.

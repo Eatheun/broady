@@ -106,8 +106,8 @@ public final class CustomCard extends FrameLayout {
 
     /**
      * The card came on screen or left it. Coming is acted on a moment later, so a Home that is built and hidden in
-     * one step, as every rebuild behind Settings is, never starts the engine or asks. Leaving closes a prompt that is
-     * still open, without taking it as an answer, and lets go of the engine.
+     * one step never starts the engine or asks. Leaving closes a prompt that is still open, without taking it as an
+     * answer, and lets go of the engine.
      */
     private void onScreen(boolean now) {
         if (now == shown) return;
