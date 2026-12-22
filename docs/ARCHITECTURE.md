@@ -18,7 +18,7 @@ downloaded at run time except map tiles and weather.
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests, string checks and emulator screenshots on GitHub Actions
+ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance budgets on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
                            HomeActivity, the three screens, the sidebar, NotifListener

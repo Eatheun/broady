@@ -1,0 +1,21 @@
+# Performance budgets for ci/perf.sh. One `name=value` per line; ci/perf.sh
+# fails when a measured value is over its budget.
+#
+# First set from the numbers measured on the API 29 emulator at 1280x720
+# for the build at PR 8 (the second run, with a GPS fix and map tiles):
+# cold start median 431 ms, hot start median 142 ms, 47.3 MB on Home,
+# 40.2 MB hidden, 289 views, 27.7% janky frames driving and 44.9% driving
+# with music and navigation, APK 174.4 KB. Each budget is that number with
+# a small margin for emulator noise. Tighten a budget in place as a later
+# foundation PR lands and the number really falls; do not loosen one to
+# make a run pass.
+#
+# Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
+cold_start_ms=500
+hot_start_ms=165
+mem_home_mb=52
+mem_hidden_mb=46
+views=300
+janky_drive_pct=35
+janky_drive_music_nav_pct=52
+apk_kb=192

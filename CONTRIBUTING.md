@@ -68,6 +68,11 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
   `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
   broken, throws or loops forever.
+- Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
+  start, memory on Home and hidden, view count, janky frames during a scripted drive with and
+  without music and navigation, and APK size. Fail when a measurement is over its budget in
+  `ci/perf-budgets`. Run it locally the same way, against a running emulator, with
+  `ANDROID_SERIAL` naming it.
 
 The screenshot script finds buttons by reading the string resources by key (`ci/strkey.py`), so
 changing a label's wording does not break it; renaming or removing a string key does. The

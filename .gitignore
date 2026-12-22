@@ -10,4 +10,5 @@ res/drawable-nodpi/wall_dark.jpg
 test/lib/
 test/out/
 shots/
+perf-out/
 __pycache__/

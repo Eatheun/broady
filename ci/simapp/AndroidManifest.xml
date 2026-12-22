@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="net.osmand">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <application android:label="Sim">
+        <service android:name=".Sim" android:exported="true" />
+    </application>
+</manifest>
