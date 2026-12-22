@@ -560,7 +560,8 @@ apply_prefs lang=en
 # new head unit. The first-run card must come up over Home. One tap each in it must make
 # Broady the home screen, allow location and allow notification access, and Done is the
 # fourth tap. Android confirms each grant in its own screens; those are tapped by
-# resource-id, or by Broady's name in the notification access list, and counted apart.
+# resource-id, or by Broady's name in the home app and notification access lists, and
+# counted apart.
 # Then a grant taken back must bring the card back, and Done on it must let that be.
 # Broady stays the home screen afterwards, so this check runs last.
 log "a fresh install: the first run"
@@ -597,6 +598,12 @@ back_home() {
 }
 
 in_broady "$(label settings_make_home_title), $(label action_make_default)"
+# Android 10's home app dialog lists the home apps with the current default picked, and its
+# Set as default stays disabled until another one is: Broady in the list first, then Set as
+# default.
+ANDROID_TAPS=$((ANDROID_TAPS + 1))
+tap_text "$(label app_name)" --exact
+sleep 2
 in_android '^android:id/button1$' "Set as default in Android's home app dialog"
 check_alive
 card_shows settings_make_home_title status_active
