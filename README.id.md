@@ -182,11 +182,12 @@ Dari USB stick, tanpa komputer:
 1. Salin `build/broady.apk` ke stick.
 2. Di head unit, buka APK dengan file manager, ketuk INSTALL, lalu OPEN. Izinkan pemasangan dari
    sumber tidak dikenal bila ditanya.
-3. Izinkan Lokasi saat ditanya.
-4. Buka Pengaturan di Broady dan gunakan tombol di setiap baris yang Anda butuh:
-   - akses notifikasi, untuk kartu pemutar dan petunjuk belokan;
-   - ubah setelan sistem, supaya pengatur kecerahan berlaku untuk seluruh sistem;
-   - jadikan tampilan utama, supaya Broady tampil setiap kali unit menyala.
+3. Di kartu awal, ketuk tombol di setiap baris dan konfirmasi di layar Android sendiri: Jadikan
+   tampilan utama, supaya Broady tampil setiap kali unit menyala; Lokasi; dan Akses notifikasi, untuk
+   kartu pemutar dan petunjuk belokan. Lalu ketuk Selesai.
+4. Buka Pengaturan di Broady dan gunakan baris Ubah kecerahan layar, supaya pengatur kecerahan
+   berlaku untuk seluruh sistem. Pengaturan juga punya baris untuk setiap izin yang Anda lewati di
+   kartu.
 5. Dengan mobil terparkir, jalankan pemeriksaan di [Sebelum menyetir](#sebelum-menyetir) di bawah.
 
 Pada firmware NWD, unit memilih launcher-nya dari properti `persist.nwd.launcher.default` saat
