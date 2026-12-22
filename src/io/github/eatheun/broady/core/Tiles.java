@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,8 +25,8 @@ import java.util.List;
  * fetches the way tile providers ask: a clear User-Agent, and caching, with no bulk download up front. Kept in memory
  * (about 8 MB, RGB_565), and tiles downloaded over https in a disk cache too (7 days, at most about 40 MB), so a road
  * driven often is not downloaded again; tiles kept in Broady's folder are read from there. One thread; the newest
- * request goes first because the car keeps moving. A tile that failed is asked for again after 30 s, or, with a source on
- * the internet, as soon as a network comes up.
+ * request goes first because the car keeps moving. A tile that failed may be asked for again once 30 s have passed, the
+ * next time the map draws, or, with a source on the internet, at once when a network comes up or gains internet.
  */
 public final class Tiles {
     public interface Listener {
@@ -79,21 +80,36 @@ public final class Tiles {
         t.start();
     }
 
-    /** Once a network comes up, the tiles that failed are asked for again: the listeners draw once and ask for them. */
+    /**
+     * Once a network comes up, and again the first time it gains internet, the tiles that failed are asked for again: the
+     * listeners draw once and ask for them.
+     */
     private void watch() {
         if (watching) return;
         ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return;
         watching = true;
         cm.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+            private Network validated;
+
             @Override public void onAvailable(Network n) {
-                boolean any;
-                synchronized (cache) {
-                    any = cache.retry();
-                }
-                if (any) main.post(Tiles.this::tell);
+                retry();
+            }
+
+            @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) {
+                if (n.equals(validated) || !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return;
+                validated = n;
+                retry();
             }
         });
+    }
+
+    private void retry() {
+        boolean any;
+        synchronized (cache) {
+            any = cache.retry();
+        }
+        if (any) main.post(this::tell);
     }
 
     private void tell() {

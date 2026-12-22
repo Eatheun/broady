@@ -293,10 +293,13 @@ only the built-in theme and layout - until the user turns them back on.
 - `Tiles` fetches 256 px map tiles from the owner's `TileSource`, and starts only once there is one.
   It keeps them in an 8 MB memory cache, and tiles it downloads also in a disk cache that lives 7 days
   and is trimmed to about 40 MB. One thread works through a queue of at most 24 tiles, newest first,
-  because the car keeps moving. A tile that failed is asked for again after 30 s, or, with a source on
-  the internet, at once when a network comes up: a network callback clears the failed marks and the
-  map draws once to ask for them. `TilesCache` holds the queue, the ages and the retry delay as pure
-  rules. The disk cache of the builds before tile sources, `cacheDir/tiles`, is deleted at start.
+  because the car keeps moving. A tile that failed may be asked for again once 30 s have passed, the
+  next time the map draws; with a source on the internet, also at once when a network comes up or
+  first gains internet: a network callback clears the failed marks and the map draws once to ask for
+  them. A one-off failure on a network that already has internet waits for the map's next draw.
+  Nothing times a retry, so a parked car draws no other map frames. `TilesCache` holds the queue,
+  the ages and the retry delay as pure rules. The disk cache of the builds before tile sources,
+  `cacheDir/tiles`, is deleted at start.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The city
   name comes from Android's own Geocoder.
