@@ -134,15 +134,16 @@ public final class SliderCard extends FrameLayout {
         }
 
         public Listener listener;
+        /** True once a press has moved past the touch slop; until then the slider still follows outside changes. */
         public boolean dragging;
         private float value;
-        // Where the tracked finger went down: the drag starts from this level and fraction, so pressing the bar
-        // never jumps the level; a press released without moving past the touch slop is a tap and moves by at
-        // most one step. When the tracked finger lifts while another stays down, the drag carries on from the
-        // other finger's position, so changing fingers never moves the level either.
+        // Where the tracked finger went down. A press released without moving past the touch slop is a tap and
+        // moves the current level by at most one step; past the slop it is a drag, which starts from the level at
+        // that moment and follows the finger from where it went down, so pressing the bar never jumps the level.
+        // When the tracked finger lifts while another stays down, the drag carries on from the other finger's
+        // position, so changing fingers never moves the level either.
         private float dragStartValue, dragStartFraction, downX;
         private int pointer;
-        private boolean dragMoved;
         private final int slop;
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint knob = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -227,8 +228,7 @@ public final class SliderCard extends FrameLayout {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     getParent().requestDisallowInterceptTouchEvent(true);
-                    dragging = true;
-                    dragMoved = false;
+                    dragging = false;
                     anchor(e, 0);
                     return true;
                 case MotionEvent.ACTION_POINTER_UP: {
@@ -240,14 +240,17 @@ public final class SliderCard extends FrameLayout {
                     int i = e.findPointerIndex(pointer);
                     if (i < 0) return true;
                     float x = e.getX(i);
-                    if (!dragMoved && !LevelSteps.isDrag(downX, x, slop)) return true;
-                    dragMoved = true;
+                    if (!dragging) {
+                        if (!LevelSteps.isDrag(downX, x, slop)) return true;
+                        dragging = true;
+                        dragStartValue = value;
+                    }
                     choose(LevelSteps.drag(dragStartValue, dragStartFraction, fraction(x)));
                     return true;
                 }
                 case MotionEvent.ACTION_UP:
+                    if (!dragging) choose(LevelSteps.tap(value, dragStartFraction));
                     dragging = false;
-                    if (!dragMoved) choose(LevelSteps.tap(value, dragStartFraction));
                     if (listener != null) listener.onRelease();
                     return true;
                 case MotionEvent.ACTION_CANCEL:

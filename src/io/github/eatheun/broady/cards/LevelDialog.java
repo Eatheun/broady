@@ -101,14 +101,15 @@ public final class LevelDialog extends Dialog {
         private final SliderCard.Source src;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float level;
+        // True once a press has moved past the touch slop; until then the track still follows outside changes.
         private boolean dragging;
-        // Where the tracked finger went down: the drag starts from this level and position, so pressing the track
-        // never jumps the level; a press released without moving past the touch slop is a tap and moves by at
-        // most one step. When the tracked finger lifts while another stays down, the drag carries on from the
-        // other finger's position, so changing fingers never moves the level either.
+        // Where the tracked finger went down. A press released without moving past the touch slop is a tap and
+        // moves the current level by at most one step; past the slop it is a drag, which starts from the level at
+        // that moment and follows the finger from where it went down, so pressing the track never jumps the level.
+        // When the tracked finger lifts while another stays down, the drag carries on from the other finger's
+        // position, so changing fingers never moves the level either.
         private float dragStartLevel, dragStartYFraction, downY;
         private int pointer;
-        private boolean dragMoved;
         private final int slop;
         Runnable onChange;
 
@@ -185,8 +186,7 @@ public final class LevelDialog extends Dialog {
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    dragging = true;
-                    dragMoved = false;
+                    dragging = false;
                     anchor(e, 0);
                     return true;
                 case MotionEvent.ACTION_POINTER_UP: {
@@ -198,14 +198,17 @@ public final class LevelDialog extends Dialog {
                     int i = e.findPointerIndex(pointer);
                     if (i < 0) return true;
                     float y = e.getY(i);
-                    if (!dragMoved && !LevelSteps.isDrag(downY, y, slop)) return true;
-                    dragMoved = true;
+                    if (!dragging) {
+                        if (!LevelSteps.isDrag(downY, y, slop)) return true;
+                        dragging = true;
+                        dragStartLevel = level;
+                    }
                     choose(LevelSteps.dragVertical(dragStartLevel, dragStartYFraction, yFraction(y)));
                     return true;
                 }
                 case MotionEvent.ACTION_UP:
+                    if (!dragging) choose(LevelSteps.tapVertical(level, dragStartYFraction));
                     dragging = false;
-                    if (!dragMoved) choose(LevelSteps.tapVertical(level, dragStartYFraction));
                     src.release();
                     return true;
                 case MotionEvent.ACTION_CANCEL:

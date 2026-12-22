@@ -3,8 +3,8 @@ package io.github.eatheun.broady.cards;
 /**
  * How a tap or a drag on a level bar moves the level: volume and brightness, on the Home slider and in the level
  * dialog. Steps only. A tap moves the level by at most one step, toward the tapped end of the bar, and never jumps
- * to the tapped position; a drag starts from the level at the moment the finger goes down and then follows the
- * finger's movement from there, so pressing the bar never jumps the level either. The minus and plus steps a screen
+ * to the tapped position; a drag starts from the current level and then follows the finger's movement from where
+ * it went down, so pressing the bar never jumps the level either. The minus and plus steps a screen
  * reader uses are the same {@link #STEP}. Pure rules with no Android, so they can be tested; the bars run their
  * effects.
  */
@@ -51,9 +51,10 @@ public final class LevelSteps {
     }
 
     /**
-     * The level while dragging: the finger went down at {@code startFraction} with the level at {@code startLevel},
-     * and is now at {@code fraction}. The level follows the finger's movement from where it went down, not the
-     * finger's absolute position, so the press itself never moves the level. Fractions are in level terms.
+     * The level while dragging: the drag started with the level at {@code startLevel}, the finger went down at
+     * {@code startFraction} and is now at {@code fraction}. The level follows the finger's movement from where it
+     * went down, not the finger's absolute position, so the press itself never moves the level. Fractions are in
+     * level terms.
      */
     public static float drag(float startLevel, float startFraction, float fraction) {
         return clamp(clamp(startLevel) + (clamp(fraction) - clamp(startFraction)));
