@@ -57,15 +57,15 @@ Broady is already in front goes back to the Home screen.
 
 `onResume` also reads, off the UI thread, the three grants Home needs: being the home screen,
 location, and notification access. `FirstRunCard` comes up over the stage after a fresh install, with
-one tap each for the three, the Home layout with a preview drawn from its file, and Done; it is built
+one tap each for the three, the Home layout with a preview of the one Home uses, and Done; it is built
 only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
 as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
 a grant once it has seen it while the card is down, or when Done is tapped, so a grant the driver
-never gave does not bring the card back; nor does the home screen given back from Broady's own
-Settings row, which drops it from the grants Broady had. Making Broady the home screen goes through
-the unit's own way: on Android 10 or newer, unless the NWD property decides, that is Android's home
-app dialog, and once that dialog has come back without Broady as the home screen, the next tap goes
-the way the unit has without it.
+never gave does not bring the card back; nor does the home screen or notification access given up
+through Broady's own Settings rows, which drop it from the grants Broady had. Making Broady the home
+screen goes through the unit's own way: on Android 10 or newer, unless the NWD property decides, that
+is Android's home app dialog, and once that dialog has come back without Broady as the home screen,
+the next tap goes the way the unit has without it.
 Location is asked for from the card or the Settings row only, never at start; once Android stops
 asking, the next ask opens Broady's app info instead.
 

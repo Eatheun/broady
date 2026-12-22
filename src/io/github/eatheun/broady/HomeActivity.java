@@ -271,7 +271,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     /** Put the first-run card over the stage; a rebuilt stage gets a new one. */
     private void showSetup() {
         if (stage == null) return;
-        setup = Ui.add(stage, new FirstRunCard(this), 0, 0, Ui.W, Ui.H);
+        setup = Ui.add(stage, new FirstRunCard(this, builtW, builtH), 0, 0, Ui.W, Ui.H);
         setup.refresh(grants);
     }
 

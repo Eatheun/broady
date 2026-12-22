@@ -37,6 +37,7 @@ public final class Look {
     private static ThemeFile theme;
     private static LayoutFile layout;
     private static int layoutW = -1, layoutH = -1;
+    private static boolean layoutOwn;
 
     private Look() { }
 
@@ -56,14 +57,9 @@ public final class Look {
         return layout;
     }
 
-    /** The text of the built-in Home layout, used when the user's own layout.json does not read. */
-    public static String builtInLayout(Context c) {
-        return builtIn(c, R.raw.layout);
-    }
-
-    /** The text of the user's own layout.json in Broady's folder, or null when there is none or in recovery. */
-    public static String userLayout(Context c) {
-        return user(c, LAYOUT_NAME);
+    /** Whether the Home layout last read is the user's own layout.json; when false it is the built-in one. */
+    public static synchronized boolean ownLayout() {
+        return layoutOwn;
     }
 
     /** Forget both files, so the next {@link #theme(Context)} and {@link #layout} read them again. */
@@ -87,10 +83,11 @@ public final class Look {
         if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + LAYOUT_NAME + " is not read");
         boolean own = userExists(c, LAYOUT_NAME);
         if (own) Log.i(TAG, LAYOUT_NAME + " is read for a Home of " + width + "x" + height + " pixels");
-        LayoutFile f = LayoutFile.parse(userLayout(c), width, height, LayoutFile.CARDS);
-        if (f != null) return f;
+        LayoutFile f = LayoutFile.parse(user(c, LAYOUT_NAME), width, height, LayoutFile.CARDS);
+        layoutOwn = f != null;
+        if (layoutOwn) return f;
         if (own) dropped(LAYOUT_NAME);
-        f = LayoutFile.parse(builtInLayout(c), width, height, LayoutFile.CARDS);
+        f = LayoutFile.parse(builtIn(c, R.raw.layout), width, height, LayoutFile.CARDS);
         if (f == null) Log.w(TAG, "the built-in " + LAYOUT_NAME + " was not read; Home is left empty");
         return f;
     }

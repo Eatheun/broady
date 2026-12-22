@@ -5,7 +5,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -135,8 +134,7 @@ final class SettingsScreen extends ScrollView {
                 v -> {
                     Unit u = Units.get(act);
                     if (u.isDefaultHome(act)) {
-                        SharedPreferences p = FirstRunCard.prefs(act);
-                        p.edit().putInt("had", FirstRun.givenUp(p.getInt("had", 0), FirstRun.HOME)).apply();
+                        FirstRunCard.givenUp(act, FirstRun.HOME);
                         u.restoreHome(act, this::refresh);
                     } else u.makeDefaultHome(act, this::refresh);
                 });
@@ -144,7 +142,10 @@ final class SettingsScreen extends ScrollView {
                 a.getString(R.string.settings_location_desc), v -> act.askLocation());
         notifBtn = row(y += STEP, a.getString(R.string.settings_notif_title),
                 a.getString(R.string.settings_notif_desc),
-                v -> Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+                v -> {
+                    if (Media.allowed(act)) FirstRunCard.givenUp(act, FirstRun.NOTIFICATIONS);
+                    Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                });
         brightBtn = row(y += STEP, a.getString(R.string.settings_brightness_title),
                 a.getString(R.string.settings_brightness_desc),
                 v -> Env.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));

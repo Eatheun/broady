@@ -22,8 +22,8 @@ import io.github.eatheun.broady.units.Units;
 /**
  * The first-run card, over the whole stage: one tap each to make Broady the home screen, allow location and allow
  * notification access, the Home layout with its preview, and Done. It is up after a fresh install and again when a
- * grant Broady had is taken back ({@link FirstRun}). It is built only while it is up, and the layout is read for the
- * preview only then.
+ * grant Broady had is taken back ({@link FirstRun}). It is built only while it is up, and its preview draws the layout
+ * Home has already read for its size, so nothing is read for it.
  *
  * <p>The layout pick shows the layout Home uses, as {@link Look} picks it: the user's own layout.json when it reads,
  * otherwise the built-in one. Broady ships one layout today, so there is nothing to choose yet.
@@ -54,7 +54,14 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
                 | (Media.allowed(c) ? FirstRun.NOTIFICATIONS : 0);
     }
 
-    FirstRunCard(HomeActivity a) {
+    /** The driver gave up {@code grant} from Broady's own Settings, so the card does not come back for it. */
+    static void givenUp(Context c, int grant) {
+        SharedPreferences p = prefs(c);
+        p.edit().putInt("had", FirstRun.givenUp(p.getInt("had", 0), grant)).apply();
+    }
+
+    /** The card for a Home built at {@code w} by {@code h} pixels. */
+    FirstRunCard(HomeActivity a, int w, int h) {
         super(a);
         act = a;
         // Home stays dimly in sight behind the card, in the theme's own window colour.
@@ -74,7 +81,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
             buttons[i] = button(row, BTN_X, (ROW_H - BTN_H) / 2, i);
         }
 
-        // The layout in use, drawn to scale from its file: the map in the map colour, every other card as a card.
+        // The layout Home uses at its size, drawn to scale: the map in the map colour, every other card as a card.
         float k = PREVIEW_W / Ui.W;
         FrameLayout tile = Ui.add(card, new FrameLayout(a), PAD, TILE_Y, PREVIEW_W + 16, Ui.H * k + 56);
         tile.setBackground(Ui.accent(16));
@@ -82,12 +89,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         FrameLayout preview = Ui.add(tile, new FrameLayout(a), 8, 8, PREVIEW_W, Ui.H * k);
         preview.setBackground(Ui.round(Ui.WINDOW, 6));
         Ui.clip(preview, 6);
-        String label = Look.LAYOUT_NAME;
-        LayoutFile f = LayoutFile.parse(Look.userLayout(a), (int) Ui.W, (int) Ui.H, LayoutFile.CARDS);
-        if (f == null) {
-            label = a.getString(R.string.layout_standard);
-            f = LayoutFile.parse(Look.builtInLayout(a), (int) Ui.W, (int) Ui.H, LayoutFile.CARDS);
-        }
+        LayoutFile f = Look.layout(a, w, h);
         if (f != null) {
             for (LayoutFile.Card c : f.cards()) {
                 View v = Ui.add(preview, new View(a), c.x * k, c.y * k, c.w * k, c.h * k);
@@ -96,7 +98,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         }
         TextView name = Ui.add(tile, Ui.text(a, 24, Ui.medium, Ui.WHITE), 8, Ui.H * k + 14, PREVIEW_W, 32);
         name.setGravity(Gravity.CENTER);
-        Ui.textIn(name, label, 24, PREVIEW_W);
+        Ui.textIn(name, Look.ownLayout() ? Look.LAYOUT_NAME : a.getString(R.string.layout_standard), 24, PREVIEW_W);
 
         TextView done = button(card, W - PAD - BTN_W, H - PAD - BTN_H, -1);
         Ui.textIn(done, a.getString(R.string.action_done), 24, BTN_W - 16);

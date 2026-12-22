@@ -50,6 +50,13 @@ public class FirstRunTest {
         assertTrue(FirstRun.show(true, had, LOCATION));
     }
 
+    @Test public void notificationAccessSwitchedOffFromBroadyDoesNotBringTheCardBack() {
+        // Done with all three, then Broady switched off in Android's list opened from Broady's own Settings row.
+        int had = FirstRun.givenUp(ALL, NOTIFICATIONS);
+        assertFalse(FirstRun.show(true, had, HOME | LOCATION));
+        assertTrue(FirstRun.show(true, had, HOME));
+    }
+
     @Test public void aGrantGivenAfterDoneIsNoticedWhenItIsTakenBack() {
         // Done with location only; notification access was given later and remembered alongside it.
         assertTrue(FirstRun.show(true, LOCATION | NOTIFICATIONS, LOCATION));
