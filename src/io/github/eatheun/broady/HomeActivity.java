@@ -256,12 +256,27 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     /**
      * Build Home, if it is not built yet, for the stage size, under a strip built before it. Home is built before the
-     * first frame.
+     * first frame. Its cards go up once the window is attached, which before the first frame is right after it
+     * attaches and still before it is drawn, so each card is attached as it is added and one that throws is left out.
      */
     private void ensureHome() {
         if (home != null) return;
-        home = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
-        home.fill(builtW, builtH);
+        final HomeScreen built = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
+        home = built;
+        if (stage.isAttachedToWindow()) {
+            home.fill(builtW, builtH);
+        } else {
+            final int w = builtW, h = builtH;
+            root.getViewTreeObserver().addOnWindowAttachListener(new ViewTreeObserver.OnWindowAttachListener() {
+                @Override public void onWindowAttached() {
+                    root.getViewTreeObserver().removeOnWindowAttachListener(this);
+                    if (built == home) built.fill(w, h);
+                }
+
+                @Override public void onWindowDetached() {
+                }
+            });
+        }
         home.setVisibility(View.GONE);
         if (strip != null) strip.bringToFront();
     }

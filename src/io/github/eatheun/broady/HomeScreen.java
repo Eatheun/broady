@@ -44,8 +44,8 @@ final class HomeScreen extends FrameLayout {
     }
 
     /**
-     * Put up the cards for a screen of this size. Called once Home is on the stage, so that each card is attached as
-     * it is added, where a card that throws on attach can still be caught.
+     * Put up the cards for a screen of this size. Called once Home is attached to the window, so that each card is
+     * attached as it is added, where a card that throws on attach can still be caught.
      */
     void fill(int width, int height) {
         LayoutFile layout = Look.layout(a, width, height);
