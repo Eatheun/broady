@@ -20,10 +20,10 @@ import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.Units;
 
 /**
- * The first-run card, over the whole stage: one tap each to make Broady the home screen, allow location and allow
- * notification access, the Home layout with its preview, and Done. It is up after a fresh install and again when a
- * grant Broady had is taken back ({@link FirstRun}). It is built only while it is up, and its preview draws the layout
- * Home has already read for its size, so nothing is read for it.
+ * The first-run card, over the whole window on a 1280x720 stage of its own: one tap each to make Broady the home
+ * screen, allow location and allow notification access, the Home layout with its preview, and Done. It is up after a
+ * fresh install and again when a grant Broady had is taken back ({@link FirstRun}). It is built only while it is up,
+ * and its preview draws the layout Home has already read for its size, so nothing is read for it.
  *
  * <p>The layout pick shows the layout Home uses, as {@link Look} picks it: the user's own layout.json when it reads and
  * fits the screen, otherwise the built-in one, or the built-in fallback when that does not fit. There is nothing to
@@ -61,17 +61,13 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         p.edit().putInt("had", FirstRun.givenUp(p.getInt("had", 0), grant)).apply();
     }
 
-    /** Home stays dimly in sight behind the card, in the theme's own window colour. */
-    static int dim() {
-        return Ui.WINDOW & 0xFFFFFF | 0xE0000000;
-    }
-
     /** The card for a Home built at {@code w} by {@code h} pixels. */
     FirstRunCard(HomeActivity a, int w, int h) {
         super(a);
         act = a;
-        setBackgroundColor(dim());
-        FrameLayout card = Ui.add(this, new FrameLayout(a), X, Y, W, H);
+        // Home stays dimly in sight behind the card, in the theme's own window colour, across the whole window.
+        setBackgroundColor(Ui.WINDOW & 0xFFFFFF | 0xE0000000);
+        FrameLayout card = Ui.add(Ui.stage(this), new FrameLayout(a), X, Y, W, H);
         card.setBackground(Ui.card());
         TextView title = Ui.add(card, Ui.text(a, 36, Ui.bold, Ui.TEXT), PAD + 8, 24, ROW_W - 16, 44);
         Ui.textIn(title, a.getString(R.string.firstrun_title), 36, ROW_W - 16);
@@ -151,7 +147,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         else Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
 
-    /** The card takes every touch, so nothing on Home behind it is pressed by mistake. */
+    /** The card takes every touch in the window, so nothing on Home behind it is pressed by mistake. */
     @Override public boolean onTouchEvent(MotionEvent e) {
         return true;
     }

@@ -309,6 +309,19 @@ public final class Ui {
         return Math.min(screenW / W, screenH / H);
     }
 
+    /**
+     * Add a 1280x720 stage to {@code parent}: right-to-left languages mirror it, and it is scaled about its centre to
+     * fit the window, which it may overhang.
+     */
+    public static FrameLayout stage(FrameLayout parent) {
+        FrameLayout s = new FrameLayout(parent.getContext());
+        s.setLayoutDirection(layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        parent.addView(s, new FrameLayout.LayoutParams(Env.px(W), Env.px(H), Gravity.CENTER));
+        s.setScaleX(stageScale());
+        s.setScaleY(stageScale());
+        return s;
+    }
+
     public static float pxf(float u) {
         return u * Env.s;
     }

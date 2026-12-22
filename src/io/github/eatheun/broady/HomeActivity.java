@@ -15,7 +15,6 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -42,8 +41,9 @@ import io.github.eatheun.broady.units.Units;
 
 /**
  * The one and only HOME activity. A format 2 Home fills the whole window, with no scale to fit, so nothing is
- * letterboxed. All Apps, Settings, the sidebar, the first-run card and a format 1 Home live on a 1280x720 "stage" scaled
- * to fit the window; switching screens only changes visibility, without opening a new Activity.
+ * letterboxed. All Apps, Settings, the sidebar and a format 1 Home live on a 1280x720 "stage" scaled to fit the window,
+ * and the first-run card on a stage of its own over the whole window; switching screens only changes visibility,
+ * without opening a new Activity.
  *
  * <p>Only what is shown is built. Home, with its shell, is built in {@link #onCreate} from the display size, before
  * the first frame; All Apps, Settings and the sidebar are built on first visit. A setting change drops what it
@@ -71,9 +71,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
     private Locale shown, unit;
-    /** The first-run card while it is on the stage, the dimming over the rest of the window, and whether it is up. */
+    /** The first-run card while it is over the window, and whether it is up. */
     private FirstRunCard setup;
-    private View setupDim;
     private boolean setupUp;
     /** The grants last read for the first-run card, as {@link FirstRun} bits. */
     private int grants;
@@ -274,15 +273,13 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     }
 
     /**
-     * Put the first-run card over the stage, and dim the whole window under it, since a Home that fills the window
-     * reaches past the stage; a rebuilt stage gets a new one.
+     * Put the first-run card over the whole window, over the stage and a Home that fills the window and reaches past
+     * it; a rebuilt stage gets a new one.
      */
     private void showSetup() {
         if (stage == null) return;
-        setupDim = new View(this);
-        setupDim.setBackgroundColor(FirstRunCard.dim());
-        root.addView(setupDim, root.indexOfChild(stage));
-        setup = Ui.add(stage, new FirstRunCard(this, builtW, builtH), 0, 0, Ui.W, Ui.H);
+        setup = new FirstRunCard(this, builtW, builtH);
+        root.addView(setup);
         setup.refresh(grants);
     }
 
@@ -295,10 +292,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     void setupDone() {
         FirstRunCard.prefs(this).edit().putBoolean("done", true).putInt("had", grants).apply();
         setupUp = false;
-        if (setup != null) stage.removeView(setup);
-        root.removeView(setupDim);
+        if (setup != null) root.removeView(setup);
         setup = null;
-        setupDim = null;
     }
 
     /**
@@ -315,17 +310,11 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         Ui.layoutRtl = Ui.rtl(this);
         dropHome();
         if (stage != null) root.removeView(stage);
-        if (setupDim != null) root.removeView(setupDim);
+        if (setup != null) root.removeView(setup);
         apps = null;
         settings = null;
         sidebar = null;
-        stage = new FrameLayout(this);
-        // Right-to-left languages mirror the whole stage.
-        stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        root.addView(stage, new FrameLayout.LayoutParams(Env.px(Ui.W), Env.px(Ui.H), Gravity.CENTER));
-        // The stage is written for 1280x720 units: scaled about its centre to fit the window, which it may overhang.
-        stage.setScaleX(Ui.stageScale());
-        stage.setScaleY(Ui.stageScale());
+        stage = Ui.stage(root);
         placeSidebar();
         if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
         go(screen);
@@ -501,8 +490,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         if (s == Sidebar.APPS) ensureApps();
         if (s == Sidebar.SETTINGS) ensureSettings(0);
         if (s != Sidebar.HOME) ensureSidebar();
-        // A screen built just now goes on top; the first-run card stays over it.
-        if (setup != null) setup.bringToFront();
         if (s == Sidebar.SETTINGS && screen != s) settings.scrollTo(0, 0);
         screen = s;
         if (home != null) home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);

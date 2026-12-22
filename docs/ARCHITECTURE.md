@@ -37,9 +37,9 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 
 `HomeActivity` is the app's only activity and it is the HOME activity. It holds three screens - Home,
 All Apps and Settings - plus the sidebar. A format 2 Home fills the whole window. All Apps, Settings,
-the sidebar, the first-run card and a format 1 Home live in a single 1280x720 "stage" that is scaled
-about its centre to fit the window. Switching screens only changes visibility, so there is no activity
-transition and no second activity to bring back.
+the sidebar and a format 1 Home live in a single 1280x720 "stage" that is scaled about its centre to
+fit the window; the first-run card has a stage of its own, over the whole window. Switching screens
+only changes visibility, so there is no activity transition and no second activity to bring back.
 
 Only what is shown is built. Home, with its shell, is built in `onCreate`, from the display size,
 so the first frame already shows Home; the log line `Home drawn` (tag `Broady`) marks that frame.
@@ -58,8 +58,8 @@ screen is only adding views, and it keeps the code free of incremental-update bu
 Broady is already in front goes back to the Home screen.
 
 `onResume` also reads, off the UI thread, the three grants Home needs: being the home screen,
-location, and notification access. `FirstRunCard` comes up over the stage, with the whole window dimmed
-under it, after a fresh install, with
+location, and notification access. `FirstRunCard` comes up over the whole window, which it dims once and
+takes every touch in, after a fresh install, with
 one tap each for the three, the Home layout with a preview of the one Home uses, and Done; it is built
 only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
 as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
