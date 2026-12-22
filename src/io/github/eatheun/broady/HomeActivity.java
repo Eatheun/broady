@@ -36,8 +36,8 @@ import io.github.eatheun.broady.ui.Ui;
  * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.
  *
  * <p>Only what is shown is built. Home and its top strip are built in {@link #onCreate} from the display size, before
- * the first frame; All Apps, Settings and the sidebar are built on first visit. A rebuild after a setting change
- * rebuilds only the screen that is up, so a hidden screen is built fresh when it is next shown.
+ * the first frame; All Apps, Settings and the sidebar are built on first visit. A setting change drops what it
+ * touches and builds again only the part of it that is up; a hidden screen it drops is built fresh when next shown.
  */
 public final class HomeActivity extends Activity implements Sidebar.Nav, TopStrip.Nav {
     private static final String TAG = "Broady";
