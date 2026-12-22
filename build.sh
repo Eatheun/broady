@@ -68,7 +68,9 @@ javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
 
 cp build/base.apk build/unaligned.apk
 (cd build/dex && zip -q ../unaligned.apk classes.dex)
-"$BT/zipalign" -f -p 4 build/unaligned.apk build/aligned.apk
+# -z recompresses every deflated entry with Zopfli: about 9 KB smaller than zip's and aapt2's own deflate, with
+# the same files inside. apksigner pads the APK to whole 4 KB pages, so a few bytes can cost a whole page.
+"$BT/zipalign" -f -p -z 4 build/unaligned.apk build/aligned.apk
 
 # Signing key. A release build takes both paths from the environment; a plain build makes a development key.
 # Back a release keystore up: without the same key a new APK cannot update an app that is already installed.
