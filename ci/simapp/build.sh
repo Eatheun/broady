@@ -3,8 +3,9 @@
 # Use: bash ci/simapp/build.sh   -> ci/simapp/build/sim.apk
 #
 # No resources, so aapt2 link only, then javac and d8 as build.sh does.
-# It is signed with a throwaway development key made in build/, never a
-# release key, and the APK is installed only on the perf emulator.
+# It is signed with a throwaway development key made fresh in build/ on
+# every build, never a release key, and the APK is installed only on the
+# perf emulator (ci/perf.sh uninstalls an earlier copy first).
 # The package is net.osmand on purpose: Broady's navigation listener
 # picks up that package, so the drive with music and navigation really
 # exercises the navigation path. The simulator itself is one media
@@ -34,24 +35,19 @@ rm -rf build
 mkdir -p build/classes build/dex
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
     --min-sdk-version 26 --target-sdk-version 29
-javac --release 8 -classpath "$JAR" -d build/classes $(find src -name '*.java')
+javac --release 8 -encoding UTF-8 -classpath "$JAR" -d build/classes $(find src -name '*.java')
 "$BT/d8" --release --min-api 26 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 cp build/base.apk build/unaligned.apk
 (cd build/dex && zip -q ../unaligned.apk classes.dex)
 "$BT/zipalign" -f -p 4 build/unaligned.apk build/aligned.apk
 
-# Throwaway development key in build/, made with its password together.
+# Throwaway development key, made with its password on every build.
 KS=build/sim-dev-keystore
-PASS_FILE=build/sim-dev-keystore-pass
-if [ ! -s "$PASS_FILE" ]; then
-    (umask 077; printf '%s' "$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-32)" > "$PASS_FILE")
-fi
-export KS_PASS=$(cat "$PASS_FILE")
-if [ ! -f "$KS" ]; then
-    (umask 077; keytool -genkeypair -keystore "$KS" -storepass:env KS_PASS -keypass:env KS_PASS \
-        -alias sim-dev -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Broady sim development" \
-        >/dev/null 2>&1) || { echo "Could not create the development keystore at $KS." >&2; exit 1; }
-fi
+KS_PASS=$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-32)
+export KS_PASS
+(umask 077; keytool -genkeypair -keystore "$KS" -storepass:env KS_PASS -keypass:env KS_PASS \
+    -alias sim-dev -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Broady sim development" \
+    >/dev/null 2>&1) || { echo "Could not create the development keystore at $KS." >&2; exit 1; }
 "$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS \
     --out build/sim.apk build/aligned.apk
 unset KS_PASS

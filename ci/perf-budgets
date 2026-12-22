@@ -1,21 +1,30 @@
 # Performance budgets for ci/perf.sh. One `name=value` per line; ci/perf.sh
 # fails when a measured value is over its budget.
 #
-# First set from the numbers measured on the API 29 emulator at 1280x720
-# for the build at PR 8 (the second run, with a GPS fix and map tiles):
-# cold start median 431 ms, hot start median 142 ms, 47.3 MB on Home,
-# 40.2 MB hidden, 289 views, 27.7% janky frames driving and 44.9% driving
-# with music and navigation, APK 174.4 KB. Each budget is that number with
-# a small margin for emulator noise. Tighten a budget in place as a later
-# foundation PR lands and the number really falls; do not loosen one to
-# make a run pass.
+# First set from the median of two full runs of ci/perf.sh on the API 29
+# emulator at 1280x720, 160 dpi, with CPU drawing, for the build at PR 8:
+#   run 1: cold 341 ms, hot 124 ms, 42.0 MB on Home, 45.3 MB hidden,
+#          285 views, 4.3% janky frames driving and 0.6% driving with
+#          music and navigation, APK 174.4 KB
+#   run 2: cold 348 ms, hot 127 ms, 37.2 MB on Home, 37.3 MB hidden,
+#          285 views, 2.6% janky frames driving and 5.5% driving with
+#          music and navigation, APK 174.4 KB
+# Timing, memory and frame budgets are that median with a margin for
+# emulator noise; memory while hidden drifts upward over the hidden
+# minute, so its budget is above Home's. Views and APK size do not vary
+# between runs, so their budgets are the measured value with almost no
+# margin (at most 3 views, at most 2% of the APK).
+#
+# A pull request that sets or changes a budget says which runs set it.
+# Tighten a budget in place as a later foundation PR lands and the number
+# really falls; do not loosen one to make a run pass.
 #
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
-cold_start_ms=500
-hot_start_ms=165
-mem_home_mb=52
-mem_hidden_mb=46
-views=300
-janky_drive_pct=35
-janky_drive_music_nav_pct=52
-apk_kb=192
+cold_start_ms=395
+hot_start_ms=145
+mem_home_mb=46
+mem_hidden_mb=48
+views=288
+janky_drive_pct=9
+janky_drive_music_nav_pct=9
+apk_kb=177

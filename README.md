@@ -28,8 +28,8 @@ below. There is no published release yet, so build the APK from source.
 The code is split into `core`, `ui`, `cards` and `units`, and unit-specific code has one home in
 `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Themes and
 custom cards are built: the theme and Home layout come from files, and a custom card is HTML, CSS and
-JavaScript in one folder, with the format in [docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). What is still
-planned is written down in [docs/VISION.md](docs/VISION.md), which marks plans as plans.
+JavaScript in one folder, with the format in [docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). The vision,
+the principles and the scope are in [docs/VISION.md](docs/VISION.md).
 
 ## What is on the home screen
 

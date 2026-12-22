@@ -3,15 +3,16 @@
 # at 1280x720, 160 dpi, with CPU drawing (SwiftShader). Shell and adb only.
 #
 # Use: bash ci/perf.sh
-#   Builds the APK first when build/broady.apk is missing, then installs
-#   it and measures, in order:
+#   Builds the APK first when build/broady.apk is missing, installs it,
+#   clears its data, primes Home once with a GPS fix and its map tiles,
+#   then measures, in order:
 #     cold start      median of 8 `am start -W` TotalTime values after
 #                     force-stop and a cache drop
 #     hot start       median of 5 starts from Settings
 #     memory on Home  TOTAL PSS after 90 s on Home, and the view count
 #     memory hidden   TOTAL PSS after 60 s behind Settings
 #     drive           janky frames over a 60 s scripted drive
-#                     (`adb emu geo fix` once a second)
+#                     (`adb emu geo fix` once a second), after 20 s on Home
 #     drive + music   the same drive with ci/simapp running: a playing
 #                     media session with large album art and a navigation
 #                     notification every second
@@ -21,21 +22,27 @@
 #   in ci/perf-budgets; the script exits non-zero when a value is over
 #   budget, or when a measurement cannot be taken at all.
 #
-# The budgets start at the numbers measured for the build at PR 8 on
-# this same setup, with a small margin for emulator noise, and tighten
-# in place as later foundation PRs land. They are not set from the K2401
-# head unit: run this on the unit (if it allows adb) to get its numbers.
+# Every run starts from the same state: Broady's data is cleared after
+# install, so no tiles, weather or settings carry over from an earlier
+# run, and Home loads the map tiles at the drive's start point before the
+# cold starts. The budgets come from runs of this script on this setup;
+# ci/perf-budgets says which.
 #
-# The emulator must already be running. Point adb at it with
+# The harness runs only on the emulator and checks that it is one before
+# it changes anything: the drive needs `adb emu geo fix`, and the screen
+# size, density and animation settings it sets are left as they are.
+# Numbers for the K2401 head unit need a different setup, not this script.
+#
+# The emulator must already be running, on an image that allows
+# `adb root` (google_apis, for the cache drop and the tile check), with
+# CPU drawing (`-gpu swiftshader_indirect`), network for the map tiles,
+# and the stock launcher as the default Home: with Broady as Home, the
+# HOME key starts it again and no start is cold. Point adb at it with
 # ANDROID_SERIAL, as the evidence runs did (emulator-5580); without it,
 # adb uses its default device, which is what CI's emulator runner sets
-# up. The drive needs `adb emu geo fix`, so a real device does not work.
-# ci/simapp is a test-only simulator built and installed by this script
-# (or PERF_SIM_APK names a prebuilt one); it is never part of the APK.
-#
-# Knobs, all optional: PERF_COLD_RUNS (8), PERF_HOT_RUNS (5),
-# PERF_IDLE_SECONDS (90), PERF_HIDDEN_SECONDS (60), PERF_DRIVE_SECONDS
-# (60), PERF_WARM_SECONDS (20), PERF_OUT, PERF_BUDGETS, PERF_SIM_APK.
+# up. ci/simapp is a test-only simulator, built by this script when
+# ci/simapp/build/sim.apk is missing, installed for the drive and
+# uninstalled after it; it is never part of the APK.
 set -euo pipefail
 
 PKG=io.github.eatheun.broady
@@ -44,26 +51,22 @@ SIM_PKG=net.osmand
 WANT_W=1280
 WANT_H=720
 DPI=160
-PERF_COLD_RUNS=${PERF_COLD_RUNS:-8}
-PERF_HOT_RUNS=${PERF_HOT_RUNS:-5}
-PERF_IDLE_SECONDS=${PERF_IDLE_SECONDS:-90}
-PERF_HIDDEN_SECONDS=${PERF_HIDDEN_SECONDS:-60}
-PERF_DRIVE_SECONDS=${PERF_DRIVE_SECONDS:-60}
-PERF_WARM_SECONDS=${PERF_WARM_SECONDS:-20}
+COLD_RUNS=8
+HOT_RUNS=5
+IDLE_SECONDS=90
+HIDDEN_SECONDS=60
+DRIVE_SECONDS=60
+WARM_SECONDS=20
+START_LAT=52.5163
+START_LON=13.3777
 
 HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
 OUT=${PERF_OUT:-$ROOT/perf-out}
-BUDGETS_FILE=${PERF_BUDGETS:-$HERE/perf-budgets}
+BUDGETS_FILE=$HERE/perf-budgets
 APK=$ROOT/build/broady.apk
-SIM_APK=${PERF_SIM_APK:-$HERE/simapp/build/sim.apk}
+SIM_APK=$HERE/simapp/build/sim.apk
 mkdir -p "$OUT"
-
-if [ -n "${ANDROID_SERIAL:-}" ]; then
-    ADB=(adb -s "$ANDROID_SERIAL")
-else
-    ADB=(adb)
-fi
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
@@ -120,60 +123,95 @@ janky_pct() {
 }
 
 # Decimal MB or KB from a KB or byte count, as in the measured numbers.
-decimal() { awk -v v="$1" -v d="$2" 'BEGIN { printf "%.1f", v / d }'; }
+decimal() {
+    case "$1" in ''|*[!0-9]*) fail "not a whole count: '$1'" ;; esac
+    awk -v v="$1" -v d="$2" 'BEGIN { printf "%.1f", v / d }'
+}
 
 start_timed() { # start_timed <out file>
     local t
-    t=$("${ADB[@]}" shell am start -W -n "$ACT" 2>/dev/null | tr -d '\r' |
+    t=$(adb shell am start -W -n "$ACT" 2>/dev/null | tr -d '\r' |
         awk -F': ' '/TotalTime/{print $2; exit}' || true)
-    case "$t" in ''|*[!0-9]*) fail "am start -W gave no TotalTime" ;; esac
+    case "$t" in ''|0|*[!0-9]*) fail "am start -W gave no TotalTime, or 0 because Broady was already on top: '$t'" ;; esac
     echo "$t" >> "$1"
 }
 
 fresh_start() {
-    "${ADB[@]}" shell am force-stop "$PKG" >/dev/null || true
+    adb shell am force-stop "$PKG" >/dev/null || true
     sleep 2
-    "${ADB[@]}" shell am start -W -n "$ACT" >/dev/null || fail "could not start $ACT"
+    adb shell am start -W -n "$ACT" >/dev/null || fail "could not start $ACT"
 }
 
-# 60 fixes, one a second, about 100 km/h north-east, as the evidence runs did.
 # `adb emu` talks to the emulator console on the host; there is no `emu`
 # command on the device itself.
+geo_fix() { # geo_fix <lon> <lat>
+    adb emu geo fix "$1" "$2" 40 8 54 >/dev/null || fail "adb emu geo fix $1 $2 failed"
+}
+
+# One fix a second from the start point, about 100 km/h north-east, as
+# the evidence runs did.
 drive() {
-    local lat=52.5163 lon=13.3777 i
-    for i in $(seq 1 "$PERF_DRIVE_SECONDS"); do
+    local lat=$START_LAT lon=$START_LON i
+    for i in $(seq 1 "$DRIVE_SECONDS"); do
         lat=$(awk -v a="$lat" 'BEGIN { printf "%.6f", a + 0.00018 }')
         lon=$(awk -v a="$lon" 'BEGIN { printf "%.6f", a + 0.00030 }')
-        "${ADB[@]}" emu geo fix "$lon" "$lat" 40 8 54 >/dev/null || true
+        geo_fix "$lon" "$lat"
         sleep 1
     done
 }
 
+# Wait until Home's map tiles are on disk and their count stops growing.
+wait_for_tiles() {
+    local n prev=-1 i
+    for i in $(seq 1 30); do
+        sleep 2
+        n=$(adb shell "ls /data/data/$PKG/cache/tiles 2>/dev/null | wc -l" | tr -d '\r ')
+        case "$n" in ''|*[!0-9]*) fail "could not count Broady's map tiles: '$n'" ;; esac
+        if [ "$n" -gt 0 ] && [ "$n" -eq "$prev" ]; then
+            log "$n map tiles loaded"
+            return 0
+        fi
+        prev=$n
+    done
+    fail "Home's map tiles did not finish loading in 60 s (the run needs the OpenStreetMap tile server)"
+}
+
 # ---------- emulator ready ----------
 log "waiting for the emulator"
-"${ADB[@]}" wait-for-device
+adb wait-for-device
 for _ in $(seq 1 150); do
-    if [ "$("${ADB[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+    if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
     sleep 2
 done
-[ "$("${ADB[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] ||
+[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] ||
     fail "the emulator did not finish booting"
+[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = "1" ] ||
+    fail "the device is not an emulator; ci/perf.sh runs only on the API 29 emulator"
 
-"${ADB[@]}" root >/dev/null 2>&1 || true
-"${ADB[@]}" wait-for-device
-"${ADB[@]}" shell settings put global window_animation_scale 1 >/dev/null
-"${ADB[@]}" shell settings put global transition_animation_scale 1 >/dev/null
-"${ADB[@]}" shell settings put global animator_duration_scale 1 >/dev/null
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+[ "$(adb shell id -u | tr -d '\r')" = "0" ] ||
+    fail "adb is not root; the cache drop and the tile check need an image that allows adb root"
+adb shell settings put global window_animation_scale 1 >/dev/null
+adb shell settings put global transition_animation_scale 1 >/dev/null
+adb shell settings put global animator_duration_scale 1 >/dev/null
 
 log "setting ${WANT_W}x${WANT_H} at ${DPI} dpi"
-"${ADB[@]}" shell settings put system accelerometer_rotation 0 >/dev/null
-"${ADB[@]}" shell settings put system user_rotation 0 >/dev/null
-"${ADB[@]}" shell wm size "${WANT_W}x${WANT_H}"
-"${ADB[@]}" shell wm density "$DPI"
-applied() { "${ADB[@]}" shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
+adb shell settings put system accelerometer_rotation 0 >/dev/null
+adb shell settings put system user_rotation 0 >/dev/null
+adb shell wm size "${WANT_W}x${WANT_H}"
+adb shell wm density "$DPI"
+applied() { adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
 size=$(applied size); density=$(applied density)
 [ "$size @ $density" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
     fail "screen is $size @ ${density}dpi, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
+
+adb shell dumpsys SurfaceFlinger > "$OUT/surfaceflinger.txt" || fail "dumpsys SurfaceFlinger failed"
+gles=$(grep -E '^[[:space:]]*GLES:' "$OUT/surfaceflinger.txt" | tr -d '\r' | head -1) || true
+case "$gles" in
+    *SwiftShader*) ;;
+    *) fail "the renderer must be SwiftShader (CPU drawing), it is: ${gles:-not in dumpsys SurfaceFlinger}" ;;
+esac
 
 # ---------- install ----------
 if [ ! -f "$APK" ]; then
@@ -181,85 +219,107 @@ if [ ! -f "$APK" ]; then
     bash "$ROOT/build.sh" >/dev/null || fail "build.sh failed"
 fi
 [ -f "$APK" ] || fail "the APK is missing at $APK"
-record apk_kb "$(decimal "$(stat -c%s "$APK")" 1000)"
+apk_bytes=$(wc -c < "$APK" | tr -d ' ')
+apk_kb=$(decimal "$apk_bytes" 1000)
+record apk_kb "$apk_kb"
 
-log "installing the APK"
-"${ADB[@]}" install -r "$APK" >/dev/null || fail "could not install the APK"
-"${ADB[@]}" shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
-"${ADB[@]}" shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
-"${ADB[@]}" shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow WRITE_SETTINGS"
-"${ADB[@]}" shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not allow the notification listener"
+log "installing the APK and clearing its data"
+adb install -r "$APK" >/dev/null || fail "could not install the APK"
+adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
+adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
+adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
+adb shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow WRITE_SETTINGS"
+adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not allow the notification listener"
 # Ahead-of-time, as build.sh install does: background dexopt waits for the device to be idle.
-"${ADB[@]}" shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
+adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
+
+# ---------- the same starting state on every run ----------
+log "priming Home with a GPS fix at the drive's start and its map tiles"
+fresh_start
+geo_fix "$START_LON" "$START_LAT"
+wait_for_tiles
 
 # ---------- cold and hot starts ----------
-log "cold starts: $PERF_COLD_RUNS runs"
+log "cold starts: $COLD_RUNS runs"
 : > "$OUT/cold.txt"
-for _ in $(seq 1 "$PERF_COLD_RUNS"); do
-    "${ADB[@]}" shell am force-stop "$PKG" >/dev/null || true
-    "${ADB[@]}" shell input keyevent KEYCODE_HOME >/dev/null || true
+for _ in $(seq 1 "$COLD_RUNS"); do
+    adb shell am force-stop "$PKG" >/dev/null || true
+    adb shell input keyevent KEYCODE_HOME >/dev/null || true
     sleep 3
-    "${ADB[@]}" shell 'sync; echo 3 > /proc/sys/vm/drop_caches' >/dev/null 2>&1 || true
+    pid=$(adb shell pidof "$PKG" | tr -d '\r') || true
+    [ -z "$pid" ] ||
+        fail "Broady is still running before a cold start (pid $pid); make the stock launcher the default Home"
+    adb shell 'sync; echo 3 > /proc/sys/vm/drop_caches' >/dev/null || fail "could not drop the page cache"
     sleep 1
     start_timed "$OUT/cold.txt"
     sleep 4
 done
-record cold_start_ms "$(median "$OUT/cold.txt")"
+cold_ms=$(median "$OUT/cold.txt")
+record cold_start_ms "$cold_ms"
 
-log "hot starts: $PERF_HOT_RUNS runs"
+log "hot starts: $HOT_RUNS runs"
 : > "$OUT/hot.txt"
-for _ in $(seq 1 "$PERF_HOT_RUNS"); do
-    "${ADB[@]}" shell am start -n com.android.settings/.Settings >/dev/null || true
+for _ in $(seq 1 "$HOT_RUNS"); do
+    adb shell am start -n com.android.settings/.Settings >/dev/null || true
     sleep 3
     start_timed "$OUT/hot.txt"
     sleep 2
 done
-record hot_start_ms "$(median "$OUT/hot.txt")"
+hot_ms=$(median "$OUT/hot.txt")
+record hot_start_ms "$hot_ms"
 
 # ---------- memory on Home, then hidden ----------
-log "Home for ${PERF_IDLE_SECONDS} s"
+log "Home for ${IDLE_SECONDS} s"
 fresh_start
-sleep "$PERF_IDLE_SECONDS"
-"${ADB[@]}" shell dumpsys meminfo "$PKG" > "$OUT/meminfo.txt" || fail "dumpsys meminfo failed on Home"
-record mem_home_mb "$(decimal "$(mem_total_kb "$OUT/meminfo.txt")" 1000)"
-record views "$(views_count "$OUT/meminfo.txt")"
+sleep "$IDLE_SECONDS"
+adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo.txt" || fail "dumpsys meminfo failed on Home"
+home_kb=$(mem_total_kb "$OUT/meminfo.txt")
+home_mb=$(decimal "$home_kb" 1000)
+record mem_home_mb "$home_mb"
+views=$(views_count "$OUT/meminfo.txt")
+record views "$views"
 
-log "hidden behind Settings for ${PERF_HIDDEN_SECONDS} s"
-"${ADB[@]}" shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
-sleep "$PERF_HIDDEN_SECONDS"
-"${ADB[@]}" shell dumpsys meminfo "$PKG" > "$OUT/meminfo-bg.txt" || fail "dumpsys meminfo failed while hidden"
-record mem_hidden_mb "$(decimal "$(mem_total_kb "$OUT/meminfo-bg.txt")" 1000)"
-"${ADB[@]}" shell am start -n "$ACT" >/dev/null || true
+log "hidden behind Settings for ${HIDDEN_SECONDS} s"
+adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
+sleep "$HIDDEN_SECONDS"
+adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo-bg.txt" || fail "dumpsys meminfo failed while hidden"
+hidden_kb=$(mem_total_kb "$OUT/meminfo-bg.txt")
+hidden_mb=$(decimal "$hidden_kb" 1000)
+record mem_hidden_mb "$hidden_mb"
+adb shell am start -n "$ACT" >/dev/null || true
 sleep 3
 
 # ---------- drive, then drive with music and navigation ----------
 log "installing the music and navigation simulator"
-if [ ! -f "$SIM_APK" ] && [ -z "${PERF_SIM_APK:-}" ]; then
+if [ ! -f "$SIM_APK" ]; then
     log "building ci/simapp"
     bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
 fi
 [ -f "$SIM_APK" ] || fail "the simapp APK is missing at $SIM_APK"
-"${ADB[@]}" install -r "$SIM_APK" >/dev/null || fail "could not install the simapp"
-"${ADB[@]}" shell am force-stop "$SIM_PKG" >/dev/null || true
+# Each simapp build has a new key, so an earlier run's copy cannot be updated in place.
+adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
+adb install -r "$SIM_APK" >/dev/null || fail "could not install the simapp"
 
-log "drive for ${PERF_DRIVE_SECONDS} s"
+log "drive for ${DRIVE_SECONDS} s"
 fresh_start
-sleep "$PERF_WARM_SECONDS"
-"${ADB[@]}" shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
+sleep "$WARM_SECONDS"
+adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
 drive
-"${ADB[@]}" shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive.txt" || fail "dumpsys gfxinfo failed on the drive"
-record janky_drive_pct "$(janky_pct "$OUT/gfx-drive.txt")"
+adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive.txt" || fail "dumpsys gfxinfo failed on the drive"
+janky_drive=$(janky_pct "$OUT/gfx-drive.txt")
+record janky_drive_pct "$janky_drive"
 
-log "drive with music and navigation for ${PERF_DRIVE_SECONDS} s"
-"${ADB[@]}" shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
+log "drive with music and navigation for ${DRIVE_SECONDS} s"
+adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
     fail "could not start the music and navigation simulator"
 sleep 5
-"${ADB[@]}" shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
+adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
 drive
-"${ADB[@]}" shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive-music-nav.txt" ||
+adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive-music-nav.txt" ||
     fail "dumpsys gfxinfo failed on the drive with music and navigation"
-record janky_drive_music_nav_pct "$(janky_pct "$OUT/gfx-drive-music-nav.txt")"
-"${ADB[@]}" shell am force-stop "$SIM_PKG" >/dev/null || true
+janky_music_nav=$(janky_pct "$OUT/gfx-drive-music-nav.txt")
+record janky_drive_music_nav_pct "$janky_music_nav"
+adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 
 # ---------- verdict ----------
 log "raw output in $OUT"

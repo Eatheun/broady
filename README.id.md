@@ -32,8 +32,8 @@ Kode sudah dipecah menjadi `core`, `ui`, `cards`, dan `units`, dan kode khusus h
 satu tempat, yaitu `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) menjelaskan cara menambah
 head unit lain. Tema dan kartu khusus sudah dibangun: tema dan tata letak Home berasal dari berkas, dan
 kartu khusus adalah HTML, CSS, dan JavaScript dalam satu folder, dengan formatnya di
-[docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). Yang masih rencana ditulis di
-[docs/VISION.md](docs/VISION.md), yang menandai rencana sebagai rencana.
+[docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). Visi, prinsip, dan cakupan Broady ada di
+[docs/VISION.md](docs/VISION.md).
 
 ## Apa yang ada di layar home
 
