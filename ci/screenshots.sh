@@ -641,10 +641,10 @@ screen_size() { # screen_size <width> <height> <bar|nobar>
 
 # layout_shot <name> <layout file> <screen width> <screen height> <shortcuts: yes|no> <log line>...
 layout_shot() {
-    local name=$1 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
+    local name=$1 layout=$2 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
     shift 5
     adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
-    adb push "$2" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
+    adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
     apply_prefs lang=en
     adb logcat -c >/dev/null 2>&1 || true
     open_app
