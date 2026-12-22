@@ -254,7 +254,7 @@ adb uninstall io.github.eatheun.broady
 
 | Izin | Mengapa |
 |---|---|
-| Lokasi (fine dan coarse) | Speedometer, peta langsung, dan cuaca semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
+| Lokasi (fine dan coarse) | Speedometer, peta langsung, cuaca, dan tema Otomatis semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer dan tema Otomatis menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
 | Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo, dan bagi kartu kustom yang Anda tambahkan, untuk menjangkau situs yang tercantum di `card.json`-nya. |
 | Status jaringan | Untuk menggambar ikon status WiFi di bilah atas dan bilah samping, dan mengunduh tile peta hanya saat unit online. |
 | Bluetooth | Untuk menggambar ikon status Bluetooth di bilah atas dan bilah samping. |
@@ -271,9 +271,9 @@ sana.
 ## Privasi
 
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server Broady. Tidak ada yang dikumpulkan.
-- Speedometer memakai lokasi Anda di unit saja. Peta dan cuaca mengirimkannya ke layanan di bawah.
-  Keduanya mulai saat Anda mengizinkan lokasi, dan tidak ada sakelar terpisah untuk mereka; bila
-  Anda tidak mengizinkan lokasi, tidak ada yang dikirim.
+- Speedometer dan tema Otomatis memakai lokasi Anda di unit saja. Peta dan cuaca mengirimkannya ke
+  layanan di bawah. Keduanya mulai saat Anda mengizinkan lokasi, dan tidak ada sakelar terpisah untuk
+  mereka; bila Anda tidak mengizinkan lokasi, tidak ada yang dikirim.
 - Peta mengunduh tile 256 px untuk area sekitar mobil dari server tile OpenStreetMap, sehingga
   server itu bisa tahu kira-kira di mana mobil berada. Tile disimpan dalam cache memori 8 MB dan
   cache disk yang hidup 7 hari dan dipangkas ke sekitar 40 MB.
