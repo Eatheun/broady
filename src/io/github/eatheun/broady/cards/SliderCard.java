@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
@@ -69,7 +70,7 @@ public final class SliderCard extends FrameLayout {
 
     private void pull() {
         if (slider.dragging) return;
-        float v = Math.max(0f, Math.min(1f, src.get()));
+        float v = LevelSteps.clamp(src.get());
         slider.set(v);
         pct.setText(Math.round(v * 100) + "%");
     }
@@ -93,9 +94,6 @@ public final class SliderCard extends FrameLayout {
         return new SliderCard(c, R.drawable.ic_volume, c.getString(R.string.volume), Units.get(c).volume(c));
     }
 
-    /** One screen reader step: a twentieth of the track, like the Android slider. */
-    private static final float STEP = 0.05f;
-
     /** A level control's adjustable role for a screen reader: its 0..100 range and the actions that move it. */
     static void levelInfo(AccessibilityNodeInfo info, float value) {
         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
@@ -113,8 +111,8 @@ public final class SliderCard extends FrameLayout {
 
     /** The level a screen reader action asks for, or NaN when the action does not move the level. */
     static float levelFor(int action, Bundle args, float value) {
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + STEP;
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - STEP;
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + LevelSteps.STEP;
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - LevelSteps.STEP;
         if (action == android.R.id.accessibilityActionSetProgress && args != null) {
             return args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value * 100) / 100f;
         }
@@ -136,13 +134,23 @@ public final class SliderCard extends FrameLayout {
         }
 
         public Listener listener;
+        /** True once a press has moved past the touch slop; until then the slider still follows outside changes. */
         public boolean dragging;
         private float value;
+        // Where the tracked finger went down. A press released without moving past the touch slop is a tap and
+        // moves the current level by at most one step; past the slop it is a drag, which starts from the level at
+        // that moment and follows the finger from where it went down, so pressing the bar never jumps the level.
+        // When the tracked finger lifts while another stays down, the drag carries on from the other finger's
+        // position, so changing fingers never moves the level either.
+        private float dragStartValue, dragStartFraction, downX;
+        private int pointer;
+        private final int slop;
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint knob = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         public Slider(Context c) {
             super(c);
+            slop = ViewConfiguration.get(c).getScaledTouchSlop();
             track.setColor(Ui.TRACK);
             knob.setColor(Ui.WHITE);
             ring.setColor(Ui.contrast ? 0xFF000000 : 0x24000000);
@@ -167,7 +175,7 @@ public final class SliderCard extends FrameLayout {
 
         /** A value chosen on the slider itself, by touch or through a screen reader. */
         private boolean choose(float v) {
-            v = Math.max(0f, Math.min(1f, v));
+            v = LevelSteps.clamp(v);
             if (v == value) return false;
             show(v);
             if (listener != null) listener.onChange(v);
@@ -220,13 +228,31 @@ public final class SliderCard extends FrameLayout {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     getParent().requestDisallowInterceptTouchEvent(true);
-                    dragging = true;
-                    update(e.getX());
+                    dragging = false;
+                    anchor(e, 0);
                     return true;
-                case MotionEvent.ACTION_MOVE:
-                    update(e.getX());
+                case MotionEvent.ACTION_POINTER_UP: {
+                    int up = e.getActionIndex();
+                    if (e.getPointerId(up) == pointer) anchor(e, up == 0 ? 1 : 0);
                     return true;
+                }
+                case MotionEvent.ACTION_MOVE: {
+                    int i = e.findPointerIndex(pointer);
+                    if (i < 0) return true;
+                    float x = e.getX(i);
+                    if (!dragging) {
+                        if (!LevelSteps.isDrag(downX, x, slop)) return true;
+                        dragging = true;
+                        dragStartValue = value;
+                    }
+                    choose(LevelSteps.drag(dragStartValue, dragStartFraction, fraction(x)));
+                    return true;
+                }
                 case MotionEvent.ACTION_UP:
+                    if (!dragging) choose(LevelSteps.tap(value, dragStartFraction));
+                    dragging = false;
+                    if (listener != null) listener.onRelease();
+                    return true;
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
                     if (listener != null) listener.onRelease();
@@ -236,10 +262,19 @@ public final class SliderCard extends FrameLayout {
             }
         }
 
-        private void update(float x) {
+        /** Track the finger at {@code index}: the drag carries on from the level now and that finger's position. */
+        private void anchor(MotionEvent e, int index) {
+            pointer = e.getPointerId(index);
+            downX = e.getX(index);
+            dragStartValue = value;
+            dragStartFraction = fraction(downX);
+        }
+
+        /** The tap or finger position as a fraction of the track, 0 at the low end and 1 at the high end. */
+        private float fraction(float x) {
             if (Ui.layoutRtl) x = getWidth() - x;
             float r = radius();
-            choose((x - r) / Math.max(1f, getWidth() - 2 * r));
+            return (x - r) / Math.max(1f, getWidth() - 2 * r);
         }
     }
 }

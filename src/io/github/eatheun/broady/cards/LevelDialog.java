@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -100,19 +101,25 @@ public final class LevelDialog extends Dialog {
         private final SliderCard.Source src;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float level;
+        // True once a press has moved past the touch slop; until then the track still follows outside changes.
         private boolean dragging;
+        // Where the tracked finger went down. A press released without moving past the touch slop is a tap and
+        // moves the current level by at most one step; past the slop it is a drag, which starts from the level at
+        // that moment and follows the finger from where it went down, so pressing the track never jumps the level.
+        // When the tracked finger lifts while another stays down, the drag carries on from the other finger's
+        // position, so changing fingers never moves the level either.
+        private float dragStartLevel, dragStartYFraction, downY;
+        private int pointer;
+        private final int slop;
         Runnable onChange;
 
         Track(Context c, SliderCard.Source src, String label) {
             super(c);
             this.src = src;
-            level = clamp(src.get());
+            slop = ViewConfiguration.get(c).getScaledTouchSlop();
+            level = LevelSteps.clamp(src.get());
             setContentDescription(label);
             setFocusable(true);
-        }
-
-        private static float clamp(float v) {
-            return Math.max(0f, Math.min(1f, v));
         }
 
         float value() {
@@ -121,7 +128,7 @@ public final class LevelDialog extends Dialog {
 
         void pull() {
             if (dragging) return;
-            show(clamp(src.get()));
+            show(LevelSteps.clamp(src.get()));
         }
 
         /** Draw a new level, and tell a screen reader when the percent it speaks has changed. */
@@ -134,7 +141,7 @@ public final class LevelDialog extends Dialog {
 
         /** A level chosen on the track itself, by touch or through a screen reader. */
         private void choose(float v) {
-            show(clamp(v));
+            show(LevelSteps.clamp(v));
             src.set(level);
             if (onChange != null) onChange.run();
         }
@@ -170,7 +177,7 @@ public final class LevelDialog extends Dialog {
         @Override public boolean performAccessibilityAction(int action, Bundle args) {
             float v = SliderCard.levelFor(action, args, level);
             if (Float.isNaN(v)) return super.performAccessibilityAction(action, args);
-            if (clamp(v) == level) return false;
+            if (LevelSteps.clamp(v) == level) return false;
             choose(v);
             src.release();
             return true;
@@ -179,13 +186,31 @@ public final class LevelDialog extends Dialog {
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    dragging = true;
-                    move(e.getY());
+                    dragging = false;
+                    anchor(e, 0);
                     return true;
-                case MotionEvent.ACTION_MOVE:
-                    move(e.getY());
+                case MotionEvent.ACTION_POINTER_UP: {
+                    int up = e.getActionIndex();
+                    if (e.getPointerId(up) == pointer) anchor(e, up == 0 ? 1 : 0);
                     return true;
+                }
+                case MotionEvent.ACTION_MOVE: {
+                    int i = e.findPointerIndex(pointer);
+                    if (i < 0) return true;
+                    float y = e.getY(i);
+                    if (!dragging) {
+                        if (!LevelSteps.isDrag(downY, y, slop)) return true;
+                        dragging = true;
+                        dragStartLevel = level;
+                    }
+                    choose(LevelSteps.dragVertical(dragStartLevel, dragStartYFraction, yFraction(y)));
+                    return true;
+                }
                 case MotionEvent.ACTION_UP:
+                    if (!dragging) choose(LevelSteps.tapVertical(level, dragStartYFraction));
+                    dragging = false;
+                    src.release();
+                    return true;
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
                     src.release();
@@ -195,8 +220,17 @@ public final class LevelDialog extends Dialog {
             }
         }
 
-        private void move(float y) {
-            choose(1f - y / Math.max(1f, getHeight()));
+        /** Track the finger at {@code index}: the drag carries on from the level now and that finger's position. */
+        private void anchor(MotionEvent e, int index) {
+            pointer = e.getPointerId(index);
+            downY = e.getY(index);
+            dragStartLevel = level;
+            dragStartYFraction = yFraction(downY);
+        }
+
+        /** The finger position as a fraction of the track, measured down from the top: 0 at the top, 1 at the bottom. */
+        private float yFraction(float y) {
+            return y / Math.max(1f, getHeight());
         }
     }
 }
