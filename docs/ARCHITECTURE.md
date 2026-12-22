@@ -274,7 +274,10 @@ only the built-in theme and layout - until the user turns them back on.
   `Loc` saves the last fix in Broady's private data: the first fix of a run at once, then when one is
   at least 50 m from the saved one and 30 s have passed (`MapRules.saveDue`), and as Home goes to the
   background. The next start, with GPS still off or not fixed yet, begins from it, while location is
-  allowed; it is never a speed.
+  allowed; it is never a speed. Its provider is `Loc.SAVED`: the map and the Auto theme use it on the
+  unit, and the weather waits for a live fix (`Weather.update` sends no saved fix to Open-Meteo or the
+  Geocoder). With a tile source on the internet, the map may ask it for the tiles around the saved
+  position.
 - `LiveMap` draws the map at the position, and draws again only when its picture changes: the first
   position, a turn of the marker, a tile that arrives, or, with tiles, a move of at least a whole
   pixel (`MapRules.moved`). Without tiles a move changes nothing on screen, so it draws nothing. A
@@ -290,8 +293,10 @@ only the built-in theme and layout - until the user turns them back on.
 - `Tiles` fetches 256 px map tiles from the owner's `TileSource`, and starts only once there is one.
   It keeps them in an 8 MB memory cache, and tiles it downloads also in a disk cache that lives 7 days
   and is trimmed to about 40 MB. One thread works through a queue of at most 24 tiles, newest first,
-  because the car keeps moving. `TilesCache` holds the queue, the ages and the retry delay as pure
-  rules.
+  because the car keeps moving. A tile that failed is asked for again after 30 s, or, with a source on
+  the internet, at once when a network comes up: a network callback clears the failed marks and the
+  map draws once to ask for them. `TilesCache` holds the queue, the ages and the retry delay as pure
+  rules. The disk cache of the builds before tile sources, `cacheDir/tiles`, is deleted at start.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The city
   name comes from Android's own Geocoder.
@@ -353,7 +358,8 @@ break and needs no device:
 
 - `NotifText` - picking the distance out of a navigation notification.
 - `GpsSpeed` - when a fix counts as a speed.
-- `TilesCache` - the request queue, retry delay, age and disk trimming.
+- `TilesCache` - the request queue, retry delay, the retry when a network comes up, age and disk
+  trimming.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
   least a pixel, when a fix is saved, and the muted tile colours from the theme.
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile

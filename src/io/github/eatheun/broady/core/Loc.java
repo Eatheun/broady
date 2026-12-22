@@ -19,12 +19,16 @@ import java.util.List;
  * GPS for the speedometer, the map, the weather and the Auto theme. Only active while home is in front (see
  * HomeActivity.onResume/onPause). The last fix is saved on the unit, in Broady's private data, so the next start has a
  * position before GPS has one, or with GPS off; {@link MapRules#saveDue} says when, and going to the background saves
- * it too. The saved fix is used only while location is allowed, and is never a speed.
+ * it too. The saved fix is used only while location is allowed, and is never a speed; its provider is {@link #SAVED}, and
+ * the weather does not use it.
  */
 public final class Loc implements LocationListener {
     public interface Listener {
         public void onLocation(Location l);
     }
+
+    /** The provider of the fix saved before this start. */
+    public static final String SAVED = "saved";
 
     private static Loc instance;
 
@@ -47,7 +51,7 @@ public final class Loc implements LocationListener {
         lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
         SharedPreferences p = prefs();
         if (allowed(c) && p.contains("lat")) {
-            Location l = new Location("saved");
+            Location l = new Location(SAVED);
             l.setLatitude(Double.longBitsToDouble(p.getLong("lat", 0)));
             l.setLongitude(Double.longBitsToDouble(p.getLong("lon", 0)));
             l.setTime(p.getLong("time", 0));

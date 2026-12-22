@@ -273,7 +273,9 @@ Bluetooth when Broady is installed, so they have no row there.
   you allow location, and there is no separate switch for them; if you do not allow location, none
   of it is sent.
 - The last position is kept in Broady's private data on the unit, so the map and the Auto theme have
-  it at the next start. It is used only while location is allowed.
+  it at the next start, even with GPS off. It is used only while location is allowed, and only on the
+  unit by the map and the Auto theme: the weather waits for a live fix. If you set a tile source on
+  the internet, the map may ask it for the tiles around that saved position.
 - Broady ships no map tile source. If you set one on the internet in `tiles.json`, the map downloads
   256 px tiles for the area around the car from it, with your key if the file gives one, so that
   provider can tell roughly where the car is. Those tiles are kept in an 8 MB memory cache and a disk

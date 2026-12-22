@@ -289,7 +289,10 @@ sana.
   mengizinkan lokasi, dan tidak ada sakelar terpisah untuk mereka; bila Anda tidak mengizinkan
   lokasi, tidak ada yang dikirim.
 - Posisi terakhir disimpan di data pribadi Broady di unit, supaya peta dan tema Otomatis sudah
-  memilikinya saat Broady dibuka lagi. Posisi itu hanya dipakai selama lokasi diizinkan.
+  memilikinya saat Broady dibuka lagi, bahkan saat GPS mati. Posisi itu hanya dipakai selama lokasi
+  diizinkan, dan hanya di unit oleh peta dan tema Otomatis: cuaca menunggu posisi langsung yang baru.
+  Bila Anda mengatur sumber tile di internet, peta bisa meminta tile di sekitar posisi tersimpan itu
+  dari sumber tersebut.
 - Broady tidak membawa sumber tile peta. Bila Anda mengatur sumber di internet di `tiles.json`, peta
   mengunduh tile 256 px untuk area sekitar mobil dari sumber itu, bersama kunci Anda bila berkas itu
   memberikannya, sehingga penyedia itu bisa tahu kira-kira di mana mobil berada. Tile itu disimpan

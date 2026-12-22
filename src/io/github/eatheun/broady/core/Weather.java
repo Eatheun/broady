@@ -54,10 +54,13 @@ public final class Weather {
         lon = Double.longBitsToDouble(p.getLong("lon", Double.doubleToLongBits(Double.NaN)));
     }
 
-    /** {@code lang} is the language for the city name; {@code done} runs on the UI thread when there is something new. */
+    /**
+     * {@code lang} is the language for the city name; {@code done} runs on the UI thread when there is something new. Only
+     * a live fix is sent: the one {@link Loc} saved before this start is not.
+     */
     public static void update(Context c, Location l, final Locale lang, final Runnable done) {
         load(c);
-        if (busy || l == null) return;
+        if (busy || l == null || Loc.SAVED.equals(l.getProvider())) return;
         long now = System.currentTimeMillis();
         final boolean moved = Double.isNaN(lat) || distance(l) > 10_000;
         boolean fresh = at > 0 && at <= now && now - at < 30 * 60_000L;

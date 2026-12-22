@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.NetworkInfo;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,7 +24,8 @@ import java.util.List;
  * fetches the way tile providers ask: a clear User-Agent, and caching, with no bulk download up front. Kept in memory
  * (about 8 MB, RGB_565), and tiles downloaded over https in a disk cache too (7 days, at most about 40 MB), so a road
  * driven often is not downloaded again; tiles kept in Broady's folder are read from there. One thread; the newest
- * request goes first because the car keeps moving.
+ * request goes first because the car keeps moving. A tile that failed is asked for again after 30 s, or, with a source on
+ * the internet, as soon as a network comes up.
  */
 public final class Tiles {
     public interface Listener {
@@ -45,6 +47,7 @@ public final class Tiles {
     private final TilesCache cache = new TilesCache();
     private final List<Listener> listeners = new ArrayList<>();
     private int writes;
+    private boolean watching;
     /** The source the map uses now; a tile asked for under another one is not fetched. */
     private volatile TileSource source;
 
@@ -52,15 +55,49 @@ public final class Tiles {
     public static Tiles get(Context c, TileSource s) {
         if (instance == null) instance = new Tiles(c.getApplicationContext());
         instance.source = s;
+        if (!s.local) instance.watch();
         return instance;
+    }
+
+    /** Delete the tile cache of the builds before tile sources, cacheDir/tiles, on its own thread; it needs no source. */
+    public static void dropOld(Context c) {
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            File old = new File(app.getCacheDir(), "tiles");
+            File[] files = old.listFiles();
+            if (files == null) return;
+            for (File f : files) f.delete();
+            old.delete();
+        }, "tiles-old").start();
     }
 
     private Tiles(Context c) {
         ctx = c;
-        dir = new File(c.getCacheDir(), "tiles");
+        dir = new File(c.getCacheDir(), "maptiles");
         Thread t = new Thread(this::work, "tiles");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** Once a network comes up, the tiles that failed are asked for again: the listeners draw once and ask for them. */
+    private void watch() {
+        if (watching) return;
+        ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return;
+        watching = true;
+        cm.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network n) {
+                boolean any;
+                synchronized (cache) {
+                    any = cache.retry();
+                }
+                if (any) main.post(Tiles.this::tell);
+            }
+        });
+    }
+
+    private void tell() {
+        for (Listener l : new ArrayList<>(listeners)) l.onTile();
     }
 
     public void add(Listener l) {
@@ -103,7 +140,7 @@ public final class Tiles {
                 final String fk = key;
                 main.post(() -> {
                     mem.put(fk, fb);
-                    for (Listener l : new ArrayList<>(listeners)) l.onTile();
+                    tell();
                 });
             }
         }
