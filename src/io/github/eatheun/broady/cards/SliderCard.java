@@ -93,9 +93,6 @@ public final class SliderCard extends FrameLayout {
         return new SliderCard(c, R.drawable.ic_volume, c.getString(R.string.volume), Units.get(c).volume(c));
     }
 
-    /** One screen reader step: a twentieth of the track, like the Android slider. */
-    private static final float STEP = 0.05f;
-
     /** A level control's adjustable role for a screen reader: its 0..100 range and the actions that move it. */
     static void levelInfo(AccessibilityNodeInfo info, float value) {
         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
@@ -113,8 +110,8 @@ public final class SliderCard extends FrameLayout {
 
     /** The level a screen reader action asks for, or NaN when the action does not move the level. */
     static float levelFor(int action, Bundle args, float value) {
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + STEP;
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - STEP;
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + LevelSteps.STEP;
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - LevelSteps.STEP;
         if (action == android.R.id.accessibilityActionSetProgress && args != null) {
             return args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value * 100) / 100f;
         }
@@ -138,6 +135,10 @@ public final class SliderCard extends FrameLayout {
         public Listener listener;
         public boolean dragging;
         private float value;
+        // Where the finger went down: the drag starts from this level and fraction, so pressing the bar
+        // never jumps the level; a press released without moving is a tap and moves by at most one step.
+        private float dragStartValue, dragStartFraction;
+        private boolean dragMoved;
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint knob = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -221,14 +222,18 @@ public final class SliderCard extends FrameLayout {
                 case MotionEvent.ACTION_DOWN:
                     getParent().requestDisallowInterceptTouchEvent(true);
                     dragging = true;
-                    update(e.getX());
+                    dragStartValue = value;
+                    dragStartFraction = fraction(e.getX());
+                    dragMoved = false;
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    update(e.getX());
+                    dragMoved = true;
+                    choose(LevelSteps.drag(dragStartValue, dragStartFraction, fraction(e.getX())));
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
+                    if (!dragMoved) choose(LevelSteps.tap(value, dragStartFraction));
                     if (listener != null) listener.onRelease();
                     return true;
                 default:
@@ -236,10 +241,11 @@ public final class SliderCard extends FrameLayout {
             }
         }
 
-        private void update(float x) {
+        /** The tap or finger position as a fraction of the track, 0 at the low end and 1 at the high end. */
+        private float fraction(float x) {
             if (Ui.layoutRtl) x = getWidth() - x;
             float r = radius();
-            choose((x - r) / Math.max(1f, getWidth() - 2 * r));
+            return (x - r) / Math.max(1f, getWidth() - 2 * r);
         }
     }
 }

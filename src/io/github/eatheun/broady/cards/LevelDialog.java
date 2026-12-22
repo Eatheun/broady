@@ -101,6 +101,10 @@ public final class LevelDialog extends Dialog {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float level;
         private boolean dragging;
+        // Where the finger went down: the drag starts from this level and position, so pressing the track
+        // never jumps the level; a press released without moving is a tap and moves by at most one step.
+        private float dragStartLevel, dragStartYFraction;
+        private boolean dragMoved;
         Runnable onChange;
 
         Track(Context c, SliderCard.Source src, String label) {
@@ -180,14 +184,18 @@ public final class LevelDialog extends Dialog {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = true;
-                    move(e.getY());
+                    dragStartLevel = level;
+                    dragStartYFraction = yFraction(e.getY());
+                    dragMoved = false;
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    move(e.getY());
+                    dragMoved = true;
+                    choose(LevelSteps.dragVertical(dragStartLevel, dragStartYFraction, yFraction(e.getY())));
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
+                    if (!dragMoved) choose(LevelSteps.tapVertical(level, dragStartYFraction));
                     src.release();
                     return true;
                 default:
@@ -195,8 +203,9 @@ public final class LevelDialog extends Dialog {
             }
         }
 
-        private void move(float y) {
-            choose(1f - y / Math.max(1f, getHeight()));
+        /** The finger position as a fraction of the track, measured down from the top: 0 at the top, 1 at the bottom. */
+        private float yFraction(float y) {
+            return y / Math.max(1f, getHeight());
         }
     }
 }

@@ -1,0 +1,126 @@
+package io.github.eatheun.broady.cards;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/**
+ * Safe levels: a tap anywhere on a bar changes the level by at most one step, on the Home slider and on the
+ * vertical track in the level dialog, and a drag starts from the level at the press. The bars only run the
+ * effects; the rules are tested here without Android.
+ */
+public class LevelStepsTest {
+
+    private static final float DELTA = 1e-6f;
+
+    /** One step is a twentieth of the level, the same step a screen reader moves. */
+    @Test public void oneStepIsATwentieth() {
+        assertEquals(0.05f, LevelSteps.STEP, DELTA);
+    }
+
+    /** A tap at the far right of the horizontal bar rises by one step, not to the top. */
+    @Test public void horizontalTapAtTheFarRightRisesByOneStep() {
+        assertEquals(0.55f, LevelSteps.tap(0.5f, 1f), DELTA);
+    }
+
+    /** A tap at the far left of the horizontal bar falls by one step, not to the bottom. */
+    @Test public void horizontalTapAtTheFarLeftFallsByOneStep() {
+        assertEquals(0.45f, LevelSteps.tap(0.5f, 0f), DELTA);
+    }
+
+    /** A tap just past the current level still moves by one whole step, in either direction. */
+    @Test public void horizontalTapJustPastTheCurrentLevelMovesOneStep() {
+        assertEquals(0.55f, LevelSteps.tap(0.5f, 0.51f), DELTA);
+        assertEquals(0.45f, LevelSteps.tap(0.5f, 0.49f), DELTA);
+    }
+
+    /** A tap on the current level changes nothing. */
+    @Test public void horizontalTapOnTheCurrentLevelChangesNothing() {
+        assertEquals(0.5f, LevelSteps.tap(0.5f, 0.5f), DELTA);
+    }
+
+    /** A tap anywhere on the horizontal bar changes the level by at most one step. */
+    @Test public void horizontalTapAnywhereChangesByAtMostOneStep() {
+        for (float current = 0f; current <= 1f; current += 0.1f) {
+            for (float fraction = 0f; fraction <= 1f; fraction += 0.05f) {
+                float after = LevelSteps.tap(current, fraction);
+                assertTrue("tap at " + fraction + " from " + current + " moved to " + after,
+                        Math.abs(after - current) <= LevelSteps.STEP + DELTA);
+                assertTrue("tap at " + fraction + " from " + current + " left the 0..1 range: " + after,
+                        after >= 0f && after <= 1f);
+            }
+        }
+    }
+
+    /** A tap at the top of the vertical track rises by one step, not to the top. */
+    @Test public void verticalTapAtTheTopRisesByOneStep() {
+        assertEquals(0.55f, LevelSteps.tapVertical(0.5f, 0f), DELTA);
+    }
+
+    /** A tap at the bottom of the vertical track falls by one step, not to the bottom. */
+    @Test public void verticalTapAtTheBottomFallsByOneStep() {
+        assertEquals(0.45f, LevelSteps.tapVertical(0.5f, 1f), DELTA);
+    }
+
+    /** A tap above the current knob on the vertical track rises one step; below it, one step down. */
+    @Test public void verticalTapAboveAndBelowTheCurrentLevelMovesOneStep() {
+        // The knob at 0.5 sits at y fraction 0.5: above it is a smaller y fraction.
+        assertEquals(0.55f, LevelSteps.tapVertical(0.5f, 0.49f), DELTA);
+        assertEquals(0.45f, LevelSteps.tapVertical(0.5f, 0.51f), DELTA);
+        assertEquals(0.5f, LevelSteps.tapVertical(0.5f, 0.5f), DELTA);
+    }
+
+    /** A tap anywhere on the vertical track changes the level by at most one step. */
+    @Test public void verticalTapAnywhereChangesByAtMostOneStep() {
+        for (float current = 0f; current <= 1f; current += 0.1f) {
+            for (float yFraction = 0f; yFraction <= 1f; yFraction += 0.05f) {
+                float after = LevelSteps.tapVertical(current, yFraction);
+                assertTrue("tap at y " + yFraction + " from " + current + " moved to " + after,
+                        Math.abs(after - current) <= LevelSteps.STEP + DELTA);
+                assertTrue("tap at y " + yFraction + " from " + current + " left the 0..1 range: " + after,
+                        after >= 0f && after <= 1f);
+            }
+        }
+    }
+
+    /** Taps at the ends stay inside the level range instead of stepping past it. */
+    @Test public void tapsAtTheEndsStayInsideTheRange() {
+        assertEquals(1f, LevelSteps.tap(1f, 1f), DELTA);
+        assertEquals(1f, LevelSteps.tap(0.98f, 1f), DELTA);
+        assertEquals(0f, LevelSteps.tap(0f, 0f), DELTA);
+        assertEquals(0f, LevelSteps.tap(0.02f, 0f), DELTA);
+        assertEquals(1f, LevelSteps.tapVertical(1f, 0f), DELTA);
+        assertEquals(0f, LevelSteps.tapVertical(0f, 1f), DELTA);
+    }
+
+    /** Pressing the horizontal bar and not moving leaves the level where it was. */
+    @Test public void horizontalDragFromThePressDoesNotJump() {
+        assertEquals(0.5f, LevelSteps.drag(0.5f, 0.9f, 0.9f), DELTA);
+    }
+
+    /** A horizontal drag follows the finger's movement from the press, not its absolute position. */
+    @Test public void horizontalDragFollowsTheMovementFromThePress() {
+        assertEquals(0.7f, LevelSteps.drag(0.5f, 0.5f, 0.7f), DELTA);
+        assertEquals(0.4f, LevelSteps.drag(0.5f, 0.5f, 0.4f), DELTA);
+        // Pressed far to the right of the level, a small drag to the left still lowers the level from 0.5.
+        assertEquals(0.45f, LevelSteps.drag(0.5f, 0.9f, 0.85f), DELTA);
+    }
+
+    /** A drag on the vertical track follows the finger up and down from the press. */
+    @Test public void verticalDragFollowsTheMovementFromThePress() {
+        assertEquals(0.5f, LevelSteps.dragVertical(0.5f, 0.2f, 0.2f), DELTA);
+        // Dragging up (smaller y fraction) raises the level.
+        assertEquals(0.7f, LevelSteps.dragVertical(0.5f, 0.5f, 0.3f), DELTA);
+        // Dragging down (larger y fraction) lowers the level.
+        assertEquals(0.4f, LevelSteps.dragVertical(0.5f, 0.5f, 0.6f), DELTA);
+    }
+
+    /** A drag stays inside the level range. */
+    @Test public void dragsStayInsideTheRange() {
+        assertEquals(1f, LevelSteps.drag(0.9f, 0.5f, 1f), DELTA);
+        assertEquals(0f, LevelSteps.drag(0.1f, 0.5f, 0f), DELTA);
+        assertEquals(1f, LevelSteps.dragVertical(0.9f, 0.5f, 0f), DELTA);
+        assertEquals(0f, LevelSteps.dragVertical(0.1f, 0.5f, 1f), DELTA);
+    }
+}
