@@ -22,15 +22,19 @@
 #                     notification every second
 #     APK size        build/broady.apk
 #   Raw dumpsys output is kept in $PERF_OUT (perf-out/ by default).
-#   One line per metric is printed at the end, each against its budget
-#   in ci/perf-budgets; the script exits non-zero when a value is over
-#   budget, or when a measurement cannot be taken at all.
+#   One line per metric is printed at the end. Memory on Home and
+#   hidden, the view count and APK size are checked against their budgets
+#   in ci/perf-budgets; cold and hot start and janky frames are printed
+#   as report-only, with no budget. The script exits non-zero when a
+#   checked value is over budget, or when a measurement cannot be taken
+#   at all.
 #
 # Every run starts from the same state: Broady's data is cleared after
 # install, so no tiles, weather or settings carry over from an earlier
 # run, and Home loads the map tiles at the drive's start point before the
 # cold starts. The header of ci/perf-budgets names the two runs that set
-# the budgets and the margin each budget adds to them.
+# the budgets and the margin each budget adds to them, and says why the
+# timing metrics are report-only.
 #
 # The harness runs only on the emulator and checks that it is one before
 # it changes anything: the drive needs `adb emu geo fix`, and the screen
@@ -83,9 +87,12 @@ while IFS='=' read -r key value || [ -n "$key" ]; do
     case "$value" in ''|*[!0-9.]*|*.*.*) fail "bad budget line in $BUDGETS_FILE: $key=$value" ;; esac
     BUDGETS[$key]=$value
 done < "$BUDGETS_FILE"
-METRICS=(cold_start_ms hot_start_ms mem_home_mb mem_hidden_mb views
-         janky_drive_pct janky_drive_music_nav_pct apk_kb)
-for metric in "${METRICS[@]}"; do
+# Enforced metrics fail the run when over budget. The timing metrics are
+# report-only: on GitHub's runners the emulator is too slow and noisy for
+# a timing budget to hold.
+ENFORCED=(mem_home_mb mem_hidden_mb views apk_kb)
+REPORT_ONLY=(cold_start_ms hot_start_ms janky_drive_pct janky_drive_music_nav_pct)
+for metric in "${ENFORCED[@]}"; do
     [ -n "${BUDGETS[$metric]:-}" ] || fail "no budget for $metric in $BUDGETS_FILE"
 done
 
@@ -353,10 +360,15 @@ adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 
 # ---------- verdict ----------
 log "raw output in $OUT"
+for metric in "${REPORT_ONLY[@]}" "${ENFORCED[@]}"; do
+    [ -n "${RESULTS[$metric]:-}" ] || fail "no measurement for $metric"
+done
+for metric in "${REPORT_ONLY[@]}"; do
+    echo "$metric=${RESULTS[$metric]} report-only"
+done
 over=0
-for metric in "${METRICS[@]}"; do
-    value="${RESULTS[$metric]:-}"
-    [ -n "$value" ] || fail "no measurement for $metric"
+for metric in "${ENFORCED[@]}"; do
+    value=${RESULTS[$metric]}
     if awk -v a="$value" -v b="${BUDGETS[$metric]}" 'BEGIN { exit !(a > b) }'; then
         echo "$metric=$value budget=${BUDGETS[$metric]} FAIL"
         over=$((over + 1))

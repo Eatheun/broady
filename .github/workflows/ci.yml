@@ -165,7 +165,8 @@ jobs:
 
       # ci/perf.sh measures cold and hot starts, memory on Home and hidden, view
       # count, janky frames on a scripted drive with and without music and
-      # navigation, and APK size, against ci/perf-budgets. The drive needs
+      # navigation, and APK size. It checks memory, views and APK size against
+      # ci/perf-budgets and prints the timing metrics as report-only. The drive needs
       # `adb emu geo fix`, so this job runs on an emulator, as the screenshots job does.
       - name: Performance budgets on an Android 10 emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
