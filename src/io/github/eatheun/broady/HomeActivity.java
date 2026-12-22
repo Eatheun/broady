@@ -52,9 +52,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     private AppsScreen apps;
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
-    /** The content offset for All Apps and Settings, and whether the sidebar sits at the end edge, for this stage. */
+    /**
+     * The content offset for All Apps and Settings, whether the sidebar sits on the physical right, and whether that
+     * is the end edge, for this stage.
+     */
     private float off;
-    private boolean atEnd;
+    private boolean right, atEnd;
     /** A custom card file changed while another screen was up; rebuild Home when it comes back. */
     private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
@@ -105,7 +108,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         // The marker for the first frame that actually draws Home.
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override public boolean onPreDraw() {
-                if (home == null) return true;
+                if (home == null || builtW != root.getWidth() || builtH != root.getHeight()) return true;
                 root.getViewTreeObserver().removeOnPreDrawListener(this);
                 Log.i(TAG, "Home drawn");
                 return true;
@@ -244,26 +247,16 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         // the built-in theme). Sidebar at the end edge: shift the content towards the start so it starts 24 from the
         // edge (24..1152 in the built-in theme) and put the sidebar at the other edge, keeping the same margins and
         // gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
-        boolean right = Ui.sidebarRight(this);
+        right = Ui.sidebarRight(this);
         atEnd = right != Ui.layoutRtl;
         off = atEnd ? FAR_EDGE - Ui.contentEdge : 0;
-        // Home has no side menu: its menu is the strip across the top, so Home uses the whole width.
-        if (screen == Sidebar.HOME) {
-            ensureHome();
-            ensureStrip();
-        } else if (screen == Sidebar.APPS) {
-            ensureApps();
-            ensureSidebar();
-        } else if (screen == Sidebar.SETTINGS) {
-            ensureSettings(scrolled);
-            ensureSidebar();
-        }
+        if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
         go(screen);
     }
 
     /** Build Home, if it is not built yet, for the stage size. Home is built before the first frame. */
     private void ensureHome() {
-        if (home != null || stage == null) return;
+        if (home != null) return;
         home = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
         home.fill(builtW, builtH);
         home.setVisibility(View.GONE);
@@ -271,39 +264,43 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     /** Build the top strip, if it is not built yet. It is Home's menu. */
     private void ensureStrip() {
-        if (strip != null || stage == null) return;
+        if (strip != null) return;
         strip = Ui.add(stage, new TopStrip(this, this), 20, 18, 1240, 74);
         strip.setVisibility(View.GONE);
     }
 
-    /** Build All Apps, if it is not built yet, on first visit. */
+    /** Build All Apps, if it is not built yet, on first visit, under a sidebar built on an earlier visit. */
     private void ensureApps() {
-        if (apps != null || stage == null) return;
+        if (apps != null) return;
         apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
         apps.setVisibility(View.GONE);
+        if (sidebar != null) sidebar.bringToFront();
     }
 
-    /** Build Settings, if it is not built yet, on first visit, starting at this scroll position. */
+    /**
+     * Build Settings, if it is not built yet, on first visit, starting at this scroll position, under a sidebar built
+     * on an earlier visit.
+     */
     private void ensureSettings(float startAt) {
-        if (settings != null || stage == null) return;
+        if (settings != null) return;
         settings = Ui.add(stage, new SettingsScreen(this, startAt), off, 0, Ui.W, Ui.H);
         settings.setVisibility(View.GONE);
+        if (sidebar != null) sidebar.bringToFront();
     }
 
     /** Build the sidebar, if it is not built yet, on first visit away from Home. */
     private void ensureSidebar() {
-        if (sidebar != null || stage == null) return;
+        if (sidebar != null) return;
         float side = Ui.sidebarWidth;
-        sidebar = Ui.add(stage, new Sidebar(this, this, atEnd), atEnd ? Ui.W - side : 0, 0, side, Ui.H);
+        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - side : 0, 0, side, Ui.H);
         sidebar.setVisibility(View.GONE);
     }
 
-    /** The menu position choice from Settings. Home uses the whole width, so only a screen with the sidebar rebuilds. */
+    /** The menu position choice from Settings. */
     void changeSidebar(boolean right) {
         if (right == Ui.sidebarRight(this)) return;
         Ui.setSidebarRight(this, right);
-        // Rebuild the screen that is up, or drop a sidebar built on an earlier visit so it is made on the new side.
-        if (screen != Sidebar.HOME || sidebar != null) rebuild();
+        rebuild();
     }
 
     /** The show/hide speedometer choice from Settings: rebuild the screen that is up, which holds the speed panel. */
@@ -358,8 +355,14 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
             return;
         }
         if (s != Sidebar.APPS && apps != null) apps.hideKeyboard();
+        // Home has no side menu: its menu is the strip across the top, so Home uses the whole width.
+        if (s == Sidebar.HOME) {
+            if (home == null) customDirty = false;
+            ensureHome();
+            ensureStrip();
+        }
         if (s == Sidebar.APPS) ensureApps();
-        if (s == Sidebar.SETTINGS) ensureSettings(settings != null ? settings.position() : 0);
+        if (s == Sidebar.SETTINGS) ensureSettings(0);
         if (s != Sidebar.HOME) ensureSidebar();
         if (s == Sidebar.SETTINGS && screen != s) settings.scrollTo(0, 0);
         screen = s;
