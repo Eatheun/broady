@@ -10,8 +10,11 @@ import android.graphics.drawable.ColorDrawable;
 import android.location.Location;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
@@ -31,8 +34,13 @@ import io.github.eatheun.broady.ui.Ui;
 /**
  * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
  * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.
+ *
+ * <p>Only what is shown is built. Home and its top strip are built in {@link #onCreate} from the display size, before
+ * the first frame; All Apps, Settings and the sidebar are built on first visit. A rebuild after a setting change
+ * rebuilds only the screen that is up, so a hidden screen is built fresh when it is next shown.
  */
 public final class HomeActivity extends Activity implements Sidebar.Nav, TopStrip.Nav {
+    private static final String TAG = "Broady";
     static final int REQ_LOC = 1;
     /** The gap between the content and the screen edge on the side away from the menu bar. */
     private static final float FAR_EDGE = 24;
@@ -44,6 +52,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     private AppsScreen apps;
     private SettingsScreen settings;
     private int screen = Sidebar.HOME, builtW, builtH;
+    /** The content offset for All Apps and Settings, and whether the sidebar sits at the end edge, for this stage. */
+    private float off;
+    private boolean atEnd;
     /** A custom card file changed while another screen was up; rebuild Home when it comes back. */
     private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
@@ -82,10 +93,24 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         root = new FrameLayout(this) {
             @Override protected void onSizeChanged(final int w, final int h, int ow, int oh) {
                 super.onSizeChanged(w, h, ow, oh);
+                // Fallback only: Home is normally built below, before the first frame. This catches a display
+                // size that the metrics above did not report, and a later size change.
                 if (w > 0 && h > 0) post(() -> build(w, h));
             }
         };
         setContentView(root);
+        // Build Home now, from the display size, so the first frame already shows it.
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        build(dm.widthPixels, dm.heightPixels);
+        // The marker for the first frame that actually draws Home.
+        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                if (home == null) return true;
+                root.getViewTreeObserver().removeOnPreDrawListener(this);
+                Log.i(TAG, "Home drawn");
+                return true;
+            }
+        });
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
         if (!Loc.allowed(this)) askLocation();
@@ -109,7 +134,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         rebuild();
     }
 
-    /** Custom files were switched on or off in Settings: read the look again and rebuild every screen. */
+    /** Custom files were switched on or off in Settings: read the look again and rebuild what is shown. */
     void customFilesSwitched() {
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
@@ -135,7 +160,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     /**
      * The system overwrites the resources on every configuration change, so point them at the language again. When the
-     * language or the unit's own locale is a different one, sort the apps again and rebuild every screen.
+     * language or the unit's own locale is a different one, sort the apps again and rebuild what is shown.
      */
     private void syncLocale() {
         Locale shownBefore = shown, unitBefore = unit;
@@ -158,17 +183,14 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         if (settings != null) settings.refresh();
     }
 
-    /** Switch to the theme that should be active, if it differs: redraw the background and rebuild every screen. */
+    /** Switch to the theme that should be active, if it differs: redraw the background and rebuild what is shown. */
     void applyTheme() {
         boolean d = Ui.wantDark(this);
         if (d == Ui.dark) return;
         Look.reload();
         Ui.theme(Look.theme(this), d);
         windowColors();
-        if (stage != null) {
-            builtW = builtH = 0;
-            build(root.getWidth(), root.getHeight());
-        }
+        rebuild();
     }
 
     /**
@@ -196,15 +218,24 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
             Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
     }
 
-    /** Rebuild the whole interface for this screen size (once at start, again only if the size changes). */
+    /**
+     * Rebuild the stage for this screen size, building only the screen that is up (plus its menu): once at start,
+     * again only if the size changes, or when a setting changes how the views are built. The other screens are
+     * built on first visit, in {@link #go}.
+     */
     private void build(int w, int h) {
-        if (w == builtW && h == builtH) return;
+        if (w <= 0 || h <= 0 || (w == builtW && h == builtH)) return;
         builtW = w;
         builtH = h;
-        float scrolled = stage != null && screen == Sidebar.SETTINGS ? settings.position() : 0;
+        float scrolled = stage != null && screen == Sidebar.SETTINGS && settings != null ? settings.position() : 0;
         Ui.init(w, h);
         Ui.layoutRtl = Ui.rtl(this);
         if (stage != null) root.removeView(stage);
+        home = null;
+        strip = null;
+        apps = null;
+        settings = null;
+        sidebar = null;
         stage = new FrameLayout(this);
         // Right-to-left languages mirror the whole stage.
         stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -213,33 +244,73 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         // the built-in theme). Sidebar at the end edge: shift the content towards the start so it starts 24 from the
         // edge (24..1152 in the built-in theme) and put the sidebar at the other edge, keeping the same margins and
         // gaps. The choice is a physical side, and the start edge is on the right in a right-to-left language.
-        boolean right = Ui.sidebarRight(this), atEnd = right != Ui.layoutRtl;
-        float off = atEnd ? FAR_EDGE - Ui.contentEdge : 0;
+        boolean right = Ui.sidebarRight(this);
+        atEnd = right != Ui.layoutRtl;
+        off = atEnd ? FAR_EDGE - Ui.contentEdge : 0;
         // Home has no side menu: its menu is the strip across the top, so Home uses the whole width.
-        home = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
-        home.fill(w, h);
-        apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
-        settings = Ui.add(stage, new SettingsScreen(this, scrolled), off, 0, Ui.W, Ui.H);
-        float side = Ui.sidebarWidth;
-        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - side : 0, 0, side, Ui.H);
-        strip = Ui.add(stage, new TopStrip(this, this), 20, 18, 1240, 74);
+        if (screen == Sidebar.HOME) {
+            ensureHome();
+            ensureStrip();
+        } else if (screen == Sidebar.APPS) {
+            ensureApps();
+            ensureSidebar();
+        } else if (screen == Sidebar.SETTINGS) {
+            ensureSettings(scrolled);
+            ensureSidebar();
+        }
         go(screen);
     }
 
-    /** The menu position choice from Settings. */
+    /** Build Home, if it is not built yet, for the stage size. Home is built before the first frame. */
+    private void ensureHome() {
+        if (home != null || stage == null) return;
+        home = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
+        home.fill(builtW, builtH);
+        home.setVisibility(View.GONE);
+    }
+
+    /** Build the top strip, if it is not built yet. It is Home's menu. */
+    private void ensureStrip() {
+        if (strip != null || stage == null) return;
+        strip = Ui.add(stage, new TopStrip(this, this), 20, 18, 1240, 74);
+        strip.setVisibility(View.GONE);
+    }
+
+    /** Build All Apps, if it is not built yet, on first visit. */
+    private void ensureApps() {
+        if (apps != null || stage == null) return;
+        apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
+        apps.setVisibility(View.GONE);
+    }
+
+    /** Build Settings, if it is not built yet, on first visit, starting at this scroll position. */
+    private void ensureSettings(float startAt) {
+        if (settings != null || stage == null) return;
+        settings = Ui.add(stage, new SettingsScreen(this, startAt), off, 0, Ui.W, Ui.H);
+        settings.setVisibility(View.GONE);
+    }
+
+    /** Build the sidebar, if it is not built yet, on first visit away from Home. */
+    private void ensureSidebar() {
+        if (sidebar != null || stage == null) return;
+        float side = Ui.sidebarWidth;
+        sidebar = Ui.add(stage, new Sidebar(this, this, atEnd), atEnd ? Ui.W - side : 0, 0, side, Ui.H);
+        sidebar.setVisibility(View.GONE);
+    }
+
+    /** The menu position choice from Settings. Home uses the whole width, so only a screen with the sidebar rebuilds. */
     void changeSidebar(boolean right) {
         if (right == Ui.sidebarRight(this)) return;
         Ui.setSidebarRight(this, right);
-        builtW = builtH = 0;
-        build(root.getWidth(), root.getHeight());
+        // Rebuild the screen that is up, or drop a sidebar built on an earlier visit so it is made on the new side.
+        if (screen != Sidebar.HOME || sidebar != null) rebuild();
     }
 
-    /** The show/hide speedometer choice from Settings. */
+    /** The show/hide speedometer choice from Settings: rebuild the screen that is up, which holds the speed panel. */
     void changeSpeed(boolean show) {
         if (show == Ui.showSpeed(this)) return;
         Ui.setShowSpeed(this, show);
-        builtW = builtH = 0;
-        build(root.getWidth(), root.getHeight());
+        rebuild();
     }
 
     /** The speed unit choice from Settings: rebuild so the speedometer reads in the new unit. */
@@ -262,20 +333,17 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         rebuild();
     }
 
-    /** The high-contrast choice from Settings: recompute the theme colours and rebuild every screen. */
+    /** The high-contrast choice from Settings: recompute the theme colours and rebuild what is shown. */
     void changeContrast(boolean on) {
         Ui.setHighContrast(this, on);
         Ui.contrast = on;
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
-        if (stage != null) {
-            builtW = builtH = 0;
-            build(root.getWidth(), root.getHeight());
-        }
+        rebuild();
         if (settings != null) settings.refresh();
     }
 
-    /** Rebuild every screen and refresh Settings; used when a setting changes how the views are built. */
+    /** Rebuild the screen that is up, and refresh Settings when it is built; hidden screens build fresh on visit. */
     private void rebuild() {
         if (stage != null) {
             builtW = builtH = 0;
@@ -289,18 +357,21 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
             screen = s;
             return;
         }
-        if (s != Sidebar.APPS) apps.hideKeyboard();
+        if (s != Sidebar.APPS && apps != null) apps.hideKeyboard();
+        if (s == Sidebar.APPS) ensureApps();
+        if (s == Sidebar.SETTINGS) ensureSettings(settings != null ? settings.position() : 0);
+        if (s != Sidebar.HOME) ensureSidebar();
         if (s == Sidebar.SETTINGS && screen != s) settings.scrollTo(0, 0);
         screen = s;
-        home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
-        apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);
-        settings.setVisibility(s == Sidebar.SETTINGS ? View.VISIBLE : View.GONE);
+        if (home != null) home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
+        if (apps != null) apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);
+        if (settings != null) settings.setVisibility(s == Sidebar.SETTINGS ? View.VISIBLE : View.GONE);
+        if (strip != null) strip.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
+        if (sidebar != null) {
+            sidebar.setVisibility(s != Sidebar.HOME ? View.VISIBLE : View.GONE);
+            sidebar.select(s);
+        }
         if (s == Sidebar.SETTINGS) settings.refresh();
-        // Home carries its menu across the top; the other two screens keep the side menu.
-        boolean onHome = s == Sidebar.HOME;
-        strip.setVisibility(onHome ? View.VISIBLE : View.GONE);
-        sidebar.setVisibility(onHome ? View.GONE : View.VISIBLE);
-        sidebar.select(s);
         if (s == Sidebar.HOME && customDirty) refreshCustomCards();
     }
 
