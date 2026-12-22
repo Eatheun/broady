@@ -6,10 +6,14 @@ import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import java.util.Arrays;
+import java.util.List;
+
 import io.github.eatheun.broady.cards.ClockCard;
 import io.github.eatheun.broady.cards.DriveCard;
 import io.github.eatheun.broady.cards.MapBackdrop;
 import io.github.eatheun.broady.cards.MediaCard;
+import io.github.eatheun.broady.cards.Shell;
 import io.github.eatheun.broady.cards.ShortcutsCard;
 import io.github.eatheun.broady.cards.SpeedCard;
 import io.github.eatheun.broady.cards.TurnCard;
@@ -17,12 +21,20 @@ import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.cards.custom.CardStore;
 import io.github.eatheun.broady.cards.custom.CustomCard;
 import io.github.eatheun.broady.cards.custom.CustomCards;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * The Home screen: the cards layout.json names, where it puts them, and in the order it lists them.
+ * The Home screen: the layout's shell, backdrop, panels and cards, where it puts them, in the order it lists them.
+ *
+ * <p>A format 2 layout fills the whole screen, laid out on the grid {@link LayoutFile} has already checked for this
+ * size: the map or a plain backdrop, solid panels, the cards, and the shell on its edge. A card that fills its area
+ * (drive, custom cards) is built at that size; every other card keeps the size it draws at, centred in its area. When
+ * the shell is at the start edge and the menu position puts it on the other side, the whole grid is mirrored so the
+ * shell stays next to the cards it was placed beside. A format 1 layout sits on the 1280x720 stage at the positions it
+ * gives, under a shell across the top that holds design A's menu.
  *
  * <p>The layout is read once for the size of the screen ({@link Look#layout}), so nothing looks at a file while a
  * screen is drawn. A card that throws while it is built, attached to the screen or measured, or while Home draws it,
@@ -35,55 +47,100 @@ import io.github.eatheun.broady.ui.Ui;
  */
 final class HomeScreen extends FrameLayout {
     private static final String TAG = "Broady";
+    /** The shell a format 1 layout gets across the top of the stage: design A's menu, every item but favourites. */
+    private static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 10);
+    private static final float MENU_DEPTH = 96;
     private final Activity a;
+    private final LayoutFile layout;
+    private final Shell.Nav nav;
+    /** Mirror the grid: a start shell on the end side. Then x is measured from the other edge of a screen this wide. */
+    private final boolean mirror;
+    private final float width;
     private boolean watching;
 
-    HomeScreen(Activity a) {
+    /**
+     * Home for {@code layout}, on a screen {@code width} units wide; {@code menuAtEnd} says the menu position puts a
+     * start shell at the end edge.
+     */
+    HomeScreen(Activity a, LayoutFile layout, Shell.Nav nav, boolean menuAtEnd, float width) {
         super(a);
         this.a = a;
+        this.layout = layout;
+        this.nav = nav;
+        this.width = width;
+        mirror = menuAtEnd && layout != null && layout.format == LayoutFile.GRID && LayoutFile.START.equals(layout.shell.id);
     }
 
     /**
-     * Put up the cards for a screen of this size. Called once Home is attached to the window, so that each card is
+     * Put up the backdrop, panels, cards and shell. Called once Home is attached to the window, so that each card is
      * attached as it is added, where a card that throws on attach can still be caught.
      */
-    void fill(int width, int height) {
-        LayoutFile layout = Look.layout(a, width, height);
-        if (layout == null) return;
-        for (LayoutFile.Card card : layout.cards()) {
-            if (!watching && LayoutFile.isCustom(card.id)) {
-                watching = true;
-                CustomCards.startWatching(a);
+    void fill() {
+        LayoutFile f = layout;
+        if (f == null) return;
+        boolean grid = f.format == LayoutFile.GRID;
+        if (grid && f.map) put("map", f.area);
+        for (LayoutFile.Card panel : f.panels) put(panel.id, panel);
+        for (LayoutFile.Card card : f.cards()) put(card.id, card);
+        if (grid) put("shell", f.shell);
+        else put("shell", 0, 0, Ui.W, MENU_DEPTH);
+    }
+
+    private void put(String id, LayoutFile.Card at) {
+        put(id, at.x, at.y, at.w, at.h);
+    }
+
+    /** Build one part of Home and place it; one that throws is left out, and the rest still go up. */
+    private void put(String id, float x, float y, float w, float h) {
+        if (!watching && LayoutFile.isCustom(id)) {
+            watching = true;
+            CustomCards.startWatching(a);
+        }
+        View view = null;
+        try {
+            view = build(id, w, h);
+            if (view == null) return;
+            float[] size = layout.format == LayoutFile.GRID && !LayoutFile.fills(id) ? LayoutFile.min(id) : null;
+            if (size != null) {
+                int px = Env.px((w - size[0]) / 2), py = Env.px((h - size[1]) / 2);
+                view.setPadding(px, py, px, py);
             }
-            View view = null;
-            try {
-                view = build(a, card.id);
-                if (view != null) Ui.add(this, view, card.x, card.y, card.w, card.h);
-            } catch (RuntimeException e) {
-                Log.w(TAG, "the " + card.id + " card was left out", e);
-                if (view != null) drop(view);
-            }
+            Ui.add(this, view, mirror ? width - x - w : x, y, w, h);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "the " + id + " card was left out", e);
+            if (view != null) drop(view);
         }
     }
 
-    /** One card by the name layout.json uses, or null when the name is not one Home builds. */
-    private static View build(Activity a, String id) {
+    /** One part of Home by the name the layout uses, at its size in units, or null when Home does not build it. */
+    private View build(String id, float w, float h) {
         String custom = LayoutFile.customCardId(id);
         if (custom != null) {
             // A missing, broken or stopped custom card is left out here; CustomCard decides approval and loading.
             CardStore.Loaded loaded = CustomCards.load(a, custom);
             return loaded == null ? null : new CustomCard(a, loaded);
         }
-        switch (id) {
-            case "map": return new MapBackdrop(a);
-            case "clock": return new ClockCard(a);
-            case "drive": return new DriveCard(a);
-            case "turn": return new TurnCard(a);
-            case "speed": return new SpeedCard(a);
-            case "shortcuts": return new ShortcutsCard(a);
-            case "media": return new MediaCard(a);
-            case "volume": return SliderCard.volume(a);
-            case "brightness": return SliderCard.brightness(a);
+        boolean grid = layout.format == LayoutFile.GRID;
+        if ("shell".equals(id)) {
+            return new Shell(a, nav, grid ? layout.shell.id : LayoutFile.TOP, grid ? layout.items : MENU,
+                    mirror != Ui.layoutRtl, w, h);
+        }
+        if ("panel".equals(id)) {
+            View panel = new View(a);
+            panel.setBackgroundColor(Ui.WINDOW);
+            return panel;
+        }
+        // In the order of LayoutFile.CARDS.
+        switch (Arrays.asList(LayoutFile.CARDS).indexOf(id)) {
+            case 0: return new MapBackdrop(a);
+            case 1: return new ClockCard(a);
+            case 2: return new DriveCard(a, w, h);
+            case 3: return new TurnCard(a);
+            case 4: return new SpeedCard(a);
+            case 5: return new ShortcutsCard(a);
+            case 6: return new MediaCard(a);
+            case 7: return SliderCard.volume(a);
+            case 8: return SliderCard.brightness(a);
             default: return null;
         }
     }

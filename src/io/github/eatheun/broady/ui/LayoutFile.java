@@ -1,6 +1,8 @@
 package io.github.eatheun.broady.ui;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -8,28 +10,85 @@ import java.util.Map;
 import io.github.eatheun.broady.cards.custom.CardFile;
 
 /**
- * Reads a Broady layout file: which cards appear on the Home screen, where each one sits, and for which screen size.
+ * Reads a Broady layout file and checks it for the screen it is read for: which cards appear on the Home screen, and
+ * where.
  *
- * <p>The file is JSON, read by {@link Json}. It holds {@code "format": 1}, a {@code default} list of cards and, if
- * it likes, a {@code screens} list. Each screen is an object with a {@code width}, a {@code height} and its own
- * {@code cards} list; the first screen whose size matches the real one wins, and the {@code default} list is used
- * when no screen matches. The size is the pixels of the area Broady is drawn in, the screen less any system bar
- * that stays on it. Every card is an object with an {@code id} and the four numbers {@code x}, {@code y}, {@code w}
- * and {@code h}, in design units on the 1280x720 stage; {@code w} and {@code h} must be more than zero.
+ * <p>The file is JSON, read by {@link Json}, under 16 KB ({@link #MAX_BYTES}), in one of two formats.
  *
- * <p>A file that is damaged, that names a card this app does not know, or that leaves out a number is rejected whole,
- * whichever screen size the mistake is in: {@link #parse} returns null and the caller keeps the built-in layout, so a
- * broken file shows the normal Home screen instead of a half-built one. Nothing here throws.
+ * <p><b>Format 2, the blueprint.</b> {@code "format": 2}. One {@code shell} on one edge, {@code top}, {@code bottom} or
+ * {@code start}, holding the {@code items} it lists ({@link #ITEMS}). The rest of the screen is a grid of 12 columns by
+ * 6 rows ({@link #COLS}, {@link #ROWS}) with a 16-unit margin and gutter ({@link #GAP}), stretched to fill it: nothing
+ * is scaled to fit, so nothing is letterboxed. A {@code backdrop} of {@code map} or {@code plain} (the default) lies
+ * under the grid, solid {@code panels} lie over grid areas, and each {@code home} card takes a grid area of
+ * {@code col}, {@code row}, {@code cols} and {@code rows}, counted from 1 at the start edge and the top. A card guards
+ * its own minimum ({@link #min}): a layout that gives a card less room is not used on that screen. A {@code variants}
+ * list may replace the shell, backdrop, panels and cards on narrower screens: the first variant whose {@code maxWidth}
+ * the screen is no wider than is used instead. Other keys, such as {@code name} and {@code description}, are notes for
+ * people; {@code name} goes to the log.
+ *
+ * <p><b>Format 1, absolute positions.</b> {@code "format": 1}, a {@code default} list of cards and, if it likes, a
+ * {@code screens} list. Each screen is an object with a {@code width}, a {@code height} and its own {@code cards} list;
+ * the first screen whose size matches the real one in pixels wins, and the {@code default} list is used when no
+ * screen matches. Every card is an object with an {@code id} and the four numbers {@code x}, {@code y}, {@code w} and
+ * {@code h}, in design units on the 1280x720 stage, which is scaled to fit the screen; {@code w} and {@code h} must be
+ * more than zero.
+ *
+ * <p>A file that is damaged, too big, of a format this reader does not know, or that names a card or shell item this
+ * app does not know, is rejected whole, whichever screen size or variant the mistake is in, so it shows on every unit.
+ * So is a format 2 file whose cards overlap, that puts more than {@link #MAX_CARDS} cards on Home, or that has no shell.
+ * The card minimums and the room the shell items need are checked for the variant the screen uses. {@link #read}
+ * says why a file is not used ({@link #error}); {@link #parse} returns null instead. The caller then uses the built-in
+ * fallback, so a broken or unfitting file shows a whole Home screen instead of a half-built one. Nothing here throws.
  */
 public final class LayoutFile {
-    /** The format number this reader understands. */
-    public static final int FORMAT = 1;
+    /** The formats this reader understands: absolute positions, and the blueprint grid. */
+    public static final int FORMAT = 1, GRID = 2;
+    /** A layout file is refused from this size up, in bytes. */
+    public static final int MAX_BYTES = 16 * 1024;
 
-    /** The cards Home can build, by the name a layout file uses. An unknown name rejects the file. */
+    /** The cards a format 1 layout can name. An unknown name rejects the file. */
     public static final String[] CARDS = {"map", "clock", "drive", "turn", "speed", "shortcuts", "media", "volume", "brightness"};
 
     /** The prefix a layout file uses for a custom card: {@code custom:hello} is the card with id {@code hello}. */
     public static final String CUSTOM_PREFIX = "custom:";
+
+    /** Format 2: the grid's columns and rows, its margin and gutter in units, and the most cards Home holds. */
+    public static final int COLS = 12, ROWS = 6, MAX_CARDS = 6;
+    public static final float GAP = 16;
+    /** The shell's edges, and how deep it is on each, in units. */
+    public static final String TOP = "top", BOTTOM = "bottom", START = "start";
+    private static final float TOP_DEPTH = 96, DEPTH = 104;
+
+    /**
+     * The cards a format 2 layout can place, and the room each needs in units. Each is the size of what the card draws
+     * today; the card keeps that size, centred in its area, except drive and custom cards, which fill theirs.
+     */
+    private static final String[] GRID_CARDS = {"turn", "speed", "drive", "media", "shortcuts", "clock", "volume", "brightness"};
+    private static final float[] MIN = {264, 100, 264, 140, 518, 200, 330, 220, 264, 248, 410, 280, 340, 90, 340, 90};
+
+    /**
+     * The items a shell can hold. {@code favourites} is the first 4 shortcuts, and {@code favourites:<n>} the first n,
+     * 1 to 6.
+     */
+    public static final String[] ITEMS = {"home", "maps", "music", "apps", "settings", "clock", "weather", "volume",
+        "brightness", "links", "favourites"};
+    /**
+     * One item's length along the shell; the clock's along a top or bottom shell and down a start one; the weather's
+     * along a top or bottom shell; and the gap at the ends.
+     */
+    public static final float SLOT = 76, CLOCK_WIDE = 180, CLOCK_TALL = 64, WEATHER_WIDE = 200, SHELL_PAD = 16;
+
+    /** The smallest screen Broady supports, in units. The built-in fallback must load on it and on every larger one. */
+    public static final float SMALLEST_W = 1024, SMALLEST_H = 600;
+
+    /**
+     * Pixels per unit on a screen of {@code width} by {@code height} pixels: the display's {@code density}, so text and
+     * targets keep their size, unless that leaves less than {@link #SMALLEST_W} by {@link #SMALLEST_H} units, in which
+     * case the screen is that many units in its tighter direction. Either way the screen is filled in both directions.
+     */
+    public static float scale(int width, int height, float density) {
+        return Math.min(density, Math.min(width / SMALLEST_W, height / SMALLEST_H));
+    }
 
     /** Whether {@code id} names a custom card, {@code custom:} followed by a card id. The card itself may still be
      *  missing or broken; that is decided when Home builds it, so a bad custom card leaves the rest of the layout
@@ -45,9 +104,34 @@ public final class LayoutFile {
         return CardFile.isId(rest) ? rest : null;
     }
 
-    /** One card on the Home screen: which one, and where. */
+    /** The room a format 2 card needs, {width, height} in units, or null for a custom card, which needs none. */
+    public static float[] min(String id) {
+        int i = Arrays.asList(GRID_CARDS).indexOf(id);
+        return i < 0 ? null : new float[] {MIN[2 * i], MIN[2 * i + 1]};
+    }
+
+    /** Whether a format 2 card fills its area; any other keeps the size {@link #min} gives, centred in it. */
+    public static boolean fills(String id) {
+        return "drive".equals(id) || isCustom(id);
+    }
+
+    /** How many favourites a shell item shows, or 0 when it is not a favourites item this reader knows. */
+    public static int favourites(String item) {
+        if ("favourites".equals(item)) return 4;
+        if (item == null || !item.matches("favourites:[1-6]")) return 0;
+        return item.charAt(item.length() - 1) - '0';
+    }
+
+    /** The length of a shell item along the shell, in units: along a top or bottom shell when {@code wide}. */
+    public static float length(String item, boolean wide) {
+        if ("clock".equals(item)) return wide ? CLOCK_WIDE : CLOCK_TALL;
+        if (wide && "weather".equals(item)) return WEATHER_WIDE;
+        return Math.max(1, favourites(item)) * SLOT;
+    }
+
+    /** One card, a panel or the shell: what it is, and its place in units. */
     public static final class Card {
-        /** The card's name, as {@code HomeScreen} knows it. */
+        /** The card's name, as {@code HomeScreen} knows it; a panel's is "panel" and the shell's is its edge. */
         public final String id;
         public final float x, y, w, h;
 
@@ -58,16 +142,41 @@ public final class LayoutFile {
             this.w = w;
             this.h = h;
         }
-
-        @Override public String toString() {
-            return id + " " + x + "," + y + " " + w + "x" + h;
-        }
     }
 
+    /** {@link #FORMAT} or {@link #GRID}. */
+    public final int format;
+    /** The name the file gives itself, or null. */
+    public final String name;
+    /** Why this layout is not used on this screen, or null when it is: words that follow "it", for the log. */
+    public final String error;
+    /** Format 2: the variant in use, counted from 1 in the file, or 0 for the layout itself. */
+    public final int variant;
+    /** Format 2: the shell, with its edge as the id, and its items; the backdrop is the map; the grid's area. */
+    public final Card shell, area;
+    public final List<String> items;
+    public final boolean map;
+    /** Format 2: the solid panels, in the order they are drawn. Empty in format 1. */
+    public final List<Card> panels;
     private final List<Card> cards;
 
-    private LayoutFile(List<Card> cards) {
+    private LayoutFile(int format, String name, String error, int variant, Card shell, Card area, List<String> items,
+            boolean map, List<Card> panels, List<Card> cards) {
+        this.format = format;
+        this.name = name;
+        this.error = error;
+        this.variant = variant;
+        this.shell = shell;
+        this.area = area;
+        this.items = Collections.unmodifiableList(items);
+        this.map = map;
+        this.panels = Collections.unmodifiableList(panels);
         this.cards = Collections.unmodifiableList(cards);
+    }
+
+    private static LayoutFile refused(String name, String why) {
+        List<Card> none = Collections.emptyList();
+        return new LayoutFile(0, name, why, 0, null, null, Collections.<String>emptyList(), false, none, none);
     }
 
     /** The cards of this layout, in the order they are built, so later ones draw over earlier ones. */
@@ -76,36 +185,49 @@ public final class LayoutFile {
     }
 
     /**
-     * The layout for a screen of {@code width} by {@code height} pixels, or null when the text is damaged, names a
-     * card this app does not know, or leaves out a number. {@code known} lists the cards the app can build.
+     * The layout for a screen of {@code width} by {@code height} pixels, or null when it cannot be used there; see
+     * {@link #read}. {@code known} lists the format 1 cards the app can build.
      */
     public static LayoutFile parse(String text, int width, int height, String[] known) {
+        LayoutFile f = read(text, width, height, 1, known);
+        return f.error == null ? f : null;
+    }
+
+    /**
+     * The layout for a screen of {@code width} by {@code height} pixels at {@code scale} pixels to the unit. Never
+     * null: when the file cannot be used on this screen, {@link #error} says why, for the log, and there are no cards.
+     */
+    public static LayoutFile read(String text, int width, int height, float scale, String[] known) {
+        if (text == null) return refused(null, "is missing");
+        if (text.getBytes(StandardCharsets.UTF_8).length >= MAX_BYTES) return refused(null, "is 16 KB or more");
         Object root = Json.parse(text);
-        if (!(root instanceof Map)) return null;
+        if (!(root instanceof Map)) return refused(null, "is not a JSON object");
         @SuppressWarnings("unchecked") Map<String, Object> file = (Map<String, Object>) root;
         Object format = file.get("format");
-        if (!(format instanceof Double) || ((Double) format) != FORMAT) return null;
+        if (Double.valueOf(GRID).equals(format)) return grid(file, width / scale, height / scale);
+        if (!Double.valueOf(FORMAT).equals(format)) return refused(null, "has no format this app knows");
         List<Card> def = cards(file.get("default"), known);
-        if (def == null) return null;
+        if (def == null) return refused(null, "is damaged");
         List<Card> hit = null;
         Object screens = file.get("screens");
         if (screens != null) {
-            if (!(screens instanceof List)) return null;
+            if (!(screens instanceof List)) return refused(null, "is damaged");
             for (Object screen : (List<?>) screens) {
-                if (!(screen instanceof Map)) return null;
+                if (!(screen instanceof Map)) return refused(null, "is damaged");
                 @SuppressWarnings("unchecked") Map<String, Object> s = (Map<String, Object>) screen;
                 Float w = number(s.get("width")), h = number(s.get("height"));
                 // A screen must name its size; one that leaves it out is a damaged file, not a match for anything.
-                if (w == null || h == null) return null;
+                if (w == null || h == null) return refused(null, "is damaged");
                 List<Card> list = cards(s.get("cards"), known);
-                if (list == null) return null;
+                if (list == null) return refused(null, "is damaged");
                 if (hit == null && w == width && h == height) hit = list;
             }
         }
-        return new LayoutFile(hit != null ? hit : def);
+        return new LayoutFile(FORMAT, null, null, 0, null, null, Collections.<String>emptyList(), false,
+                Collections.<Card>emptyList(), hit != null ? hit : def);
     }
 
-    /** A list of cards, or null when it is not a list or any card in it is malformed. */
+    /** A list of format 1 cards, or null when it is not a list or any card in it is malformed. */
     private static List<Card> cards(Object list, String[] known) {
         if (!(list instanceof List)) return null;
         List<Card> out = new ArrayList<Card>();
@@ -113,7 +235,7 @@ public final class LayoutFile {
             if (!(item instanceof Map)) return null;
             @SuppressWarnings("unchecked") Map<String, Object> o = (Map<String, Object>) item;
             Object id = o.get("id");
-            if (!(id instanceof String) || (!isKnown((String) id, known) && !isCustom((String) id))) return null;
+            if (!(id instanceof String) || (!Arrays.asList(known).contains(id) && !isCustom((String) id))) return null;
             Float x = number(o.get("x")), y = number(o.get("y"));
             Float w = number(o.get("w")), h = number(o.get("h"));
             if (x == null || y == null || w == null || h == null) return null;
@@ -123,9 +245,159 @@ public final class LayoutFile {
         return out;
     }
 
-    private static boolean isKnown(String id, String[] known) {
-        for (String k : known) if (k.equals(id)) return true;
-        return false;
+    /** Stop reading a file that cannot be used: {@link #read} turns this into {@link #error}. */
+    private static IllegalArgumentException no(String why) {
+        return new IllegalArgumentException(why);
+    }
+
+    /** A format 2 file for a screen of {@code w} by {@code h} units. */
+    private static LayoutFile grid(Map<String, Object> file, float w, float h) {
+        String name = file.get("name") instanceof String ? (String) file.get("name") : null;
+        try {
+            // Every version is read and checked first, whichever one this screen uses, so a mistake shows on every unit.
+            LayoutFile base = part(file, null), use = base;
+            int variant = 0, n = 0;
+            for (Object o : list(file.get("variants"), "variants")) {
+                n++;
+                Map<String, Object> v = map(o, "variants");
+                Float max = number(v.get("maxWidth"));
+                if (max == null) throw no("is damaged at variants");
+                LayoutFile p = part(v, base);
+                if (use == base && w <= max) {
+                    use = p;
+                    variant = n;
+                }
+            }
+            return place(name, use, variant, w, h);
+        } catch (IllegalArgumentException e) {
+            return refused(name, e.getMessage());
+        }
+    }
+
+    /**
+     * Read one version of a format 2 layout, the layout itself or a variant, and check what does not depend on the
+     * screen. It comes back in grid places: the shell with its edge as its id, and each panel and card at its column,
+     * row, columns and rows. A variant takes what it leaves out from {@code base}; the layout itself must have a shell.
+     */
+    private static LayoutFile part(Map<String, Object> o, LayoutFile base) {
+        Object shell = o.get("shell");
+        if (shell == null && base == null) throw no("has no shell");
+        Card edge = base == null ? null : base.shell;
+        List<String> items = base == null ? null : base.items;
+        if (shell != null) {
+            Map<String, Object> s = map(shell, "shell");
+            Object e = s.get("edge");
+            if (!TOP.equals(e) && !BOTTOM.equals(e) && !START.equals(e)) throw no("names an unknown edge: " + e);
+            edge = new Card((String) e, 0, 0, 0, 0);
+            items = new ArrayList<String>();
+            for (Object item : list(s.get("items"), "items")) {
+                if (!(item instanceof String) || (!Arrays.asList(ITEMS).contains(item) && favourites((String) item) == 0)) {
+                    throw no("names an unknown shell item: " + item);
+                }
+                items.add((String) item);
+            }
+        }
+        Object backdrop = o.get("backdrop");
+        if (backdrop != null && !"map".equals(backdrop) && !"plain".equals(backdrop)) {
+            throw no("names an unknown backdrop: " + backdrop);
+        }
+        List<Card> panels = areas(o.get("panels"), base == null ? null : base.panels, false);
+        List<Card> cards = areas(o.get("home"), base == null ? null : base.cards, true);
+        if (cards.size() > MAX_CARDS) throw no("has " + cards.size() + " cards on Home, " + MAX_CARDS + " at most");
+        for (int i = 0; i < cards.size(); i++) {
+            for (int j = i + 1; j < cards.size(); j++) {
+                Card a = cards.get(i), b = cards.get(j);
+                if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) {
+                    throw no("has " + a.id + " and " + b.id + " overlapping");
+                }
+            }
+        }
+        return new LayoutFile(GRID, null, null, 0, edge, null, items,
+                backdrop == null ? base != null && base.map : "map".equals(backdrop), panels, cards);
+    }
+
+    /** A list of panels, or of Home's cards, in grid places; a list that is left out is {@code base}'s. */
+    private static List<Card> areas(Object value, List<Card> base, boolean home) {
+        if (value == null && base != null) return base;
+        List<Card> out = new ArrayList<Card>();
+        String what = home ? "home" : "panels";
+        for (Object item : list(value, what)) {
+            Map<String, Object> o = map(item, what);
+            String id = "panel";
+            if (home) {
+                Object card = o.get("card");
+                if (!(card instanceof String) || (min((String) card) == null && !isCustom((String) card))) {
+                    throw no("names an unknown card: " + card);
+                }
+                id = (String) card;
+            }
+            float[] a = new float[4];
+            String[] keys = {"col", "row", "cols", "rows"};
+            for (int k = 0; k < 4; k++) {
+                Float n = number(o.get(keys[k]));
+                if (n == null || n != Math.floor(n) || n < 1 || n > COLS) throw no("is damaged at " + id + " " + keys[k]);
+                a[k] = n;
+            }
+            if (a[0] + a[2] - 1 > COLS || a[1] + a[3] - 1 > ROWS) throw no("puts " + id + " outside the grid");
+            out.add(new Card(id, a[0], a[1], a[2], a[3]));
+        }
+        return out;
+    }
+
+    /** A list from the file: empty when it is left out, refused when it is something else. */
+    private static List<?> list(Object value, String where) {
+        if (value == null) return Collections.emptyList();
+        if (!(value instanceof List)) throw no("is damaged at " + where);
+        return (List<?>) value;
+    }
+
+    /** An object from the file, refused when it is something else. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> map(Object value, String where) {
+        if (!(value instanceof Map)) throw no("is damaged at " + where);
+        return (Map<String, Object>) value;
+    }
+
+    /** Lay a checked version out on a screen of {@code w} by {@code h} units, and check that everything fits there. */
+    private static LayoutFile place(String name, LayoutFile p, int variant, float w, float h) {
+        String edge = p.shell.id;
+        boolean top = TOP.equals(edge), wide = top || BOTTOM.equals(edge);
+        float d = top ? TOP_DEPTH : DEPTH;
+        Card shell = top ? new Card(edge, 0, 0, w, d)
+                : wide ? new Card(edge, 0, h - d, w, d) : new Card(edge, 0, 0, d, h);
+        Card area = top ? new Card("area", 0, d, w, h - d)
+                : wide ? new Card("area", 0, 0, w, h - d) : new Card("area", d, 0, w - d, h);
+        List<Card> panels = new ArrayList<Card>(), cards = new ArrayList<Card>();
+        for (Card g : p.panels) {
+            // A panel reaches into the margin and gutters around its area, so the cards on it sit inside it.
+            Card c = cell(area, g);
+            float x = Math.max(area.x, c.x - GAP), y = Math.max(area.y, c.y - GAP);
+            panels.add(new Card(g.id, x, y, Math.min(area.x + area.w, c.x + c.w + GAP) - x,
+                    Math.min(area.y + area.h, c.y + c.h + GAP) - y));
+        }
+        for (Card g : p.cards) {
+            Card c = cell(area, g);
+            float[] m = min(g.id);
+            if (m != null && (Math.round(c.w) < m[0] || Math.round(c.h) < m[1])) {
+                throw no("gives " + g.id + " " + Math.round(c.w) + "x" + Math.round(c.h) + ", under its " + Math.round(m[0])
+                        + "x" + Math.round(m[1]));
+            }
+            cards.add(c);
+        }
+        float need = 2 * SHELL_PAD;
+        for (String item : p.items) need += length(item, wide);
+        float room = wide ? w : h;
+        if (Math.round(need) > Math.round(room)) {
+            throw no("needs " + Math.round(need) + " units for its shell items, more than " + Math.round(room));
+        }
+        return new LayoutFile(GRID, name, null, variant, shell, area, p.items, p.map, panels, cards);
+    }
+
+    /** The place in the grid's area of a card or panel at its grid place: column, row, columns and rows. */
+    private static Card cell(Card area, Card g) {
+        float cw = (area.w - (COLS + 1) * GAP) / COLS, rh = (area.h - (ROWS + 1) * GAP) / ROWS;
+        return new Card(g.id, area.x + GAP + (g.x - 1) * (cw + GAP), area.y + GAP + (g.y - 1) * (rh + GAP),
+                g.w * cw + (g.w - 1) * GAP, g.h * rh + (g.h - 1) * GAP);
     }
 
     /** A number from the file, or null when it is missing or not a number. */

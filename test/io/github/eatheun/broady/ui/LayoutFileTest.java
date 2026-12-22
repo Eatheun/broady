@@ -4,22 +4,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 import org.junit.Test;
 
 import io.github.eatheun.broady.cards.custom.CardFile;
 
 /**
- * The layout file reader. Besides reading a good file, these check the three cases the app depends on: a damaged
- * file, a file for another screen size, and a file naming a card the app does not know. Each must come back as null
- * so Home keeps the built-in layout instead of showing half of one.
+ * The layout file reader, format 1. Besides reading a good file, these check the three cases the app depends on: a
+ * damaged file, a file for another screen size, and a file naming a card the app does not know. Each must come back as
+ * null so Home uses the built-in fallback instead of showing half of a layout. {@link BlueprintTest} checks format 2.
  */
 public class LayoutFileTest {
     private static final String[] KNOWN = {"clock", "drive", "shortcuts", "media", "volume", "brightness"};
@@ -99,8 +91,9 @@ public class LayoutFileTest {
     @Test public void rejectsADamagedOrUnknownLayout() {
         String[] broken = {
             null, "", "{", "[]", "{}",
-            // No format, or the wrong one.
+            // No format, or the wrong one, and a format 2 file with no shell.
             "{\"default\": []}",
+            "{\"format\": 3, \"default\": []}",
             "{\"format\": 2, \"default\": []}",
             // A card the app does not know.
             file("      {\"id\": \"nope\", \"x\": 0, \"y\": 0, \"w\": 10, \"h\": 10}"),
@@ -130,26 +123,5 @@ public class LayoutFileTest {
         assertNull(LayoutFile.parse(text, 1280, 720, KNOWN));
         assertNull(LayoutFile.parse(text, 1024, 600, KNOWN));
         assertNull(LayoutFile.parse(text, 800, 480, KNOWN));
-    }
-
-    /**
-     * The layout.json shipped in the app is the built-in Home, so it must read with the cards Home builds, on any
-     * screen. The design board chose design A: the map is the whole screen, at the back, with no card around it, and
-     * the turn, speed, shortcuts and player panels float over it.
-     */
-    @Test public void theShippedLayoutIsDesignA() throws IOException {
-        String text = new String(Files.readAllBytes(Paths.get("res/raw/layout.json")), StandardCharsets.UTF_8);
-        for (int[] size : new int[][] {{1280, 720}, {1024, 600}, {800, 480}}) {
-            LayoutFile f = LayoutFile.parse(text, size[0], size[1], LayoutFile.CARDS);
-            assertNotNull("the shipped layout must read at " + size[0] + "x" + size[1], f);
-            List<String> ids = new ArrayList<String>();
-            for (LayoutFile.Card c : f.cards()) ids.add(c.id);
-            assertEquals(Arrays.asList("map", "turn", "speed", "shortcuts", "media"), ids);
-            LayoutFile.Card map = f.cards().get(0);
-            assertEquals(0f, map.x, 0f);
-            assertEquals(0f, map.y, 0f);
-            assertEquals(1280f, map.w, 0f);
-            assertEquals(720f, map.h, 0f);
-        }
     }
 }

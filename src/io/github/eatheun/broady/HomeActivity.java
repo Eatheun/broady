@@ -17,6 +17,7 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -24,7 +25,7 @@ import android.widget.FrameLayout;
 import java.util.Locale;
 
 import io.github.eatheun.broady.cards.Clock;
-import io.github.eatheun.broady.cards.TopStrip;
+import io.github.eatheun.broady.cards.Shell;
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
@@ -33,20 +34,22 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.core.Tiles;
+import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.HomeSwitch;
 import io.github.eatheun.broady.units.Units;
 
 /**
- * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
- * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.
+ * The one and only HOME activity. A format 2 Home fills the whole window, with no scale to fit, so nothing is
+ * letterboxed. All Apps, Settings, the sidebar, the first-run card and a format 1 Home live on a 1280x720 "stage" scaled
+ * to fit the window; switching screens only changes visibility, without opening a new Activity.
  *
- * <p>Only what is shown is built. Home and its top strip are built in {@link #onCreate} from the display size, before
+ * <p>Only what is shown is built. Home, with its shell, is built in {@link #onCreate} from the display size, before
  * the first frame; All Apps, Settings and the sidebar are built on first visit. A setting change drops what it
  * touches and builds again only the part of it that is up; a hidden screen it drops is built fresh when next shown.
  */
-public final class HomeActivity extends Activity implements Sidebar.Nav, TopStrip.Nav {
+public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.Nav {
     private static final String TAG = "Broady";
     static final int REQ_LOC = 1;
     /** The gap between the content and the screen edge on the side away from the menu bar. */
@@ -54,7 +57,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     private FrameLayout root, stage;
     private Sidebar sidebar;
-    private TopStrip strip;
     private HomeScreen home;
     private AppsScreen apps;
     private SettingsScreen settings;
@@ -69,8 +71,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
     private Locale shown, unit;
-    /** The first-run card while it is on the stage, and whether it should be up. */
+    /** The first-run card while it is on the stage, the dimming over the rest of the window, and whether it is up. */
     private FirstRunCard setup;
+    private View setupDim;
     private boolean setupUp;
     /** The grants last read for the first-run card, as {@link FirstRun} bits. */
     private int grants;
@@ -270,9 +273,15 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         }
     }
 
-    /** Put the first-run card over the stage; a rebuilt stage gets a new one. */
+    /**
+     * Put the first-run card over the stage, and dim the whole window under it, since a Home that fills the window
+     * reaches past the stage; a rebuilt stage gets a new one.
+     */
     private void showSetup() {
         if (stage == null) return;
+        setupDim = new View(this);
+        setupDim.setBackgroundColor(FirstRunCard.dim());
+        root.addView(setupDim, root.indexOfChild(stage));
         setup = Ui.add(stage, new FirstRunCard(this, builtW, builtH), 0, 0, Ui.W, Ui.H);
         setup.refresh(grants);
     }
@@ -287,7 +296,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         FirstRunCard.prefs(this).edit().putBoolean("done", true).putInt("had", grants).apply();
         setupUp = false;
         if (setup != null) stage.removeView(setup);
+        root.removeView(setupDim);
         setup = null;
+        setupDim = null;
     }
 
     /**
@@ -300,11 +311,11 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         builtW = w;
         builtH = h;
         float scrolled = stage != null && screen == Sidebar.SETTINGS && settings != null ? settings.position() : 0;
-        Ui.init(w, h);
+        Ui.init(w, h, getResources().getDisplayMetrics().density);
         Ui.layoutRtl = Ui.rtl(this);
+        dropHome();
         if (stage != null) root.removeView(stage);
-        home = null;
-        strip = null;
+        if (setupDim != null) root.removeView(setupDim);
         apps = null;
         settings = null;
         sidebar = null;
@@ -312,6 +323,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         // Right-to-left languages mirror the whole stage.
         stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.addView(stage, new FrameLayout.LayoutParams(Env.px(Ui.W), Env.px(Ui.H), Gravity.CENTER));
+        // The stage is written for 1280x720 units: scaled about its centre to fit the window, which it may overhang.
+        stage.setScaleX(Ui.stageScale());
+        stage.setScaleY(Ui.stageScale());
         placeSidebar();
         if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
         go(screen);
@@ -331,22 +345,29 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     }
 
     /**
-     * Build Home, if it is not built yet, for the stage size, under a strip built before it. Home is built before the
-     * first frame. Its cards go up once the window is attached, which before the first frame is right after it
-     * attaches and still before it is drawn, so each card is attached as it is added and one that throws is left out.
+     * Build Home, if it is not built yet, from the layout for the window's size: a format 2 Home fills the window under
+     * the stage, and a format 1 Home goes on the stage. Home is built before the first frame. Its cards go up once the
+     * window is attached, which before the first frame is right after it attaches and still before it is drawn, so
+     * each card is attached as it is added and one that throws is left out.
      */
     private void ensureHome() {
         if (home != null) return;
-        final HomeScreen built = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
+        LayoutFile f = Look.layout(this, builtW, builtH);
+        final HomeScreen built = new HomeScreen(this, f, this, atEnd, Ui.screenW);
+        if (f != null && f.format == LayoutFile.GRID) {
+            built.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            root.addView(built, 0, new FrameLayout.LayoutParams(Env.px(Ui.screenW), Env.px(Ui.screenH)));
+        } else {
+            Ui.add(stage, built, 0, 0, Ui.W, Ui.H);
+        }
         home = built;
         if (stage.isAttachedToWindow()) {
-            home.fill(builtW, builtH);
+            home.fill();
         } else {
-            final int w = builtW, h = builtH;
             root.getViewTreeObserver().addOnWindowAttachListener(new ViewTreeObserver.OnWindowAttachListener() {
                 @Override public void onWindowAttached() {
                     root.getViewTreeObserver().removeOnWindowAttachListener(this);
-                    if (built == home) built.fill(w, h);
+                    if (built == home) built.fill();
                 }
 
                 @Override public void onWindowDetached() {
@@ -354,14 +375,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
             });
         }
         home.setVisibility(View.GONE);
-        if (strip != null) strip.bringToFront();
     }
 
-    /** Build the top strip, if it is not built yet. It is Home's menu. */
-    private void ensureStrip() {
-        if (strip != null) return;
-        strip = Ui.add(stage, new TopStrip(this, this), 20, 18, 1240, 74);
-        strip.setVisibility(View.GONE);
+    /** Take Home off, from the window or the stage, wherever its layout put it. */
+    private void dropHome() {
+        if (home != null) ((ViewGroup) home.getParent()).removeView(home);
+        home = null;
     }
 
     /** Build All Apps, if it is not built yet, on first visit, under a sidebar built on an earlier visit. */
@@ -391,11 +410,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         sidebar.setVisibility(View.GONE);
     }
 
-    /** The menu position choice from Settings. Home and its strip do not use the sidebar, so they are kept. */
+    /** The menu position choice from Settings: it moves the sidebar, and a shell Home has at the start edge. */
     void changeSidebar(boolean right) {
         if (right == Ui.sidebarRight(this)) return;
         Ui.setSidebarRight(this, right);
         rebuildSideScreens();
+        rebuildHome();
     }
 
     /**
@@ -430,8 +450,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     /** Drop Home for a setting only Home shows: it is built again now if it is up, else on the next visit. */
     private void rebuildHome() {
-        if (home != null) stage.removeView(home);
-        home = null;
+        dropHome();
         go(screen);
     }
 
@@ -474,11 +493,10 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
             return;
         }
         if (s != Sidebar.APPS && apps != null) apps.hideKeyboard();
-        // Home has no side menu: its menu is the strip across the top, so Home uses the whole width.
+        // Home has no side menu: its menu is the shell its layout places.
         if (s == Sidebar.HOME) {
             if (home == null) customDirty = false;
             ensureHome();
-            ensureStrip();
         }
         if (s == Sidebar.APPS) ensureApps();
         if (s == Sidebar.SETTINGS) ensureSettings(0);
@@ -490,7 +508,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         if (home != null) home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
         if (apps != null) apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);
         if (settings != null) settings.setVisibility(s == Sidebar.SETTINGS ? View.VISIBLE : View.GONE);
-        if (strip != null) strip.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
         if (sidebar != null) {
             sidebar.setVisibility(s != Sidebar.HOME ? View.VISIBLE : View.GONE);
             sidebar.select(s);

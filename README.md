@@ -12,7 +12,8 @@ It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by a
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
 - Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 174 KB.
-- Needs Android 7.0 or newer. The layout is designed for a 1280x720 landscape screen and scales.
+- Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
+  Settings are designed for a 1280x720 screen and scale.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
 
@@ -38,8 +39,8 @@ described under [Languages and accessibility](#languages-and-accessibility).
 
 | Card | What it does |
 |---|---|
-| Top strip | The menu across the top: Home, Maps, music, All Apps and Settings as icons. Beside it the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
-| Volume and brightness | Each top strip button shows its level and opens a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the dialog steps the volume one step at a time like the knob does. |
+| Shell | Home's one bar, on the edge its layout names, across the top in the built-in layout: Home, Maps, music, All Apps and Settings as icons, the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. A layout may also give it favourites, the first shortcuts' apps. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
+| Volume and brightness | Each shell button shows its level and opens a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the dialog steps the volume one step at a time like the knob does. |
 | Map | The map fills the screen, with no card border; the panels below float over it. It is centred on your position, with a car marker, and the last position is kept, so the map shows it as soon as the unit starts, even with GPS off. Broady ships no map tiles: with no tile source set, the map is a plain backdrop in the theme's map colour with the car marker. With a source you set in `tiles.json` (below), it shows those tiles, muted in the theme's colours. It draws again only when the picture changes, so a parked car costs no map frames. |
 | Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
 | Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
@@ -68,14 +69,16 @@ row that warns while USB debugging is on.
 After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
 confirmation, and Done closes the card, so Home works after four taps in Broady. The card also shows
-the Home layout with a preview; Broady ships one layout today, so there is nothing to choose yet. If
+the Home layout with a preview; there is nothing to choose there yet. If
 Android later takes back one of the three, the card comes back once, and Done lets it be.
 
-The look itself ships as two small files rather than as numbers in the code:
-`res/raw/theme.css` for the colours, corners, spacing and fonts, and `res/raw/layout.json` for
-which cards Home has and where each one sits. A head unit can be given its own copies of either in
-`Android/data/io.github.eatheun.broady/files`, and a file that is missing or damaged falls back to
-the built-in look instead of stopping the launcher. See
+The look itself ships as small files rather than as numbers in the code: `res/raw/theme.css` for
+the colours, corners, spacing and fonts, and `res/raw/layout.json` for Home's bar, backdrop and
+cards, placed on a grid that fills the screen. A head unit can be given its own `theme.css` and
+`layout.json` in `Android/data/io.github.eatheun.broady/files`. A theme that is missing or damaged
+falls back to the built-in one, and a layout that is damaged or does not fit the screen falls back to
+the built-in fallback layout, `res/raw/fallback.json`, instead of stopping the launcher.
+`examples/layouts` holds one more layout to copy there. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) for what the files may hold.
 
 The map's tiles come from a third file in that folder, `tiles.json`, which names a tile provider you
@@ -106,13 +109,14 @@ copy-one-file, translate-it, add-one-link step described in
 
 ## What works on which unit
 
-Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. All positions are
-written in 1280x720 design units and scaled by `Env.px()`, so another landscape screen keeps the same
-proportions.
+Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. Positions are written
+in units, one density-independent pixel each unless the screen would then be smaller than 1024x600
+units. Home's layout fills the screen on a grid; All Apps and Settings are written for 1280x720 units
+and scaled by `Env.px()` to fit.
 
 | Unit | Status |
 |---|---|
-| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of all three screens in English, Indonesian, a right-to-left test language, the dark theme, at the largest text size and in high contrast on every pull request. |
+| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of all three screens in English, Indonesian, a right-to-left test language, the dark theme, at the largest text size and in high contrast on every pull request. It also opens each curated Home layout at 1280x720, 1280x672 and 1024x600 and fails when two controls overlap. |
 | Units running NWD K2401 firmware | The firmware the head-unit-specific code was written for. It is the only one with special handling today. |
 | Any other Android head unit | Nothing unit-specific applies, so it gets the generic Android paths: the standard Home app choice and the standard Android volume. Not tested yet. |
 
@@ -254,8 +258,8 @@ adb uninstall io.github.eatheun.broady
 |---|---|
 | Fine and coarse location | The speedometer, the map, the weather and the Auto theme all need your position. It is read only while Broady is in front. The speedometer, the Auto theme and the map use it on the unit only; the weather, and a map tile source on the internet if you set one, send it out as described in [Privacy](#privacy). |
 | Internet | To download current weather from Open-Meteo, and map tiles from the tile source you set, if it is on the internet; and for a custom card you add, to reach the sites its `card.json` lists. |
-| Network state | To draw the WiFi status icon in the top strip and the sidebar, and to download map tiles only when the unit is online. |
-| Bluetooth | To draw the Bluetooth status icon in the top strip and the sidebar. |
+| Network state | To draw the WiFi status icon in Home's bar and the sidebar, and to download map tiles only when the unit is online. |
+| Bluetooth | To draw the Bluetooth status icon in Home's bar and the sidebar. |
 | Modify system settings | So the brightness control changes the system brightness, not just Broady's own window. Without it the control still works, but only for Broady's window. |
 | Notification access | To read media sessions (title, artist, cover) and the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. Other apps' notifications are not read. |
 
