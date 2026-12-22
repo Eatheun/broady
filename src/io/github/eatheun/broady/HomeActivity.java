@@ -5,11 +5,14 @@ import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
 import android.location.Location;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
@@ -25,11 +28,13 @@ import io.github.eatheun.broady.cards.TopStrip;
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.units.Units;
 
 /**
  * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
@@ -62,6 +67,13 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
     private Locale shown, unit;
+    /** The first-run card while it is on the stage, and whether it should be up. */
+    private FirstRunCard setup;
+    private boolean setupUp;
+    /** The grants last read for the first-run card, as {@link FirstRun} bits. */
+    private int grants;
+    /** Location was refused for good, so Android will not ask again: the next ask opens Broady's app info instead. */
+    private boolean locationBlocked;
 
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -117,7 +129,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         });
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
-        if (!Loc.allowed(this)) askLocation();
     }
 
     @Override protected void onDestroy() {
@@ -217,8 +228,63 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     }
 
     void askLocation() {
+        if (locationBlocked) {
+            Env.start(this, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
         requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+    }
+
+    /**
+     * Read the grants the first-run card asks for, off the UI thread because on some units the home screen check starts
+     * a process, then put the card up, show the grants on it, or remember them.
+     */
+    private void checkSetup() {
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            final int now = FirstRunCard.grants(app);
+            runOnUiThread(() -> setupRead(now));
+        }, "first-run").start();
+    }
+
+    private void setupRead(int now) {
+        if (isDestroyed()) return;
+        grants = now;
+        if (setupUp) {
+            if (setup != null) setup.refresh(now);
+            return;
+        }
+        SharedPreferences p = FirstRunCard.prefs(this);
+        boolean done = p.getBoolean("done", false);
+        int had = p.getInt("had", 0);
+        if (FirstRun.show(done, had, now)) {
+            setupUp = true;
+            showSetup();
+        } else if ((had | now) != had) {
+            p.edit().putInt("had", had | now).apply();
+        }
+    }
+
+    /** Put the first-run card over the stage; a rebuilt stage gets a new one. */
+    private void showSetup() {
+        if (stage == null) return;
+        setup = Ui.add(stage, new FirstRunCard(this), 0, 0, Ui.W, Ui.H);
+        setup.refresh(grants);
+    }
+
+    /** Make home screen on the first-run card. */
+    void setupHome() {
+        Units.get(this).makeDefaultHome(this, this::checkSetup);
+    }
+
+    /** Done on the first-run card: remember the grants as they are now, and take the card down. */
+    void setupDone() {
+        FirstRunCard.prefs(this).edit().putBoolean("done", true).putInt("had", grants).apply();
+        setupUp = false;
+        if (setup != null) stage.removeView(setup);
+        setup = null;
     }
 
     /**
@@ -246,6 +312,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         placeSidebar();
         if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
         go(screen);
+        if (setupUp) showSetup();
     }
 
     /**
@@ -413,6 +480,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         if (s == Sidebar.APPS) ensureApps();
         if (s == Sidebar.SETTINGS) ensureSettings(0);
         if (s != Sidebar.HOME) ensureSidebar();
+        // A screen built just now goes on top; the first-run card stays over it.
+        if (setup != null) setup.bringToFront();
         if (s == Sidebar.SETTINGS && screen != s) settings.scrollTo(0, 0);
         screen = s;
         if (home != null) home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
@@ -434,6 +503,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         Loc.get(this).start();
         Media.get(this).start();
         if (settings != null) settings.refresh();
+        checkSetup();
     }
 
     @Override protected void onPause() {
@@ -452,6 +522,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        // Refused with "Don't ask again", or by a policy: Android shows no dialog any more, but app info still can.
+        locationBlocked = code == REQ_LOC && results.length > 0 && !Loc.allowed(this)
+                && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION);
         Loc.get(this).start();
         if (settings != null) settings.refresh();
     }

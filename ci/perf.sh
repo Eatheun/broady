@@ -4,13 +4,14 @@
 #
 # Use: bash ci/perf.sh
 #   Builds the APK first when build/broady.apk is missing, installs it,
-#   clears its data, primes Home once with a GPS fix and its map tiles,
-#   then measures, in order:
+#   clears its data, closes the first-run card that the first start
+#   shows, primes Home once with a GPS fix and its map tiles, then
+#   measures, in order:
 #     cold start      median of 8 `am start -W` TotalTime values after
 #                     force-stop and a cache drop, each one a COLD launch,
-#                     with the notification listener unbound: Home starts
-#                     without notification access, so Media.start neither
-#                     watches media sessions nor scans notifications
+#                     before notification access is allowed: Home starts
+#                     without it, so Media.start neither watches media
+#                     sessions nor scans notifications
 #     hot start       median of 5 starts from Settings, each one a HOT
 #                     launch
 #     memory on Home  TOTAL PSS after 90 s on Home, and the view count
@@ -256,29 +257,43 @@ adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
 adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
 adb shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow WRITE_SETTINGS"
+# Notification access is allowed only after the cold starts, below; an earlier run's is
+# taken back first.
 LISTENER="$PKG/$PKG.NotifListener"
-adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener"
+adb shell cmd notification disallow_listener "$LISTENER" || fail "could not disallow the notification listener"
 # Ahead-of-time, as build.sh install does: background dexopt waits for the device to be idle.
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
 # ---------- the same starting state on every run ----------
+# With its data cleared, Broady starts on the first-run card over Home. Done closes it, as
+# a driver who leaves the rest for later would; it stays closed while nothing Broady had is
+# taken back. That is why notification access waits: allowed now, it would be a grant the
+# cold starts take back.
+log "closing the first-run card"
+fresh_start
+label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
+for try in 1 2 3 4 5; do
+    sleep 2
+    if python3 "$HERE/tapbytext.py" "$(label action_done)" --exact >/dev/null 2>&1; then break; fi
+    [ "$try" -lt 5 ] || fail "the first-run card's Done button could not be tapped"
+done
+sleep 2
+! python3 "$HERE/expecttext.py" "$(label firstrun_title)" 2>/dev/null || fail "Done did not close the first-run card"
+
 log "priming Home with a GPS fix at the drive's start and its map tiles"
 fresh_start
 geo_fix "$START_LON" "$START_LAT"
 wait_for_tiles
 
 # ---------- cold and hot starts ----------
-# Cold starts are measured with the notification listener unbound: while
-# it is allowed, the system rebinds it within about a second of a
+# Cold starts are measured before the notification listener is allowed:
+# while it is allowed, the system rebinds it within about a second of a
 # force-stop, which starts Broady's process again, so no start could be
 # confirmed cold. So cold_start_ms measures Home without notification
 # access: Media.start does not register the media-session listener and
 # no notifications are scanned, work Home does at a start with access.
-# It is allowed again right after the cold starts, and the trap allows
-# it again if the run stops before then.
-log "cold starts: $COLD_RUNS runs, with the notification listener unbound"
-trap 'adb shell cmd notification allow_listener "$LISTENER" >/dev/null 2>&1 || true' EXIT
-adb shell cmd notification disallow_listener "$LISTENER" || fail "could not disallow the notification listener"
+# It is allowed right after the cold starts.
+log "cold starts: $COLD_RUNS runs, without notification access"
 : > "$OUT/cold.txt"
 for _ in $(seq 1 "$COLD_RUNS"); do
     adb shell input keyevent KEYCODE_HOME >/dev/null || true
@@ -289,8 +304,7 @@ for _ in $(seq 1 "$COLD_RUNS"); do
     start_timed COLD "$OUT/cold.txt"
     sleep 4
 done
-adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener again"
-trap - EXIT
+adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener"
 cold_ms=$(median "$OUT/cold.txt")
 record cold_start_ms "$cold_ms"
 

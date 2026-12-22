@@ -65,6 +65,12 @@ row for each permission you grant yourself, with its current status and a button
 file off, a Developer mode row that skips card approvals until the next restart, and a USB debugging
 row that warns while USB debugging is on.
 
+After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
+home screen, location, and notification access. Each is one tap on the card, then Android's own
+confirmation, and Done closes the card, so Home works after four taps in Broady. The card also shows
+the Home layout with a preview; Broady ships one layout today, so there is nothing to choose yet. If
+Android later takes back one of the three, the card comes back once, and Done lets it be.
+
 The look itself ships as two small files rather than as numbers in the code:
 `res/raw/theme.css` for the colours, corners, spacing and fonts, and `res/raw/layout.json` for
 which cards Home has and where each one sits. A head unit can be given its own copies of either in

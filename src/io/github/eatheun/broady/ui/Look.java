@@ -56,6 +56,11 @@ public final class Look {
         return layout;
     }
 
+    /** The text of the built-in Home layout, which the first-run card previews. */
+    public static String builtInLayout(Context c) {
+        return builtIn(c, R.raw.layout);
+    }
+
     /** Forget both files, so the next {@link #theme(Context)} and {@link #layout} read them again. */
     public static synchronized void reload() {
         theme = null;
@@ -80,7 +85,7 @@ public final class Look {
         LayoutFile f = LayoutFile.parse(user(c, LAYOUT_NAME), width, height, LayoutFile.CARDS);
         if (f != null) return f;
         if (own) dropped(LAYOUT_NAME);
-        f = LayoutFile.parse(builtIn(c, R.raw.layout), width, height, LayoutFile.CARDS);
+        f = LayoutFile.parse(builtInLayout(c), width, height, LayoutFile.CARDS);
         if (f == null) Log.w(TAG, "the built-in " + LAYOUT_NAME + " was not read; Home is left empty");
         return f;
     }

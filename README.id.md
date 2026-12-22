@@ -71,6 +71,13 @@ ada baris Kartu kustom, yang bila ditekan lama mematikan semua berkas kustom, ba
 yang melewati persetujuan kartu sampai mulai ulang berikutnya, dan baris Debugging USB yang memberi
 peringatan selama USB debugging menyala.
 
+Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
+tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
+dari Android sendiri, dan Selesai menutup kartu, sehingga Home siap setelah empat ketukan di Broady.
+Kartu itu juga menampilkan tata letak Home beserta pratinjaunya; saat ini Broady baru membawa satu
+tata letak, jadi belum ada yang perlu dipilih. Bila kemudian Android mencabut salah satu dari ketiganya,
+kartu itu muncul sekali lagi, dan Selesai membiarkannya.
+
 Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
 `res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk kartu
 apa saja yang ada di Home dan letak masing-masing. Setiap head unit dapat diberi salinannya sendiri

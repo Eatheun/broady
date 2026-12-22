@@ -148,10 +148,13 @@ public class GenericUnit implements Unit {
     }
 
     /**
-     * The Android "Home app" choice. Some units only honour it after {@code set-home-activity}, which needs the
-     * unit's own ADB ({@link LocalAdb}); when that is not available the Android home settings open instead.
+     * The Android "Home app" choice. From Android 10 it is Android's own dialog, which asks for one tap; Broady reads
+     * the answer when it is resumed, so {@code done} is not called then. Without that dialog: some units only honour
+     * the choice after {@code set-home-activity}, which needs the unit's own ADB ({@link LocalAdb}); when that is not
+     * available the Android home settings open instead.
      */
     @Override public void makeDefaultHome(final HomeActivity a, Runnable done) {
+        if (HomeSwitch.askRole(a)) return;
         systemCommand(a, "cmd package set-home-activity " + a.getPackageName() + "/" + HOME_ACTIVITY,
                 () -> a.runOnUiThread(() -> HomeSwitch.toast(a, a.getString(R.string.homeswitch_usb_prompt))),
                 (r, out) -> a.runOnUiThread(() -> {

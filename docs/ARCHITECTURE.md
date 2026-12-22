@@ -55,6 +55,17 @@ screen is only adding views, and it keeps the code free of incremental-update bu
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.
 
+`onResume` also reads, off the UI thread, the three grants Home needs: being the home screen,
+location, and notification access. `FirstRunCard` comes up over the stage after a fresh install, with
+one tap each for the three, the Home layout with a preview drawn from its file, and Done; it is built
+only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
+as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
+a grant once it has seen it while the card is down, or when Done is tapped, so a grant the driver
+never gave does not bring the card back. Making Broady the home screen goes through the unit's own
+way: on Android 10 or newer, unless the NWD property decides, that is Android's home app dialog.
+Location is asked for from the card or the Settings row only, never at start; once Android stops
+asking, the next ask opens Broady's app info instead.
+
 ## Layout and theme
 
 Every position in the code is written in 1280x720 design units and turned into pixels by `Env.px()`,
@@ -253,8 +264,9 @@ User settings live in shared preferences, one file per area: `ui` (theme, menu p
 speedometer, language, speed unit, text size, high contrast, reduced motion, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
 each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
-method), `weather` (the last result), and `cards` (custom-card approvals, recent crashes and recovery
-mode; developer mode is never saved).
+method), `weather` (the last result), `cards` (custom-card approvals, recent crashes and recovery
+mode; developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done,
+and the grants Broady had then and since).
 
 ## Units
 
@@ -264,7 +276,8 @@ the process, because detection reads system properties and each `getprop` starts
 is read again while the app is idle.
 
 - `GenericUnit` is what any Android head unit does: the media volume, the system brightness and
-  Android's own Home app choice, with `set-home-activity` over `LocalAdb` first.
+  Android's own Home app choice: from Android 10 Android's home app dialog, and before that
+  `set-home-activity` over `LocalAdb` first.
 - `NwdUnit` extends it and holds everything specific to the NWD K2401 firmware: the
   `persist.nwd.launcher.default` property the firmware reads at boot, the MCU volume and its knob
   broadcast, and the volume stepping. `VolumeSteps` holds the stepping rules as pure code and
@@ -304,6 +317,8 @@ break and needs no device:
 - `Sun` - sunrise and sunset at given places and dates against the US Naval Observatory's times, the
   midnight sun and the polar night, and the Auto theme's rule with the night mode, with a fix and with
   the clock fallback.
+- `FirstRun` - when the first-run card is up: after a fresh install until Done, and when a grant Broady
+  had is taken back.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
   `theme.css` and `layout.json` shipped in `res/raw` read cleanly with the cards Home builds.
 - `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
@@ -323,9 +338,12 @@ theme and a broken layout, with which Home must still open with the built-in loo
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
-lives only while the card is on screen, and that recovery mode uses the built-in look. Last, it turns
+lives only while the card is on screen, and that recovery mode uses the built-in look. It then turns
 the emulator's location on with the Auto theme and sends geo fixes on the equator where it is solar
-noon and then solar midnight, and Home must turn light, dark and light again.
+noon and then solar midnight, and Home must turn light, dark and light again. Last, it installs
+the APK afresh and goes through the first-run card as a driver would: the card must come up, its three
+one-tap grants, each with Android's own confirmation, and Done must bring up a working Home in 4 taps
+in Broady, and a grant taken back must bring the card back.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

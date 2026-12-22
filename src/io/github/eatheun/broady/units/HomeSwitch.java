@@ -1,8 +1,11 @@
 package io.github.eatheun.broady.units;
 
+import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.provider.Settings;
 import android.widget.Toast;
 
@@ -19,6 +22,9 @@ import io.github.eatheun.broady.ui.Ui;
  * failed attempt, and the Android home settings. How the choice itself is made is in {@link Unit}.
  */
 public final class HomeSwitch {
+    /** The request code of the home role dialog; HomeActivity's location request is 1. */
+    private static final int REQ_ROLE = 2;
+
     private HomeSwitch() { }
 
     /** The value of a system property, or "" when it cannot be read. getprop starts a process. */
@@ -60,6 +66,22 @@ public final class HomeSwitch {
                 .setPositiveButton(a.getString(R.string.action_dev_options), (d, w) ->
                         Env.start(a, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
                 .show();
+    }
+
+    /**
+     * From Android 10: ask for the home role with Android's own dialog, one tap to confirm. False when the unit has
+     * no such dialog. The answer needs no callback: Broady is resumed when the dialog closes, and reads the choice then.
+     */
+    static boolean askRole(Activity a) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false;
+        try {
+            RoleManager rm = a.getSystemService(RoleManager.class);
+            if (rm == null || !rm.isRoleAvailable(RoleManager.ROLE_HOME)) return false;
+            a.startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), REQ_ROLE);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** The Android "Home app" settings, or the main settings when that screen does not exist. */
