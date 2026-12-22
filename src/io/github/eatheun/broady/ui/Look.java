@@ -65,12 +65,12 @@ public final class Look {
 
     private static ThemeFile readTheme(Context c) {
         if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + THEME_NAME + " is not read");
-        ThemeFile t = ThemeFile.parse(user(c, THEME_NAME));
+        ThemeFile shipped = ThemeFile.parse(builtIn(c, R.raw.theme));
+        if (shipped == null) throw new IllegalStateException("the built-in " + THEME_NAME + " does not read");
+        ThemeFile t = ThemeFile.parse(user(c, THEME_NAME), shipped);
         if (t != null) return t;
         if (userExists(c, THEME_NAME)) dropped(THEME_NAME);
-        t = ThemeFile.parse(builtIn(c, R.raw.theme));
-        if (t == null) throw new IllegalStateException("the built-in " + THEME_NAME + " does not read");
-        return t;
+        return shipped;
     }
 
     private static LayoutFile readLayout(Context c, int width, int height) {

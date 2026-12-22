@@ -3,7 +3,8 @@ build/
 goldendash.keystore
 .keystore-pass
 .DS_Store
-# Personal dark-theme wallpaper (not shared); without it the Dark theme uses the built-in fold background
+# Old personal dark-theme wallpaper (never shared). The app no longer reads it, but build.sh would still pack it
+# into the APK, so delete your local copy; this rule only keeps it out of git until you do.
 res/drawable-nodpi/wall_dark.jpg
 *.apk
 # Test libraries and unit-test output: downloaded by test.sh, never part of the APK

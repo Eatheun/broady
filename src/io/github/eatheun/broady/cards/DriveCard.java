@@ -58,8 +58,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
 
         navPanel = Ui.add(this, new FrameLayout(c), mapX, 10, mapW, 250);
         Ui.clip(navPanel, 20);
-        navPanel.addView(new MapDecor(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        // The live map covers the decorative map as soon as there is a GPS fix.
+        // The live map shows the theme's map colour until there is a GPS fix.
         navPanel.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, 104);

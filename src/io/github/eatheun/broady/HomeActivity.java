@@ -11,7 +11,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
@@ -26,7 +25,6 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Look;
-import io.github.eatheun.broady.ui.SilkBackground;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -39,7 +37,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     private static final float FAR_EDGE = 24;
 
     private FrameLayout root, stage;
-    private SilkBackground backdrop;
     private Sidebar sidebar;
     private TopStrip strip;
     private HomeScreen home;
@@ -76,9 +73,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
                 if (w > 0 && h > 0) post(() -> build(w, h));
             }
         };
-        backdrop = new SilkBackground(this);
-        root.addView(backdrop, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         registerReceiver(tick, Clock.filter());
         if (!Loc.allowed(this)) askLocation();
@@ -105,7 +99,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     void customFilesSwitched() {
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
-        backdrop.refresh();
         customDirty = false;
         rebuild();
     }
@@ -157,7 +150,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         Look.reload();
         Ui.theme(Look.theme(this), d);
         windowColors();
-        backdrop.refresh();
         if (stage != null) {
             builtW = builtH = 0;
             build(root.getWidth(), root.getHeight());
@@ -261,7 +253,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         Ui.contrast = on;
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
-        backdrop.refresh();
         if (stage != null) {
             builtW = builtH = 0;
             build(root.getWidth(), root.getHeight());

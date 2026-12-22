@@ -458,6 +458,9 @@ adb logcat -c >/dev/null 2>&1 || true
 tap_key nav_settings --exact
 sleep 4
 logged "card hello web view let go" || fail "the card kept its web view behind Settings"
+# Only what the rebuild does may count: the log starts again once the card is off screen, not
+# while Home still showed it, when making a web view is allowed.
+adb logcat -c >/dev/null 2>&1 || true
 tap_key theme_light --exact
 check_pref theme light
 sleep 4

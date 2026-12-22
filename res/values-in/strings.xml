@@ -116,7 +116,7 @@
     <string name="speed_show">Tampilkan</string>
     <string name="speed_hide">Sembunyikan</string>
     <string name="settings_theme_title">Tema</string>
-    <string name="settings_theme_desc">Terang keemasan, gelap dengan wallpaper, atau otomatis (gelap pukul 18.00-06.00).</string>
+    <string name="settings_theme_desc">Terang keemasan, gelap, atau otomatis (gelap pukul 18.00-06.00).</string>
     <string name="settings_menu_pos_title">Posisi menu</string>
     <string name="settings_menu_pos_desc">Sisi bilah menu di Semua Aplikasi dan Pengaturan.</string>
     <string name="settings_speedo_title">Speedometer</string>
