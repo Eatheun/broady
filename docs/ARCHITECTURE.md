@@ -317,9 +317,10 @@ User settings live in shared preferences, one file per area: `ui` (theme, menu p
 speedometer, language, speed unit, text size, high contrast, reduced motion, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
 each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
-method), `weather` (the last result), `cards` (custom-card approvals, recent crashes and recovery
-mode; developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done,
-and the grants Broady had then and since).
+method), `weather` (the last result), `fix` (the last position, which `Loc` saves for the next
+start), `cards` (custom-card approvals, recent crashes and recovery mode; developer mode is never
+saved), and `firstrun` (whether the first-run card was closed with Done, and the grants Broady had
+then and since).
 
 ## Units
 
