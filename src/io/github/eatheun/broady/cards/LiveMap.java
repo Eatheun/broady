@@ -17,8 +17,9 @@ import io.github.eatheun.broady.ui.Ui;
 
 /**
  * The live map in the navigation box: OpenStreetMap tiles centred on the GPS position, north at the top, with a car
- * marker that turns with the direction of travel. Before there is a GPS fix this view is transparent, so the decorative
- * map base colour behind it is what shows. A Google Maps route cannot be drawn here; DriveCard draws its turn instructions.
+ * marker that turns with the direction of travel. It is filled with the theme's map colour, which is all it shows before
+ * there is a GPS fix and what shows where no tile is drawn. A Google Maps route cannot be drawn here; DriveCard draws its
+ * turn instructions.
  */
 public final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     private static final int ZOOM = 16, TILE = 256;
@@ -101,6 +102,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
     }
 
     @Override protected void onDraw(Canvas c) {
+        c.drawColor(base);
         if (Double.isNaN(lat)) return;
         float w = getWidth(), h = getHeight(), ts = Ui.pxf(TILE);
         int n = 1 << ZOOM;
@@ -110,7 +112,6 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
         double ty = (1.0 - Math.log(Math.tan(rad) + 1.0 / Math.cos(rad)) / Math.PI) / 2.0 * n;
         float cx = w * (Ui.layoutRtl ? 1 - CAR_X : CAR_X), cy = h * CAR_Y;
 
-        c.drawColor(base);
         Tiles tiles = Tiles.get(getContext());
         int x0 = (int) Math.floor(tx - cx / ts), x1 = (int) Math.floor(tx + (w - cx) / ts);
         int y0 = (int) Math.floor(ty - cy / ts), y1 = (int) Math.floor(ty + (h - cy) / ts);

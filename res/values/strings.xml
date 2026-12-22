@@ -118,7 +118,7 @@
     <string name="speed_show">Show</string>
     <string name="speed_hide">Hide</string>
     <string name="settings_theme_title">Theme</string>
-    <string name="settings_theme_desc">Golden light, dark with wallpaper, or automatic (dark from 6 pm to 6 am).</string>
+    <string name="settings_theme_desc">Golden light, dark, or automatic (dark from 6 pm to 6 am).</string>
     <string name="settings_menu_pos_title">Menu position</string>
     <string name="settings_menu_pos_desc">Side of the menu bar in All Apps and Settings.</string>
     <string name="settings_speedo_title">Speedometer</string>

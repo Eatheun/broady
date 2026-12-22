@@ -10,7 +10,8 @@
  * Later rules win, so both comes first and day or night can then change one colour.
  *
  * A rule the app does not know, or a file that is missing one of these, is not read at all: Broady keeps the
- * built-in look and writes a line saying so to the log. Put your own copy of this file in Broady's folder on the
+ * built-in look and writes a line saying so to the log. The one rule a file may leave out is map, which came later:
+ * a file without it takes the built-in map colour. Put your own copy of this file in Broady's folder on the
  * unit, Android/data/io.github.eatheun.broady/files, to change the look without rebuilding the app. It is read
  * when Broady starts and again when the day or night theme changes.
  */

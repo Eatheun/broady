@@ -19,7 +19,7 @@ public final class ThemeFile {
     /** The three blocks a theme file may use. */
     public static final String DAY = "day", NIGHT = "night", BOTH = "both";
 
-    /** The colour rules, by the name they have in the file. Every one must be set. */
+    /** The colour rules, by the name they have in the file. Every one must be set, except one in {@link #ADDED}. */
     static final String[] COLOURS = {
         "text", "text-2", "text-3", "accent", "accent-light",
         "fill-top", "fill-bottom", "track", "off", "line", "stroke", "ripple",
@@ -28,6 +28,11 @@ public final class ThemeFile {
         "button-top", "button-bottom", "side-top", "side-bottom",
         "select-top", "select-bottom", "select-fg", "chip", "window", "map",
     };
+    /**
+     * The colour rules added after theme files were first written. A user's file may leave one out and then takes it
+     * from the built-in look, so a file written before the rule came still reads. The built-in file must set them all.
+     */
+    static final String[] ADDED = {"map"};
     /**
      * The corner and spacing rules, in the {@code both} block. Every one must be set. These are the values the app
      * shares rather than every radius it draws: a card, a panel inside a card, the width of the menu bar and the edge
@@ -50,6 +55,14 @@ public final class ThemeFile {
 
     /** The theme this text describes, or null when it is damaged, unknown or missing a rule. */
     public static ThemeFile parse(String text) {
+        return parse(text, null);
+    }
+
+    /**
+     * A user's theme in this text, or null when it is damaged, unknown or missing a rule. A rule in {@link #ADDED} that
+     * the text leaves out is taken from {@code builtIn}, the built-in look.
+     */
+    public static ThemeFile parse(String text, ThemeFile builtIn) {
         if (text == null) return null;
         ThemeFile t = new ThemeFile();
         String body = stripComments(text);
@@ -70,6 +83,10 @@ public final class ThemeFile {
         }
         if (!sawBlock) return null;
         for (String rule : COLOURS) {
+            if (builtIn != null && has(ADDED, rule)) {
+                if (!t.day.containsKey(rule)) t.day.put(rule, builtIn.day.get(rule));
+                if (!t.night.containsKey(rule)) t.night.put(rule, builtIn.night.get(rule));
+            }
             if (!t.day.containsKey(rule) || !t.night.containsKey(rule)) return null;
         }
         for (String rule : NUMBERS) if (!t.numbers.containsKey(rule)) return null;

@@ -117,6 +117,28 @@ public class ThemeFileTest {
         assertNull(ThemeFile.parse(drop(complete(), "  font-bold: sans-serif;\n")));
     }
 
+    /**
+     * map came after the first theme files were written, so the theme.css a user copied before it has no map line.
+     * That file must still read, keep its own colours and take the map colour from the built-in look; a file that
+     * sets map keeps its own. Only an added rule may be left out: a user's file without text is still not a theme, and
+     * the built-in file, read with nothing under it, must set map itself.
+     */
+    @Test public void aUserThemeWrittenBeforeMapTakesTheBuiltInMap() {
+        ThemeFile builtIn = ThemeFile.parse(complete() + "day { map: #F2EFE9; }\nnight { map: #262A33; }\n");
+        assertNotNull(builtIn);
+        String older = drop(drop(complete(), "  map: #102030;\n"), "  map: #102030;\n");
+
+        ThemeFile t = ThemeFile.parse(older, builtIn);
+        assertNotNull(t);
+        assertEquals(Integer.valueOf(0xFFF2EFE9), t.day.get("map"));
+        assertEquals(Integer.valueOf(0xFF262A33), t.night.get("map"));
+        assertEquals(Integer.valueOf(0xFF102030), t.day.get("text"));
+
+        assertEquals(Integer.valueOf(0xFF102030), ThemeFile.parse(complete(), builtIn).night.get("map"));
+        assertNull(ThemeFile.parse(drop(complete(), "  text: #102030;\n"), builtIn));
+        assertNull(ThemeFile.parse(older));
+    }
+
     /** The text with its first copy of {@code line} taken out, as a user deleting one line would leave it. */
     private static String drop(String text, String line) {
         int at = text.indexOf(line);

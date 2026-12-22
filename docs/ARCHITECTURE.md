@@ -119,6 +119,8 @@ night { ... }             /* later rules win, so day and night can change a colo
 There are blocks named `day`, `night` and `both`, and `name: value;` rules inside them. Colours may
 go in any block; the corners, spacing and fonts only in `both`. Unknown rule names, a rule in the
 wrong block, a missing rule or a broken value all mean the built-in look, not a half-applied file.
+The one exception is a colour added after files were first written, listed in `ThemeFile.ADDED`
+(today only `map`): a user's file may leave it out and takes the built-in value, so it still reads.
 The set of numbers is deliberately small - the corner radii, the sidebar width and the content edge,
 which the sidebar and the All Apps and Settings screens are laid out from - so a later change can
 widen it without breaking files written now.
