@@ -9,7 +9,6 @@ import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -99,47 +98,58 @@ public final class CustomCards {
         if (on) Log.w(TAG, "recovery mode on: all custom files are off");
     }
 
+    /** The recent crashes, as {@link Recovery#write} saves them. */
+    private static final String CRASHES = "crashes";
+    /** Whether this process already marks its crashes, so a second activity does not wrap the handler again. */
+    private static boolean markingCrashes;
+
     /**
-     * Record a start and enter recovery mode when starts keep coming soon after one another, which means Broady
-     * is crashing as it comes up. Called once, before the first build, so a crashing custom file cannot lock the
-     * user out of the dash. The start is on disk before this returns: a crash a moment later still counts.
+     * Start marking crashes, and enter recovery mode when Broady has crashed again and again. Called once, before the
+     * first build, so a crashing custom file cannot lock the user out of the dash. Only a crash counts: a run that
+     * ends without one, however short, leaves nothing behind, so short trips and Android closing Broady for memory
+     * never turn the custom files off.
      */
     public static void startup(Context c) {
-        long now = System.currentTimeMillis();
-        List<Long> starts = readStarts(prefs(c).getString("starts", ""));
-        if (Recovery.shouldEnter(starts, now)) {
+        markCrashes(c);
+        SharedPreferences p = prefs(c);
+        // The short-run record kept before crashes were counted; nothing reads it now.
+        if (p.contains("starts")) p.edit().remove("starts").apply();
+        if (Recovery.shouldEnter(Recovery.read(p.getString(CRASHES, "")), System.currentTimeMillis())) {
             setRecovery(c, true);
-            prefs(c).edit().putString("starts", "").commit();
-            return;
+            p.edit().remove(CRASHES).commit();
         }
-        writeStarts(prefs(c), Recovery.record(starts, now));
-        // A start that stays up for a minute was not a crash, so forget it: frequent clean restarts must not
-        // trip recovery. A process that dies sooner leaves its start behind, and three of those enter recovery.
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            SharedPreferences p = prefs(c);
-            List<Long> current = readStarts(p.getString("starts", ""));
-            if (!current.isEmpty() && current.get(current.size() - 1) == now) p.edit().putString("starts", "").apply();
-        }, 60_000L);
     }
 
-    private static List<Long> readStarts(String saved) {
-        List<Long> out = new ArrayList<Long>();
-        if (saved == null || saved.isEmpty()) return out;
-        for (String part : saved.split(",")) {
+    /**
+     * Mark every uncaught exception as a crash, on disk before the process ends, then hand it on to the handler that
+     * was there before, which reports it and ends the process as usual. Once per process.
+     */
+    private static synchronized void markCrashes(Context c) {
+        if (markingCrashes) return;
+        markingCrashes = true;
+        Context app = c.getApplicationContext();
+        Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
             try {
-                out.add(Long.parseLong(part));
-            } catch (NumberFormatException ignored) { }
-        }
-        return out;
+                crashed(app);
+            } catch (Throwable ignored) {
+                // Marking the crash must never stand in the way of the crash itself.
+            }
+            if (previous != null) previous.uncaughtException(thread, e);
+            else {
+                android.os.Process.killProcess(android.os.Process.myPid());
+                System.exit(10);
+            }
+        });
     }
 
-    private static void writeStarts(SharedPreferences p, List<Long> starts) {
-        StringBuilder b = new StringBuilder();
-        for (Long t : starts) {
-            if (b.length() > 0) b.append(',');
-            b.append(t);
-        }
-        p.edit().putString("starts", b.toString()).commit();
+    /** Save a crash now, with the earlier ones still inside the window. */
+    private static void crashed(Context c) {
+        SharedPreferences p = prefs(c);
+        List<Long> crashes = Recovery.record(Recovery.read(p.getString(CRASHES, "")), System.currentTimeMillis());
+        p.edit().putString(CRASHES, Recovery.write(crashes)).commit();
+        Log.w(TAG, "crash marked: " + crashes.size() + " of the " + Recovery.MAX_CRASHES
+                + " that turn recovery mode on");
     }
 
     // ---------- approvals ----------

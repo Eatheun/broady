@@ -4,36 +4,59 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The recovery rule, as pure code: repeated starts soon after one another mean Broady is crashing as it comes up,
- * most likely on a custom file, so the next start keeps every custom file off until the user turns them back on
- * from Settings. A long press in Settings turns the same mode on by hand. Nothing here touches Android; the
- * activity records the start times and persists the flag.
+ * The recovery rule, as pure code: Broady crashing again and again, most likely on a custom file, means the next
+ * start keeps every custom file off until the user turns them back on from Settings. Only real crashes count - an
+ * uncaught exception marks one - so a short run that ends cleanly, such as a short trip or Android closing Broady for
+ * memory, counts for nothing. A long press in Settings turns the same mode on by hand. Nothing here touches Android;
+ * {@link CustomCards} marks the crashes, saves them and persists the flag.
  */
 public final class Recovery {
-    /** Starts within {@link #WINDOW_MS} that mean something is crashing as Broady comes up. */
-    public static final int MAX_STARTS = 3;
-    /** How long after a start the next start still counts as part of the same trouble. */
+    /** Crashes within {@link #WINDOW_MS} that mean something keeps crashing Broady. */
+    public static final int MAX_CRASHES = 3;
+    /** How long after a crash it still counts as part of the same trouble. */
     public static final long WINDOW_MS = 10 * 60_000L;
 
     private Recovery() { }
 
-    /** The starts still inside the window, oldest first. */
-    public static List<Long> prune(List<Long> starts, long now) {
+    /** The crashes still inside the window, oldest first. */
+    public static List<Long> prune(List<Long> crashes, long now) {
         List<Long> out = new ArrayList<Long>();
-        if (starts == null) return out;
-        for (Long t : starts) if (t != null && now - t < WINDOW_MS && t <= now) out.add(t);
+        if (crashes == null) return out;
+        for (Long t : crashes) if (t != null && now - t < WINDOW_MS && t <= now) out.add(t);
         return out;
     }
 
-    /** The starts after recording a start at {@code now}. */
-    public static List<Long> record(List<Long> starts, long now) {
-        List<Long> out = prune(starts, now);
+    /** The crashes after marking a crash at {@code now}. */
+    public static List<Long> record(List<Long> crashes, long now) {
+        List<Long> out = prune(crashes, now);
         out.add(now);
         return out;
     }
 
-    /** Whether recording a start at {@code now} crosses the line into recovery mode. */
-    public static boolean shouldEnter(List<Long> starts, long now) {
-        return prune(starts, now).size() + 1 >= MAX_STARTS;
+    /** Whether a start at {@code now} comes up in recovery mode, after these crashes. */
+    public static boolean shouldEnter(List<Long> crashes, long now) {
+        return prune(crashes, now).size() >= MAX_CRASHES;
+    }
+
+    /** The crash times as saved: whole milliseconds joined by commas. Anything else in it is skipped. */
+    public static List<Long> read(String saved) {
+        List<Long> out = new ArrayList<Long>();
+        if (saved == null || saved.isEmpty()) return out;
+        for (String part : saved.split(",")) {
+            try {
+                out.add(Long.parseLong(part));
+            } catch (NumberFormatException ignored) { }
+        }
+        return out;
+    }
+
+    /** The saved form of these crash times, read back by {@link #read}. */
+    public static String write(List<Long> crashes) {
+        StringBuilder b = new StringBuilder();
+        for (Long t : crashes) {
+            if (b.length() > 0) b.append(',');
+            b.append(t);
+        }
+        return b.toString();
     }
 }

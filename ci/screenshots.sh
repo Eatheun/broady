@@ -134,8 +134,7 @@ prefs_xml() { # prefs_xml <file> [name=value ...]
 # file is the one the app made itself when a Settings button was tapped, written in place
 # so it keeps its owner and the app can still store settings. Needs adb root; the
 # google_apis image has it. The custom-card state is reset the same way: no approvals, no
-# recent starts, and recovery mode only when RECOVERY=true, so the quick restarts of
-# this script never switch recovery mode on by themselves.
+# recent crashes, and recovery mode only when RECOVERY=true.
 apply_prefs() { # [RECOVERY=true] apply_prefs [name=value ...]
     local xml="$TMP/ui.xml" cards="$TMP/cards.xml"
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true

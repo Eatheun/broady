@@ -57,7 +57,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        // Recovery first: repeated crashes soon after start turn every custom file off before any card is built.
+        // Recovery first: crashes are marked from here on, and repeated ones turn every custom file off before any
+        // card is built.
         CustomCards.startup(this);
         CustomCards.hotReload = this::refreshCustomCards;
         applyLocale();

@@ -85,9 +85,10 @@ still send them off the unit (see [What a card can reach](#what-a-card-can-reach
 on that warning approves the card without system commands: its other permissions work, and every system command
 is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Developer
 mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css` and
-`layout.json`, so the built-in look is used - until it is switched back on. It comes on at a third start within
-ten minutes after two starts that each ended within a minute (a run that stays up for a minute clears the count),
-or with a long press on the Custom cards row in Settings.
+`layout.json`, so the built-in look is used - until it is switched back on. It comes on at the start after Broady
+crashed three times within ten minutes, or with a long press on the Custom cards row in Settings. Only a real crash,
+an uncaught exception, counts: a run that ends without one, however short, such as a short trip or Android closing
+Broady for memory, counts for nothing.
 
 ## The `broady` interface
 
@@ -159,7 +160,7 @@ When it was the only custom card on screen, that version of the card is kept off
 files change, and a message says so. Custom cards on screen together share one renderer, so Broady cannot tell
 which of them hung: stopping it takes them all off, and none is kept off, so they come back at the next rebuild.
 The same goes for a card that stops behind a renderer Broady could not stop. To find the one that hangs, put one
-custom card on Home at a time. Repeated crashes soon after start switch on recovery mode.
+custom card on Home at a time. Repeated crashes of Broady switch on recovery mode.
 
 ## What a card can reach
 
