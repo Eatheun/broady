@@ -32,7 +32,7 @@
 # Every run starts from the same state: Broady's data is cleared after
 # install, so no tiles, weather or settings carry over from an earlier
 # run, and Home loads the map tiles at the drive's start point before the
-# cold starts. The header of ci/perf-budgets names the two runs that set
+# cold starts. The header of ci/perf-budgets names the runs that set
 # the budgets and the margin each budget adds to them, and says why the
 # timing metrics are report-only.
 #

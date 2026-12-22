@@ -6,27 +6,27 @@
 # metrics, cold_start_ms, hot_start_ms, janky_drive_pct and
 # janky_drive_music_nav_pct, are report-only: ci/perf.sh measures and
 # prints them on every run, with no budget, because emulation on GitHub's
-# runners is slow and noisy. The first run below measured a 1551 ms cold
-# start, a 428 ms hot start, and 98.9% and 66.1% janky frames; the second
-# measured 840 ms and 182 ms for the same build.
+# runners is slow and noisy. The two runs of the build at PR 9 in
+# https://github.com/Eatheun/broady/actions/runs/50974115863 measured a
+# 1551 ms cold start, a 428 ms hot start, and 98.9% and 66.1% janky
+# frames on the first run, and 840 ms and 182 ms on the second.
 #
-# Set from one full run of this version of ci/perf.sh in CI's
+# Set from two full runs of this version of ci/perf.sh in CI's
 # "Performance budgets" job on a GitHub runner (the API 29 emulator at
 # 1280x720, 160 dpi, with CPU drawing), for the build at PR 10, in
 # https://github.com/Eatheun/broady/actions/runs/51006485938:
-#   job 157471882577: cold_start_ms=473 hot_start_ms=120 mem_home_mb=35.7 mem_hidden_mb=35.9 views=284 janky_drive_pct=1.1 janky_drive_music_nav_pct=1.1 apk_kb=174.4
-# Each budget is the measured value plus a margin for emulator noise:
-# memory on Home and hidden x1.10, rounded to a whole MB; views +3; APK
-# size x1.02, rounded down to a whole KB (174.4 x1.02 = 177.9, so the
-# APK budget stays 177). The previous setting came from two full runs
-# of the build at PR 9 in https://github.com/Eatheun/broady/actions/runs/50974115863.
+#   run 1, job 157471882577: cold_start_ms=473 hot_start_ms=120 mem_home_mb=35.7 mem_hidden_mb=35.9 views=284 janky_drive_pct=1.1 janky_drive_music_nav_pct=1.1 apk_kb=174.4
+#   run 2, the perf job's re-run, job 157486604936: cold_start_ms=314 hot_start_ms=106 mem_home_mb=38.8 mem_hidden_mb=35.4 views=284 janky_drive_pct=1.1 janky_drive_music_nav_pct=2.4 apk_kb=174.4
+# Each budget is the worse (larger) value of the two runs plus a margin
+# for emulator noise: memory on Home and hidden x1.10, rounded to a whole
+# MB; views +3; APK size x1.02, rounded down to a whole KB.
 #
 # A pull request that sets or changes a budget says which runs set it.
 # Tighten a budget in place as a later foundation PR lands and the number
 # really falls; do not loosen one to make a run pass.
 #
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
-mem_home_mb=39
+mem_home_mb=43
 mem_hidden_mb=39
 views=287
 apk_kb=177
