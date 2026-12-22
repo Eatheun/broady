@@ -1,7 +1,7 @@
 # Architecture
 
 How the code is put together today. Everything in this file describes what is in the repository now;
-plans for what is not built yet are in [VISION.md](VISION.md).
+the vision, the principles and the scope are in [VISION.md](VISION.md).
 
 ## Shape
 
@@ -18,7 +18,7 @@ downloaded at run time except map tiles and weather.
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests, string checks and emulator screenshots on GitHub Actions
+ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance budgets on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
                            HomeActivity, the three screens, the sidebar, NotifListener
@@ -307,5 +307,5 @@ A screen reader pass on a real head unit is still to be done.
 ## What comes next in the shape
 
 The four sub-packages are built, and unit-specific code has one home. Custom cards have their own
-place in `cards/custom`, and a second real head unit gets its own class in `units`; the plans that are
-not built are in [VISION.md](VISION.md).
+place in `cards/custom`, and a second real head unit gets its own class in `units`; the vision, the
+principles and the scope that later changes follow are in [VISION.md](VISION.md).

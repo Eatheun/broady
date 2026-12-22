@@ -6,8 +6,8 @@ Gradle, and a screen that has to stay readable at a glance in a moving car.
 Read [README.md](README.md) for what the app does,
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is put together,
 [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) for adding a head unit, and
-[docs/VISION.md](docs/VISION.md) for where it is going. The vision file marks its plans as plans, so a
-change that follows the plan is still a change that has to stand on its own.
+[docs/VISION.md](docs/VISION.md) for the vision, the principles and the scope. A change that fits the
+vision is still a change that has to stand on its own.
 
 ## Before you start
 
@@ -68,6 +68,12 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
   `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
   broken, throws or loops forever.
+- Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
+  start, memory on Home and hidden, view count, janky frames during a scripted drive with and
+  without music and navigation, and APK size. Fail when memory, the view count or APK size is over
+  its budget in `ci/perf-budgets`; the start times and janky frames are printed as report-only,
+  because the emulator on GitHub's runners is too slow and noisy for a timing budget. Run it
+  locally the same way, against a running emulator set up as the header of `ci/perf.sh` describes.
 
 The screenshot script finds buttons by reading the string resources by key (`ci/strkey.py`), so
 changing a label's wording does not break it; renaming or removing a string key does. The

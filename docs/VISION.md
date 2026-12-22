@@ -1,106 +1,94 @@
 # Broady vision
 
-Broady is a launcher for Android car head units. It started as a fork of
-[GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd, and the fork and its history are
-kept. The direction below is where the project is going.
+Broady exists so that a driver can glance at a cheap Android head unit
+and get what they need, then touch it without looking twice.
 
-Everything in the "Plans" section is a plan, not something the app does now, unless its heading says
-it is built. What the app does now is described in [README.md](../README.md) and
-[ARCHITECTURE.md](ARCHITECTURE.md).
+It does that by building the minimum blocks of a car dash, not by
+deciding the UI: the blueprint, a small set of cards, the data they
+show (music, navigation, position, weather), the theme tokens, and
+the rules that keep any arrangement safe and fast. How the blocks are
+arranged, and how they look, belongs to the owner and to whoever
+shares a layout.
 
-## Principles
+It aims to create an experience: a screen that is ready when the car
+is, calm enough to ignore until it's needed, and readable in one
+glance in full sun or at night.
 
-These seven principles decide the order of the work. When a change conflicts with one of them, the
-principle wins.
+It serves one driver in one car: someone whose head unit is slow,
+short on memory and switched off with the engine.
 
-1. **Safe at a glance.** Readable at arm's length, large controls, nothing distracting while moving.
-   The driver should not have to read a paragraph or aim at a small target.
-2. **Light.** It has to work on weak units. Optional parts cost nothing when they are unused: no
-   background work, no memory, and no download for a feature that is switched off.
-3. **Yours.** Anything visible can be changed without rebuilding the app. A theme, a layout or a
-   card should be a file the user can edit on the unit, not a line of Java.
-4. **Any unit.** Generic first, with unit-specific code in one place. Nothing that only works on one
-   head unit should be spread through the rest of the code.
-5. **Everyone.** Every language and every ability from the first version of each feature. A feature
-   shipped in one language, or without spoken descriptions, is not finished.
-6. **Private.** No tracking, and nothing leaves the unit unless the user connects it. Today the map
-   and the weather are the exception: once location is allowed, they send the area around the car or
-   its coordinates to the services named in the README, without a separate choice. Every network use
-   is listed there.
-7. **Always starts.** A bad theme, card or script can never lock the user out. Whatever the user
-   edits, Broady must still come up and still be able to go back to the stock launcher.
+It owns exactly one thing: the building blocks of the car's home
+screen, the place the driver comes back to between apps. Navigation
+and music belong to the apps that do them best. Broady hands off to
+them and shows their state.
 
-## Languages and accessibility - built, screen reader pass still to be done
+## Principles, in order: an earlier one wins
 
-The first plan is built: all on-screen text lives in string resources in English, with Indonesian as
-the first translation; Settings has the language choice, locale-aware dates and sorting, the km/h or
-mph choice and right-to-left layouts; every control has a spoken description, the custom slider is a
-proper adjustable control, and there is a text size option, a high-contrast theme, reduced motion
-and large touch targets. The checks fail on a missing translation or an undescribed control. What
-the app does now is described in [README.md](../README.md).
+1. **Safe at a glance.** Read it in under a second and touch it
+   without aiming. Targets are at least 76, driving text at least 32,
+   everything else at least 24, and contrast at least 4.5:1. That is
+   the base design, not a setting. Nothing needs typing while the car
+   moves, and no control ever jumps. The blocks carry these rules
+   themselves, so any arrangement of them stays safe.
+2. **Instant and light.** Start time, memory and frames are measured
+   in CI against budgets. Nothing is built until it is shown, nothing
+   is kept when it is hidden, and nothing runs that the driver can't
+   see. A change that costs any of them has to show a number that
+   justifies it.
+3. **A launcher first.** The Home key, the app list, default-launcher
+   handling, the media and navigation hand-off, and day and night
+   work every day before anything new is added.
+4. **Always starts.** A bad file, a broken custom card, no GPS or no
+   network never stop Home from appearing. Recovery acts only on
+   real crashes.
+5. **Building blocks, not a fixed UI.** Broady provides the minimum
+   blocks for a whole dash: the blueprint, the shell, a small set of
+   cards, the theme tokens and the data sources. Each one is small,
+   documented with examples and loaded only when used, and colours
+   never live in code. The curated layouts and the basic theme
+   (flat, solid surfaces, one icon style, colour only where it means
+   something) are examples built from the blocks, not a rule: owners
+   and developers arrange their own. The blocks promise only that
+   they cost no frames.
+6. **Any unit.** Any Android head unit from Android 7 (API 24), at
+   any screen size, filling the screen. Android 7 is already the
+   minimum the build declares. Today Broady is tested on Android 10
+   only; testing on 7 comes later, and nothing new may rule it out.
+   Each unit's quirks live in one place.
+7. **Everyone.** Every language the unit speaks, left-hand or
+   right-hand drive, readable for older eyes.
+8. **Private.** No accounts and no tracking. The network is used
+   only for map tiles and weather, and both are optional.
+9. **Yours, all the way.** Beyond the theme files, developers can
+   add their own CSS and scripts through custom cards and reshape
+   Broady as far as they like, but never at the cost of the
+   principles above. Extensions are opt-in, they load only when
+   switched on, and a broken one never stops Home.
 
-A screen reader pass on a real head unit is still to be done. Until then accessibility is not fully
-checked: the automated checks only see whether a description exists, not whether it is useful.
+## Scope
 
-## Plans
+**Owns:** the building blocks: the blueprint with its loader and
+checks, the shell, the cards (next turn, speed, music, shortcuts,
+clock, weather, volume, brightness) and the data behind them, the
+theme tokens, the hand-off to navigation and music, day and night,
+the app list and the first run. The curated layouts and the docs
+show how to use them.
 
-The plan below is the order the work happens in. Each item is a separate change, and none of it is
-built yet unless its heading says so.
+**Refuses:** deciding one UI for everyone, being a navigation app or
+a music player, working while hidden, decoration that costs speed,
+power-user machinery in the everyday path, and new features before
+the foundation budgets hold.
 
-### Unit support - built, except the first repair
+**Later and opt-in:** import and export of a whole config (one file,
+from Advanced, run only when pressed); a catalogue of configs other
+owners share; the arcade (parked only); AI.
 
-The split is built: the code is in `core` (media, location, weather, apps), `ui`, `cards` and
-`units`; one `Unit` interface covers detect, volume, brightness, make default home, system command
-and repairs; `GenericUnit` works on any Android unit and `NwdUnit` holds everything specific to the
-NWD K2401 firmware. [docs/ADDING_A_UNIT.md](ADDING_A_UNIT.md) is the guide for a second unit, and
-Settings has a "copy unit report" button that leaves out location, accounts and network details.
+A change aligns when it makes the glance faster, the touch surer,
+the start quicker or the memory smaller and proves it with a number,
+or when it adds a building block others can arrange without slowing
+Broady down.
 
-What is not built yet is the first unit repair: the GPS fix repair, off by default and offered only
-where the matching hardware is found. `Repair` is the interface it will come through.
-
-### Theme and layout files - built
-
-A documented `theme.css` of CSS-style rules (not full CSS) holds the day and night colours and the
-shared corners, spacing and fonts, and a `layout.json` says which cards appear, where, and for which
-screen size. The built-in look, design A, ships as these same files, so there is only one system.
-[ARCHITECTURE.md](ARCHITECTURE.md#the-theme-and-layout-files) describes what they may hold.
-
-### Custom cards and scripts - built
-
-Built as `cards/custom`, with the format in [CUSTOM_CARDS.md](CUSTOM_CARDS.md): one folder per card
-(`card.json`, `index.html`, its own CSS and JavaScript), the `broady` script interface, the web engine
-starting only when a custom card is on screen, hot loading with a check before a new version replaces the
-last working one, and recovery (repeated crashes soon after start, or a long press in Settings) that starts
-Broady with all custom files off.
-
-### Full system access, with guard rails - built
-
-Built with the cards: each card lists what it needs and the user approves it once (tied to a fingerprint
-of its files, so a change asks again), system commands are a separate approval with a plain warning, a
-developer mode skips approvals while editing and turns itself off at restart, cards load only local files
-plus the sites listed in `card.json` (WebRTC goes around that list, so the approval prompt warns that a
-card reading the speed, music, weather or navigation could still send it off the unit), and system
-commands go through the unit's own USB debugging connection, so they work only while that is on. Settings
-says leaving it on leaves the unit open to others on the same network.
-
-### AI connections
-
-Optional, off by default, and no AI account supplied by Broady. A user who wants one connects their
-own: a subscription sign-in where the provider allows it, an API key billed to them, a router for
-many models, or their own server through an OpenAI-compatible address.
-
-- One provider interface, so the rest of the app does not care which service is behind it.
-- First use: describe a theme or a card, see a preview, approve it. It uses the same theme, layout
-  and card files as everything else, so nothing special is needed.
-- Second use: a push-to-talk assistant with the approved actions only. AI never gets system commands
-  by default.
-- Keys are encrypted on the unit. Location and music are not shared unless the user turns that on.
-  Typing is blocked while moving.
-- Sign-in has to work from a phone or the unit's own browser, because the browser is switched off on
-  the unit this was written for. That is proven before anything else is built on it.
-- Each provider's terms are rechecked when the work starts, because they change.
-
-### Not included yet
-
-Support for a second real unit, a theme or card store, a Google Play release, and steering wheel or
-CAN features. These need the foundation above first.
+A change should be resisted when it adds a setting instead of fixing
+the default, adds a screen the driver has to manage, costs start
+time, memory or frames without a measured reason, or hard-codes a
+UI choice that a layout or the theme could make.

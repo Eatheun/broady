@@ -1,0 +1,383 @@
+#!/bin/bash
+# Performance measurements for Broady on an Android 10 (API 29) emulator
+# at 1280x720, 160 dpi, with CPU drawing (SwiftShader). Shell and adb only.
+#
+# Use: bash ci/perf.sh
+#   Builds the APK first when build/broady.apk is missing, installs it,
+#   clears its data, primes Home once with a GPS fix and its map tiles,
+#   then measures, in order:
+#     cold start      median of 8 `am start -W` TotalTime values after
+#                     force-stop and a cache drop, each one a COLD launch,
+#                     with the notification listener unbound: Home starts
+#                     without notification access, so Media.start neither
+#                     watches media sessions nor scans notifications
+#     hot start       median of 5 starts from Settings, each one a HOT
+#                     launch
+#     memory on Home  TOTAL PSS after 90 s on Home, and the view count
+#     memory hidden   TOTAL PSS after 60 s behind Settings
+#     drive           janky frames over a 60 s scripted drive
+#                     (`adb emu geo fix` once a second), after 20 s on Home
+#     drive + music   the same drive with ci/simapp running: a playing
+#                     media session with large album art and a navigation
+#                     notification every second
+#     APK size        build/broady.apk
+#   Raw dumpsys output is kept in $PERF_OUT (perf-out/ by default).
+#   One line per metric is printed at the end. Memory on Home and
+#   hidden, the view count and APK size are checked against their budgets
+#   in ci/perf-budgets; cold and hot start and janky frames are printed
+#   as report-only, with no budget. The script exits non-zero when a
+#   checked value is over budget, or when a measurement cannot be taken
+#   at all.
+#
+# Every run starts from the same state: Broady's data is cleared after
+# install, so no tiles, weather or settings carry over from an earlier
+# run, and Home loads the map tiles at the drive's start point before the
+# cold starts. The header of ci/perf-budgets names the two runs that set
+# the budgets and the margin each budget adds to them, and says why the
+# timing metrics are report-only.
+#
+# The harness runs only on the emulator and checks that it is one before
+# it changes anything: the drive needs `adb emu geo fix`, and the screen
+# size, density and animation settings it sets are left as they are.
+# Numbers for the K2401 head unit need a different setup, not this script.
+#
+# The emulator must already be running, on an image that allows
+# `adb root` (google_apis, for the cache drop and the tile check), with
+# CPU drawing (`-gpu swiftshader_indirect`), network for the map tiles,
+# and the stock launcher as the default Home: with Broady as Home, the
+# HOME key starts it again and no start is cold. Point adb at it with
+# ANDROID_SERIAL, as the evidence runs did (emulator-5580); without it,
+# adb uses its default device, which is what CI's emulator runner sets
+# up. ci/simapp is a test-only simulator, built by this script when
+# ci/simapp/build/sim.apk is missing, installed for the drive and
+# uninstalled after it; it is never part of the APK.
+set -euo pipefail
+
+PKG=io.github.eatheun.broady
+ACT="$PKG/.HomeActivity"
+SIM_PKG=net.osmand
+WANT_W=1280
+WANT_H=720
+DPI=160
+COLD_RUNS=8
+HOT_RUNS=5
+IDLE_SECONDS=90
+HIDDEN_SECONDS=60
+DRIVE_SECONDS=60
+WARM_SECONDS=20
+START_LAT=52.5163
+START_LON=13.3777
+
+HERE=$(dirname "$(readlink -f "$0")")
+ROOT=$(dirname "$HERE")
+OUT=${PERF_OUT:-$ROOT/perf-out}
+BUDGETS_FILE=$HERE/perf-budgets
+APK=$ROOT/build/broady.apk
+SIM_APK=$HERE/simapp/build/sim.apk
+mkdir -p "$OUT"
+
+fail() { echo "FAILED: $*" >&2; exit 1; }
+log() { echo "== $*"; }
+
+# ---------- budgets ----------
+declare -A BUDGETS
+[ -f "$BUDGETS_FILE" ] || fail "the budgets file is missing: $BUDGETS_FILE"
+while IFS='=' read -r key value || [ -n "$key" ]; do
+    case "$key" in ''|'#'*) continue ;; esac
+    case "$value" in ''|*[!0-9.]*|*.*.*) fail "bad budget line in $BUDGETS_FILE: $key=$value" ;; esac
+    BUDGETS[$key]=$value
+done < "$BUDGETS_FILE"
+# Enforced metrics fail the run when over budget. The timing metrics are
+# report-only: on GitHub's runners the emulator is too slow and noisy for
+# a timing budget to hold.
+ENFORCED=(mem_home_mb mem_hidden_mb views apk_kb)
+REPORT_ONLY=(cold_start_ms hot_start_ms janky_drive_pct janky_drive_music_nav_pct)
+for metric in "${ENFORCED[@]}"; do
+    [ -n "${BUDGETS[$metric]:-}" ] || fail "no budget for $metric in $BUDGETS_FILE"
+done
+
+declare -A RESULTS
+record() { RESULTS[$1]=$2; }
+
+# Median of the numbers in a file, rounded to a whole number.
+median() {
+    sort -n "$1" | awk '{a[NR]=$1} END {
+        if (NR == 0) exit 1
+        m = (NR % 2) ? a[(NR + 1) / 2] : (a[NR / 2] + a[NR / 2 + 1]) / 2
+        printf "%d\n", m + 0.5
+    }'
+}
+
+# TOTAL PSS in KB from a dumpsys meminfo dump.
+mem_total_kb() {
+    local kb
+    kb=$(grep -E '^[[:space:]]*TOTAL:' "$1" | awk '{print $2}' | tail -1)
+    [ -n "$kb" ] || fail "no TOTAL PSS in $1"
+    echo "$kb"
+}
+
+views_count() {
+    local n
+    n=$(grep -E '^[[:space:]]*Views:' "$1" | awk '{print $2}' | head -1)
+    [ -n "$n" ] || fail "no view count in $1"
+    echo "$n"
+}
+
+# Janky frames as a percentage, from the frame counts in a dumpsys gfxinfo dump.
+janky_pct() {
+    local total janky
+    total=$(awk '/^Total frames rendered:/ {print $4; exit}' "$1")
+    janky=$(awk '/^Janky frames:/ {print $3; exit}' "$1")
+    [ -n "${total:-}" ] && [ -n "${janky:-}" ] || fail "no frame counts in $1"
+    [ "$total" -gt 0 ] || fail "no frames rendered in $1"
+    awk -v j="$janky" -v t="$total" 'BEGIN { printf "%.1f", 100 * j / t }'
+}
+
+# Decimal MB or KB from a KB or byte count, as in the measured numbers.
+decimal() {
+    case "$1" in ''|*[!0-9]*) fail "not a whole count: '$1'" ;; esac
+    awk -v v="$1" -v d="$2" 'BEGIN { printf "%.1f", v / d }'
+}
+
+# Start Broady, check that the launch was of the expected kind, and keep its time.
+start_timed() { # start_timed <COLD|HOT> <out file>
+    local out state t
+    out=$(adb shell am start -W -n "$ACT" | tr -d '\r') || fail "am start -W failed"
+    state=$(printf '%s\n' "$out" | awk -F': ' '/^LaunchState:/ {print $2; exit}')
+    [ "$state" = "$1" ] ||
+        fail "expected a $1 launch, am start -W reported '${state:-no LaunchState}' (COLD needs Broady's process gone before the launch, HOT needs Home still alive behind Settings)"
+    t=$(printf '%s\n' "$out" | awk -F': ' '/^TotalTime:/ {print $2; exit}')
+    case "$t" in ''|0|*[!0-9]*) fail "am start -W gave no TotalTime, or 0: '$t'" ;; esac
+    echo "$t" >> "$2"
+}
+
+# Force-stop Broady and confirm its process is gone, a few tries at most.
+stop_app() {
+    local pid=
+    for _ in 1 2 3 4 5; do
+        adb shell am force-stop "$PKG" >/dev/null || true
+        sleep 1
+        pid=$(adb shell pidof "$PKG" | tr -d '\r') || true
+        if [ -z "$pid" ]; then return 0; fi
+    done
+    fail "Broady's process survived 5 force-stops (pid $pid): something starts it again, such as the HOME key when Broady is the default Home; make the stock launcher the default"
+}
+
+fresh_start() {
+    adb shell am force-stop "$PKG" >/dev/null || true
+    sleep 2
+    adb shell am start -W -n "$ACT" >/dev/null || fail "could not start $ACT"
+}
+
+# `adb emu` talks to the emulator console on the host; there is no `emu`
+# command on the device itself.
+geo_fix() { # geo_fix <lon> <lat>
+    adb emu geo fix "$1" "$2" 40 8 54 >/dev/null || fail "adb emu geo fix $1 $2 failed"
+}
+
+# One fix a second from the start point, about 100 km/h north-east, as
+# the evidence runs did.
+drive() {
+    local lat=$START_LAT lon=$START_LON i
+    for i in $(seq 1 "$DRIVE_SECONDS"); do
+        lat=$(awk -v a="$lat" 'BEGIN { printf "%.6f", a + 0.00018 }')
+        lon=$(awk -v a="$lon" 'BEGIN { printf "%.6f", a + 0.00030 }')
+        geo_fix "$lon" "$lat"
+        sleep 1
+    done
+}
+
+# Wait until Home's map tiles are on disk and their count stops growing.
+wait_for_tiles() {
+    local n prev=-1 i
+    for i in $(seq 1 30); do
+        sleep 2
+        n=$(adb shell "ls /data/data/$PKG/cache/tiles 2>/dev/null | wc -l" | tr -d '\r ')
+        case "$n" in ''|*[!0-9]*) fail "could not count Broady's map tiles: '$n'" ;; esac
+        if [ "$n" -gt 0 ] && [ "$n" -eq "$prev" ]; then
+            log "$n map tiles loaded"
+            return 0
+        fi
+        prev=$n
+    done
+    fail "Home's map tiles did not finish loading in 60 s (the run needs the OpenStreetMap tile server)"
+}
+
+# ---------- emulator ready ----------
+log "waiting for the emulator"
+adb wait-for-device
+for _ in $(seq 1 150); do
+    if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+    sleep 2
+done
+[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] ||
+    fail "the emulator did not finish booting"
+[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = "1" ] ||
+    fail "the device is not an emulator; ci/perf.sh runs only on the API 29 emulator"
+
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+[ "$(adb shell id -u | tr -d '\r')" = "0" ] ||
+    fail "adb is not root; the cache drop and the tile check need an image that allows adb root"
+adb shell settings put global window_animation_scale 1 >/dev/null
+adb shell settings put global transition_animation_scale 1 >/dev/null
+adb shell settings put global animator_duration_scale 1 >/dev/null
+
+log "setting ${WANT_W}x${WANT_H} at ${DPI} dpi"
+adb shell settings put system accelerometer_rotation 0 >/dev/null
+adb shell settings put system user_rotation 0 >/dev/null
+adb shell wm size "${WANT_W}x${WANT_H}"
+adb shell wm density "$DPI"
+applied() { adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
+size=$(applied size); density=$(applied density)
+[ "$size @ $density" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
+    fail "screen is $size @ ${density}dpi, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
+
+adb shell dumpsys SurfaceFlinger > "$OUT/surfaceflinger.txt" || fail "dumpsys SurfaceFlinger failed"
+gles=$(grep -E '^[[:space:]]*GLES:' "$OUT/surfaceflinger.txt" | tr -d '\r' | head -1) || true
+case "$gles" in
+    *SwiftShader*) ;;
+    *) fail "the renderer must be SwiftShader (CPU drawing), it is: ${gles:-not in dumpsys SurfaceFlinger}" ;;
+esac
+
+# ---------- install ----------
+if [ ! -f "$APK" ]; then
+    log "building the APK"
+    bash "$ROOT/build.sh" >/dev/null || fail "build.sh failed"
+fi
+[ -f "$APK" ] || fail "the APK is missing at $APK"
+apk_bytes=$(wc -c < "$APK" | tr -d ' ')
+apk_kb=$(decimal "$apk_bytes" 1000)
+record apk_kb "$apk_kb"
+
+log "installing the APK and clearing its data"
+adb install -r "$APK" >/dev/null || fail "could not install the APK"
+adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
+adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
+adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
+adb shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow WRITE_SETTINGS"
+LISTENER="$PKG/$PKG.NotifListener"
+adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener"
+# Ahead-of-time, as build.sh install does: background dexopt waits for the device to be idle.
+adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
+
+# ---------- the same starting state on every run ----------
+log "priming Home with a GPS fix at the drive's start and its map tiles"
+fresh_start
+geo_fix "$START_LON" "$START_LAT"
+wait_for_tiles
+
+# ---------- cold and hot starts ----------
+# Cold starts are measured with the notification listener unbound: while
+# it is allowed, the system rebinds it within about a second of a
+# force-stop, which starts Broady's process again, so no start could be
+# confirmed cold. So cold_start_ms measures Home without notification
+# access: Media.start does not register the media-session listener and
+# no notifications are scanned, work Home does at a start with access.
+# It is allowed again right after the cold starts, and the trap allows
+# it again if the run stops before then.
+log "cold starts: $COLD_RUNS runs, with the notification listener unbound"
+trap 'adb shell cmd notification allow_listener "$LISTENER" >/dev/null 2>&1 || true' EXIT
+adb shell cmd notification disallow_listener "$LISTENER" || fail "could not disallow the notification listener"
+: > "$OUT/cold.txt"
+for _ in $(seq 1 "$COLD_RUNS"); do
+    adb shell input keyevent KEYCODE_HOME >/dev/null || true
+    sleep 3
+    stop_app
+    adb shell 'sync; echo 3 > /proc/sys/vm/drop_caches' >/dev/null || fail "could not drop the page cache"
+    sleep 1
+    start_timed COLD "$OUT/cold.txt"
+    sleep 4
+done
+adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener again"
+trap - EXIT
+cold_ms=$(median "$OUT/cold.txt")
+record cold_start_ms "$cold_ms"
+
+log "hot starts: $HOT_RUNS runs"
+: > "$OUT/hot.txt"
+for _ in $(seq 1 "$HOT_RUNS"); do
+    adb shell am start -n com.android.settings/.Settings >/dev/null || true
+    sleep 3
+    start_timed HOT "$OUT/hot.txt"
+    sleep 2
+done
+hot_ms=$(median "$OUT/hot.txt")
+record hot_start_ms "$hot_ms"
+
+# ---------- memory on Home, then hidden ----------
+log "Home for ${IDLE_SECONDS} s"
+fresh_start
+sleep "$IDLE_SECONDS"
+adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo.txt" || fail "dumpsys meminfo failed on Home"
+home_kb=$(mem_total_kb "$OUT/meminfo.txt")
+home_mb=$(decimal "$home_kb" 1000)
+record mem_home_mb "$home_mb"
+views=$(views_count "$OUT/meminfo.txt")
+record views "$views"
+
+log "hidden behind Settings for ${HIDDEN_SECONDS} s"
+adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
+sleep "$HIDDEN_SECONDS"
+adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo-bg.txt" || fail "dumpsys meminfo failed while hidden"
+hidden_kb=$(mem_total_kb "$OUT/meminfo-bg.txt")
+hidden_mb=$(decimal "$hidden_kb" 1000)
+record mem_hidden_mb "$hidden_mb"
+adb shell am start -n "$ACT" >/dev/null || true
+sleep 3
+
+# ---------- drive, then drive with music and navigation ----------
+log "installing the music and navigation simulator"
+if [ ! -f "$SIM_APK" ]; then
+    log "building ci/simapp"
+    bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
+fi
+[ -f "$SIM_APK" ] || fail "the simapp APK is missing at $SIM_APK"
+# Each simapp build has a new key, so an earlier run's copy cannot be updated in place.
+adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
+adb install -r "$SIM_APK" >/dev/null || fail "could not install the simapp"
+
+log "drive for ${DRIVE_SECONDS} s"
+fresh_start
+sleep "$WARM_SECONDS"
+adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
+drive
+adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive.txt" || fail "dumpsys gfxinfo failed on the drive"
+janky_drive=$(janky_pct "$OUT/gfx-drive.txt")
+record janky_drive_pct "$janky_drive"
+
+log "drive with music and navigation for ${DRIVE_SECONDS} s"
+adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
+    fail "could not start the music and navigation simulator"
+sleep 5
+adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
+drive
+adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive-music-nav.txt" ||
+    fail "dumpsys gfxinfo failed on the drive with music and navigation"
+janky_music_nav=$(janky_pct "$OUT/gfx-drive-music-nav.txt")
+record janky_drive_music_nav_pct "$janky_music_nav"
+adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+
+# ---------- verdict ----------
+log "raw output in $OUT"
+for metric in "${REPORT_ONLY[@]}" "${ENFORCED[@]}"; do
+    [ -n "${RESULTS[$metric]:-}" ] || fail "no measurement for $metric"
+done
+for metric in "${REPORT_ONLY[@]}"; do
+    echo "$metric=${RESULTS[$metric]} report-only"
+done
+over=0
+for metric in "${ENFORCED[@]}"; do
+    value=${RESULTS[$metric]}
+    if awk -v a="$value" -v b="${BUDGETS[$metric]}" 'BEGIN { exit !(a > b) }'; then
+        echo "$metric=$value budget=${BUDGETS[$metric]} FAIL"
+        over=$((over + 1))
+    else
+        echo "$metric=$value budget=${BUDGETS[$metric]} PASS"
+    fi
+done
+if [ "$over" -gt 0 ]; then
+    echo "perf: FAIL ($over over budget)" >&2
+    exit 1
+fi
+echo "perf: PASS"

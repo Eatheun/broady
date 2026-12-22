@@ -6,7 +6,7 @@ in one package instead of spread through the cards and screens.
 
 This is the guide for adding a second real head unit.
 [docs/ARCHITECTURE.md](ARCHITECTURE.md) describes how the code is put together, and
-[VISION.md](VISION.md) says why generic comes first.
+the "Any unit" principle in [VISION.md](VISION.md) is why generic comes first.
 
 ## Where a unit lives
 
