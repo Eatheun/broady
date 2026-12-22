@@ -703,7 +703,8 @@ back_home
 # ---------- the position at boot, with GPS off ----------
 # Broady is the home screen now. It gets a fix, then location goes off, as in a garage, and the
 # emulator boots again: the Home it comes up on must show the fix saved before, at once. The log
-# property for the map's frames must outlive the boot, so it is the persist one.
+# property for the map's frames must outlive the boot, so it is the persist one. The lock screen
+# is switched off before the boot and dismissed after it, so Home is in front.
 log "the position at boot, with GPS off"
 adb shell settings put secure location_mode 3
 [ "$(adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
@@ -721,6 +722,7 @@ adb shell settings put secure location_mode 0
 adb shell setprop persist.log.tag.BroadyMap DEBUG || fail "could not set persist.log.tag.BroadyMap"
 boot_id() { adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r'; }
 before=$(boot_id)
+adb shell locksettings set-disabled true >/dev/null 2>&1 || true
 adb reboot || fail "the emulator did not take the reboot"
 sleep 10
 adb wait-for-device
@@ -731,6 +733,9 @@ done
 [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
 [ "$(boot_id)" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
 [ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location is on after the boot"
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+adb shell input keyevent 82 >/dev/null 2>&1 || true
 sleep 20
 check_alive
 logged "position: the fix saved before this start" || fail "Broady did not start from the saved fix after the boot"
