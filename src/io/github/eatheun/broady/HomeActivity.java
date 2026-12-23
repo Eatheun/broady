@@ -34,6 +34,7 @@ import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.core.Tiles;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
@@ -62,7 +63,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     private static final float FAR_EDGE = 24;
     /**
      * The preference files the main thread reads while Home is built and shown, loaded off it at start ({@link #load}).
-     * Each is opened through {@link Env#prefs}, so none of them is looked up on disk again.
+     * Each is opened through {@link Prefs#get}, so none of them is looked up on disk again.
      */
     private static final String[] START_PREFS = {CustomCards.PREFS, "ui", "fix", "apps", "shortcuts", "weather", "media",
         "volume", "firstrun"};
@@ -163,7 +164,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
      * finds it picked and never waits for the system properties.
      */
     private static Map<String, CardStore.Loaded> load(Context app, int w, int h, float s) {
-        for (String name : START_PREFS) Env.prefs(app, name).getAll();
+        for (String name : START_PREFS) Prefs.get(app, name).getAll();
         CustomCards.startup(app);
         Look.preload(app);
         Map<String, CardStore.Loaded> cards = HomeScreen.check(app, Look.layout(app, w, h, s));

@@ -397,7 +397,7 @@ each app was opened), `media` (the app that played last), `volume` (the learned 
 method), `weather` (the last result), `fix` (the last position, which `Loc` saves for the next
 start), `cards` (custom-card approvals, recent crashes and recovery mode; developer mode is never
 saved), and `firstrun` (whether the first-run card was closed with Done, and the grants Broady had
-then and since). Each is opened through the application context (`Env.prefs`), and `HomeActivity`
+then and since). Each is opened through the application context (`Prefs.get`), and `HomeActivity`
 loads them on its start thread before it builds Home, so the main thread never waits for one to be
 read from disk.
 
@@ -490,7 +490,8 @@ without it. It then puts custom cards there: a broken `card.json`, a script that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
 lives only while the card is on screen, and that recovery mode uses the built-in look. It then hides
 Home behind Android's settings and shows it again: Broady must log that it let go of its app icons, and
-Home below the shell must come back the same, to within a few levels a channel (`ci/samepng.py`). It
+Home below the shell must come back the same, to within a few levels a channel but for a few corner
+pixels of shapes the icons' redraw clips (`ci/samepng.py`). It
 then turns the emulator's location on with the Auto theme and sends geo fixes on the equator where it
 is solar noon and then solar midnight, and Home must turn light, dark and light again. It puts
 made-up tiles in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is

@@ -28,6 +28,7 @@ import java.util.Map;
 
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.core.Sun;
 
 /**
@@ -167,7 +168,7 @@ public final class Ui {
 
     /** The launcher's own settings, so the file name is not repeated around the code. */
     public static android.content.SharedPreferences prefs(Context c) {
-        return Env.prefs(c, "ui");
+        return Prefs.get(c, "ui");
     }
 
     public static void setThemePref(Context c, String t) {

@@ -21,7 +21,7 @@ import android.widget.Toast;
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.SliderCard;
-import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -76,7 +76,7 @@ public final class NwdUnit extends GenericUnit {
         final SliderCard.Source android = super.volume(c);
         final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         final ContentResolver cr = c.getContentResolver();
-        final SharedPreferences prefs = Env.prefs(c, "volume");
+        final SharedPreferences prefs = Prefs.get(c, "volume");
         final Handler h = new Handler(Looper.getMainLooper());
         final int st = AudioManager.STREAM_MUSIC;
         return new SliderCard.Source() {
@@ -236,7 +236,7 @@ public final class NwdUnit extends GenericUnit {
     }
 
     private static SharedPreferences prefs(Context c) {
-        return Env.prefs(c, "ui");
+        return Prefs.get(c, "ui");
     }
 
     /** The built-in HOME activity: the one belonging to package {@code pkg}, or any launcher other than Broady and GoldenDash. */

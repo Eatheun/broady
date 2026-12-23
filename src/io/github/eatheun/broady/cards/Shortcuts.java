@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import io.github.eatheun.broady.core.Apps;
-import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Prefs;
 
 /**
  * The six shortcuts on home. A slot that was never set uses a matching default app (Maps, Spotify, Phone,
@@ -16,7 +16,7 @@ public final class Shortcuts {
     private Shortcuts() { }
 
     public static SharedPreferences prefs(Context c) {
-        return Env.prefs(c, "shortcuts");
+        return Prefs.get(c, "shortcuts");
     }
 
     public static Apps.App get(Context c, int i) {

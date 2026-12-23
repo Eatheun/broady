@@ -14,6 +14,7 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
@@ -48,7 +49,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
 
     /** The card's own preferences: whether it was ever closed with Done, and the grants Broady had then and since. */
     static SharedPreferences prefs(Context c) {
-        return Env.prefs(c, "firstrun");
+        return Prefs.get(c, "firstrun");
     }
 
     /** The grants Broady has now, as {@link FirstRun} bits. On some units this starts a process: not on the UI thread. */

@@ -4,7 +4,9 @@
 #        BROADY_DEBUG=1 ./build.sh
 #                                   debug build: StrictMode reports disk and exec work on the main
 #                                   thread (see DebugStrict below); CI's screenshots job builds this way.
-#                                   A plain build is a release build and carries no StrictMode code.
+#                                   Its stack traces show source files and line numbers.
+#                                   A plain build is a release build: no StrictMode code, and stack
+#                                   traces name the methods without source files or line numbers.
 #        ./build.sh install    build, install on the head unit over ADB, grant permissions, make it the default launcher
 #        DEVICE=<unit-ip>:5555 ./build.sh install   when more than one ADB device is attached
 #
@@ -74,7 +76,10 @@ EOF
 
 # StrictMode exists only in a debug build: build.sh generates DebugStrict with the real policy when
 # BROADY_DEBUG=1 and a no-op when it is not set, so a release APK contains no StrictMode reference at all.
+# Debug info too: a debug build keeps javac's default, the source file and line numbers stack traces show;
+# a release build leaves them out (-g:none): about 10 KB less compressed dex, two of the APK's 4 KB pages.
 if [ "${BROADY_DEBUG:-0}" = "1" ]; then
+    DEBUG_INFO=-g:source,lines
     cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
 package $PKG;
 
@@ -100,6 +105,7 @@ public final class DebugStrict {
 }
 EOF
 else
+    DEBUG_INFO=-g:none
     cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
 package $PKG;
 
@@ -112,7 +118,7 @@ public final class DebugStrict {
 EOF
 fi
 
-javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
+javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
     -d build/classes $(find src build/gen -name '*.java')
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 

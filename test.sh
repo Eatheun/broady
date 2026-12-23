@@ -54,8 +54,8 @@ fi
 [ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms (set ANDROID_HOME)." >&2; exit 1; }
 
 SRC=src/io/github/eatheun/broady
-# Pure rule classes (no Android) plus Weather, whose kind()/descKey() are pure even though the class is not, and Loc,
-# which Weather names.
+# Pure rule classes (no Android) plus Weather, whose kind()/descKey() are pure even though the class is not, Loc,
+# which Weather names, and Prefs, which both open their preference files through.
 rm -rf "$OUT"; mkdir -p "$OUT"
 javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
     -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/GpsSpeed.java" "$SRC/core/TilesCache.java" "$SRC/core/Sun.java" \
@@ -67,7 +67,7 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     "$SRC/cards/custom/BridgeRules.java" "$SRC/cards/custom/Recovery.java" \
     "$SRC/cards/custom/CardStore.java" "$SRC/cards/custom/CardRequests.java" "$SRC/cards/custom/PageWatch.java" \
     "$SRC/cards/LevelSteps.java" "$SRC/cards/ClockFormats.java" \
-    "$SRC/core/Weather.java" "$SRC/core/Loc.java" $(find test -name '*.java')
+    "$SRC/core/Weather.java" "$SRC/core/Loc.java" "$SRC/core/Prefs.java" $(find test -name '*.java')
 
 TESTS=$(cd test && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g')
 [ -n "$TESTS" ] || { echo "no *Test classes found under test/." >&2; exit 1; }

@@ -110,7 +110,7 @@ public final class Apps {
 
     private Apps(Context c) {
         ctx = c;
-        prefs = Env.prefs(c, "apps");
+        prefs = Prefs.get(c, "apps");
         BroadcastReceiver rx = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 reload();

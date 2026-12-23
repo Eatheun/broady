@@ -3,7 +3,6 @@ package io.github.eatheun.broady.core;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.widget.Toast;
 
 import java.util.Arrays;
@@ -29,19 +28,10 @@ public final class Env {
         return Math.round(u * s);
     }
 
-    /**
-     * One of Broady's preference files, always through the application context. A context resolves a file's path, which
-     * looks at the disk, the first time it is asked for that file; with one context for all of them, the files
-     * HomeActivity loads off the main thread at start are never looked up on disk again.
-     */
-    public static SharedPreferences prefs(Context c, String name) {
-        return c.getApplicationContext().getSharedPreferences(name, Context.MODE_PRIVATE);
-    }
-
     /** A saved choice from Settings. A missing or damaged one is the default, so the app always starts. */
     @SuppressWarnings("unchecked")
     public static <T> T saved(Context c, String key, T def) {
-        Object v = prefs(c, "ui").getAll().get(key);
+        Object v = Prefs.get(c, "ui").getAll().get(key);
         return def.getClass().isInstance(v) ? (T) v : def;
     }
 
@@ -52,7 +42,7 @@ public final class Env {
     }
 
     public static void setLangPref(Context c, String lang) {
-        prefs(c, "ui").edit().putString("lang", lang).apply();
+        Prefs.get(c, "ui").edit().putString("lang", lang).apply();
     }
 
     /** The language choice. One the app does not have follows the unit. */

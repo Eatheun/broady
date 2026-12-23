@@ -24,7 +24,7 @@
 #
 # Then Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
-# levels a channel (ci/samepng.py).
+# levels a channel but for a few at the corners of shapes the icons' redraw clips (ci/samepng.py).
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
@@ -561,7 +561,9 @@ apply_prefs lang=en
 # Hidden behind another app, Broady frees the pixels of its app icons and its map tiles, and
 # draws them again when Home is back: the icons from a saved copy, the tiles from the disk cache
 # or Broady's folder. The shortcuts show app icons, so Home must look the same as before it was
-# hidden. The shell along the top is left out of the comparison, because the clock and date change
+# hidden. The icons are decoded off the main thread, so Home draws once without them and again as they
+# come in; that partial redraw may anti-alias a few corner pixels of the shapes it clips differently.
+# The shell along the top is left out of the comparison, because the clock and date change
 # with the time; it ends above row 100 on this screen. No tiles.json is set yet, so there is no
 # tile to let go of here; ci/perf.sh hides Home with tiles loaded from Broady's folder and
 # measures what is freed, tiles and icons.

@@ -61,7 +61,7 @@ public final class Loc implements LocationListener {
     }
 
     private SharedPreferences prefs() {
-        return Env.prefs(ctx, "fix");
+        return Prefs.get(ctx, "fix");
     }
 
     private void save(Location l) {
