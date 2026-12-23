@@ -62,11 +62,12 @@ public final class SpeedGauge extends View {
         float sweep = 270f * Math.min(1f, speed / MAX);
         if (sweep > 0) c.drawArc(oval, 135, sweep, false, fill);
         String shown = String.valueOf(mph ? Math.round(speed * KMH_TO_MPH) : speed);
-        // Three digits at the large text size are wider than the inside of the ring, so the number stops growing there.
+        // Three digits at the large text size are wider than the inside of the ring, so the number stops growing there,
+        // and never grows wider than the gauge.
         float size = Ui.pxf(62) * Ui.fontScale;
         num.setTextSize(size);
-        num.setTextSize(size * Math.min(1f, Ui.pxf(110) / num.measureText(shown)));
+        num.setTextSize(size * Math.min(1f, Math.min(Ui.pxf(110), w) / num.measureText(shown)));
         c.drawText(shown, cx, cy + Ui.pxf(18), num);
-        c.drawText(unitLabel, cx, cy + Ui.pxf(48), unit);
+        c.drawText(unitLabel, cx, Math.min(cy + Ui.pxf(48), h - unit.descent()), unit);
     }
 }

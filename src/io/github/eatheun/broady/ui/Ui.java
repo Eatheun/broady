@@ -367,12 +367,6 @@ public final class Ui {
         }
     }
 
-    /** Show a one-line text of the given size only when all of it fits in w, so a name is never cut short. */
-    public static void wholeIn(TextView t, String text, float size, float w) {
-        textIn(t, text, size, w);
-        t.setVisibility(width(t) <= w ? View.VISIBLE : View.INVISIBLE);
-    }
-
     /**
      * Show a text of the given size wrapped onto as many lines as fit in a box w by h; a larger text size is held back
      * as far as needed for all of it to fit. A text that does not fit even at the normal size ends in an ellipsis.

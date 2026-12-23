@@ -120,8 +120,11 @@ first translation. `build.sh` writes the list of languages into `build/gen` as `
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws; Android's own
-dialogs, such as the app menus All Apps opens, keep the system's sizes. The text size choice is Normal
-or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
+dialogs, such as the app menus All Apps opens, keep the system's sizes. They hold on screen on a format 2
+Home and in its shell, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
+the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
+units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
+choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
 and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box.
 
 ### The theme and layout files
@@ -201,7 +204,9 @@ blueprint, fills the screen:
 - **The shell.** One bar on the `top` (96 units deep), the `bottom` or the `start` edge (104 deep). It
   holds the `items` it lists, in order: `home`, `maps`, `music`, `apps`, `settings`, `clock`,
   `weather`, `volume`, `brightness`, `links` (the WiFi and Bluetooth status) and `favourites`, the
-  first 4 shortcuts, or `favourites:<n>` for the first 1 to 6. A start shell follows the menu position:
+  first 4 shortcuts, or `favourites:<n>` for the first 1 to 6. The shell is the only way between Home,
+  All Apps and Settings, so every shell, a variant's too, must hold `home`, `apps` and `settings`. A
+  start shell follows the menu position:
   on the right, the whole grid is mirrored so the shell stays beside the cards it was placed by.
 - **The backdrop.** `map` or `plain` (the default) under the grid, with solid `panels` over grid areas;
   a panel reaches into the margin and gutters around its area, so the cards on it sit inside it.
@@ -216,7 +221,8 @@ blueprint, fills the screen:
 - **The look.** A layout never sets a colour; the look comes from `theme.css` only.
 
 `LayoutFile` checks the layout when it is read, for the size of the window. Anything wrong, in any
-variant, refuses the whole file: a file of 16 KB or more, a `format` other than 1 or 2, no shell, a name
+variant, refuses the whole file: a file of 16 KB or more, a `format` other than 1 or 2, no shell, a shell
+without `home`, `apps` and `settings`, a name
 it does not know, a grid place that is not a whole number or leaves the grid, more than 6 cards, or two
 cards that overlap. For the variant the window uses, a card given less room than it needs, or shell
 items longer than the shell, refuses the file on that screen. A refused layout is logged with the

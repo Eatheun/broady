@@ -35,7 +35,8 @@ import io.github.eatheun.broady.cards.custom.CardFile;
  *
  * <p>A file that is damaged, too big, of a format this reader does not know, or that names a card or shell item this
  * app does not know, is rejected whole, whichever screen size or variant the mistake is in, so it shows on every unit.
- * So is a format 2 file whose cards overlap, that puts more than {@link #MAX_CARDS} cards on Home, or that has no shell.
+ * So is a format 2 file whose cards overlap, that puts more than {@link #MAX_CARDS} cards on Home, or that has no shell
+ * or a shell without {@code home}, {@code apps} and {@code settings}.
  * The card minimums and the room the shell items need are checked for the variant the screen uses. {@link #read}
  * says why a file is not used ({@link #error}); {@link #parse} returns null instead. The caller then uses the built-in
  * fallback, so a broken or unfitting file shows a whole Home screen instead of a half-built one. Nothing here throws.
@@ -67,6 +68,8 @@ public final class LayoutFile {
     private static final String[] GRID_CARDS = {"turn", "speed", "drive", "media", "shortcuts", "clock", "volume", "brightness"};
     private static final float[] MIN = {264, 100, 264, 140, 518, 200, 330, 220, 264, 248, 410, 280, 340, 90, 340, 90};
 
+    /** The items every shell holds, since the shell is the only way to Home, All Apps and Settings. */
+    private static final String[] NEEDED = {"home", "apps", "settings"};
     /**
      * The items a shell can hold. {@code favourites} is the first 4 shortcuts, and {@code favourites:<n>} the first n,
      * 1 to 6.
@@ -305,6 +308,7 @@ public final class LayoutFile {
                 }
                 items.add((String) item);
             }
+            for (String need : NEEDED) if (!items.contains(need)) throw no("has no " + need + " in its shell");
         }
         Object backdrop = o.get("backdrop");
         if (backdrop != null && !"map".equals(backdrop) && !"plain".equals(backdrop)) {

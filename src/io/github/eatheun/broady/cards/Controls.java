@@ -24,9 +24,14 @@ public final class Controls extends FrameLayout {
         return Math.max(0, (MIN_TOUCH - iconSize) / 2f);
     }
 
+    /** The gap between the play button and each outer icon: at least the pad, so no touch target reaches into play. */
+    private static float gap(float iconSize, float gap) {
+        return Math.max(gap, pad(iconSize));
+    }
+
     /** Total width in design units, from the touch target of one outer button to that of the other. */
     public static float width(float playSize, float iconSize, float gap) {
-        return (pad(iconSize) + iconSize + gap) * 2 + playSize;
+        return (pad(iconSize) + iconSize + gap(iconSize, gap)) * 2 + playSize;
     }
 
     public Controls(Context c, float playSize, float iconSize, float gap) {
@@ -34,6 +39,7 @@ public final class Controls extends FrameLayout {
         // Previous and next get a touch target of MIN_TOUCH units with the icon centred inside it, so the icon and
         // the play button stay where they were.
         float pad = pad(iconSize), touch = iconSize + pad * 2;
+        gap = gap(iconSize, gap);
         float ty = (playSize - touch) / 2f, playX = pad + iconSize + gap;
         // Player buttons keep their order in every language: previous on the left, next on the right.
         float end = playX + playSize + gap - pad;
