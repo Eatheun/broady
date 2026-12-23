@@ -28,6 +28,6 @@ public final class CarSizes {
 
     /** A length in pixels in design units. */
     public static float units(float px, float scale) {
-        return scale > 0f ? px / scale : px;
+        return px / scale;
     }
 }

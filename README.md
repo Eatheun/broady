@@ -97,8 +97,9 @@ and the player controls keep their direction.
 Settings also holds the accessibility choices: text size (normal or larger), a high-contrast
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
 spoken description, the volume and brightness level tracks are exposed as proper adjustable
-controls with their value, and text is at least 24 units and touch targets at least 76 units, a
-unit being a pixel on a 1280x720 screen at 160 dpi. The automated
+controls with their value, and on Broady's own screens text is at least 24 units and touch targets
+at least 76 units (Android's dialogs keep the system's sizes), a unit being a pixel on a 1280x720
+screen at 160 dpi. The automated
 checks cover translations, spoken descriptions and the text and target sizes on Home only. A screen reader pass on a real head unit is
 still to be done, so treat accessibility as not fully checked yet.
 

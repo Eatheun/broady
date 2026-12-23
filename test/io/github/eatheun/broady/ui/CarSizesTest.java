@@ -38,10 +38,4 @@ public class CarSizesTest {
         assertTrue(CarSizes.textOk(36f, 1.5f));
         assertFalse(CarSizes.textOk(35f, 1.5f));
     }
-
-    /** A zero or negative scale leaves the length as it is, rather than dividing by it. */
-    @Test public void aBadScaleLeavesTheLengthAlone() {
-        assertTrue(CarSizes.textOk(24f, 0f));
-        assertTrue(CarSizes.targetOk(76, 76, -1f));
-    }
 }

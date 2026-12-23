@@ -35,10 +35,10 @@ import io.github.eatheun.broady.ui.Ui;
  *
  * <p>A format 2 layout fills the whole screen, laid out on the grid {@link LayoutFile} has already checked for this
  * size: the map or a plain backdrop, solid panels, the cards, and the shell on its edge. A card that fills its area
- * (drive, custom cards) is built at that size; every other card keeps the size it draws at, centred in its area. When
- * the shell is at the start edge and the menu position puts it on the other side, the whole grid is mirrored so the
- * shell stays next to the cards it was placed beside. A format 1 layout sits on the 1280x720 stage at the positions it
- * gives, under a shell across the top that holds design A's menu.
+ * (drive, media, custom cards) is built at that size; every other card keeps the size it draws at, centred in its
+ * area. When the shell is at the start edge and the menu position puts it on the other side, the whole grid is mirrored
+ * so the shell stays next to the cards it was placed beside. A format 1 layout sits on the 1280x720 stage at the
+ * positions it gives, under a shell across the top that holds design A's menu.
  *
  * <p>The layout is read once for the size of the screen ({@link Look#layout}), so nothing looks at a file while a
  * screen is drawn. A card that throws while it is built, attached to the screen or measured, or while Home draws it,

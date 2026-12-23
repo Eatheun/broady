@@ -62,37 +62,37 @@
 
     <!-- Home screen: shortcuts -->
     <string name="shortcuts_title">Shortcuts</string>
-    <string name="shortcuts_choose">Choose shortcut</string>
-    <string name="shortcut_add">Add</string>
+    <string name="shortcuts_choose">Pick one</string>
+    <string name="shortcut_add">Pick</string>
     <string name="shortcut_n">Shortcut %1$d</string>
 
     <!-- Home screen: media card and mini player -->
     <string name="media_music">Music</string>
     <string name="media_player">Player</string>
-    <string name="media_allow_notif">Allow notification access</string>
-    <string name="media_tap_to_show">Tap here to show what is playing</string>
+    <string name="media_allow_notif">Allow access</string>
+    <string name="media_tap_to_show">To show songs</string>
     <string name="media_nothing_playing">Nothing playing</string>
     <string name="media_no_music">No music yet</string>
-    <string name="media_tap_to_open">Tap ▶ to open the music player</string>
+    <string name="media_tap_to_open">Press play</string>
     <string name="media_now_playing">Now Playing</string>
     <string name="media_paused">Paused</string>
     <string name="media_playing">Playing</string>
 
     <!-- Home screen: navigation panel -->
-    <string name="nav_hint">From your navigation app</string>
-    <string name="nav_active_footer">Navigation active - tap to open</string>
+    <string name="nav_hint">Navigation</string>
+    <string name="nav_active_footer">Route active</string>
     <string name="nav_off_footer">Navigation off - tap to open Maps</string>
     <string name="nav_need_notif">Allow notification access for turn directions</string>
     <!-- The same two, short enough for the three short lines of the speed panel on Home -->
-    <string name="nav_off_short">Navigation off - tap to open Maps</string>
-    <string name="nav_need_notif_short">Allow notification access</string>
+    <string name="nav_off_short">No route</string>
+    <string name="nav_need_notif_short">Allow access</string>
 
     <!-- Home screen: clock and weather -->
     <string name="weather_city">Weather</string>
-    <string name="weather_waiting_gps">Waiting for GPS</string>
-    <string name="weather_allow_location">Allow location in Settings</string>
+    <string name="weather_waiting_gps">No GPS</string>
+    <string name="weather_allow_location">Location off</string>
     <string name="weather_clear">Clear</string>
-    <string name="weather_partly">Partly cloudy</string>
+    <string name="weather_partly">Light cloud</string>
     <string name="weather_cloudy">Cloudy</string>
     <string name="weather_fog">Foggy</string>
     <string name="weather_drizzle">Drizzle</string>
@@ -101,7 +101,7 @@
     <string name="weather_rain_heavy">Heavy rain</string>
     <string name="weather_rain">Rain</string>
     <string name="weather_snow">Snow</string>
-    <string name="weather_thunder">Thunderstorm</string>
+    <string name="weather_thunder">Thunder</string>
 
     <!-- Home screen: speed and sliders -->
     <string name="unit_kmh">km/h</string>
@@ -119,26 +119,26 @@
     <string name="speed_show">Show</string>
     <string name="speed_hide">Hide</string>
     <string name="settings_theme_title">Theme</string>
-    <string name="settings_theme_desc">Golden light, dark, or automatic (dark from sunset to sunrise).</string>
+    <string name="settings_theme_desc">Golden light, dark, or automatic (dark at night).</string>
     <string name="settings_menu_pos_title">Menu position</string>
     <string name="settings_menu_pos_desc">Side of the shell when it runs along the start edge.</string>
     <string name="settings_speedo_title">Speedometer</string>
-    <string name="settings_speedo_desc">Hide it if the car already has one; the trip details take its place.</string>
+    <string name="settings_speedo_desc">Hide it if the car has one; trip details take its place.</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
     <string name="firstrun_title">Set up Broady</string>
     <string name="layout_standard">Standard</string>
     <string name="settings_make_home_title">Make home screen</string>
-    <string name="settings_make_home_desc">Shows every time the head unit starts. NWD firmware needs USB debugging on to change this (no computer).</string>
+    <string name="settings_make_home_desc">Shows at every start. NWD needs USB debugging on (no computer).</string>
     <string name="settings_location_title">Location (GPS)</string>
     <string name="settings_location_desc">For the speedometer, map and weather.</string>
     <string name="settings_notif_title">Notification access</string>
-    <string name="settings_notif_desc">For the music player and Maps/Waze directions on the home screen. Other notifications are not read.</string>
+    <string name="settings_notif_desc">For the player and Maps/Waze directions. Other notifications are not read.</string>
     <string name="settings_brightness_title">Change screen brightness</string>
-    <string name="settings_brightness_desc">Makes the Brightness control work everywhere, not only on the home screen.</string>
+    <string name="settings_brightness_desc">Makes the Brightness control work everywhere, not only on Home.</string>
     <string name="settings_android_title">Android settings</string>
     <string name="settings_android_desc">Open the head unit system settings.</string>
     <string name="settings_report_title">Unit report</string>
-    <string name="settings_report_desc">A plain-text summary of this head unit on the clipboard. Nothing is sent anywhere.</string>
+    <string name="settings_report_desc">A plain-text summary of this unit on the clipboard. Nothing is sent.</string>
     <string name="action_copy_unit_report">Copy unit report</string>
     <string name="toast_report_copied">Unit report copied</string>
 
@@ -210,12 +210,12 @@
 
     <!-- Custom cards: Settings rows and the approval prompts -->
     <string name="settings_custom_cards_title">Custom cards</string>
-    <string name="settings_custom_cards_desc">HTML cards from Broady\'s folder. Long-press the button to turn them all off.</string>
+    <string name="settings_custom_cards_desc">HTML cards from Broady\'s folder. Long-press the button to turn all off.</string>
     <string name="settings_devmode_title">Developer mode</string>
-    <string name="settings_devmode_desc">Cards load without approval while editing. Turns itself off at restart.</string>
+    <string name="settings_devmode_desc">Cards load unapproved while editing. Off again at restart.</string>
     <string name="settings_usb_title">USB debugging</string>
     <string name="settings_usb_desc">System commands need it on. Normal cards do not.</string>
-    <string name="settings_usb_warning">USB debugging is on: the unit is open to anyone on the same network. Turn it off when you do not need it.</string>
+    <string name="settings_usb_warning">On: anyone on the same network can reach the unit. Turn it off after use.</string>
     <string name="toast_custom_cards_off">Custom cards are off. Open Settings to turn them back on.</string>
     <string name="card_approve_title">Allow this card?</string>
     <string name="card_approve_needs">This card needs:</string>

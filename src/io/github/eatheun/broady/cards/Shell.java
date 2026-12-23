@@ -243,7 +243,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private void refresh() {
         Date now = new Date();
         if (time != null) time.setText(Clock.time(c, now));
-        if (date != null) Ui.textIn(date, Clock.date(c, now), 24, LayoutFile.length("clock", true));
+        if (date != null) Ui.textIn(date, Clock.shortDate(c, now), 24, LayoutFile.length("clock", true));
         if (wifi != null) Menu.links(c, wifi, bt);
         showWeather();
     }
