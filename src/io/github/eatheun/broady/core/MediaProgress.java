@@ -30,9 +30,9 @@ public final class MediaProgress {
      * duration is known.
      */
     public static long positionAt(long basePosition, long lastUpdateTime, float speed, long nowMs,
-            boolean playing, long durationMs) {
+            int state, long durationMs) {
         long pos = basePosition;
-        if (playing && lastUpdateTime > 0 && speed > 0 && !Float.isNaN(speed)) {
+        if (state == STATE_PLAYING && lastUpdateTime > 0 && speed > 0 && !Float.isNaN(speed)) {
             long elapsed = nowMs - lastUpdateTime;
             if (elapsed > 0) pos += (long) (elapsed * speed);
         }

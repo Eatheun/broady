@@ -160,15 +160,15 @@ janky_pct() {
     awk -v j="$janky" -v t="$total" 'BEGIN { printf "%.1f", 100 * j / t }'
 }
 
-# CPU ticks (utime + stime, in clock ticks) of one process, from /proc/<pid>/stat: after the
-# comm in parentheses, utime is the 12th field and stime the 13th.
+# CPU ticks (utime + stime, in clock ticks) of one process, from /proc/<pid>/stat, or empty when
+# it is not running: after the comm in parentheses, utime is the 12th field and stime the 13th.
 cpu_ticks() { # cpu_ticks <pid>
-    adb shell cat "/proc/$1/stat" 2>/dev/null | tr -d '\r' | awk -F') ' '{split($2, a, " "); print a[12] + a[13]}'
+    adb shell cat "/proc/$1/stat" 2>/dev/null | tr -d '\r' | awk -F') ' '{split($2, a, " "); print a[12] + a[13]}' || true
 }
 
 # First pid of a process name, or empty when it is not running.
 pid_of() {
-    adb shell pidof "$1" 2>/dev/null | tr -d '\r' | awk '{print $1}'
+    adb shell pidof "$1" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true
 }
 
 # Ticks per minute from two samples taken <seconds> apart.

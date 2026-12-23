@@ -34,16 +34,14 @@ public final class Nav {
         return active && NotifText.same(primary, p) && NotifText.same(secondary, s) && NotifText.same(footer, f);
     }
 
-    /** Store a new instruction. A repost of the text already held updates the icon and opener silently and wakes nobody. */
     public static void set(String p, String s, String f, Bitmap i, PendingIntent o) {
-        boolean textChanged = !unchanged(p, s, f);
         active = true;
         primary = p;
         secondary = s;
         footer = f;
         icon = i;
         open = o;
-        if (textChanged) changed();
+        changed();
     }
 
     public static void clear() {

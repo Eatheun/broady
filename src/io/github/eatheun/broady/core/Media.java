@@ -242,7 +242,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
         PlaybackState s = cachedState;
         if (s == null) return 0;
         return MediaProgress.positionAt(s.getPosition(), s.getLastPositionUpdateTime(), s.getPlaybackSpeed(),
-                SystemClock.elapsedRealtime(), s.getState() == PlaybackState.STATE_PLAYING, duration());
+                SystemClock.elapsedRealtime(), s.getState(), duration());
     }
 
     public boolean playing() {

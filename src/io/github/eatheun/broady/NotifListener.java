@@ -24,7 +24,7 @@ public final class NotifListener extends NotificationListenerService {
     // The one bitmap a drawn (non-bitmap) large icon is drawn into, reused for every post instead
     // of allocating a fresh 128x128 bitmap each time.
     private Bitmap iconReuse;
-    // The key of the notification the held instruction came from.
+    // The key of the notification the held instruction came from, or null when none is held.
     private String currentKey;
 
     @Override public void onListenerConnected() {
@@ -33,27 +33,24 @@ public final class NotifListener extends NotificationListenerService {
     }
 
     @Override public void onListenerDisconnected() {
-        currentKey = null;
-        Nav.clear();
+        clear();
     }
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         // Only the notification that was posted: a drive reposts it every second, and scanning
         // every active notification for each post cost a binder round trip and a redraw of the
-        // same text. The held instruction is replaced from this one post alone.
+        // same text. A scan is left for when the system's ranking has to pick the instruction:
+        // another notification posts, or the held one no longer carries an instruction.
         if (!isNav(sbn.getPackageName())) return;
         String[] text = instruction(sbn);
-        if (text == null) return;
-        currentKey = sbn.getKey();
-        if (Nav.unchanged(text[0], text[1], text[2])) return;
-        Nav.set(text[0], text[1], text[2], largeIcon(sbn.getNotification()), sbn.getNotification().contentIntent);
+        if (text != null && (currentKey == null || sbn.getKey().equals(currentKey))) hold(sbn, text);
+        else if (currentKey != null) scan();
     }
 
     @Override public void onNotificationRemoved(StatusBarNotification sbn) {
         if (!isNav(sbn.getPackageName())) return;
         // Removals are rare, so a scan is affordable here: it drops the held instruction when no
         // navigation notification is left, and falls back to another one still posted.
-        if (sbn.getKey().equals(currentKey)) currentKey = null;
         scan();
     }
 
@@ -74,12 +71,22 @@ public final class NotifListener extends NotificationListenerService {
                 if (!isNav(sbn.getPackageName())) continue;
                 String[] text = instruction(sbn);
                 if (text == null) continue;
-                currentKey = sbn.getKey();
-                if (!Nav.unchanged(text[0], text[1], text[2]))
-                    Nav.set(text[0], text[1], text[2], largeIcon(sbn.getNotification()), sbn.getNotification().contentIntent);
+                hold(sbn, text);
                 return;
             }
         }
+        clear();
+    }
+
+    private void hold(StatusBarNotification sbn, String[] text) {
+        Notification n = sbn.getNotification();
+        currentKey = sbn.getKey();
+        if (Nav.unchanged(text[0], text[1], text[2])) Nav.open = n.contentIntent;
+        else Nav.set(text[0], text[1], text[2], largeIcon(n), n.contentIntent);
+    }
+
+    private void clear() {
+        currentKey = null;
         Nav.clear();
     }
 
