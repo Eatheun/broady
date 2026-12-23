@@ -296,8 +296,8 @@ panels, cards and shell the layout names; the built-in layout is Solid: a shell 
 the turn panel, the speed panel, the player and the shortcuts. `Shell` is not a card: it is Home's one
 bar, on the edge the layout names, and All Apps and Settings keep the sidebar.
 
-- `Shell`, `Clock`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock and date,
-  the weather, the level buttons, the link status and the favourites.
+- `Shell`, `Clock`, `ClockFormats`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock
+  and date, the weather, the level buttons, the link status and the favourites.
 - `Menu` - what the shell and the sidebar share: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track.
@@ -454,6 +454,8 @@ break and needs no device:
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a press
   is a tap until it moves past the touch slop, and that a drag starts from the current level.
+- `ClockFormats` - the time in 12 and 24 hours, and that the one time and date formatter follows a
+  change of the locale or the 24-hour setting.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.

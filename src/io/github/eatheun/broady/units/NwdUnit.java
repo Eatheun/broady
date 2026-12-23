@@ -51,7 +51,7 @@ public final class NwdUnit extends GenericUnit {
     /**
      * The firmware property says so, or the MCU stores the volume: a unit can have the MCU value without the
      * property, and it works the same way. The properties are read once on a background thread and cached
-     * ({@link HomeSwitch#preload}), so this runs once per process ({@link Units}) and forks nothing here.
+     * ({@link HomeSwitch#preload}), so this forks nothing; {@link Units} keeps the unit it picks once they are in.
      */
     @Override public boolean detect(Context c) {
         byProperty = UnitChoice.byProperty(HomeSwitch.prop(START_BY_FW_PROP),

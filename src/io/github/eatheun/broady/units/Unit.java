@@ -17,7 +17,10 @@ public interface Unit {
     /** The short name of the unit, used in the unit report. */
     String name();
 
-    /** Whether this is the unit for this head unit. Called once per process by {@link Units#get}. */
+    /**
+     * Whether this is the unit for this head unit. Called by {@link Units#get}: once per process, and again only when
+     * an earlier call ran before the system properties were in.
+     */
     boolean detect(Context c);
 
     /** The volume of this unit, as the 0..1 value the slider shows and sets. */

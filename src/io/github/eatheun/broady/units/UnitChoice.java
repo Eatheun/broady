@@ -11,8 +11,7 @@ public final class UnitChoice {
 
     /**
      * Whether the firmware property marks the unit: it either starts a launcher from that property, or the property
-     * already names one. Reading a property starts a process, so {@code launcherProp} is only asked when the first
-     * value does not settle it.
+     * already names one. {@code launcherProp} is only asked when the first value does not settle it.
      */
     public static boolean byProperty(String startByFw, Supplier<String> launcherProp) {
         return "true".equals(startByFw) || notEmpty(launcherProp.get());
