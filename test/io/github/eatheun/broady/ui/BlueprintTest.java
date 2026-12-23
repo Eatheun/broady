@@ -118,17 +118,17 @@ public class BlueprintTest {
         assertTrue("a backdrop left out is plain", !at(file(TOP, "", ""), 1280, 720).map);
     }
 
-    /** Each card's minimum: the size of what it draws, and drive, which fills its area, at least 518 by 200. */
+    /** Each card's minimum: the size of what it draws, and for drive and media, which fill their area, the least they
+     *  can draw in. */
     @Test public void cardsGuardTheirOwnMinimums() {
         String[][] mins = {{"turn", "264", "100"}, {"speed", "264", "140"}, {"drive", "518", "200"},
-            {"media", "400", "260"}, {"shortcuts", "264", "248"}, {"clock", "410", "280"}, {"volume", "340", "90"},
+            {"media", "330", "220"}, {"shortcuts", "264", "248"}, {"clock", "410", "280"}, {"volume", "340", "90"},
             {"brightness", "340", "90"}};
         for (String[] m : mins) {
             float[] got = LayoutFile.min(m[0]);
             assertNotNull(m[0], got);
             near(m[0] + " width", Float.parseFloat(m[1]), got[0]);
             near(m[0] + " height", Float.parseFloat(m[2]), got[1]);
-            // Drive and media fill their area, so their 76-unit controls and 24-unit text fit at the minimum.
             assertEquals(m[0], "drive".equals(m[0]) || "media".equals(m[0]), LayoutFile.fills(m[0]));
         }
         assertNull(LayoutFile.min("custom:hello"));
@@ -274,6 +274,23 @@ public class BlueprintTest {
         assertNull(small.error);
         assertEquals(1, small.variant);
         assertEquals(Arrays.asList("drive", "media"), ids(small));
+    }
+
+    /**
+     * Solid loads on a unit a little short or narrow, as it did before the shell changed: 1280x660 and 1200x675 give
+     * its media card less than 400 by 260, so it is the compact card there.
+     */
+    @Test public void solidLoadsOnShorterAndNarrowerUnits() throws IOException {
+        String solid = read(SOLID);
+        for (int[] size : new int[][] {{1280, 660}, {1200, 675}}) {
+            String where = " at " + size[0] + "x" + size[1];
+            LayoutFile s = at(solid, size[0], size[1]);
+            assertNull("Solid" + where, s.error);
+            assertEquals(Arrays.asList("turn", "speed", "media", "shortcuts"), ids(s));
+            LayoutFile.Card media = s.cards().get(2);
+            assertTrue("media is under 400x260" + where, media.w < 400 || media.h < 260);
+            assertTrue("media is at least 330x220" + where, media.w >= 330 && media.h >= 220);
+        }
     }
 
     /**

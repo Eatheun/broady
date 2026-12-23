@@ -31,6 +31,9 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private final TextView appName, status, title, artist, pos, dur;
     private final Bar bar;
     private final Controls controls;
+    private final float appNameW;
+    /** The smallest card that shows everything. */
+    private static final float FULL_W = 400, FULL_H = 260;
     private final Handler h = new Handler(Looper.getMainLooper());
     /** The player icon and name are refreshed when an app is installed or removed. */
     private final Apps.Listener appsListener = this::show;
@@ -43,31 +46,39 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         }
     };
 
-    /** A media card filling its area of {@code w} by {@code h} units. Format 2 keeps it at 400 by 260 or more,
-     *  where the 76-unit controls and 24-unit text below fit; a smaller format 1 area drops the elapsed times. */
+    /**
+     * A media card filling its area of {@code w} by {@code h} units, at least the 330 by 220 the layout guards. From
+     * {@link #FULL_W} by {@link #FULL_H} it shows the cover, the player's state and the elapsed times; below that it is
+     * the compact card, with the title, artist, progress and controls only, so the 76-unit controls and 24-unit text
+     * still fit.
+     */
     public MediaCard(Context c, float w, float h) {
         super(c);
         setBackground(Ui.card());
-        float colX = 132, colW = w - 24 - colX, textW = w - 84 - colX, barY = h >= 260 ? 140 : 134;
+        boolean full = w >= FULL_W && h >= FULL_H;
+        float colX = full ? 132 : 16, colW = w - 24 - colX, textW = w - 84 - colX, top = full ? 72 : 40;
         art = Ui.add(this, new ImageView(c), 10, 10, 110, 110);
         Ui.clip(art, 14);
         appIcon = Ui.add(this, new ImageView(c), colX, 12, 24, 24);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        appName = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), colX + 32, 4, textW - 32, 32);
+        appNameW = textW - 32;
+        appName = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), colX + 32, 4, appNameW, 32);
         status = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, 38, textW, 32);
         heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), w - 84, 4, 76, 76);
         heart.setPadding(Env.px(20), Env.px(20), Env.px(20), Env.px(20));
         heart.setContentDescription(c.getString(R.string.cd_like));
         Ui.pressable(heart, -1);
         heart.setOnClickListener(v -> Media.get(c).like());
-        title = Ui.add(this, Ui.text(c, 24, Ui.bold, Ui.TEXT), colX, 72, textW, 32);
-        artist = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, 106, textW, 32);
-        bar = Ui.add(this, new Bar(c), colX, barY, colW, 8);
+        title = Ui.add(this, Ui.text(c, 24, Ui.bold, Ui.TEXT), colX, top, textW, 32);
+        artist = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, top + 34, textW, 32);
+        bar = Ui.add(this, new Bar(c), colX, top + 68, colW, 8);
         // The progress runs left to right in every language, so the elapsed time is always on the left.
         boolean rtl = Ui.layoutRtl;
-        pos = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX + colW - 70 : colX, 152, 70, 32);
-        dur = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX : colX + colW - 70, 152, 70, 32);
-        if (h < 260) {
+        pos = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX + colW - 70 : colX, top + 80, 70, 32);
+        dur = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX : colX + colW - 70, top + 80, 70, 32);
+        if (!full) {
+            art.setVisibility(View.GONE);
+            status.setVisibility(View.GONE);
             pos.setVisibility(View.GONE);
             dur.setVisibility(View.GONE);
         }
@@ -106,7 +117,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             int pad = Env.px(5);
             appIcon.setPadding(pad, pad, pad, pad);
         }
-        appName.setText(app != null ? app.label : c.getString(R.string.media_music));
+        Ui.wholeIn(appName, app != null ? app.label : c.getString(R.string.media_music), 24, appNameW);
         heart.setVisibility(View.GONE);
         if (!Media.allowed(c)) {
             status.setText(c.getString(R.string.media_player));

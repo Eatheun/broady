@@ -33,6 +33,12 @@ public final class Clock {
         return new SimpleDateFormat(DateFormat.getBestDateTimePattern(l, "EEEEdMMMM"), l).format(d);
     }
 
+    /** The date with the day and month cut short, for the narrow clock in the shell. */
+    public static String shortDate(Context c, Date d) {
+        Locale l = Env.locale(c);
+        return new SimpleDateFormat(DateFormat.getBestDateTimePattern(l, "EEEdMMM"), l).format(d);
+    }
+
     public static IntentFilter filter() {
         IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
         f.addAction(Intent.ACTION_TIME_CHANGED);

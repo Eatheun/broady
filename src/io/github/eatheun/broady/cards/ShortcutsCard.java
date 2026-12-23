@@ -129,7 +129,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
                 iv.setImageDrawable(a.icon.drawable(getResources()));
                 iv.setBackground(null);
                 iv.setPadding(0, 0, 0, 0);
-                labels[i].setText(a.label);
+                Ui.wholeIn(labels[i], a.label, 24, 84);
                 cells[i].setContentDescription(a.label);
             } else {
                 iv.setImageResource(R.drawable.ic_add);
@@ -138,7 +138,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
                 int pad = Env.px(14);
                 iv.setPadding(pad, pad, pad, pad);
                 String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
-                labels[i].setText(label);
+                Ui.wholeIn(labels[i], label, 24, 84);
                 cells[i].setContentDescription(label);
             }
         }

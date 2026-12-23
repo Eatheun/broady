@@ -104,8 +104,9 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, tap);
         } else {
             turnBox.setVisibility(View.GONE);
-            foot = c.getString(Media.allowed(c) ? R.string.nav_off_footer : R.string.nav_need_notif);
-            spoken = foot;
+            boolean allowed = Media.allowed(c);
+            foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
+            spoken = c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif);
         }
         Ui.textIn(footText, foot, 24, footW);
         navPanel.setContentDescription(spoken);

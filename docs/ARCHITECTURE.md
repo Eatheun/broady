@@ -119,7 +119,8 @@ direction. The labels live in
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
-Text is 24 units or more and touch targets 76 units or more on every screen; the text size choice is Normal
+Text is 24 units or more and touch targets 76 units or more on every screen Broady draws; Android's own
+dialogs, such as the app menus All Apps opens, keep the system's sizes. The text size choice is Normal
 or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
 and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box.
 
@@ -206,9 +207,10 @@ blueprint, fills the screen:
   a panel reaches into the margin and gutters around its area, so the cards on it sit inside it.
 - **The cards.** Each `home` card takes the area of `col`, `row`, `cols` and `rows`, counted from 1 at the
   start edge and the top: `turn`, `speed`, `drive`, `media`, `shortcuts`, `clock`, `volume`,
-  `brightness` or `custom:<id>`. Each card but `drive` and a custom card keeps the size it draws at,
-  centred in its area, and needs at least that much room: turn 264x100, speed 264x140, drive 518x200,
-  media 330x220, shortcuts 264x248, clock 410x280, volume and brightness 340x90 units (`LayoutFile.min`).
+  `brightness` or `custom:<id>`. `drive`, `media` and a custom card fill their area; each other card keeps
+  the size it draws at, centred in its area. Each needs at least this much room: turn 264x100, speed
+  264x140, drive 518x200, media 330x220, shortcuts 264x248, clock 410x280, volume and brightness 340x90
+  units (`LayoutFile.min`). Media below 400x260 is the compact card: no cover, player state or times.
 - **Variants.** Each entry in `variants` has a `maxWidth`; the first whose `maxWidth` the window is no
   wider than replaces the shell, backdrop, panels or cards it gives, and keeps the rest.
 - **The look.** A layout never sets a colour; the look comes from `theme.css` only.

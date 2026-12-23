@@ -17,14 +17,17 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /**
- * The speed panel on Home gives its own status texts a box 96 design units wide and 58 tall, in 15-unit
- * sans-serif-medium, beside the speedometer. Each of those texts must fit the box in full at the normal text size,
- * in every language the app ships; a longer one would end in an ellipsis.
+ * The drive status texts on Home are 24 units and must fit their boxes in full at the normal text size, in every
+ * language the app ships; a longer one would end in an ellipsis. Each box is the smallest its card draws it, with the
+ * speedometer shown: the speed card's destination, 106 wide and 58 tall beside the pin, and its hint, 132 by 48 under
+ * it; the drive card's footer, 244 by 42 at the card's least width of 518; and the conditions in a top or bottom
+ * shell, 134 by 32.
  *
  * <p>The widths are the advance widths of Roboto Medium, the font Android 10 draws sans-serif-medium with, from the
  * hmtx table of Roboto-Medium.ttf in AOSP platform/external/roboto-fonts (android10-release): 2048 units to the em,
- * ascender 1900, descender -500. Kerning is left out; in Roboto it only narrows text. Lines break at spaces, with as
- * many words on a line as fit.
+ * ascender 1900, descender -500. The hint and the conditions are in Roboto Regular, which is no wider, so they are
+ * measured the same way. Kerning is left out; in Roboto it only narrows text. Lines break at spaces, with as many
+ * words on a line as fit.
  */
 public class SpeedPanelTextTest {
     private static final float UPEM = 2048, ASCENDER = 1900, DESCENDER = -500;
@@ -39,14 +42,33 @@ public class SpeedPanelTextTest {
         1139, 1166, 1153, 1163, 720, 1058, 682, 1138, 1014, 1522, 1031, 997, 1031, 578,
     };
 
-    /** The panel's text box with the speedometer shown: from 158 to 254 across and from 28 to 86 down. */
-    private static final float SIZE = 15, WIDTH = 254 - 158, HEIGHT = 86 - 28;
+    private static final float SIZE = 24;
 
-    /** The texts the panel shows when the navigation app has not written one. */
-    private static final String[] KEYS = {"nav_active_footer", "nav_off_short", "nav_need_notif_short"};
+    /** The texts the speed card and the drive card show when the navigation app has not written one. */
+    private static final String[] NAV = {"nav_active_footer", "nav_off_short", "nav_need_notif_short"};
+    private static final String[] CONDITIONS = {"weather_allow_location", "weather_clear", "weather_cloudy",
+        "weather_drizzle", "weather_fog", "weather_partly", "weather_rain", "weather_rain_heavy", "weather_rain_light",
+        "weather_rain_moderate", "weather_snow", "weather_thunder", "weather_waiting_gps"};
 
-    @Test public void everyPanelTextFitsItsLinesInEveryLanguage() throws Exception {
-        int lines = (int) (HEIGHT / ((ASCENDER - DESCENDER) / UPEM * SIZE));
+    @Test public void theSpeedCardDestinationFitsTwoLines() throws Exception {
+        fits(NAV, 254 - 148, 86 - 28);
+    }
+
+    @Test public void theSpeedCardHintFitsOneLine() throws Exception {
+        fits(new String[] {"nav_hint"}, 254 - 122, 48);
+    }
+
+    @Test public void theDriveCardFooterFitsOneLine() throws Exception {
+        fits(NAV, 518 - 184 - 10 - 80, 42);
+    }
+
+    @Test public void theShellConditionsFitOneLine() throws Exception {
+        fits(CONDITIONS, 200 - 66, 32);
+    }
+
+    /** Each of {@code keys}, in every strings.xml, wrapped at {@code width} fits the lines {@code height} holds. */
+    private static void fits(String[] keys, float width, float height) throws Exception {
+        int lines = (int) (height / ((ASCENDER - DESCENDER) / UPEM * SIZE));
         File[] dirs = new File("res").listFiles((d, name) -> name.equals("values") || name.startsWith("values-"));
         assertNotNull("run from the project folder", dirs);
         int languages = 0;
@@ -55,11 +77,11 @@ public class SpeedPanelTextTest {
             if (!file.isFile()) continue;
             languages++;
             Map<String, String> strings = read(file);
-            for (String key : KEYS) {
+            for (String key : keys) {
                 String text = strings.get(key);
                 assertNotNull(file + " has no " + key, text);
-                List<String> wrapped = wrap(text);
-                assertTrue(file + " " + key + " needs " + wrapped.size() + " lines, the panel has " + lines + ": "
+                List<String> wrapped = wrap(text, width);
+                assertTrue(file + " " + key + " needs " + wrapped.size() + " lines, the box has " + lines + ": "
                         + wrapped, wrapped.size() <= lines);
             }
         }
@@ -67,13 +89,13 @@ public class SpeedPanelTextTest {
     }
 
     /** The lines a text breaks into at spaces. A word wider than the box fails the test. */
-    private static List<String> wrap(String text) {
+    private static List<String> wrap(String text, float width) {
         List<String> lines = new ArrayList<String>();
         String line = "";
         for (String word : text.split(" ")) {
-            assertTrue("\"" + word + "\" is wider than the panel", width(word) <= WIDTH);
+            assertTrue("\"" + word + "\" is wider than the box", width(word) <= width);
             String longer = line.isEmpty() ? word : line + " " + word;
-            if (width(longer) <= WIDTH) {
+            if (width(longer) <= width) {
                 line = longer;
             } else {
                 lines.add(line);
