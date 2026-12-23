@@ -106,9 +106,12 @@ arahnya.
 Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (normal atau lebih besar), tema kontras
 tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tidak punya teks yang
 terbaca membawa deskripsi lisan, jalur level volume dan kecerahan dikenali sebagai kontrol
-adjustable yang benar beserta nilainya, dan di layar milik Broady sendiri teks minimal 24 unit serta
-target sentuh minimal 76 unit (dialog Android memakai ukuran sistem), satu unit adalah satu piksel
-pada layar 1280x720 dengan 160 dpi. Pemeriksaan otomatis hanya mencakup
+adjustable yang benar beserta nilainya, dan Broady menata layarnya sendiri dengan teks minimal 24 unit
+serta target sentuh minimal 76 unit (dialog Android memakai ukuran sistem), satu unit adalah satu
+piksel pada layar 1280x720 dengan 160 dpi. Dengan tata letak format 2, seperti semua tata letak
+bawaan Broady, Home dan bilahnya mempertahankan ukuran itu di layar mana pun. Semua Aplikasi,
+Pengaturan, dan Home format 1 ditata untuk 1280x720 lalu diskalakan agar muat, jadi di layar dengan
+unit lebih sedikit, misalnya 1024x600, ketiganya tampil lebih kecil. Pemeriksaan otomatis hanya mencakup
 terjemahan, deskripsi lisan, dan ukuran teks serta target di Home. Pemeriksaan dengan pembaca layar
 di head unit nyata masih harus dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
 

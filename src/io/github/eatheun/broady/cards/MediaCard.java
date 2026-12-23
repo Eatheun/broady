@@ -31,7 +31,6 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private final TextView appName, status, title, artist, pos, dur;
     private final Bar bar;
     private final Controls controls;
-    private final float appNameW;
     /** The smallest card that shows everything. */
     private static final float FULL_W = 400, FULL_H = 260;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -61,8 +60,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         Ui.clip(art, 14);
         appIcon = Ui.add(this, new ImageView(c), colX, 12, 24, 24);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        appNameW = textW - 32;
-        appName = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), colX + 32, 4, appNameW, 32);
+        appName = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), colX + 32, 4, textW - 32, 32);
         status = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, 38, textW, 32);
         heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), w - 84, 4, 76, 76);
         heart.setPadding(Env.px(20), Env.px(20), Env.px(20), Env.px(20));
@@ -117,7 +115,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             int pad = Env.px(5);
             appIcon.setPadding(pad, pad, pad, pad);
         }
-        Ui.wholeIn(appName, app != null ? app.label : c.getString(R.string.media_music), 24, appNameW);
+        appName.setText(app != null ? app.label : c.getString(R.string.media_music));
         heart.setVisibility(View.GONE);
         if (!Media.allowed(c)) {
             status.setText(c.getString(R.string.media_player));

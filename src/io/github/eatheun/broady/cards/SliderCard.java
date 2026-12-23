@@ -36,6 +36,8 @@ public final class SliderCard extends FrameLayout {
         public void unwatch();
     }
 
+    /** Wide enough for "100%" at 24 units. */
+    private static final float PCT_W = 64;
     private final Source src;
     private final Slider slider;
     private final TextView pct;
@@ -53,12 +55,12 @@ public final class SliderCard extends FrameLayout {
         // Spoken name and a proper adjustable role, so a screen reader can hear and move it.
         slider.setContentDescription(label);
         slider.setFocusable(true);
-        pct = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 273, 40, 56, 36);
+        pct = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 272, 40, PCT_W, 36);
         pct.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         slider.listener = new Slider.Listener() {
             @Override public void onChange(float v) {
                 src.set(v);
-                pct.setText(Math.round(v * 100) + "%");
+                showPct(v);
             }
 
             @Override public void onRelease() {
@@ -72,7 +74,11 @@ public final class SliderCard extends FrameLayout {
         if (slider.dragging) return;
         float v = LevelSteps.clamp(src.get());
         slider.set(v);
-        pct.setText(Math.round(v * 100) + "%");
+        showPct(v);
+    }
+
+    private void showPct(float v) {
+        Ui.textIn(pct, Math.round(v * 100) + "%", 24, PCT_W);
     }
 
     @Override protected void onAttachedToWindow() {
