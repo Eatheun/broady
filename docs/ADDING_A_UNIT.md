@@ -42,6 +42,9 @@ translated labels with an untranslated unit name.
 
 `SliderCard.Source` is reused for volume and brightness so a unit changes the value a slider works
 with without touching the slider view.
+A unit that keeps a preference file of its own, as `NwdUnit` keeps `volume`, opens it with
+`Env.prefs`, and adds its name to `HomeActivity.START_PREFS` when Home reads it while it is built, so
+it is loaded off the main thread at start.
 `LocalAdb` runs a command over the unit's own ADB on 127.0.0.1:5555, which needs no computer. Broady
 runs one to switch the home screen, and an approved custom card can run one through its `broady`
 bridge, only with its own system-command approval or while developer mode is on, with USB

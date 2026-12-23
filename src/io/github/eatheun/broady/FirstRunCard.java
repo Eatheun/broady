@@ -46,12 +46,9 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     /** The preview is mirrored as Home is: a format 2 start shell that the menu position puts at the end edge. */
     private final boolean mirror;
 
-    /**
-     * The card's own preferences: whether it was ever closed with Done, and the grants Broady had then and since.
-     * Always through the application context, so once they are loaded no caller looks at the disk again.
-     */
+    /** The card's own preferences: whether it was ever closed with Done, and the grants Broady had then and since. */
     static SharedPreferences prefs(Context c) {
-        return c.getApplicationContext().getSharedPreferences("firstrun", Context.MODE_PRIVATE);
+        return Env.prefs(c, "firstrun");
     }
 
     /** The grants Broady has now, as {@link FirstRun} bits. On some units this starts a process: not on the UI thread. */

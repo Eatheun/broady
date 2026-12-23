@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.units.LocalAdb;
 
@@ -73,7 +74,7 @@ public final class CustomCards {
     }
 
     private static SharedPreferences prefs(Context c) {
-        return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return Env.prefs(c, PREFS);
     }
 
     /** The checked snapshots, in Broady's private storage. */

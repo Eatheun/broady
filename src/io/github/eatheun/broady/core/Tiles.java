@@ -44,7 +44,8 @@ public final class Tiles {
     private static boolean hidden;
 
     private final Context ctx;
-    private final File dir;
+    /** The disk cache, set by the tile thread, the only one that uses it, so the main thread never looks at the disk. */
+    private File dir;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final LruCache<String, Bitmap> mem = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap b) {
@@ -80,7 +81,6 @@ public final class Tiles {
 
     private Tiles(Context c) {
         ctx = c;
-        dir = new File(c.getCacheDir(), "maptiles");
         Thread t = new Thread(this::work, "tiles");
         t.setDaemon(true);
         t.start();
@@ -165,6 +165,7 @@ public final class Tiles {
     }
 
     private void work() {
+        dir = new File(ctx.getCacheDir(), "maptiles");
         while (true) {
             String key;
             synchronized (cache) {

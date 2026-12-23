@@ -8,6 +8,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.custom.CustomCards;
@@ -36,8 +38,10 @@ import io.github.eatheun.broady.core.TileSource;
  *
  * <p>In recovery mode every custom file is off, so no user file is read and the built-in look is used.
  *
- * <p>The files are read once and kept. Nothing is read again while the app is idle and nothing is read while a screen
- * is drawn; {@link #reload} is the only way to read them again.
+ * <p>The files are read once and kept. HomeActivity reads the user's files with {@link #preload} off the main thread
+ * before it builds Home, so the theme, the layout for each screen size and the tile source are then made from what was
+ * read. Nothing is read again while the app is idle and nothing is read while a screen is drawn; {@link #reload} is
+ * the only way to read them again.
  */
 public final class Look {
     private static final String TAG = "Broady";
@@ -50,6 +54,19 @@ public final class Look {
     private static float layoutS;
     private static boolean layoutOwn, tilesRead;
     private static TileSource tiles;
+    /** The user's files as read from Broady's folder, by name; a name with no entry is read when it is next needed. */
+    private static final Map<String, UserFile> files = new HashMap<>();
+
+    /** A user's file: whether it is in Broady's folder, and its text, null when there is none or it does not read. */
+    private static final class UserFile {
+        final boolean exists;
+        final String text;
+
+        UserFile(boolean exists, String text) {
+            this.exists = exists;
+            this.text = text;
+        }
+    }
 
     private Look() { }
 
@@ -85,12 +102,18 @@ public final class Look {
         return tiles;
     }
 
+    /** Read the user's files now, on the calling thread, so the next theme, layout and tile source read none of them. */
+    public static synchronized void preload(Context c) {
+        for (String name : new String[] {THEME_NAME, LAYOUT_NAME, TILES_NAME}) file(c, name);
+    }
+
     /** Forget the files, so the next {@link #theme(Context)}, {@link #layout} and {@link #tiles} read them again. */
     public static synchronized void reload() {
         theme = null;
         layout = null;
         layoutW = layoutH = -1;
         tilesRead = false;
+        files.clear();
     }
 
     private static ThemeFile readTheme(Context c) {
@@ -140,23 +163,35 @@ public final class Look {
 
     /** True when a user has put a file of this name in Broady's folder, whether or not it reads. */
     private static boolean userExists(Context c, String name) {
-        File d = dir(c);
-        return d != null && new File(d, name).isFile();
+        return file(c, name).exists;
     }
 
     /** A user's file from Broady's folder, or null when there is none or it cannot be read. */
     private static String user(Context c, String name) {
+        return file(c, name).text;
+    }
+
+    /** A user's file as read since the last {@link #reload}, read from Broady's folder the first time it is asked for. */
+    private static UserFile file(Context c, String name) {
+        UserFile f = files.get(name);
+        if (f == null) {
+            f = readUser(c, name);
+            files.put(name, f);
+        }
+        return f;
+    }
+
+    private static UserFile readUser(Context c, String name) {
         File d = dir(c);
-        if (d == null) return null;
-        File f = new File(d, name);
-        if (!f.isFile()) return null;
+        File f = d == null ? null : new File(d, name);
+        if (f == null || !f.isFile()) return new UserFile(false, null);
         InputStream in = null;
         try {
             in = new FileInputStream(f);
             // A layout of 16 KB or more is refused unread: one byte past the limit is enough for LayoutFile to say so.
-            return read(in, LAYOUT_NAME.equals(name) ? LayoutFile.MAX_BYTES + 1 : Integer.MAX_VALUE);
+            return new UserFile(true, read(in, LAYOUT_NAME.equals(name) ? LayoutFile.MAX_BYTES + 1 : Integer.MAX_VALUE));
         } catch (IOException | RuntimeException e) {
-            return null;
+            return new UserFile(true, null);
         } finally {
             close(in);
         }

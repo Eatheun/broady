@@ -41,9 +41,12 @@ the sidebar and a format 1 Home live in a single 1280x720 "stage" that is scaled
 fit the window; the first-run card has a stage of its own, over the whole window. Switching screens
 only changes visibility, so there is no activity transition and no second activity to bring back.
 
-Only what is shown is built. Home, with its shell, is built in `onCreate`, from the display size,
-so the first frame already shows Home; the log line `Home drawn` (tag `Broady`) marks that frame.
-All Apps, Settings and the sidebar are built on their first visit.
+Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
+preference files, the crash marks and recovery mode, and the user's `theme.css`, `layout.json` and
+`tiles.json`. Until they are in, the window shows a plain backdrop in the built-in light theme's window
+colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
+those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
+that draws Home. All Apps, Settings and the sidebar are built on their first visit.
 
 Nothing is updated in place: a change builds again only what it touches. When the screen size, the
 theme, the language, the text size, high contrast, reduced motion, the custom files switch or the
@@ -128,9 +131,9 @@ can be changed without rebuilding, and so a head unit can be given its own witho
 - `res/raw/fallback.json` - the built-in fallback, Column, which Home uses when the active layout
   cannot be used on the screen.
 
-All are read by `ui/Look.java`: the theme once when the activity starts and again when the day or night
-theme changes, and only the active layout, once for each window size, so nothing is read while the
-interface is idle. A unit can override `theme.css` or `layout.json` by putting a file of the
+All are read by `ui/Look.java`: the user's files once when the activity starts, on its background
+thread, and again when the day or night theme changes; the theme is made from them once, and only the
+active layout, once for each window size, so nothing is read while the interface is idle. A unit can override `theme.css` or `layout.json` by putting a file of the
 same name in Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on its
 shared storage, which wins over the one in the APK unless recovery mode is on (see
 [Custom cards](#custom-cards)).
@@ -391,7 +394,9 @@ each app was opened), `media` (the app that played last), `volume` (the learned 
 method), `weather` (the last result), `fix` (the last position, which `Loc` saves for the next
 start), `cards` (custom-card approvals, recent crashes and recovery mode; developer mode is never
 saved), and `firstrun` (whether the first-run card was closed with Done, and the grants Broady had
-then and since).
+then and since). Each is opened through the application context (`Env.prefs`), and `HomeActivity`
+loads them on its start thread before it builds Home, so the main thread never waits for one to be
+read from disk.
 
 ## Units
 

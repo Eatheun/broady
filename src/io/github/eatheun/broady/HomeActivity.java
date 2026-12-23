@@ -45,9 +45,11 @@ import io.github.eatheun.broady.units.Units;
  * and the first-run card on a stage of its own over the whole window; switching screens only changes visibility,
  * without opening a new Activity.
  *
- * <p>Only what is shown is built. Home, with its shell, is built in {@link #onCreate} from the display size, before
- * the first frame; All Apps, Settings and the sidebar are built on first visit. A setting change drops what it
- * touches and builds again only the part of it that is up; a hidden screen it drops is built fresh when next shown.
+ * <p>Only what is shown is built. {@link #onCreate} loads, on a background thread, the preferences and the user's files
+ * Home is built from; until they are in, the window shows its plain backdrop, and then Home, with its shell, is built
+ * once, in the theme and layout they give, at the window's size. All Apps, Settings and the sidebar are built on first
+ * visit. A setting change drops what it touches and builds again only the part of it that is up; a hidden screen it
+ * drops is built fresh when next shown.
  *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
@@ -56,6 +58,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     static final int REQ_LOC = 1;
     /** The gap between the content and the screen edge on the side away from the menu bar. */
     private static final float FAR_EDGE = 24;
+    /**
+     * The preference files the main thread reads while Home is built and shown, loaded off it at start ({@link #load}).
+     * Each is opened through {@link Env#prefs}, so none of them is looked up on disk again.
+     */
+    private static final String[] START_PREFS = {CustomCards.PREFS, "ui", "fix", "apps", "shortcuts", "weather", "media",
+        "volume", "firstrun"};
 
     private FrameLayout root, stage;
     private Sidebar sidebar;
@@ -82,6 +90,10 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     private boolean locationBlocked;
     /** Between onStart and onStop: Broady can be seen. */
     private boolean started;
+    /** Between onResume and onPause. */
+    private boolean resumed;
+    /** The start files are loaded, so Home can be built: from here on the lifecycle does its work. */
+    private boolean ready;
 
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -105,31 +117,18 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         // In a debug build, StrictMode reports disk and exec work on the main thread from here on, the whole start included.
         DebugStrict.enable();
         super.onCreate(b);
-        // Read the system properties once, on a background thread, so the unit detection below forks nothing here.
+        // Read the system properties once, on a background thread, so the unit detection forks nothing here.
         HomeSwitch.preload();
-        // Recovery first: crashes are marked from here on, and repeated ones turn every custom file off before any
-        // card is built.
-        CustomCards.startup(this);
-        CustomCards.hotReload = this::refreshCustomCards;
-        applyLocale();
-        Ui.loadDisplay(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        // The theme and the Home layout are read here, from a file the user may have replaced, and again only when the
-        // day or night theme changes: nothing looks at a file while a screen is drawn.
-        Ui.theme(Look.theme(this), Ui.wantDark(this));
-        windowColors();
         root = new FrameLayout(this) {
             @Override protected void onSizeChanged(final int w, final int h, int ow, int oh) {
                 super.onSizeChanged(w, h, ow, oh);
-                // Fallback only: Home is normally built below, before the first frame. This catches a display
-                // size that the metrics above did not report, and a later size change.
+                // Fallback only: Home is normally built at the window's size once the start files are loaded. This
+                // catches a window that had no size yet then, and a later size change.
                 if (w > 0 && h > 0) post(() -> build(w, h));
             }
         };
         setContentView(root);
-        // Build Home now, from the display size, so the first frame already shows it.
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        build(dm.widthPixels, dm.heightPixels);
         // The marker for the first frame that actually draws Home.
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override public boolean onPreDraw() {
@@ -139,14 +138,52 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
                 return true;
             }
         });
+        // Until the start files are loaded, off this thread, the window shows its plain backdrop: the built-in light
+        // theme's window colour, which the manifest theme sets. Then Home is built once, in the theme the files give.
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            load(app);
+            runOnUiThread(this::loaded);
+        }, "start").start();
+    }
+
+    /**
+     * Off the main thread, what building and showing Home reads from disk: the preference files, the crash marks - so
+     * repeated crashes turn every custom file off before any card is built, and crashes are marked from here on - and
+     * the user's theme, layout and tile source files.
+     */
+    private static void load(Context app) {
+        for (String name : START_PREFS) Env.prefs(app, name).getAll();
+        CustomCards.startup(app);
+        Look.preload(app);
+    }
+
+    /** The start files are loaded: build Home in the theme and layout they give, then do what resume waited for. */
+    private void loaded() {
+        if (isDestroyed()) return;
+        ready = true;
+        CustomCards.hotReload = this::refreshCustomCards;
+        applyLocale();
+        Ui.loadDisplay(this);
+        // The theme and the Home layout come from files the user may have replaced, read again only when the day or
+        // night theme changes: nothing looks at a file while a screen is drawn.
+        Ui.theme(Look.theme(this), Ui.wantDark(this));
+        windowColors();
+        // At the window's size, or the display's while the window has none yet.
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        boolean sized = root.getWidth() > 0 && root.getHeight() > 0;
+        build(sized ? root.getWidth() : dm.widthPixels, sized ? root.getHeight() : dm.heightPixels);
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
         Tiles.dropOld(this);
+        if (resumed) resume();
     }
 
     @Override protected void onDestroy() {
-        unregisterReceiver(tick);
-        Loc.get(this).remove(firstFix);
+        if (ready) {
+            unregisterReceiver(tick);
+            Loc.get(this).remove(firstFix);
+        }
         CustomCards.hotReload = null;
         super.onDestroy();
     }
@@ -199,6 +236,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
 
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        if (!ready) return;
         syncLocale();
         applyThemeIfAuto();
     }
@@ -258,14 +296,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
 
     /**
      * Read the grants the first-run card asks for, off the UI thread because on some units the home screen check starts
-     * a process, and load the card's preferences there too, so the UI thread reads them from memory; then put the card
-     * up, show the grants on it, or remember them.
+     * a process, then put the card up, show the grants on it, or remember them.
      */
     private void checkSetup() {
         final Context app = getApplicationContext();
         new Thread(() -> {
             final int now = FirstRunCard.grants(app);
-            FirstRunCard.prefs(app).getAll();
             runOnUiThread(() -> setupRead(now));
         }, "first-run").start();
     }
@@ -318,7 +354,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
      * built on first visit, in {@link #go}.
      */
     private void build(int w, int h) {
-        if (w <= 0 || h <= 0 || (w == builtW && h == builtH)) return;
+        if (!ready || w <= 0 || h <= 0 || (w == builtW && h == builtH)) return;
         builtW = w;
         builtH = h;
         float scrolled = stage != null && screen == Sidebar.SETTINGS && settings != null ? settings.position() : 0;
@@ -351,9 +387,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
 
     /**
      * Build Home, if it is not built yet, from the layout for the window's size: a format 2 Home fills the window under
-     * the stage, and a format 1 Home goes on the stage. Home is built before the first frame. Its cards go up once the
-     * window is attached, which before the first frame is right after it attaches and still before it is drawn, so
-     * each card is attached as it is added and one that throws is left out.
+     * the stage, and a format 1 Home goes on the stage. Its cards go up once the window is attached: at once when it
+     * already is, as it usually is by the time the start files are loaded, or else right after it attaches and still
+     * before it is drawn, so each card is attached as it is added and one that throws is left out.
      */
     private void ensureHome() {
         if (home != null) return;
@@ -556,6 +592,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
+        if (ready) resume();
+    }
+
+    /** In front with Home built: follow what changed meanwhile, start the GPS and the media watch, check the grants. */
+    private void resume() {
         syncLocale();
         applyThemeIfAuto();
         Loc.get(this).start();
@@ -565,7 +607,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     }
 
     @Override protected void onPause() {
-        Loc.get(this).stop();
+        resumed = false;
+        if (ready) Loc.get(this).stop();
         super.onPause();
     }
 

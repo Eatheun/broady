@@ -142,12 +142,12 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     private void remember(String pkg) {
         if (pkg == null || pkg.equals(lastPkg(ctx)) || Apps.get(ctx).find(pkg) == null) return;
         last = pkg;
-        ctx.getSharedPreferences("media", Context.MODE_PRIVATE).edit().putString("last", pkg).apply();
+        Env.prefs(ctx, "media").edit().putString("last", pkg).apply();
     }
 
     private static String lastPkg(Context c) {
         Media m = get(c);
-        if (m.last == null) m.last = c.getSharedPreferences("media", Context.MODE_PRIVATE).getString("last", "");
+        if (m.last == null) m.last = Env.prefs(c, "media").getString("last", "");
         return m.last;
     }
 
