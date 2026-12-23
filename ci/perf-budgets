@@ -5,9 +5,11 @@
 # memory on Home and hidden, the view count, the map's frames while parked
 # and APK size. The timing metrics, cold_start_ms, hot_start_ms,
 # janky_drive_pct and janky_drive_music_nav_pct, are report-only, and so
-# is parked_frames_per_min, all of Broady's frames while parked: ci/perf.sh
-# measures and prints them on every run, with no budget, because
-# emulation on GitHub's runners is slow and noisy. The two runs of the
+# are parked_frames_per_min, all of Broady's frames while parked, and the
+# CPU ticks, cpu_app_ticks_per_min and cpu_system_server_ticks_per_min,
+# over the drive with music and navigation: ci/perf.sh measures and prints
+# them on every run, with no budget, because emulation on GitHub's
+# runners is slow and noisy. The two runs of the
 # build at PR 9 in
 # https://github.com/Eatheun/broady/actions/runs/50974115863 measured a
 # 1551 ms cold start, a 428 ms hot start, and 98.9% and 66.1% janky
@@ -49,6 +51,12 @@
 # "Performance budgets" job are in; then each budget whose number those
 # runs show has fallen is tightened from them by the rule above, and none
 # is loosened.
+#
+# F6 adds the CPU tick counts to the drive with music and navigation as
+# report-only numbers; they have no budget. The values below stay until
+# F6's own build's two runs in CI's "Performance budgets" job are in;
+# then each budget whose number those runs show has fallen is tightened
+# from them by the rule above, and none is loosened.
 #
 # map_frames_parked is a count, not a measurement: the frames the map
 # draws over 60 s parked on Home, with a GPS fix a second that jitters by

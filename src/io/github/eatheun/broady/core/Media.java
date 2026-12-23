@@ -37,15 +37,23 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     private MediaController cur;
     private boolean watching;
     private String last;
+    // The last metadata and state the session reported, fetched once when the session is picked and
+    // refreshed only by its callbacks. Cards read these instead of calling the session for every
+    // title, artist, art, duration and position, which was a binder round trip into system_server
+    // for each one, several times per second while the progress tick ran.
+    private volatile MediaMetadata cachedMeta;
+    private volatile PlaybackState cachedState;
 
     private final MediaController.Callback cb = new MediaController.Callback() {
         @Override public void onPlaybackStateChanged(PlaybackState state) {
+            cachedState = state;
             // This one stopped: perhaps another app is playing.
             if (!playing()) start();
             changed();
         }
 
         @Override public void onMetadataChanged(MediaMetadata metadata) {
+            cachedMeta = metadata;
             changed();
         }
 
@@ -124,17 +132,30 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
 
     private void setCur(MediaController m) {
         if (cur != null && m != null && cur.getSessionToken().equals(m.getSessionToken())) {
+            refreshCache();
             changed();
             return;
         }
         if (cur != null) cur.unregisterCallback(cb);
         cur = m;
-        if (cur != null) cur.registerCallback(cb, main);
+        cachedMeta = null;
+        cachedState = null;
+        if (cur != null) {
+            cur.registerCallback(cb, main);
+            refreshCache();
+        }
         changed();
     }
 
+    /** One fetch of each from the current session, so the callbacks own them from here on. */
+    private void refreshCache() {
+        if (cur == null) return;
+        cachedMeta = cur.getMetadata();
+        cachedState = cur.getPlaybackState();
+    }
+
     private void changed() {
-        if (isPlaying(cur)) remember(cur.getPackageName());
+        if (playing() && cur != null) remember(cur.getPackageName());
         for (Listener l : new ArrayList<>(listeners)) l.onMediaChanged();
     }
 
@@ -177,7 +198,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     }
 
     private MediaMetadata meta() {
-        return cur == null ? null : cur.getMetadata();
+        return cachedMeta;
     }
 
     public String title() {
@@ -200,7 +221,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     }
 
     public Bitmap art() {
-        MediaMetadata m = meta();
+        MediaMetadata m = cachedMeta;
         if (m == null) return null;
         String[] keys = {MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART,
             MediaMetadata.METADATA_KEY_DISPLAY_ICON};
@@ -212,28 +233,29 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     }
 
     public long duration() {
-        MediaMetadata m = meta();
+        MediaMetadata m = cachedMeta;
         return m == null ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
     }
 
+    /** The position now, computed from the cached state's last reported position and speed. */
     public long position() {
-        PlaybackState s = cur == null ? null : cur.getPlaybackState();
+        PlaybackState s = cachedState;
         if (s == null) return 0;
-        long pos = s.getPosition();
-        if (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0) {
-            pos += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
-        }
-        long d = duration();
-        return Math.max(0, d > 0 ? Math.min(pos, d) : pos);
+        return MediaProgress.positionAt(s.getPosition(), s.getLastPositionUpdateTime(), s.getPlaybackSpeed(),
+                SystemClock.elapsedRealtime(), s.getState() == PlaybackState.STATE_PLAYING, duration());
     }
 
     public boolean playing() {
-        return isPlaying(cur);
+        return isPlaying(cachedState);
     }
 
+    private static boolean isPlaying(PlaybackState s) {
+        return s != null && MediaProgress.isPlaying(s.getState());
+    }
+
+    /** For picking among the sessions on a list change only; the current session is read from the cache. */
     private static boolean isPlaying(MediaController m) {
-        PlaybackState s = m == null ? null : m.getPlaybackState();
-        return s != null && (s.getState() == PlaybackState.STATE_PLAYING || s.getState() == PlaybackState.STATE_BUFFERING);
+        return m != null && isPlaying(m.getPlaybackState());
     }
 
     public void playPause() {
@@ -252,7 +274,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
 
     /** The playing app's own "like" action (for example Save to Liked Songs in Spotify), when it has one. */
     public PlaybackState.CustomAction likeAction() {
-        PlaybackState s = cur == null ? null : cur.getPlaybackState();
+        PlaybackState s = cachedState;
         if (s == null) return null;
         for (PlaybackState.CustomAction a : s.getCustomActions()) {
             String n = (a.getAction() + " " + a.getName()).toLowerCase(Locale.ROOT);

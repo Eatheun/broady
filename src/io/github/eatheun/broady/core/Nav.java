@@ -29,14 +29,21 @@ public final class Nav {
         listeners.remove(l);
     }
 
+    /** True when the instruction now held is already this one, so a repost needs no redraw. */
+    public static boolean unchanged(String p, String s, String f) {
+        return active && NotifText.same(primary, p) && NotifText.same(secondary, s) && NotifText.same(footer, f);
+    }
+
+    /** Store a new instruction. A repost of the text already held updates the icon and opener silently and wakes nobody. */
     public static void set(String p, String s, String f, Bitmap i, PendingIntent o) {
+        boolean textChanged = !unchanged(p, s, f);
         active = true;
         primary = p;
         secondary = s;
         footer = f;
         icon = i;
         open = o;
-        changed();
+        if (textChanged) changed();
     }
 
     public static void clear() {
