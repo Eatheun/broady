@@ -42,8 +42,8 @@ fit the window; the first-run card has a stage of its own, over the whole window
 only changes visibility, so there is no activity transition and no second activity to bring back.
 
 Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
-preference files, the crash marks and recovery mode, and the user's `theme.css`, `layout.json` and
-`tiles.json`. Until they are in, the window shows a plain backdrop in the built-in light theme's window
+preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json` and
+`tiles.json`, and the custom cards that layout names, checked. Until they are in, the window shows a plain backdrop in the built-in light theme's window
 colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
 those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
 that draws Home, and Broady reports that frame to Android with `reportFullyDrawn`, which logs it as
@@ -134,7 +134,7 @@ can be changed without rebuilding, and so a head unit can be given its own witho
   cannot be used on the screen.
 
 All are read by `ui/Look.java`: the user's files once when the activity starts, on its background
-thread, and again when the day or night theme changes; the theme is made from them once, and only the
+thread, and again, also off the main thread, when the day or night theme changes; the theme is made from them once, and only the
 active layout, once for each window size, so nothing is read while the interface is idle. A unit can override `theme.css` or `layout.json` by putting a file of the
 same name in Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on its
 shared storage, which wins over the one in the APK unless recovery mode is on (see
@@ -326,7 +326,8 @@ reach, `PageWatch` decides when a running page is taken off Home, `BridgeRules` 
 and every load, and `Recovery` decides when repeated crashes mean recovery mode. `CustomCards` is the only
 place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
 flag, and, while Home's layout names a custom card, watches the folder and its subfolders so saving a file
-reloads Home, even for a card that is not on screen. `CustomCard` creates the web view, and asks for approval,
+reloads Home, even for a card that is not on screen. The cards Home's layout names are checked off the main
+thread at start and when the day or night theme changes, and the folders to watch are listed off it. `CustomCard` creates the web view, and asks for approval,
 only while the card is on screen - Home shown and Broady in front - and destroys it when Home is hidden,
 another app comes in front, or the card leaves, so a layout without a `custom:` card never loads the engine;
 it serves the page from the snapshot and answers every request the engine asks about through `CardRequests`

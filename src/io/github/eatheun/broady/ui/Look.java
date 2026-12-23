@@ -39,9 +39,9 @@ import io.github.eatheun.broady.core.TileSource;
  * <p>In recovery mode every custom file is off, so no user file is read and the built-in look is used.
  *
  * <p>The files are read once and kept. HomeActivity reads the user's files with {@link #preload} off the main thread
- * before it builds Home, so the theme, the layout for each screen size and the tile source are then made from what was
- * read. Nothing is read again while the app is idle and nothing is read while a screen is drawn; {@link #reload} is
- * the only way to read them again.
+ * before it builds Home, and again the same way when the day or night theme changes, so the theme, the layout for each
+ * screen size and the tile source are then made from what was read. Nothing is read again while the app is idle and
+ * nothing is read while a screen is drawn; besides {@link #preload}, only {@link #reload} has them read again.
  */
 public final class Look {
     private static final String TAG = "Broady";
@@ -77,12 +77,17 @@ public final class Look {
     }
 
     /** The Home layout for a screen of this size in pixels, at the units {@link Ui#init} set, read once for that size. */
-    public static synchronized LayoutFile layout(Context c, int width, int height) {
-        if (layout == null || layoutW != width || layoutH != height || layoutS != Env.s) {
-            layout = readLayout(c, width, height);
+    public static LayoutFile layout(Context c, int width, int height) {
+        return layout(c, width, height, Env.s);
+    }
+
+    /** The Home layout for a screen of this size in pixels at {@code scale} pixels to the unit, read once per size. */
+    public static synchronized LayoutFile layout(Context c, int width, int height, float scale) {
+        if (layout == null || layoutW != width || layoutH != height || layoutS != scale) {
+            layout = readLayout(c, width, height, scale);
             layoutW = width;
             layoutH = height;
-            layoutS = Env.s;
+            layoutS = scale;
         }
         return layout;
     }
@@ -102,9 +107,17 @@ public final class Look {
         return tiles;
     }
 
-    /** Read the user's files now, on the calling thread, so the next theme, layout and tile source read none of them. */
-    public static synchronized void preload(Context c) {
-        for (String name : new String[] {THEME_NAME, LAYOUT_NAME, TILES_NAME}) file(c, name);
+    /**
+     * Read the user's files now, on the calling thread, in place of those read before: the next theme, layout and tile
+     * source are made from these and read none. Nothing waits on the look while the files are read.
+     */
+    public static void preload(Context c) {
+        Map<String, UserFile> read = new HashMap<>();
+        for (String name : new String[] {THEME_NAME, LAYOUT_NAME, TILES_NAME}) read.put(name, readUser(c, name));
+        synchronized (Look.class) {
+            reload();
+            files.putAll(read);
+        }
     }
 
     /** Forget the files, so the next {@link #theme(Context)}, {@link #layout} and {@link #tiles} read them again. */
@@ -126,16 +139,16 @@ public final class Look {
         return shipped;
     }
 
-    private static LayoutFile readLayout(Context c, int width, int height) {
+    private static LayoutFile readLayout(Context c, int width, int height, float scale) {
         if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + LAYOUT_NAME + " is not read");
         boolean own = userExists(c, LAYOUT_NAME);
-        String size = Math.round(width / Env.s) + "x" + Math.round(height / Env.s) + " units";
+        String size = Math.round(width / scale) + "x" + Math.round(height / scale) + " units";
         layoutOwn = false;
         // The active layout, then the built-in fallback when the active one cannot be used on this screen.
         for (int i = 0; i < 2; i++) {
             String from = i > 0 ? "the built-in fallback" : own ? LAYOUT_NAME : "the built-in " + LAYOUT_NAME;
             LayoutFile f = LayoutFile.read(i > 0 ? builtIn(c, R.raw.fallback) : own ? user(c, LAYOUT_NAME)
-                    : builtIn(c, R.raw.layout), width, height, Env.s, LayoutFile.CARDS);
+                    : builtIn(c, R.raw.layout), width, height, scale, LayoutFile.CARDS);
             if (f.error == null) {
                 layoutOwn = own && i == 0;
                 Log.i(TAG, "Home layout " + (f.name != null ? f.name : "of format " + f.format) + ", variant "

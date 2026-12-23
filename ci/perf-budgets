@@ -44,6 +44,11 @@
 # Tighten a budget in place as a later foundation PR lands and the number
 # really falls; do not loosen one to make a run pass.
 #
+# F5 keeps the values below until its own build's two runs in CI's
+# "Performance budgets" job are in; then each budget whose number those
+# runs show has fallen is tightened from them by the rule above, and none
+# is loosened.
+#
 # map_frames_parked is a count, not a measurement: the frames the map
 # draws over 60 s parked on Home, with a GPS fix a second that jitters by
 # under a pixel. It is not set from runs and has no margin. The map draws

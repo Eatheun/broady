@@ -9,6 +9,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -215,14 +216,18 @@ public final class CustomCards {
             Log.w(TAG, "card " + id + ": card.json has an unknown key '" + key + "', ignored");
     }
 
-    /** Tell the user a file is broken, once until the card loads clean or breaks elsewhere, and keep the log honest. */
+    /**
+     * Tell the user a file is broken, once until the card loads clean or breaks elsewhere, and keep the log honest. The
+     * message goes up on the main thread, whichever thread checked the card.
+     */
     private static void broken(Context c, String id, String file, int line, boolean hasLastGood) {
         Log.w(TAG, "card " + id + ": " + file + " is broken at line " + line);
         String where = file + ":" + line;
         if (where.equals(shownBroken.put(id, where))) return;
         Context app = c.getApplicationContext();
-        Toast.makeText(app, hasLastGood ? app.getString(R.string.card_broken, file, line)
-                : app.getString(R.string.card_broken_hidden, file, line), Toast.LENGTH_LONG).show();
+        String text = hasLastGood ? app.getString(R.string.card_broken, file, line)
+                : app.getString(R.string.card_broken_hidden, file, line);
+        main.post(() -> Toast.makeText(app, text, Toast.LENGTH_LONG).show());
     }
 
     // ---------- hot loading ----------
@@ -241,12 +246,20 @@ public final class CustomCards {
      * folder is missing, or that was dropped still comes back when its files are saved, and a layout without a custom
      * card watches nothing. A burst of file events - one save is several - is debounced into one {@link #hotReload},
      * which rebuilds Home, where {@link #load} checks the new version before it replaces the last working one. A
-     * rebuild starts watching afresh, so a new subfolder is watched from then on.
+     * rebuild starts watching afresh, so a new subfolder is watched from then on. The folders are listed on a thread
+     * of their own, so the Home build that calls this reads none of them.
      */
     public static synchronized void startWatching(Context c) {
         if (++watchers > 1) return;
-        File root = cardsRoot(c);
-        if (root != null) watchTree(root.isDirectory() ? root : root.getParentFile());
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            List<File> dirs = new ArrayList<File>();
+            File root = cardsRoot(app);
+            if (root != null) tree(root.isDirectory() ? root : root.getParentFile(), dirs);
+            synchronized (CustomCards.class) {
+                if (watchers > 0) for (File dir : dirs) watch(dir);
+            }
+        }, "card-watch").start();
     }
 
     public static synchronized void stopWatching() {
@@ -255,11 +268,12 @@ public final class CustomCards {
         observers.clear();
     }
 
-    private static void watchTree(File dir) {
+    /** {@code dir} and every folder in it, added to {@code into}. */
+    private static void tree(File dir, List<File> into) {
         if (!dir.isDirectory()) return;
-        watch(dir);
+        into.add(dir);
         File[] files = dir.listFiles();
-        if (files != null) for (File f : files) if (f.isDirectory()) watchTree(f);
+        if (files != null) for (File f : files) if (f.isDirectory()) tree(f, into);
     }
 
     /** The file events that mean a card changed. */

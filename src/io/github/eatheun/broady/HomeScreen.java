@@ -1,13 +1,16 @@
 package io.github.eatheun.broady;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Canvas;
 import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import io.github.eatheun.broady.cards.ClockCard;
 import io.github.eatheun.broady.cards.DriveCard;
@@ -55,19 +58,44 @@ final class HomeScreen extends FrameLayout {
     /** Mirror the grid: a start shell on the end side. Then x is measured from the other edge of a screen this wide. */
     private final boolean mirror;
     private final float width;
+    /** The custom cards already checked for this Home ({@link #check}), by card id, or null. */
+    private final Map<String, CardStore.Loaded> checked;
     private boolean watching;
 
     /**
      * Home for {@code layout}, on a screen {@code width} units wide; {@code menuAtEnd} says the menu position puts a
-     * start shell at the end edge.
+     * start shell at the end edge. A custom card in {@code checked}, which may be null, is built as it was checked
+     * there; any other is checked as it is built.
      */
-    HomeScreen(Activity a, LayoutFile layout, Shell.Nav nav, boolean menuAtEnd, float width) {
+    HomeScreen(Activity a, LayoutFile layout, Shell.Nav nav, boolean menuAtEnd, float width,
+            Map<String, CardStore.Loaded> checked) {
         super(a);
         this.a = a;
         this.layout = layout;
         this.nav = nav;
         this.width = width;
+        this.checked = checked;
         mirror = layout != null && layout.mirrored(menuAtEnd);
+    }
+
+    /**
+     * Check the custom cards {@code layout} names now, on the calling thread, off the main one, for the Home about to
+     * be built from it. A card whose check throws is left out of the result, so that Home checks it again and leaves
+     * it out there.
+     */
+    static Map<String, CardStore.Loaded> check(Context c, LayoutFile layout) {
+        Map<String, CardStore.Loaded> cards = new HashMap<>();
+        if (layout == null) return cards;
+        for (LayoutFile.Card card : layout.cards()) {
+            String id = LayoutFile.customCardId(card.id);
+            if (id == null || cards.containsKey(id)) continue;
+            try {
+                cards.put(id, CustomCards.load(c, id));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "custom card " + id + " was not checked ahead", e);
+            }
+        }
+        return cards;
     }
 
     /**
@@ -116,7 +144,8 @@ final class HomeScreen extends FrameLayout {
         String custom = LayoutFile.customCardId(id);
         if (custom != null) {
             // A missing, broken or stopped custom card is left out here; CustomCard decides approval and loading.
-            CardStore.Loaded loaded = CustomCards.load(a, custom);
+            CardStore.Loaded loaded = checked != null && checked.containsKey(custom) ? checked.get(custom)
+                    : CustomCards.load(a, custom);
             return loaded == null ? null : new CustomCard(a, loaded);
         }
         boolean grid = layout.format == LayoutFile.GRID;

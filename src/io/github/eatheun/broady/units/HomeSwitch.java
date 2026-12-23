@@ -59,7 +59,10 @@ public final class HomeSwitch {
         loading = true;
         ready = new CountDownLatch(1);
         new Thread(() -> {
-            for (String k : KEYS) synchronized (props) { props.put(k, readProp(k)); }
+            for (String k : KEYS) {
+                String v = readProp(k);
+                synchronized (props) { props.put(k, v); }
+            }
             synchronized (HomeSwitch.class) { loading = false; }
             ready.countDown();
         }, "props").start();
@@ -94,7 +97,8 @@ public final class HomeSwitch {
     /** Re-read one property on a background thread, then run {@code done} on that thread with the cache updated. */
     static void refresh(String key, Runnable done) {
         new Thread(() -> {
-            synchronized (props) { props.put(key, readProp(key)); }
+            String v = readProp(key);
+            synchronized (props) { props.put(key, v); }
             done.run();
         }, "props-refresh").start();
     }
