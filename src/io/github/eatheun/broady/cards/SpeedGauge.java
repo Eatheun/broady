@@ -34,7 +34,7 @@ public final class SpeedGauge extends View {
         num.setColor(Ui.TEXT);
         num.setTextAlign(Paint.Align.CENTER);
         unit.setTypeface(Ui.medium);
-        unit.setTextSize(Ui.pxf(18) * Ui.fontScale);
+        unit.setTextSize(Ui.pxf(24) * Ui.fontScale);
         unit.setColor(Ui.TEXT2);
         unit.setTextAlign(Paint.Align.CENTER);
     }

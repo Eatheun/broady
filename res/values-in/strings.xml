@@ -119,7 +119,7 @@
     <string name="settings_theme_title">Tema</string>
     <string name="settings_theme_desc">Terang keemasan, gelap, atau otomatis (gelap dari matahari terbenam sampai terbit).</string>
     <string name="settings_menu_pos_title">Posisi menu</string>
-    <string name="settings_menu_pos_desc">Sisi bilah menu di Semua Aplikasi dan Pengaturan.</string>
+    <string name="settings_menu_pos_desc">Sisi shell saat shell berada di sisi awal.</string>
     <string name="settings_speedo_title">Speedometer</string>
     <string name="settings_speedo_desc">Sembunyikan bila mobil sudah punya; keterangan perjalanan mengisi tempatnya.</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
@@ -147,8 +147,7 @@
     <string name="settings_speedunit_title">Satuan kecepatan</string>
     <string name="settings_speedunit_desc">Kilometer atau mil per jam pada speedometer.</string>
     <string name="settings_textsize_title">Ukuran teks</string>
-    <string name="settings_textsize_desc">Besarkan atau kecilkan teks di layar.</string>
-    <string name="text_small">Kecil</string>
+    <string name="settings_textsize_desc">Besarkan teks di layar.</string>
     <string name="text_normal">Normal</string>
     <string name="text_large">Besar</string>
     <string name="settings_contrast_title">Kontras tinggi</string>

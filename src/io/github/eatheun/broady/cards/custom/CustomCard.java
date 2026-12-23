@@ -176,9 +176,9 @@ public final class CustomCard extends FrameLayout {
         dialog = null;
         Log.i(TAG, "card " + id + " was not approved");
         float w = Math.max(1f, getWidth() / Env.s - 40), h = Math.max(1f, getHeight() / Env.s - 40);
-        note = Ui.text(activity, 18, Ui.regular, Ui.TEXT2);
+        note = Ui.text(activity, 24, Ui.regular, Ui.TEXT2);
         note.setSingleLine(false);
-        Ui.textIn(note, activity.getString(R.string.card_denied), 18, w, h);
+        Ui.textIn(note, activity.getString(R.string.card_denied), 24, w, h);
         Ui.add(this, note, 20, 20, w, h);
         note.setOnClickListener(v -> {
             removeView(note);

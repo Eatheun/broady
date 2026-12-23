@@ -121,14 +121,15 @@ public class BlueprintTest {
     /** Each card's minimum: the size of what it draws, and drive, which fills its area, at least 518 by 200. */
     @Test public void cardsGuardTheirOwnMinimums() {
         String[][] mins = {{"turn", "264", "100"}, {"speed", "264", "140"}, {"drive", "518", "200"},
-            {"media", "330", "220"}, {"shortcuts", "264", "248"}, {"clock", "410", "280"}, {"volume", "340", "90"},
+            {"media", "400", "260"}, {"shortcuts", "264", "248"}, {"clock", "410", "280"}, {"volume", "340", "90"},
             {"brightness", "340", "90"}};
         for (String[] m : mins) {
             float[] got = LayoutFile.min(m[0]);
             assertNotNull(m[0], got);
             near(m[0] + " width", Float.parseFloat(m[1]), got[0]);
             near(m[0] + " height", Float.parseFloat(m[2]), got[1]);
-            assertEquals(m[0], "drive".equals(m[0]), LayoutFile.fills(m[0]));
+            // Drive and media fill their area, so their 76-unit controls and 24-unit text fit at the minimum.
+            assertEquals(m[0], "drive".equals(m[0]) || "media".equals(m[0]), LayoutFile.fills(m[0]));
         }
         assertNull(LayoutFile.min("custom:hello"));
         assertTrue(LayoutFile.fills("custom:hello"));
@@ -204,8 +205,8 @@ public class BlueprintTest {
 
     /** The first variant the screen is no wider than replaces the shell, panels and cards it gives, and keeps the rest. */
     @Test public void aVariantReplacesWhatItGivesOnNarrowerScreens() {
-        String text = file(TOP, card("media", 1, 1, 4, 3), ", \"backdrop\": \"map\", \"variants\": ["
-                + "{\"maxWidth\": 1100, \"home\": [" + card("media", 1, 1, 6, 3) + "]}, "
+        String text = file(TOP, card("turn", 1, 1, 4, 3), ", \"backdrop\": \"map\", \"variants\": ["
+                + "{\"maxWidth\": 1100, \"home\": [" + card("turn", 1, 1, 6, 3) + "]}, "
                 + "{\"maxWidth\": 1279, \"shell\": {\"edge\": \"bottom\", \"items\": [\"home\"]}}]");
         LayoutFile big = at(text, 1280, 720);
         assertEquals(0, big.variant);
@@ -219,7 +220,7 @@ public class BlueprintTest {
         LayoutFile small = at(text, 1024, 600);
         assertEquals("the first variant that holds wins", 1, small.variant);
         assertEquals("top", small.shell.id);
-        near("the variant's media", 6 * 68 + 5 * 16, small.cards().get(0).w);
+        near("the variant's turn", 6 * 68 + 5 * 16, small.cards().get(0).w);
     }
 
     /** The unit is the display's density, but the screen is never less than 1024 by 600 units. */

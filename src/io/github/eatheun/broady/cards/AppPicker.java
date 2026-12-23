@@ -80,7 +80,7 @@ public final class AppPicker {
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         row.addView(iv, new LinearLayout.LayoutParams(Env.px(48), Env.px(48)));
         TextView tv = new TextView(c);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(20) * Ui.fontScale);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(24) * Ui.fontScale);
         tv.setTextColor(Ui.TEXT);
         tv.setSingleLine(true);
         tv.setGravity(Ui.textStart());

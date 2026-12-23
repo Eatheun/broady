@@ -65,7 +65,7 @@ public final class LayoutFile {
      * today; the card keeps that size, centred in its area, except drive and custom cards, which fill theirs.
      */
     private static final String[] GRID_CARDS = {"turn", "speed", "drive", "media", "shortcuts", "clock", "volume", "brightness"};
-    private static final float[] MIN = {264, 100, 264, 140, 518, 200, 330, 220, 264, 248, 410, 280, 340, 90, 340, 90};
+    private static final float[] MIN = {264, 100, 264, 140, 518, 200, 400, 260, 264, 248, 410, 280, 340, 90, 340, 90};
 
     /**
      * The items a shell can hold. {@code favourites} is the first 4 shortcuts, and {@code favourites:<n>} the first n,
@@ -111,9 +111,10 @@ public final class LayoutFile {
         return i < 0 ? null : new float[] {MIN[2 * i], MIN[2 * i + 1]};
     }
 
-    /** Whether a format 2 card fills its area; any other keeps the size {@link #min} gives, centred in it. */
+    /** Whether a format 2 card fills its area; any other keeps the size {@link #min} gives, centred in it.
+     *  Media fills its area so its 76-unit controls and 24-unit text fit at the minimum it guards. */
     public static boolean fills(String id) {
-        return "drive".equals(id) || isCustom(id);
+        return "drive".equals(id) || "media".equals(id) || isCustom(id);
     }
 
     /** How many favourites a shell item shows, or 0 when it is not a favourites item this reader knows. */

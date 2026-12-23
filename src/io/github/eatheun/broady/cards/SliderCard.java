@@ -46,14 +46,14 @@ public final class SliderCard extends FrameLayout {
         src = source;
         setBackground(Ui.card());
         Ui.add(this, Ui.icon(c, icon, Ui.TEXT), 20, 25, 36, 36);
-        TextView l = Ui.add(this, Ui.text(c, 16, Ui.medium, Ui.TEXT), 72, 14, 200, 22);
+        TextView l = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 72, 14, 200, 32);
         l.setText(label);
-        // A 48 dp tall touch target; the track is drawn at the same place as a 36 dp slider would be.
-        slider = Ui.add(this, new Slider(c), 64, 32, 205, 48);
+        // A 76-unit tall touch target; the track is drawn at the same place as a 36-unit slider would be.
+        slider = Ui.add(this, new Slider(c), 64, 8, 205, 76);
         // Spoken name and a proper adjustable role, so a screen reader can hear and move it.
         slider.setContentDescription(label);
         slider.setFocusable(true);
-        pct = Ui.add(this, Ui.text(c, 17, Ui.medium, Ui.TEXT), 273, 40, 56, 32);
+        pct = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 273, 40, 56, 36);
         pct.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         slider.listener = new Slider.Listener() {
             @Override public void onChange(float v) {
