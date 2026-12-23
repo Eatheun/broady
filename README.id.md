@@ -3,7 +3,7 @@
 [English](README.md) | **Bahasa Indonesia**
 
 Broady adalah launcher yang ringan, gratis, dan open source untuk head unit Android mobil. Launcher
-ini menggantikan layar home bawaan dengan satu dasbor: peta langsung selebar layar; jam, cuaca, serta
+ini menggantikan layar home bawaan dengan satu dasbor: peta selebar layar; jam, cuaca, serta
 tombol volume dan kecerahan di bagian atas; dan, melayang di atas peta, speedometer GPS, petunjuk
 belokan dari aplikasi navigasi, kartu pemutar untuk aplikasi musik apa pun, serta enam pintasan
 pilihan Anda. Semuanya bisa dijangkau dengan jempol tanpa membuka aplikasi lain.
@@ -12,9 +12,9 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 170 KB.
-- Butuh Android 7.0 atau lebih baru. Tata letaknya dirancang untuk layar landscape 1280x720 dan
-  terskala.
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 174 KB.
+- Butuh Android 7.0 atau lebih baru. Home memenuhi layar landscape apa pun, tanpa letterbox; Semua
+  Aplikasi dan Pengaturan dirancang untuk layar 1280x720 dan terskala.
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server sendiri.
 - Berlisensi MIT.
 
@@ -42,9 +42,9 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 
 | Kartu | Fungsinya |
 |---|---|
-| Bilah atas | Menu di bagian atas: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon. Di sebelahnya ada jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
-| Volume dan kecerahan | Setiap tombol di bilah atas menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Ketukan pada jalur menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi dialog menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
-| Peta | Peta langsung [OpenStreetMap](https://www.openstreetmap.org) di posisi Anda memenuhi layar, tanpa bingkai kartu; panel-panel di bawah ini melayang di atasnya. |
+| Bilah | Satu-satunya bilah Home, di tepi yang disebut tata letaknya, di bagian atas pada tata letak bawaan: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon, jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Tata letak juga boleh memberinya favorit, aplikasi dari pintasan pertama. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
+| Volume dan kecerahan | Setiap tombol di bilah menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Ketukan pada jalur menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi dialog menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
+| Peta | Peta memenuhi layar, tanpa bingkai kartu; panel-panel di bawah ini melayang di atasnya. Peta berpusat di posisi Anda, dengan penanda mobil, dan posisi terakhir disimpan, sehingga peta menampilkannya begitu unit menyala, bahkan saat GPS mati. Broady tidak membawa tile peta: tanpa sumber tile, peta berupa latar polos dengan warna peta dari tema dan penanda mobil. Dengan sumber yang Anda atur di `tiles.json` (lihat di bawah), peta menampilkan tile itu, diredam dengan warna tema. Peta hanya digambar ulang saat gambarnya berubah, jadi mobil yang parkir tidak memakan frame peta. |
 | Belokan | Petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd, tampil selama navigasi berjalan. Ketuk untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
 | Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi. |
 | Pintasan | Enam ikon aplikasi dalam grid 3x2. Ketuk bilah judulnya untuk melipat atau membukanya lagi. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. |
@@ -74,16 +74,23 @@ peringatan selama USB debugging menyala.
 Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
 tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
 dari Android sendiri, dan Selesai menutup kartu, sehingga Home siap setelah empat ketukan di Broady.
-Kartu itu juga menampilkan tata letak Home beserta pratinjaunya; saat ini Broady baru membawa satu
-tata letak, jadi belum ada yang perlu dipilih. Bila kemudian Android mencabut salah satu dari ketiganya,
+Kartu itu juga menampilkan tata letak Home beserta pratinjaunya; di sana belum ada yang perlu dipilih.
+Bila kemudian Android mencabut salah satu dari ketiganya,
 kartu itu muncul sekali lagi, dan Selesai membiarkannya.
 
-Tampilan itu sendiri dikirim sebagai dua berkas kecil dan bukan sebagai angka di dalam kode:
-`res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk kartu
-apa saja yang ada di Home dan letak masing-masing. Setiap head unit dapat diberi salinannya sendiri
-di `Android/data/io.github.eatheun.broady/files`, dan berkas yang hilang atau rusak akan kembali ke
-tampilan bawaan alih-alih menghentikan peluncur. Lihat
+Tampilan itu sendiri dikirim sebagai berkas-berkas kecil dan bukan sebagai angka di dalam kode:
+`res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk bilah, latar,
+dan kartu Home, yang diletakkan pada grid yang memenuhi layar. Setiap head unit dapat diberi
+`theme.css` dan `layout.json` sendiri di `Android/data/io.github.eatheun.broady/files`. Tema yang
+hilang atau rusak kembali ke tema bawaan, dan tata letak yang rusak atau tidak muat di layar kembali ke
+tata letak cadangan bawaan, `res/raw/fallback.json`, alih-alih menghentikan peluncur.
+`examples/layouts` berisi satu tata letak lagi untuk disalin ke sana. Lihat
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) untuk isi yang boleh ada di
+berkas itu.
+
+Tile peta datang dari berkas ketiga di folder itu, `tiles.json`, yang menyebut penyedia tile pilihan
+Anda, dengan kunci Anda sendiri bila perlu, atau tile yang Anda simpan di unit. Broady tidak membawa
+sumber tile maupun kunci. Lihat [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#map-tiles) untuk isi
 berkas itu.
 
 ## Bahasa dan aksesibilitas
@@ -111,13 +118,14 @@ langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan d
 
 ## Unit mana yang didukung
 
-Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Semua
-posisi ditulis dalam unit desain 1280x720 dan diskalakan oleh `Env.px()`, jadi layar landscape lain
-tetap berproporsi sama.
+Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Posisi
+ditulis dalam unit, masing-masing satu piksel independen-kerapatan kecuali layar jadi lebih kecil dari
+1024x600 unit. Tata letak Home memenuhi layar pada sebuah grid; Semua Aplikasi dan Pengaturan ditulis
+untuk 1280x720 unit dan diskalakan oleh `Env.px()` agar muat.
 
 | Unit | Status |
 |---|---|
-| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar ketiga layar dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, tema gelap, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. |
+| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar ketiga layar dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, tema gelap, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. CI juga membuka setiap tata letak Home pilihan pada 1280x720, 1280x672, dan 1024x600, dan gagal bila dua kontrol bertumpuk. |
 | Unit dengan firmware NWD K2401 | Firmware tempat kode khusus head unit ditulis. Satu-satunya yang punya penanganan khusus saat ini. |
 | Head unit Android lain | Tidak ada kode khusus unit yang berlaku, jadi ia mendapat jalur Android generik: pilihan Home app standar dan volume Android standar. Belum diuji. |
 
@@ -262,10 +270,10 @@ adb uninstall io.github.eatheun.broady
 
 | Izin | Mengapa |
 |---|---|
-| Lokasi (fine dan coarse) | Speedometer, peta langsung, cuaca, dan tema Otomatis semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer dan tema Otomatis menggunakannya di unit saja; peta dan cuaca mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
-| Internet | Untuk mengunduh tile peta dari OpenStreetMap dan cuaca saat ini dari Open-Meteo, dan bagi kartu kustom yang Anda tambahkan, untuk menjangkau situs yang tercantum di `card.json`-nya. |
-| Status jaringan | Untuk menggambar ikon status WiFi di bilah atas dan bilah samping, dan mengunduh tile peta hanya saat unit online. |
-| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah atas dan bilah samping. |
+| Lokasi (fine dan coarse) | Speedometer, peta, cuaca, dan tema Otomatis semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer, tema Otomatis, dan peta menggunakannya di unit saja; cuaca, dan sumber tile peta di internet bila Anda mengaturnya, mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
+| Internet | Untuk mengunduh cuaca saat ini dari Open-Meteo, dan tile peta dari sumber tile yang Anda atur, bila sumber itu ada di internet; dan bagi kartu kustom yang Anda tambahkan, untuk menjangkau situs yang tercantum di `card.json`-nya. |
+| Status jaringan | Untuk menggambar ikon status WiFi di bilah Home dan bilah samping, dan mengunduh tile peta hanya saat unit online. |
+| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah Home dan bilah samping. |
 | Ubah setelan sistem | Supaya pengatur kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya pengatur tetap berfungsi, tetapi hanya untuk jendela Broady. |
 | Akses notifikasi | Untuk membaca media session (judul, artis, sampul) dan notifikasi navigasi Google Maps, Waze, Sygic, dan OsmAnd. Notifikasi aplikasi lain tidak dibaca. |
 
@@ -279,12 +287,20 @@ sana.
 ## Privasi
 
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server Broady. Tidak ada yang dikumpulkan.
-- Speedometer dan tema Otomatis memakai lokasi Anda di unit saja. Peta dan cuaca mengirimkannya ke
-  layanan di bawah. Keduanya mulai saat Anda mengizinkan lokasi, dan tidak ada sakelar terpisah untuk
-  mereka; bila Anda tidak mengizinkan lokasi, tidak ada yang dikirim.
-- Peta mengunduh tile 256 px untuk area sekitar mobil dari server tile OpenStreetMap, sehingga
-  server itu bisa tahu kira-kira di mana mobil berada. Tile disimpan dalam cache memori 8 MB dan
-  cache disk yang hidup 7 hari dan dipangkas ke sekitar 40 MB.
+- Speedometer, tema Otomatis, dan peta memakai lokasi Anda di unit saja. Cuaca, dan sumber tile peta
+  di internet bila Anda mengaturnya, mengirimkannya ke layanan di bawah. Keduanya mulai saat Anda
+  mengizinkan lokasi, dan tidak ada sakelar terpisah untuk mereka; bila Anda tidak mengizinkan
+  lokasi, tidak ada yang dikirim.
+- Posisi terakhir disimpan di data pribadi Broady di unit, supaya peta dan tema Otomatis sudah
+  memilikinya saat Broady dibuka lagi, bahkan saat GPS mati. Posisi itu hanya dipakai selama lokasi
+  diizinkan, dan hanya di unit oleh peta dan tema Otomatis: cuaca menunggu posisi langsung yang baru.
+  Bila Anda mengatur sumber tile di internet, peta bisa meminta tile di sekitar posisi tersimpan itu
+  dari sumber tersebut.
+- Broady tidak membawa sumber tile peta. Bila Anda mengatur sumber di internet di `tiles.json`, peta
+  mengunduh tile 256 px untuk area sekitar mobil dari sumber itu, bersama kunci Anda bila berkas itu
+  memberikannya, sehingga penyedia itu bisa tahu kira-kira di mana mobil berada. Tile itu disimpan
+  dalam cache memori 8 MB dan cache disk yang hidup 7 hari dan dipangkas ke sekitar 40 MB. Tile yang
+  disimpan di unit tidak mengirim apa pun.
 - Untuk cuaca, koordinat Anda dibulatkan ke 4 desimal (sekitar 11 m) dikirim ke
   [Open-Meteo](https://open-meteo.com), paling sering setiap 30 menit, atau lebih cepat saat Anda
   bergerak lebih dari 10 km.
@@ -297,7 +313,8 @@ sana.
   [What a card can reach](docs/CUSTOM_CARDS.md#what-a-card-can-reach).
 - Satu-satunya koneksi lain adalah koneksi USB debugging opsional ke ADB unit sendiri, yang dipakai
   tombol "jadikan tampilan utama" dan perintah sistem kartu kustom, dan yang tetap di 127.0.0.1.
-- Tile peta adalah © OpenStreetMap contributors dan atribusinya digambar di peta.
+- Peta menggambar atribusi yang diberikan berkas sumber tile Anda; sebagian besar penyedia
+  mewajibkannya.
 
 ## Pemeriksaan otomatis
 
@@ -324,7 +341,7 @@ pun (lihat [LICENSE](LICENSE)).
   dan klien ADB lokal yang dipakai tombol "jadikan tampilan utama".
 - [Material Icons](https://fonts.google.com/icons) oleh Google (Apache 2.0) untuk ikon antarmuka.
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) (data © OpenStreetMap contributors, ODbL)
-  untuk peta.
+  untuk data peta yang dipakai sebagian besar sumber tile.
 - [Open-Meteo](https://open-meteo.com) (CC BY 4.0) untuk cuaca.
 
 Broady tidak berafiliasi dengan NWD, Google, Waze, Spotify, atau merek lain yang disebut di sini.

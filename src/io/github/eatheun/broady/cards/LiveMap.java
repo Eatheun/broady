@@ -3,94 +3,86 @@ package io.github.eatheun.broady.cards;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.location.Location;
+import android.util.Log;
 import android.view.View;
 
 import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.MapRules;
+import io.github.eatheun.broady.core.TileSource;
 import io.github.eatheun.broady.core.Tiles;
+import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * The live map in the navigation box: OpenStreetMap tiles centred on the GPS position, north at the top, with a car
- * marker that turns with the direction of travel. It is filled with the theme's map colour, which is all it shows before
- * there is a GPS fix and what shows where no tile is drawn. A Google Maps route cannot be drawn here; DriveCard draws its
- * turn instructions.
+ * The live map: north at the top, centred on the position, with a car marker that turns with the direction of travel.
+ * It is filled with the theme's map colour, which is all it shows before there is a position. The position is the last
+ * fix, saved from the run before until GPS has a new one, so the marker is there from the start.
+ *
+ * <p>Tiles come only from the owner's tile source in tiles.json ({@link TileSource}), drawn muted in the theme's
+ * {@code map} and {@code map-ink} colours ({@link MapRules#muted}), with the provider's attribution. Broady ships no
+ * source: without one the map is a plain backdrop with the position, and nothing fetches tiles at all.
+ *
+ * <p>It draws again only when the picture changes: the first position, a turn of the marker, a tile that arrives, or,
+ * with tiles, a move of at least a whole pixel. A parked car draws no map frames. A Google Maps route cannot be drawn
+ * here; the turn panel shows its instructions.
  */
 public final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     private static final int ZOOM = 16, TILE = 256;
     /** The car position in the box (a fraction of width/height, from the start edge): slightly low and away from the instruction box. */
     private static final float CAR_X = 0.62f, CAR_Y = 0.56f;
+    /** With {@code adb shell setprop log.tag.BroadyMap DEBUG} before Broady starts, each map frame is logged; CI counts them. */
+    private static final String TRACE = "BroadyMap";
+    private static final boolean TRACING = Log.isLoggable(TRACE, Log.DEBUG);
 
-    private final String style = Tiles.OSM;
+    private final TileSource source;
+    /** The tiles of the source, or null when there is none. */
+    private final Tiles tiles;
     private final Paint tilePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG), attrBg = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int base = Ui.MAP;
     private final float attrScale = Math.max(1f, Ui.fontScale);
     private final RectF dst = new RectF();
     private final Path arrowPath = new Path();
-    private double lat = Double.NaN, lon;
+    /** The position drawn, in tiles from the map's north-west corner at ZOOM; and whether there is one. */
+    private double x, y;
+    private boolean hasFix;
     private float bearing;
     private boolean hasBearing;
 
     public LiveMap(Context c) {
         super(c);
+        source = Look.tiles(c);
+        tiles = source == null ? null : Tiles.get(c, source);
         halo.setColor(Ui.ACCENT & 0x00FFFFFF | 0x33000000);
         ring.setColor(Ui.WHITE);
         dot.setColor(Ui.FILL_B);
         arrow.setColor(Ui.WHITE);
-        attr.setColor(Ui.dark ? 0xCCFFFFFF : 0xCC333333);
+        attr.setColor(Ui.TEXT2);
         attr.setTextSize(Ui.pxf(10) * attrScale);
         attr.setTextAlign(Paint.Align.RIGHT);
-        attrBg.setColor(Ui.dark ? 0x80000000 : 0x99FFFFFF);
-        if (Ui.dark) tilePaint.setColorFilter(new ColorMatrixColorFilter(darkMatrix()));
-    }
-
-    /**
-     * A dark map from light tiles: invert the colours, rotate the hue by 180 degrees so water stays blue and parks stay
-     * green, then darken it with a slight blue-violet tint so it suits the Dark theme.
-     */
-    private static ColorMatrix darkMatrix() {
-        ColorMatrix m = new ColorMatrix(new float[] {
-            -1, 0, 0, 0, 255,
-            0, -1, 0, 0, 255,
-            0, 0, -1, 0, 255,
-            0, 0, 0, 1, 0,
-        });
-        m.postConcat(new ColorMatrix(new float[] {
-            -0.574f, 1.430f, 0.144f, 0, 0,
-            0.426f, 0.430f, 0.144f, 0, 0,
-            0.426f, 1.430f, -0.856f, 0, 0,
-            0, 0, 0, 1, 0,
-        }));
-        m.postConcat(new ColorMatrix(new float[] {
-            0.72f, 0, 0, 0, 12,
-            0, 0.74f, 0, 0, 14,
-            0, 0, 0.86f, 0, 26,
-            0, 0, 0, 1, 0,
-        }));
-        return m;
-    }
-
-    public boolean hasFix() {
-        return !Double.isNaN(lat);
+        attrBg.setColor(Ui.OVER_B);
+        if (tiles != null) tilePaint.setColorFilter(new ColorMatrixColorFilter(MapRules.muted(Ui.MAP, Ui.MAP_INK)));
     }
 
     @Override public void onLocation(Location l) {
         if (l == null) return;
-        boolean moved = Double.isNaN(lat) || Math.abs(l.getLatitude() - lat) > 2e-6 || Math.abs(l.getLongitude() - lon) > 2e-6;
+        double nx = MapRules.tileX(l.getLongitude(), ZOOM), ny = MapRules.tileY(l.getLatitude(), ZOOM);
         // A heading from GPS only means something while moving; while stopped, keep the last heading.
-        boolean turn = l.hasBearing() && l.getSpeed() > 1f && Math.abs(l.getBearing() - bearing) > 3f;
-        if (!moved && !turn) return;
-        lat = l.getLatitude();
-        lon = l.getLongitude();
-        if (l.hasBearing() && l.getSpeed() > 1f) {
+        boolean moving = l.hasBearing() && l.getSpeed() > 1f;
+        boolean turn = moving && (!hasBearing || Math.abs(l.getBearing() - bearing) > 3f);
+        // Without tiles a move changes nothing on screen: the marker stays where it is on the plain backdrop.
+        boolean moved = tiles != null && MapRules.moved(x, y, nx, ny, Ui.pxf(TILE));
+        if (hasFix && !moved && !turn) return;
+        hasFix = true;
+        x = nx;
+        y = ny;
+        if (moving) {
             bearing = l.getBearing();
             hasBearing = true;
         }
@@ -102,27 +94,25 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
     }
 
     @Override protected void onDraw(Canvas c) {
-        c.drawColor(base);
-        if (Double.isNaN(lat)) return;
+        c.drawColor(Ui.MAP);
+        if (TRACING) Log.d(TRACE, hasFix ? "map drawn at a position" : "map drawn with no position");
+        if (!hasFix) return;
         float w = getWidth(), h = getHeight(), ts = Ui.pxf(TILE);
-        int n = 1 << ZOOM;
-        // Web Mercator projection: positions in tile units.
-        double rad = Math.toRadians(lat);
-        double tx = (lon + 180.0) / 360.0 * n;
-        double ty = (1.0 - Math.log(Math.tan(rad) + 1.0 / Math.cos(rad)) / Math.PI) / 2.0 * n;
         float cx = w * (Ui.layoutRtl ? 1 - CAR_X : CAR_X), cy = h * CAR_Y;
 
-        Tiles tiles = Tiles.get(getContext());
-        int x0 = (int) Math.floor(tx - cx / ts), x1 = (int) Math.floor(tx + (w - cx) / ts);
-        int y0 = (int) Math.floor(ty - cy / ts), y1 = (int) Math.floor(ty + (h - cy) / ts);
-        for (int y = y0; y <= y1; y++) {
-            if (y < 0 || y >= n) continue;
-            for (int x = x0; x <= x1; x++) {
-                Bitmap b = tiles.get(style, ZOOM, ((x % n) + n) % n, y);
-                if (b == null) continue;
-                float left = cx + (float) ((x - tx) * ts), top = cy + (float) ((y - ty) * ts);
-                dst.set(left, top, left + ts, top + ts);
-                c.drawBitmap(b, null, dst, tilePaint);
+        if (tiles != null) {
+            int n = 1 << ZOOM;
+            int x0 = (int) Math.floor(x - cx / ts), x1 = (int) Math.floor(x + (w - cx) / ts);
+            int y0 = (int) Math.floor(y - cy / ts), y1 = (int) Math.floor(y + (h - cy) / ts);
+            for (int ty = y0; ty <= y1; ty++) {
+                if (ty < 0 || ty >= n) continue;
+                for (int tx = x0; tx <= x1; tx++) {
+                    Bitmap b = tiles.get(ZOOM, ((tx % n) + n) % n, ty);
+                    if (b == null) continue;
+                    float left = cx + (float) ((tx - x) * ts), top = cy + (float) ((ty - y) * ts);
+                    dst.set(left, top, left + ts, top + ts);
+                    c.drawBitmap(b, null, dst, tilePaint);
+                }
             }
         }
 
@@ -147,23 +137,24 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
             c.drawCircle(cx, cy, Ui.pxf(4), arrow);
         }
 
-        // The required OpenStreetMap attribution, small in the top corner that the instruction box leaves free.
-        float tw = attr.measureText(Tiles.ATTRIBUTION), pad = Ui.pxf(5), th = Ui.pxf(14) * attrScale;
+        // The provider's attribution, small in the top corner that the instruction box leaves free.
+        if (tiles == null || source.attribution.isEmpty()) return;
+        float tw = attr.measureText(source.attribution), pad = Ui.pxf(5), th = Ui.pxf(14) * attrScale;
         float right = Ui.layoutRtl ? Ui.pxf(6) + tw + pad * 2 : w - Ui.pxf(6);
         dst.set(right - tw - pad * 2, Ui.pxf(6), right, Ui.pxf(6) + th);
         c.drawRoundRect(dst, Ui.pxf(4), Ui.pxf(4), attrBg);
-        c.drawText(Tiles.ATTRIBUTION, right - pad, Ui.pxf(6) + th - Ui.pxf(4) * attrScale, attr);
+        c.drawText(source.attribution, right - pad, Ui.pxf(6) + th - Ui.pxf(4) * attrScale, attr);
     }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         Loc.get(getContext()).add(this);
-        Tiles.get(getContext()).add(this);
+        if (tiles != null) tiles.add(this);
     }
 
     @Override protected void onDetachedFromWindow() {
         Loc.get(getContext()).remove(this);
-        Tiles.get(getContext()).remove(this);
+        if (tiles != null) tiles.remove(this);
         super.onDetachedFromWindow();
     }
 }

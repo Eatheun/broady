@@ -20,13 +20,14 @@ import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.Units;
 
 /**
- * The first-run card, over the whole stage: one tap each to make Broady the home screen, allow location and allow
- * notification access, the Home layout with its preview, and Done. It is up after a fresh install and again when a
- * grant Broady had is taken back ({@link FirstRun}). It is built only while it is up, and its preview draws the layout
- * Home has already read for its size, so nothing is read for it.
+ * The first-run card, over the whole window on a 1280x720 stage of its own: one tap each to make Broady the home
+ * screen, allow location and allow notification access, the Home layout with its preview, and Done. It is up after a
+ * fresh install and again when a grant Broady had is taken back ({@link FirstRun}). It is built only while it is up,
+ * and its preview draws the layout Home has already read for its size, so nothing is read for it.
  *
- * <p>The layout pick shows the layout Home uses, as {@link Look} picks it: the user's own layout.json when it reads,
- * otherwise the built-in one. Broady ships one layout today, so there is nothing to choose yet.
+ * <p>The layout pick shows the layout Home uses, as {@link Look} picks it: the user's own layout.json when there is one,
+ * otherwise the built-in one, and the built-in fallback when that one does not read or fit the screen. There is
+ * nothing to choose yet.
  */
 final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     /** The card on the 1280x720 stage, its grant rows, buttons and layout preview, in design units. */
@@ -42,6 +43,8 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     private final HomeActivity act;
     private final TextView[] buttons = new TextView[GRANTS.length];
     private int grants;
+    /** The preview is mirrored as Home is: a format 2 start shell that the menu position puts at the end edge. */
+    private final boolean mirror;
 
     /** The card's own preferences: whether it was ever closed with Done, and the grants Broady had then and since. */
     static SharedPreferences prefs(Context c) {
@@ -60,13 +63,16 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         p.edit().putInt("had", FirstRun.givenUp(p.getInt("had", 0), grant)).apply();
     }
 
-    /** The card for a Home built at {@code w} by {@code h} pixels. */
-    FirstRunCard(HomeActivity a, int w, int h) {
+    /**
+     * The card for a Home built at {@code w} by {@code h} pixels; {@code menuAtEnd} says the menu position puts a start
+     * shell at the end edge.
+     */
+    FirstRunCard(HomeActivity a, int w, int h, boolean menuAtEnd) {
         super(a);
         act = a;
-        // Home stays dimly in sight behind the card, in the theme's own window colour.
+        // Home stays dimly in sight behind the card, in the theme's own window colour, across the whole window.
         setBackgroundColor(Ui.WINDOW & 0xFFFFFF | 0xE0000000);
-        FrameLayout card = Ui.add(this, new FrameLayout(a), X, Y, W, H);
+        FrameLayout card = Ui.add(Ui.stage(this), new FrameLayout(a), X, Y, W, H);
         card.setBackground(Ui.card());
         TextView title = Ui.add(card, Ui.text(a, 36, Ui.bold, Ui.TEXT), PAD + 8, 24, ROW_W - 16, 44);
         Ui.textIn(title, a.getString(R.string.firstrun_title), 36, ROW_W - 16);
@@ -81,28 +87,41 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
             buttons[i] = button(row, BTN_X, (ROW_H - BTN_H) / 2, i);
         }
 
-        // The layout Home uses at its size, drawn to scale: the map in the map colour, every other card as a card.
-        float k = PREVIEW_W / Ui.W;
-        FrameLayout tile = Ui.add(card, new FrameLayout(a), PAD, TILE_Y, PREVIEW_W + 16, Ui.H * k + 56);
+        // The layout Home uses at its size, drawn to scale and in Home's order: the map in the map colour, the panels
+        // and shell in their colours, every other card as a card, mirrored when Home is. A format 2 layout fills the
+        // screen; a format 1 layout, the stage, under the shell Home puts across its top.
+        LayoutFile f = Look.layout(a, w, h);
+        mirror = f != null && f.mirrored(menuAtEnd);
+        boolean grid = f != null && f.format == LayoutFile.GRID;
+        float k = PREVIEW_W / (grid ? Ui.screenW : Ui.W), ph = (grid ? Ui.screenH : Ui.H) * k;
+        FrameLayout tile = Ui.add(card, new FrameLayout(a), PAD, TILE_Y, PREVIEW_W + 16, ph + 56);
         tile.setBackground(Ui.accent(16));
         tile.setSelected(true);
-        FrameLayout preview = Ui.add(tile, new FrameLayout(a), 8, 8, PREVIEW_W, Ui.H * k);
+        FrameLayout preview = Ui.add(tile, new FrameLayout(a), 8, 8, PREVIEW_W, ph);
         preview.setBackground(Ui.round(Ui.WINDOW, 6));
         Ui.clip(preview, 6);
-        LayoutFile f = Look.layout(a, w, h);
-        if (f != null) {
-            for (LayoutFile.Card c : f.cards()) {
-                View v = Ui.add(preview, new View(a), c.x * k, c.y * k, c.w * k, c.h * k);
-                v.setBackground("map".equals(c.id) ? Ui.round(Ui.MAP, 0) : Ui.glass(3, Ui.CARD_T, Ui.CARD_B));
-            }
+        if (grid) {
+            if (f.map) box(preview, f.area, k, Ui.MAP);
+            for (LayoutFile.Card c : f.panels) box(preview, c, k, Ui.WINDOW);
         }
-        TextView name = Ui.add(tile, Ui.text(a, 24, Ui.medium, Ui.WHITE), 8, Ui.H * k + 14, PREVIEW_W, 32);
+        if (f != null) {
+            for (LayoutFile.Card c : f.cards()) box(preview, c, k, "map".equals(c.id) ? Ui.MAP : Ui.CARD_T);
+            if (grid) box(preview, f.shell, k, Ui.SIDE_A);
+            else Ui.add(preview, new View(a), 0, 0, PREVIEW_W, LayoutFile.TOP_DEPTH * k).setBackgroundColor(Ui.SIDE_A);
+        }
+        TextView name = Ui.add(tile, Ui.text(a, 24, Ui.medium, Ui.WHITE), 8, ph + 14, PREVIEW_W, 32);
         name.setGravity(Gravity.CENTER);
         Ui.textIn(name, Look.ownLayout() ? Look.LAYOUT_NAME : a.getString(R.string.layout_standard), 24, PREVIEW_W);
 
         TextView done = button(card, W - PAD - BTN_W, H - PAD - BTN_H, -1);
         Ui.textIn(done, a.getString(R.string.action_done), 24, BTN_W - 16);
         done.setBackground(Ui.accent(26));
+    }
+
+    /** One part of the layout preview, at {@code k} of its size, flat in one colour. */
+    private void box(FrameLayout preview, LayoutFile.Card c, float k, int color) {
+        float x = mirror ? Ui.screenW - c.x - c.w : c.x;
+        Ui.add(preview, new View(getContext()), x * k, c.y * k, c.w * k, c.h * k).setBackgroundColor(color);
     }
 
     private TextView button(FrameLayout parent, float x, float y, int tag) {
@@ -137,7 +156,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         else Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
 
-    /** The card takes every touch, so nothing on Home behind it is pressed by mistake. */
+    /** The card takes every touch in the window, so nothing on Home behind it is pressed by mistake. */
     @Override public boolean onTouchEvent(MotionEvent e) {
         return true;
     }

@@ -28,6 +28,10 @@ Put a card there from a USB stick or a computer, then name it in a `layout.json`
 ] }
 ```
 
+In a format 2 layout, the blueprint, the card takes a grid area like any other and fills it:
+`{ "card": "custom:hello", "col": 1, "row": 1, "cols": 4, "rows": 3 }` in the `home` list. The layout formats
+are in [ARCHITECTURE.md](ARCHITECTURE.md#the-theme-and-layout-files).
+
 The folder name must match the `id` in `card.json`; a `card.json` whose `id` is another name is refused, and the
 dash names its line. A card may keep files in subfolders. The built-in layout in `res/raw/layout.json` names no custom
 card, so a fresh install never loads the web engine.

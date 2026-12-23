@@ -81,6 +81,38 @@ public class TilesCacheTest {
         assertTrue(c.request("a", NOW + 30_000));
     }
 
+    @Test public void retryLetsFailedTilesBeRequestedAtOnce() {
+        TilesCache c = new TilesCache();
+        c.request("a", NOW);
+        c.request("b", NOW);
+        c.next();
+        c.next();
+        c.done("a", false, NOW);
+        c.done("b", true, NOW);
+        assertFalse(c.request("a", NOW + 1));
+
+        assertTrue(c.retry());
+        assertTrue(c.request("a", NOW + 1));
+        assertEquals("a", c.next());
+        assertNull(c.next());
+    }
+
+    @Test public void retryWithNoFailedTileHasNothingToRedraw() {
+        TilesCache c = new TilesCache();
+        assertFalse(c.retry());
+
+        c.request("a", NOW);
+        c.next();
+        c.done("a", true, NOW);
+        assertFalse(c.retry());
+
+        c.request("b", NOW);
+        c.next();
+        c.done("b", false, NOW);
+        assertTrue(c.retry());
+        assertFalse(c.retry());
+    }
+
     @Test public void successClearsAnEarlierFailure() {
         TilesCache c = new TilesCache();
         c.request("a", NOW);

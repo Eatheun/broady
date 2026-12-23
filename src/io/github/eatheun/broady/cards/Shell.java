@@ -1,0 +1,263 @@
+package io.github.eatheun.broady.cards;
+
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.location.Location;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+
+import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Weather;
+import io.github.eatheun.broady.ui.LayoutFile;
+import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.units.Units;
+
+/**
+ * The shell: Home's one bar, along the edge the layout names, with the items it lists in order from the start of that
+ * edge. Each item takes the length {@link LayoutFile#length} gives it, the same length the layout check counted, so
+ * the items never run past the shell. Buttons take the whole depth of the shell as their target.
+ *
+ * <p>The items are the menu (home, maps, music, apps, settings), the clock, the weather, the volume and brightness
+ * levels, which open the step dialog, the WiFi and Bluetooth status, and favourites: the first shortcuts' apps. Every
+ * item is one button long but the clock, the weather along the top or bottom, and the favourites.
+ */
+public final class Shell extends FrameLayout implements Loc.Listener, Apps.Listener, Runnable, View.OnClickListener,
+        DialogInterface.OnDismissListener, SharedPreferences.OnSharedPreferenceChangeListener {
+
+    /** The screens the menu can go to, matching what the side menu offers. */
+    public interface Nav {
+        void go(int screen);
+    }
+
+    private static final int HOME = 0, APPS = 1, SETTINGS = 2;
+    /** What a tap on a box does, kept as its tag: a screen, an app, a level, or the favourite at FAVOURITE + n. */
+    private static final int MAPS = 3, MUSIC = 4, VOLUME = 5, BRIGHTNESS = 6, FAVOURITE = 7;
+    /** The menu buttons, in the order of {@link LayoutFile#ITEMS}: what each does, its icon and its label. */
+    private static final int[] DOES = {HOME, MAPS, MUSIC, APPS, SETTINGS};
+    private static final int[] ICON = {R.drawable.ic_home, R.drawable.ic_pin, R.drawable.ic_music, R.drawable.ic_grid,
+        R.drawable.ic_gear};
+    private static final int[] LABEL = {R.string.nav_home, R.string.nav_maps, R.string.nav_music, R.string.nav_apps,
+        R.string.nav_settings};
+
+    private final Context c;
+    private final Nav nav;
+    private final boolean wide;
+    private final float depth;
+    private TextView time, date, temp, cond, volValue, briValue;
+    private WeatherIcon weather;
+    private ImageView wifi, bt;
+    /** The two levels the buttons show and the dialog changes; one of each, so the dialog and the shell agree. */
+    private SliderCard.Source vol, bri;
+    private LevelDialog dialog;
+    private final List<FrameLayout> favourites = new ArrayList<FrameLayout>();
+
+    private final BroadcastReceiver rx = new BroadcastReceiver() {
+        @Override public void onReceive(Context ctx, Intent i) {
+            refresh();
+        }
+    };
+
+    /**
+     * A shell on {@code edge}, {@code w} by {@code h} units, holding {@code items}. {@code right} says a start shell
+     * is on the right of the screen, so its edge line faces the other way.
+     */
+    public Shell(Context c, Nav nav, String edge, List<String> items, boolean right, float w, float h) {
+        super(c);
+        this.c = c;
+        this.nav = nav;
+        boolean top = LayoutFile.TOP.equals(edge);
+        wide = top || LayoutFile.BOTTOM.equals(edge);
+        depth = wide ? h : w;
+        // Flat and solid, with a thin line on the side facing the content.
+        setBackgroundColor(Ui.SIDE_A);
+        View line = new View(c);
+        line.setBackgroundColor(Ui.STROKE);
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int px = Math.max(1, Env.px(1.5f)), all = ViewGroup.LayoutParams.MATCH_PARENT;
+        addView(line, wide ? new LayoutParams(all, px, top ? Gravity.BOTTOM : Gravity.TOP)
+                : new LayoutParams(px, all, right ? Gravity.LEFT : Gravity.RIGHT));
+
+        float at = LayoutFile.SHELL_PAD;
+        for (String item : items) {
+            int n = LayoutFile.favourites(item);
+            for (int i = 0; i < n; i++) favourites.add(slot(at + i * LayoutFile.SLOT, LayoutFile.SLOT));
+            float len = LayoutFile.length(item, wide);
+            if (n == 0) item(item, slot(at, len), len);
+            at += len;
+        }
+        if (weather != null) Weather.load(c);
+        refresh();
+    }
+
+    /** The box of one item, {@code len} along the shell from {@code at}, and the whole depth across it. */
+    private FrameLayout slot(float at, float len) {
+        return wide ? Ui.add(this, new FrameLayout(c), at, 0, len, depth) : Ui.add(this, new FrameLayout(c), 0, at, depth, len);
+    }
+
+    private void item(String item, FrameLayout box, float len) {
+        float w = wide ? len : depth, h = wide ? depth : len, mid = h / 2;
+        int i = Arrays.asList(LayoutFile.ITEMS).indexOf(item);
+        if (i >= 0 && i < DOES.length) {
+            // A menu button: the whole box is the target, with the icon in the middle; Home's shows as the current one.
+            boolean on = DOES[i] == HOME;
+            if (on) {
+                View mark = Ui.add(box, new View(c), (w - 56) / 2, (h - 56) / 2, 56, 56);
+                mark.setBackground(Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B));
+            }
+            Ui.add(box, Ui.icon(c, ICON[i], on ? Ui.SELECT_FG : Ui.TEXT2), (w - 28) / 2, (h - 28) / 2, 28, 28);
+            box.setSelected(on);
+            tappable(box, c.getString(LABEL[i]), DOES[i]);
+        } else if ("clock".equals(item)) {
+            // Along the top or bottom, the time over the date; down the side, the time alone.
+            time = Ui.add(box, Ui.text(c, wide ? 34 : 26, Ui.medium, Ui.TEXT), 0, wide ? mid - 30 : mid - 15, w, 36);
+            if (wide) date = Ui.add(box, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 2, mid + 10, w, 20);
+            else time.setGravity(Gravity.CENTER_HORIZONTAL);
+        } else if ("weather".equals(item)) {
+            // Along the top or bottom, the icon beside the temperature over the conditions; down the side, the icon
+            // over the temperature.
+            weather = Ui.add(box, new WeatherIcon(c), wide ? 0 : (w - 44) / 2, mid - (wide ? 22 : 30), wide ? 58 : 44,
+                    wide ? 44 : 34);
+            temp = Ui.add(box, ClockCard.tempView(c, wide ? 28 : 20), wide ? 66 : 0, wide ? mid - 32 : mid + 6,
+                    wide ? w - 66 : w, 32);
+            if (wide) cond = Ui.add(box, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 66, mid + 4, w - 66, 20);
+            else temp.setGravity(Gravity.CENTER_HORIZONTAL);
+        } else if ("links".equals(item)) {
+            wifi = Ui.add(box, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), w / 2 - 28, mid - 12, 24, 24);
+            bt = Ui.add(box, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), w / 2 + 4, mid - 12, 24, 24);
+        } else {
+            boolean volume = "volume".equals(item);
+            if (volume) vol = Units.get(c).volume(c);
+            else bri = Units.get(c).brightness((Activity) c);
+            Ui.add(box, Ui.icon(c, volume ? R.drawable.ic_volume : R.drawable.ic_brightness, Ui.TEXT2), (w - 26) / 2,
+                    mid - 26, 26, 26);
+            TextView value = Ui.add(box, Ui.text(c, 18, Ui.medium, Ui.TEXT), 0, mid + 4, w, 24);
+            value.setGravity(Gravity.CENTER_HORIZONTAL);
+            if (volume) volValue = value;
+            else briValue = value;
+            tappable(box, c.getString(volume ? R.string.volume : R.string.brightness), volume ? VOLUME : BRIGHTNESS);
+        }
+    }
+
+    /** Make a box a target that does {@code does} when tapped, and say what it is. */
+    private void tappable(FrameLayout box, String label, int does) {
+        box.setContentDescription(label);
+        box.setTag(does);
+        Ui.pressable(box, 22);
+        box.setOnClickListener(this);
+    }
+
+    @Override public void onClick(View v) {
+        int does = (Integer) v.getTag();
+        if (does == MAPS) Menu.maps(c);
+        else if (does == MUSIC) Menu.music(c);
+        else if (does == VOLUME || does == BRIGHTNESS) open(does == VOLUME);
+        else if (does >= FAVOURITE) Apps.get(c).launch(c, Shortcuts.get(c, does - FAVOURITE));
+        else nav.go(does);
+    }
+
+    private void open(boolean volume) {
+        dialog = LevelDialog.show((Activity) getContext(), volume, volume ? vol : bri);
+        dialog.setOnDismissListener(this);
+    }
+
+    @Override public void onDismiss(DialogInterface d) {
+        dialog = null;
+        showLevels();
+    }
+
+    /** A level or the weather changed: show them, and move the open dialog to the new level. */
+    @Override public void run() {
+        showLevels();
+        showWeather();
+        if (dialog != null) dialog.pull();
+    }
+
+    private void showLevels() {
+        if (vol != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 18, LayoutFile.SLOT);
+        if (bri != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 18, LayoutFile.SLOT);
+    }
+
+    /** Show the favourites: the app in each of the first shortcut slots, or nothing for an empty one. */
+    private void showFavourites() {
+        float w = wide ? LayoutFile.SLOT : depth, h = wide ? depth : LayoutFile.SLOT;
+        for (int i = 0; i < favourites.size(); i++) {
+            FrameLayout box = favourites.get(i);
+            box.removeAllViews();
+            Apps.App a = Shortcuts.get(c, i);
+            box.setVisibility(a != null && a.icon != null ? VISIBLE : INVISIBLE);
+            if (a == null || a.icon == null) continue;
+            ImageView iv = Ui.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44);
+            iv.setImageDrawable(a.icon.drawable(getResources()));
+            tappable(box, a.label, FAVOURITE + i);
+        }
+    }
+
+    private void refresh() {
+        Date now = new Date();
+        if (time != null) time.setText(Clock.time(c, now));
+        if (date != null) Ui.textIn(date, Clock.date(c, now), 14, LayoutFile.length("clock", true));
+        if (wifi != null) Menu.links(c, wifi, bt);
+        showWeather();
+    }
+
+    private void showWeather() {
+        if (weather == null) return;
+        temp.setText(ClockCard.tempText());
+        if (cond != null) Ui.textIn(cond, ClockCard.condText(c), 14, LayoutFile.length("weather", true) - 66);
+        weather.invalidate();
+    }
+
+    @Override public void onLocation(Location l) {
+        Weather.update(c, l, Env.locale(c), this);
+    }
+
+    @Override public void onAppsChanged() {
+        showFavourites();
+    }
+
+    @Override public void onSharedPreferenceChanged(SharedPreferences p, String key) {
+        showFavourites();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        c.registerReceiver(rx, Menu.filter());
+        if (weather != null) Loc.get(c).add(this);
+        if (vol != null) vol.watch(this);
+        if (bri != null) bri.watch(this);
+        if (!favourites.isEmpty()) {
+            Apps.get(c).add(this);
+            Shortcuts.prefs(c).registerOnSharedPreferenceChangeListener(this);
+            showFavourites();
+        }
+        refresh();
+        showLevels();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        c.unregisterReceiver(rx);
+        Loc.get(c).remove(this);
+        if (vol != null) vol.unwatch();
+        if (bri != null) bri.unwatch();
+        Apps.get(c).remove(this);
+        Shortcuts.prefs(c).unregisterOnSharedPreferenceChangeListener(this);
+        if (dialog != null) dialog.dismiss();
+        super.onDetachedFromWindow();
+    }
+}

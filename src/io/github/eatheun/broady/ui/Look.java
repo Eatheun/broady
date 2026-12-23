@@ -11,6 +11,8 @@ import java.io.InputStream;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.custom.CustomCards;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.TileSource;
 
 /**
  * The look of the app: the theme and the Home layout, read from files.
@@ -19,25 +21,35 @@ import io.github.eatheun.broady.cards.custom.CustomCards;
  * there is only one system: the same format and the same reader whichever copy is used. A user may put their own
  * {@code theme.css} or {@code layout.json} in Broady's own folder on the unit, and that file is used instead.
  *
- * <p>A user's file that is damaged, or that names a rule or a card this app does not know, is dropped and the built-in
- * copy is used, and a line saying so is written to the log each time. A broken user file leaves the normal look in
- * place. The built-in theme is the only definition of the look, so it must read; ThemeFileTest checks that it does, and
- * {@link #theme(Context)} throws if it ever does not.
+ * <p>A user's theme that is damaged, or that names a rule this app does not know, is dropped and the built-in copy is
+ * used, and a line saying so is written to the log each time. The built-in theme is the only definition of the look, so
+ * it must read; ThemeFileTest checks that it does, and {@link #theme(Context)} throws if it ever does not.
  *
- * <p>In recovery mode every custom file is off, so neither user file is read and the built-in look is used.
+ * <p>Only the active layout is read: the user's {@code layout.json} when there is one, otherwise the built-in one.
+ * {@link LayoutFile} checks it on load for the size of the screen; one that is damaged, too big, or that does not fit
+ * there is logged with the reason, and the built-in fallback, {@code res/raw/fallback.json}, is used instead. The
+ * fallback loads on every screen Broady supports, which BlueprintTest checks; if it ever does not, Home is left empty.
+ * Each layout used is logged with its name, its variant (0 for none) and the size it was laid out for.
  *
- * <p>Both files are read once and kept. Nothing is read again while the app is idle and nothing is read while a screen
+ * <p>The map's tile source is a third file, {@code tiles.json}, with no copy in the app: Broady ships no tile
+ * source, and without the file the map is a plain backdrop with the position ({@link TileSource}).
+ *
+ * <p>In recovery mode every custom file is off, so no user file is read and the built-in look is used.
+ *
+ * <p>The files are read once and kept. Nothing is read again while the app is idle and nothing is read while a screen
  * is drawn; {@link #reload} is the only way to read them again.
  */
 public final class Look {
     private static final String TAG = "Broady";
     /** The names a user's own files have in Broady's folder. */
-    public static final String THEME_NAME = "theme.css", LAYOUT_NAME = "layout.json";
+    public static final String THEME_NAME = "theme.css", LAYOUT_NAME = "layout.json", TILES_NAME = "tiles.json";
 
     private static ThemeFile theme;
     private static LayoutFile layout;
     private static int layoutW = -1, layoutH = -1;
-    private static boolean layoutOwn;
+    private static float layoutS;
+    private static boolean layoutOwn, tilesRead;
+    private static TileSource tiles;
 
     private Look() { }
 
@@ -47,26 +59,38 @@ public final class Look {
         return theme;
     }
 
-    /** The Home layout for a screen of this size, read once for that size. */
+    /** The Home layout for a screen of this size in pixels, at the units {@link Ui#init} set, read once for that size. */
     public static synchronized LayoutFile layout(Context c, int width, int height) {
-        if (layout == null || layoutW != width || layoutH != height) {
+        if (layout == null || layoutW != width || layoutH != height || layoutS != Env.s) {
             layout = readLayout(c, width, height);
             layoutW = width;
             layoutH = height;
+            layoutS = Env.s;
         }
         return layout;
     }
 
-    /** Whether the Home layout last read is the user's own layout.json; when false it is the built-in one. */
+    /** Whether the Home layout last read is the user's own layout.json; when false it is a built-in one. */
     public static synchronized boolean ownLayout() {
         return layoutOwn;
     }
 
-    /** Forget both files, so the next {@link #theme(Context)} and {@link #layout} read them again. */
+    /** The owner's map tile source from tiles.json in Broady's folder, or null when there is none or it does not read. */
+    public static synchronized TileSource tiles(Context c) {
+        if (!tilesRead) {
+            tilesRead = true;
+            tiles = TileSource.parse(user(c, TILES_NAME));
+            if (tiles == null && userExists(c, TILES_NAME)) Log.w(TAG, TILES_NAME + " was not read; the map has no tiles");
+        }
+        return tiles;
+    }
+
+    /** Forget the files, so the next {@link #theme(Context)}, {@link #layout} and {@link #tiles} read them again. */
     public static synchronized void reload() {
         theme = null;
         layout = null;
         layoutW = layoutH = -1;
+        tilesRead = false;
     }
 
     private static ThemeFile readTheme(Context c) {
@@ -82,14 +106,22 @@ public final class Look {
     private static LayoutFile readLayout(Context c, int width, int height) {
         if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + LAYOUT_NAME + " is not read");
         boolean own = userExists(c, LAYOUT_NAME);
-        if (own) Log.i(TAG, LAYOUT_NAME + " is read for a Home of " + width + "x" + height + " pixels");
-        LayoutFile f = LayoutFile.parse(user(c, LAYOUT_NAME), width, height, LayoutFile.CARDS);
-        layoutOwn = f != null;
-        if (layoutOwn) return f;
-        if (own) dropped(LAYOUT_NAME);
-        f = LayoutFile.parse(builtIn(c, R.raw.layout), width, height, LayoutFile.CARDS);
-        if (f == null) Log.w(TAG, "the built-in " + LAYOUT_NAME + " was not read; Home is left empty");
-        return f;
+        String size = Math.round(width / Env.s) + "x" + Math.round(height / Env.s) + " units";
+        layoutOwn = false;
+        // The active layout, then the built-in fallback when the active one cannot be used on this screen.
+        for (int i = 0; i < 2; i++) {
+            String from = i > 0 ? "the built-in fallback" : own ? LAYOUT_NAME : "the built-in " + LAYOUT_NAME;
+            LayoutFile f = LayoutFile.read(i > 0 ? builtIn(c, R.raw.fallback) : own ? user(c, LAYOUT_NAME)
+                    : builtIn(c, R.raw.layout), width, height, Env.s, LayoutFile.CARDS);
+            if (f.error == null) {
+                layoutOwn = own && i == 0;
+                Log.i(TAG, "Home layout " + (f.name != null ? f.name : "of format " + f.format) + ", variant "
+                        + f.variant + ", at " + size + ", from " + from);
+                return f;
+            }
+            Log.w(TAG, from + " is not used at " + size + ": it " + f.error);
+        }
+        return null;
     }
 
     private static void dropped(String file) {
@@ -121,7 +153,8 @@ public final class Look {
         InputStream in = null;
         try {
             in = new FileInputStream(f);
-            return read(in);
+            // A layout of 16 KB or more is refused unread: one byte past the limit is enough for LayoutFile to say so.
+            return read(in, LAYOUT_NAME.equals(name) ? LayoutFile.MAX_BYTES + 1 : Integer.MAX_VALUE);
         } catch (IOException | RuntimeException e) {
             return null;
         } finally {
@@ -134,7 +167,7 @@ public final class Look {
         InputStream in = null;
         try {
             in = c.getResources().openRawResource(res);
-            return read(in);
+            return read(in, Integer.MAX_VALUE);
         } catch (IOException | RuntimeException e) {
             return null;
         } finally {
@@ -142,12 +175,13 @@ public final class Look {
         }
     }
 
-    private static String read(InputStream in) throws IOException {
+    /** Up to {@code max} bytes of a file, as UTF-8 without a byte-order mark. */
+    private static String read(InputStream in, int max) throws IOException {
         try {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] buf = new byte[4096];
             int n;
-            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+            while (b.size() < max && (n = in.read(buf, 0, Math.min(buf.length, max - b.size()))) > 0) b.write(buf, 0, n);
             String s = new String(b.toByteArray(), "UTF-8");
             return s.startsWith("\uFEFF") ? s.substring(1) : s;
         } finally {

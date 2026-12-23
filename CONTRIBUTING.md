@@ -68,16 +68,23 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
   `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
   broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix,
-  or when Home does not come back the same after it was hidden behind another app.
-  Last, install the APK afresh, and fail unless the first-run card comes up, its three one-tap grants
-  and Done bring up a working Home, and a grant taken back brings the card back; the run logs the taps
-  it took in Broady and in Android's own screens.
+  when Home does not come back the same after it was hidden behind another app, or when the map,
+  given made-up tiles in Broady's folder through a `tiles.json`, draws a frame for a parked car's
+  fixes that move it by under a pixel, or none for a move of a few pixels; the tiles are taken by day
+  and by night. Open each curated Home layout, Solid, Dock and Column, at 1280x720, 1280x672 and
+  1024x600, and fail when Home does not log the layout it should use there, or when two controls
+  partly overlap or leave the screen (`ci/check_overlap.py`). Then install the APK afresh, and fail
+  unless the first-run card comes up, its three one-tap grants and Done bring up a working Home, and
+  a grant taken back brings the card back; the run logs the taps it took in Broady and in Android's
+  own screens. Last, boot the emulator again with location off, and fail unless Home comes up drawing
+  the map at the fix saved before.
 - Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
-  start, memory on Home and hidden, view count, janky frames during a scripted drive with and
-  without music and navigation, and APK size. Fail when memory, the view count or APK size is over
-  its budget in `ci/perf-budgets`; the start times and janky frames are printed as report-only,
-  because the emulator on GitHub's runners is too slow and noisy for a timing budget. Run it
-  locally the same way, against a running emulator set up as the header of `ci/perf.sh` describes.
+  start, memory on Home and hidden, view count, frames while parked, janky frames during a scripted
+  drive with and without music and navigation, and APK size. Fail when memory, the view count, the
+  map's frames while parked or APK size is over its budget in `ci/perf-budgets`; the start times,
+  all frames while parked and janky frames are printed as report-only, because the emulator on
+  GitHub's runners is too slow and noisy for a timing budget. Run it locally the same way, against
+  a running emulator set up as the header of `ci/perf.sh` describes.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The

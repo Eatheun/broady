@@ -51,6 +51,13 @@ public final class TilesCache {
         else failed.put(key, now);
     }
 
+    /** Let every failed tile be requested again at once, as when a network comes up; true when any had failed. */
+    public boolean retry() {
+        boolean any = !failed.isEmpty();
+        failed.clear();
+        return any;
+    }
+
     /** The cache is still worth using while MAX_AGE has not passed. */
     public static boolean fresh(long lastModified, long now) {
         return now - lastModified < MAX_AGE;

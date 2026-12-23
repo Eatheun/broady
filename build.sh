@@ -119,7 +119,9 @@ else
     echo "         An APK signed with it cannot update an app installed with the release key." >&2
     echo "         For a release set BROADY_KEYSTORE and BROADY_KEYSTORE_PASS_FILE." >&2
 fi
-"$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+# No v1 (JAR) signature: Android 7.0 (API 24), the oldest Broady runs on, checks the v2 and v3 schemes and
+# ignores v1 when they are there, and the v1 files cost about 4 KB.
+"$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS --v1-signing-enabled false \
     --out build/broady.apk build/aligned.apk
 unset KS_PASS
 ls -lh build/broady.apk

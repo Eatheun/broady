@@ -97,7 +97,8 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         ViewGroup.LayoutParams lp = getLayoutParams();
         if (lp != null && openH == 0) openH = lp.height;
         if (lp != null && openH > 0) {
-            lp.height = folded ? (int) (FOLD_H * Env.s) : openH;
+            // Folded, the card keeps the space around its content that a grid layout gives it, so the title stays whole.
+            lp.height = folded ? Env.px(FOLD_H) + getPaddingTop() + getPaddingBottom() : openH;
             requestLayout();
         }
         grid.setVisibility(folded ? GONE : VISIBLE);

@@ -12,7 +12,7 @@ listener stay in the root package, because the manifest names them and a firmwar
 setting follows the activity's name; the screens and the sidebar stay next to them. There is no
 Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly, and
 `test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
-downloaded at run time except map tiles and weather.
+downloaded at run time except weather, and map tiles from a tile source the owner sets.
 
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service
@@ -36,11 +36,12 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 ## The one activity
 
 `HomeActivity` is the app's only activity and it is the HOME activity. It holds three screens - Home,
-All Apps and Settings - plus the sidebar, all inside a single 1280x720 "stage" that is scaled to the
-real screen. Switching screens only changes visibility, so there is no activity transition and no
-second activity to bring back.
+All Apps and Settings - plus the sidebar. A format 2 Home fills the whole window. All Apps, Settings,
+the sidebar and a format 1 Home live in a single 1280x720 "stage" that is scaled about its centre to
+fit the window; the first-run card has a stage of its own, over the whole window. Switching screens
+only changes visibility, so there is no activity transition and no second activity to bring back.
 
-Only what is shown is built. Home and its top strip are built in `onCreate`, from the display size,
+Only what is shown is built. Home, with its shell, is built in `onCreate`, from the display size,
 so the first frame already shows Home; the log line `Home drawn` (tag `Broady`) marks that frame.
 All Apps, Settings and the sidebar are built on their first visit.
 
@@ -49,14 +50,16 @@ theme, the language, the text size, high contrast, reduced motion, the custom fi
 unit's own locale changes, the stage is rebuilt from scratch with only the screen that is up, and the
 others are built on their next visit. Showing or hiding the speedometer, changing the speed unit and
 saving a custom card's file rebuild only Home, now if it is up or else on its next visit; changing
-the menu position rebuilds only All Apps, Settings and the sidebar. That is cheap because building a
+the menu position rebuilds All Apps, Settings and the sidebar, and Home, whose shell follows it when it
+is on the start edge. That is cheap because building a
 screen is only adding views, and it keeps the code free of incremental-update bugs.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.
 
 `onResume` also reads, off the UI thread, the three grants Home needs: being the home screen,
-location, and notification access. `FirstRunCard` comes up over the stage after a fresh install, with
+location, and notification access. `FirstRunCard` comes up over the whole window, which it dims once and
+takes every touch in, after a fresh install, with
 one tap each for the three, the Home layout with a preview of the one Home uses, and Done; it is built
 only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
 as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
@@ -75,16 +78,20 @@ logs `hidden: let go of ...`); a tile or an app list that finishes loading while
 pixels either. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or above does the same, but Android sends it
 only once the process has dropped to the background, and the notification listener, once it has
 access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
-the disk cache, and each icon is decoded again from its PNG copy as it is drawn. Android drops the
-drawn frames of a hidden window itself, and the cards' own timers - the player's 1 s progress and the
-speedometer's check for a fix that stopped - stop whenever their card is not seen.
+the disk cache or Broady's folder, and each icon is decoded again from its PNG copy as it is drawn.
+Android drops the drawn frames of a hidden window itself, and the cards' own timers - the player's 1 s
+progress and the speedometer's check for a fix that stopped - stop whenever their card is not seen.
 
 ## Layout and theme
 
-Every position in the code is written in 1280x720 design units and turned into pixels by `Env.px()`,
-which scales by the smaller of the width and height ratios. The numbers in the source therefore match
-the mockup on any landscape screen. `Env` is the small class in `core` for what every package shares and
-no view is built for: that scale, the language choice, and opening another screen or app.
+Every position in the code is written in units and turned into pixels by `Env.px()`. A unit is one
+density-independent pixel, unless the window would then be less than 1024x600 units, the smallest screen
+Broady supports; then the window is that many units in its tighter direction (`LayoutFile.scale`). So text
+and targets keep their size, and nothing is scaled to fit. Home's format 2 layout fills the window in units,
+`Ui.screenW` by `Ui.screenH`. The other screens are still written for the 1280x720-unit stage, which
+`HomeActivity` scales about its centre to fit the window (`Ui.stageScale`), so their numbers match the
+mockup. `Env` is the small class in `core` for what every package shares and no view is built for: the
+scale, the language choice, and opening another screen or app.
 
 `Ui` holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
 takes from the day or night block of the theme file, with stronger values on top when high contrast
@@ -95,13 +102,14 @@ layout plus a few `Ui` calls.
 
 The whole-screen background is the theme's `window` colour, set as the window background by
 `HomeActivity.windowColors()`: no bitmap is drawn behind the screens. Where a map has no tiles
-to draw yet, the theme's `map` colour takes that place instead.
+to draw, the theme's `map` colour takes that place instead; with no tile source, that colour and the
+car marker are all the map is.
 
 The interface language is a choice in shared preferences, not a system setting: `Env.locale` reads
 it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
 from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
 them at the language again each time. A right-to-left language mirrors the layout because `Ui.at`
-measures x from the right edge and the stage is set to right-to-left. The sidebar keeps its physical
+measures x from the right edge and the stage and Home are set to right-to-left. The sidebar keeps its physical
 side, and the map, the speedometer and the player controls keep their direction. The labels live in
 `res/values/strings.xml` (English, the default) with `res/values-in/strings.xml` (Indonesian) as the
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
@@ -112,22 +120,26 @@ long line, or a text wrapped over a few lines, back to what fits its box.
 
 ### The theme and layout files
 
-The built-in look ships as two files rather than as numbers scattered through the code, so the look
+The built-in look ships as files rather than as numbers scattered through the code, so the look
 can be changed without rebuilding, and so a head unit can be given its own without a new build:
 
 - `res/raw/theme.css` - colours for the day and night themes, and the few shared numbers and fonts.
-- `res/raw/layout.json` - where each Home card sits, and which cards Home has at all.
+- `res/raw/layout.json` - the built-in Home layout, Solid: its shell, its backdrop and its cards.
+- `res/raw/fallback.json` - the built-in fallback, Column, which Home uses when the active layout
+  cannot be used on the screen.
 
-Both are read by `ui/Look.java`, once when the activity starts and again when the day or night theme
-changes, and never while the interface is idle. A unit can override either by putting a file of the
+All are read by `ui/Look.java`: the theme once when the activity starts and again when the day or night
+theme changes, and only the active layout, once for each window size, so nothing is read while the
+interface is idle. A unit can override `theme.css` or `layout.json` by putting a file of the
 same name in Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on its
 shared storage, which wins over the one in the APK unless recovery mode is on (see
 [Custom cards](#custom-cards)).
 
-A user's file that is missing, unreadable or damaged is not an error: `Look` falls back to the
-built-in look and writes a line to the log each time it does. Broady still starts. The built-in
-`theme.css` is the only definition of the look, so it has to read; `ThemeFileTest` checks that it
-does.
+With no user file, the built-in copy is used: for the layout, that is Solid. A user's file that is
+unreadable or damaged is not an error: `Look` falls back to the built-in theme, or for a layout to
+the built-in fallback, Column, which is also used when the active layout does not fit the screen,
+and writes a line to the log each time it does. Broady still starts. The built-in `theme.css` is
+the only definition of the look, so it has to read; `ThemeFileTest` checks that it does.
 
 **theme.css is not CSS.** It is a small grammar of its own, read by `ui/ThemeFile.java`, and it
 understands only what Broady needs:
@@ -151,12 +163,63 @@ There are blocks named `day`, `night` and `both`, and `name: value;` rules insid
 go in any block; the corners, spacing and fonts only in `both`. Unknown rule names, a rule in the
 wrong block, a missing rule or a broken value all mean the built-in look, not a half-applied file.
 The one exception is a colour added after files were first written, listed in `ThemeFile.ADDED`
-(today only `map`): a user's file may leave it out and takes the built-in value, so it still reads.
+(today `map` and `map-ink`): a user's file may leave it out and takes the built-in value, so it
+still reads.
 The set of numbers is deliberately small - the corner radii, the sidebar width and the content edge,
 which the sidebar and the All Apps and Settings screens are laid out from - so a later change can
 widen it without breaking files written now.
 
-**layout.json** names the cards Home puts up and where they go, in design units:
+**layout.json** names Home's shell, its backdrop and its cards, and where they go. Format 2, the
+blueprint, fills the screen:
+
+```json
+{
+  "format": 2,
+  "name": "Column",
+  "shell": { "edge": "start", "items": ["home", "maps", "apps", "settings", "clock", "volume", "brightness"] },
+  "backdrop": "map",
+  "panels": [{ "col": 1, "row": 1, "cols": 6, "rows": 6 }],
+  "home": [
+    { "card": "drive", "col": 1, "row": 1, "cols": 6, "rows": 3 },
+    { "card": "media", "col": 1, "row": 4, "cols": 6, "rows": 3 }
+  ],
+  "variants": [
+    { "maxWidth": 1199, "panels": [...], "home": [...] }
+  ]
+}
+```
+
+- **The grid.** Outside the shell, the window is 12 columns by 6 rows with a 16-unit margin and gutter,
+  stretched to fill it. Nothing is scaled to fit, so nothing is letterboxed.
+- **The shell.** One bar on the `top` (96 units deep), the `bottom` or the `start` edge (104 deep). It
+  holds the `items` it lists, in order: `home`, `maps`, `music`, `apps`, `settings`, `clock`,
+  `weather`, `volume`, `brightness`, `links` (the WiFi and Bluetooth status) and `favourites`, the
+  first 4 shortcuts, or `favourites:<n>` for the first 1 to 6. A start shell follows the menu position:
+  on the right, the whole grid is mirrored so the shell stays beside the cards it was placed by.
+- **The backdrop.** `map` or `plain` (the default) under the grid, with solid `panels` over grid areas;
+  a panel reaches into the margin and gutters around its area, so the cards on it sit inside it.
+- **The cards.** Each `home` card takes the area of `col`, `row`, `cols` and `rows`, counted from 1 at the
+  start edge and the top: `turn`, `speed`, `drive`, `media`, `shortcuts`, `clock`, `volume`,
+  `brightness` or `custom:<id>`. Each card but `drive` and a custom card keeps the size it draws at,
+  centred in its area, and needs at least that much room: turn 264x100, speed 264x140, drive 518x200,
+  media 330x220, shortcuts 264x248, clock 410x280, volume and brightness 340x90 units (`LayoutFile.min`).
+- **Variants.** Each entry in `variants` has a `maxWidth`; the first whose `maxWidth` the window is no
+  wider than replaces the shell, backdrop, panels or cards it gives, and keeps the rest.
+- **The look.** A layout never sets a colour; the look comes from `theme.css` only.
+
+`LayoutFile` checks the layout when it is read, for the size of the window. Anything wrong, in any
+variant, refuses the whole file: a file of 16 KB or more, a `format` other than 1 or 2, no shell, a name
+it does not know, a grid place that is not a whole number or leaves the grid, more than 6 cards, or two
+cards that overlap. For the variant the window uses, a card given less room than it needs, or shell
+items longer than the shell, refuses the file on that screen. A refused layout is logged with the
+reason (tag `Broady`, `adb logcat -s Broady`), and the built-in fallback, Column, is used instead; every
+layout used is logged with its name, its variant (0 for none) and the window size in units. Column loads
+on every screen of 1024x600 units or more, which `BlueprintTest` checks; below 1200 units wide it
+switches to its variant. Other keys, such as `name` and `description`, are notes for people. The third
+curated layout, Dock, is `examples/layouts/dock.json`: a unit uses it by copying it to its folder as
+`layout.json`.
+
+Format 1 is still read, on the 1280x720 stage under a shell across the top that holds design A's menu:
 
 ```json
 {
@@ -177,43 +240,72 @@ widen it without breaking files written now.
 }
 ```
 
-`format` must be 1. `default` is the list of cards for any screen size. Cards are added in the
-order they are listed, so the first is furthest back: that is how the map becomes the screen and
-the panels float over it. `screens` may be left out; each entry in it names one screen size with
-`width` and `height` and gives its own list in `cards`, and the first entry whose size matches is
-used instead of `default`. Those are the pixels of the area Broady is drawn in: the screen less any
-system bar that stays on it, so a 1280x720 unit with a 48-pixel navigation bar is 1280x672.
-Whenever Broady reads a `layout.json` of your own it writes the size it looked for to the log (tag
-`Broady`, `adb logcat -s Broady`). Any of these, in any of the lists, means the whole file is
-refused and the built-in layout is used: a `format` other than 1, a missing `default`, a card whose
-name is unknown, a card missing a number or with a `w` or `h` of zero or less, or a screen entry
-missing its `width`, `height` or `cards`.
+`default` is the list of cards for any screen size, in design units. Cards are added in the order they
+are listed, so the first is furthest back: that is how the map becomes the screen and the panels float
+over it. `screens` may be left out; each entry in it names one screen size with `width` and `height`
+and gives its own list in `cards`, and the first entry whose size matches is used instead of `default`.
+Those are the pixels of the area Broady is drawn in: the screen less any system bar that stays on it, so
+a 1280x720 unit with a 48-pixel navigation bar is 1280x672. Any of these, in any of the lists, means the
+whole file is refused and the built-in fallback is used: a missing `default`, a card whose name is
+unknown, a card missing a number or with a `w` or `h` of zero or less, or a screen entry missing its
+`width`, `height` or `cards`.
 
 A card that is named but throws while it is built, attached or measured, or while Home draws it, is
 left out and the rest are still placed. A card that throws later, when it redraws itself alone, is
 not caught: catching that would mean drawing Home in software, which a weak unit cannot afford.
 
+### Map tiles
+
+Broady ships no map tile source, no provider and no key: heavy tile servers set their own terms, and
+the owner picks one. Without a source the map is a plain backdrop in the theme's `map` colour with
+the car marker at the position, and nothing fetches tiles at all. The owner names a source in a third
+file in Broady's folder, `tiles.json`, read by `Look.tiles` and `core/TileSource.java`:
+
+```json
+{
+  "url": "https://tiles.example.com/{z}/{x}/{y}.png?key={key}",
+  "key": "your own key",
+  "attribution": "© the provider, © OpenStreetMap contributors"
+}
+```
+
+`url` is the provider's tile address with `{z}`, `{x}` and `{y}` in it, and must be https; `{key}`
+in it, if there is one, becomes `key`, so the key is written once and never goes to the log. Or
+`url` is a path inside Broady's folder, such as `tiles/{z}/{x}/{y}.png`, for tiles kept on the unit,
+which are read from there and never downloaded. `attribution` is drawn small in a top corner of the
+map, as most providers require. A file with no `url`, a `url` without the three places, an address
+that is not https or a path that leaves the folder, or a `{key}` with no `key` is not read: the log
+says so, and the map stays plain. Like the other files, `tiles.json` is read once at start and again
+when the day or night theme changes, and not at all in recovery mode. The map asks for 256 px tiles
+at zoom 16, as most providers serve them.
+
+The tiles are drawn muted in the theme's colours: `MapRules.muted` makes a colour matrix that draws
+a tile's light parts in `map` and its dark parts in `map-ink`, by their brightness, so in the night
+look light tiles turn dark. The alpha of `map-ink` says how strongly: opaque leaves only the two
+theme colours, and lower keeps that share of the tiles' own colours.
+
 ## Cards
 
-A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` places the cards
-`layout.json` names; the built-in layout is design A: the map, the turn panel, the speed panel, the
-shortcuts and the player. `TopStrip` is not a card: `HomeActivity` puts it across the top of Home as
-Home's menu, and All Apps and Settings keep the sidebar.
+A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` places the backdrop,
+panels, cards and shell the layout names; the built-in layout is Solid: a shell across the top, the map,
+the turn panel, the speed panel, the player and the shortcuts. `Shell` is not a card: it is Home's one
+bar, on the edge the layout names, and All Apps and Settings keep the sidebar.
 
-- `TopStrip`, `Clock`, `WeatherIcon`, `Weather` - the menu, the clock and date, the weather, the
-  level buttons and the link status across the top of Home.
-- `Menu` - what the top strip and the sidebar share: the Maps and Music buttons, and the WiFi and
+- `Shell`, `Clock`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock and date,
+  the weather, the level buttons, the link status and the favourites.
+- `Menu` - what the shell and the sidebar share: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
-- `LevelDialog` - the volume or brightness dialog the top strip opens, with a vertical track.
+- `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track.
 - `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`.
-- `MapBackdrop`, `LiveMap`, `Tiles`, `TilesCache` - the map that fills Home.
+- `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache` - the map that fills
+  Home.
 - `TurnCard`, `Nav` - the turn instruction.
 - `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `AppPicker` - the six shortcuts, which fold away.
 - `MediaCard`, `MiniPlayer`, `Controls`, `Media` - the player.
-- `ClockCard`, `DriveCard`, `SliderCard` - the clock card, the drive card and the sliders of the
-  earlier Home. A layout file may still name them as `clock`, `drive`, `volume` and `brightness`;
-  `SliderCard.Source` is also what the level dialog moves.
+- `ClockCard`, `DriveCard`, `SliderCard` - the clock card, the drive card (the gauge, the map and the
+  navigation, laid out for whatever area it is given) and the sliders. A layout names them as `clock`,
+  `drive`, `volume` and `brightness`; `SliderCard.Source` is also what the level dialog moves.
 
 ### Custom cards
 
@@ -248,6 +340,18 @@ only the built-in theme and layout - until the user turns them back on.
 
 - `Loc` reads GPS fixes and is only running while home is in front. `GpsSpeed` turns a fix into a
   speed and treats a fix older than four seconds, or one that is not from GPS, as no speed at all.
+  `Loc` saves the last fix in Broady's private data: the first fix of a run at once, then when one is
+  at least 50 m from the saved one and 30 s have passed (`MapRules.saveDue`), and as Home goes to the
+  background. The next start, with GPS still off or not fixed yet, begins from it, while location is
+  allowed; it is never a speed. Its provider is `Loc.SAVED`: the map and the Auto theme use it on the
+  unit, and the weather waits for a live fix (`Weather.update` sends no saved fix to Open-Meteo or the
+  Geocoder). With a tile source on the internet, the map may ask it for the tiles around the saved
+  position.
+- `LiveMap` draws the map at the position, and draws again only when its picture changes: the first
+  position, a turn of the marker, a tile that arrives, or, with tiles, a move of at least a whole
+  pixel (`MapRules.moved`). Without tiles a move changes nothing on screen, so it draws nothing. A
+  parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
+  starts, it logs each frame it draws, which is how CI counts them.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
   and `Ui.wantDark` makes the theme dark from sunset to sunrise. Until the first fix it falls back to
   dark from 18:00 to 06:00 by the unit's clock. Before either, Auto is dark whenever Android's night
@@ -255,11 +359,16 @@ only the built-in theme and layout - until the user turns them back on.
   illumination wire; no head unit has been checked to drive it from the headlights yet.
   `HomeActivity` checks every minute, once more as soon as the first fix comes, and whenever the
   night mode changes.
-- `Tiles` downloads 256 px map tiles from the OpenStreetMap tile server. It keeps them in an 8 MB
-  memory cache while Broady can be seen, and in a disk cache that lives 7 days and is trimmed to
-  about 40 MB. One download thread works through a queue of at most 24 tiles, newest first, because
-  the car keeps moving. `TilesCache` holds the queue, the ages and the retry delay as pure rules;
-  `LiveMap` turns light tiles into dark ones with a colour matrix.
+- `Tiles` fetches 256 px map tiles from the owner's `TileSource`, and starts only once there is one.
+  It keeps them in an 8 MB memory cache while Broady can be seen, and tiles it downloads also in a disk
+  cache that lives 7 days and is trimmed to about 40 MB. One thread works through a queue of at most 24
+  tiles, newest first, because the car keeps moving. A tile that failed may be asked for again once
+  30 s have passed, the next time the map draws; with a source on the internet, also at once when a
+  network comes up or first gains internet: a network callback clears the failed marks and the map
+  draws once to ask for them. A one-off failure on a network that already has internet waits for the
+  map's next draw. Nothing times a retry, so a parked car draws no other map frames. `TilesCache`
+  holds the queue, the ages and the retry delay as pure rules. The disk cache of the builds before
+  tile sources, `cacheDir/tiles`, is deleted at start.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The city
   name comes from Android's own Geocoder.
@@ -278,9 +387,10 @@ User settings live in shared preferences, one file per area: `ui` (theme, menu p
 speedometer, language, speed unit, text size, high contrast, reduced motion, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
 each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
-method), `weather` (the last result), `cards` (custom-card approvals, recent crashes and recovery
-mode; developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done,
-and the grants Broady had then and since).
+method), `weather` (the last result), `fix` (the last position, which `Loc` saves for the next
+start), `cards` (custom-card approvals, recent crashes and recovery mode; developer mode is never
+saved), and `firstrun` (whether the first-run card was closed with Done, and the grants Broady had
+then and since).
 
 ## Units
 
@@ -322,7 +432,12 @@ break and needs no device:
 
 - `NotifText` - picking the distance out of a navigation notification.
 - `GpsSpeed` - when a fix counts as a speed.
-- `TilesCache` - the request queue, retry delay, age and disk trimming.
+- `TilesCache` - the request queue, retry delay, the retry when a network comes up, age and disk
+  trimming.
+- `MapRules` - where a position falls on the map, that the map draws again only for a move of at
+  least a pixel, when a fix is saved, and the muted tile colours from the theme.
+- `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
+  address.
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a press
   is a tap until it moves past the touch slop, and that a drag starts from the current level.
@@ -335,7 +450,11 @@ break and needs no device:
 - `FirstRun` - when the first-run card is up: after a fresh install until Done, and when a grant Broady
   had is taken back, but not one the driver gave up in Broady.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
-  `theme.css` and `layout.json` shipped in `res/raw` read cleanly with the cards Home builds.
+  `theme.css` shipped in `res/raw` reads cleanly.
+- `Blueprint` - the format 2 layout checker: the grid, the shell, the panels, the card minimums, the
+  variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
+  1024x600, with none of them overlapping at any size; and the built-in fallback on every screen from
+  1024x600 to 2560x1600.
 - `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
   language, fits its three lines at the normal text size, measured with the widths of Roboto Medium.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
@@ -349,17 +468,26 @@ The screen itself is checked in CI by the emulator screenshots - in English, Ind
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
 checks that fail on a missing translation or a control without a spoken description, not by unit tests.
 The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
-theme and a broken layout, with which Home must still open with the built-in look; and a damaged
+theme and a broken layout, with which Home must still open with the built-in theme and the built-in
+fallback layout; and a damaged
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
 lives only while the card is on screen, and that recovery mode uses the built-in look. It then turns
 the emulator's location on with the Auto theme and sends geo fixes on the equator where it is solar
-noon and then solar midnight, and Home must turn light, dark and light again. Last, it installs
+noon and then solar midnight, and Home must turn light, dark and light again. It puts made-up tiles
+in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is used), and
+takes Home with them by day and by night; then the map must draw no frame for 16 fixes that move it
+by under a pixel, and must draw again for a move of about 11 m. It then opens each curated layout,
+Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
+1280x720 with it, a 1280x672 window: Home must log the layout it used, or why it fell back to Column,
+and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). Then it installs
 the APK afresh and goes through the first-run card as a driver would: the card must come up, its three
 one-tap grants, each with Android's own confirmation, and Done must bring up a working Home, and a
 grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's
-own screens.
+own screens. Last, Broady, now the home screen, gets a fix, location goes off and the emulator boots
+again: the Home it comes up on must start from the saved fix and draw the map at that position.
+`ci/perf.sh` counts the map's frames over 60 s parked on Home, which must be 0.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

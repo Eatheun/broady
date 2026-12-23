@@ -11,27 +11,36 @@
 # Then comes the Home screen in the dark high-contrast theme.
 #
 # Last, the look files. A layout.json put in Broady's own folder must change Home; a
-# broken theme.css and layout.json must leave the built-in look, and Home must still
-# open; and a damaged setting that makes the shortcuts card throw as it is attached must
-# leave that card out, and Home must still open. Then the custom cards: a broken
-# card.json and a card whose script throws must leave Home up, a card whose script loops
-# forever, once its page has loaded or from the start, must be taken off with Home still
-# usable, "Not now" must leave a note that asks again on a tap, "Not now" on the system
-# command warning must still approve the rest of a card, a card's web view must live only
-# while the card is on screen, and recovery mode must use the built-in look whatever files
-# are in Broady's folder.
+# broken theme.css must leave the built-in theme, a broken layout.json must bring up the
+# built-in fallback layout, Column, and Home must still open; and a damaged setting that
+# makes the shortcuts card throw as it is attached must leave that card out, and Home must
+# still open. Then the custom cards: a broken card.json and a card whose script throws
+# must leave Home up, a card whose script loops forever, once its page has loaded or from
+# the start, must be taken off with Home still usable, "Not now" must leave a note that
+# asks again on a tap, "Not now" on the system command warning must still approve the rest
+# of a card, a card's web view must live only while the card is on screen, and recovery
+# mode must use the built-in look whatever files are in Broady's folder.
 #
 # Then Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
 # levels a channel (ci/samepng.py).
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
-# dark where it is solar midnight, and light again.
+# dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
+# Broady's folder and named in tiles.json (ci/maptiles.py): they must show, muted in the
+# theme's colours, by day and by night, and the map must draw no frame for a parked car's
+# fixes, which move it by under a pixel, and draw again for a move of a few pixels.
+#
+# Then the curated layouts, Solid, Dock and Column, each at 1280x720 and 1024x600 with the
+# navigation bar hidden and at 1280x720 with it, a 1280x672 window: Home must log the
+# layout it used, or why it fell back to Column, and no two controls may partly overlap
+# or leave the screen (ci/check_overlap.py).
 #
 # Finally, a fresh install: the first-run card must come up, one tap each in it must make
 # Broady the home screen, allow location and allow notification access, Done must bring
 # up Home, and a grant taken back must bring the card back. The run logs the taps it took
-# in Broady and in Android's own screens.
+# in Broady and in Android's own screens. After that the emulator boots again with location
+# off, and Home, which Broady now is, must show the position saved before the boot.
 #
 # Broady's buttons and screen checks are resolved from the strings files by key
 # (ci/strkey.py), and Android's own dialogs by resource-id (ci/tapbyid.py), so the
@@ -46,8 +55,8 @@
 # does not come back the same after being hidden (ci/samepng.py).
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
-# the pictures; only the Auto theme check switches it on, and back off after. The clock and
-# date still follow the time the screenshot is taken.
+# the pictures; only the Auto theme, map and boot checks switch it on, and back off after.
+# The clock and date still follow the time the screenshot is taken.
 set -euo pipefail
 
 PKG=io.github.eatheun.broady
@@ -340,7 +349,7 @@ put_look() { # put_look <file name> <text>
 }
 
 clear_look() {
-    adb shell rm -f "$LOOK/theme.css" "$LOOK/layout.json" >/dev/null 2>&1 || true
+    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
 }
 
 on_screen() { # on_screen <string key>
@@ -366,9 +375,13 @@ put_look theme.css 'day { text: red; }'
 put_look layout.json '{"format": 1, "default": [{"id": "nope"'
 adb logcat -c >/dev/null 2>&1 || true
 open_app
-shot home-broken-look shortcuts_title
+# A layout that cannot be used brings up the built-in fallback, Column: drive and media,
+# no shortcuts.
+shot home-broken-look media_no_music
+! on_screen shortcuts_title || fail "the broken layout.json did not bring up the built-in fallback"
 logged "theme.css was not read" || fail "the broken theme.css was not reported in the log"
-logged "layout.json was not read" || fail "the broken layout.json was not reported in the log"
+logged "layout.json is not used at " || fail "the broken layout.json was not reported in the log"
+logged "Home layout Column, variant 0, at " || fail "the built-in fallback did not come up for the broken layout.json"
 clear_look
 
 log "a card that throws as it is attached"
@@ -520,11 +533,11 @@ apply_prefs lang=en
 
 # ---------- hidden, then shown again ----------
 # Hidden behind another app, Broady frees the pixels of its app icons and its map tiles, and
-# draws them again when Home is back: the icons from a saved copy, the tiles from the disk cache.
-# The shortcuts show app icons, so Home must look the same as before it was hidden. The top strip
-# is left out of the comparison, because the clock and date change with the time; it ends above
-# row 100 on this screen. Location is off, so there is no map and no tile to let go of here;
-# ci/perf.sh measures the memory that is freed.
+# draws them again when Home is back: the icons from a saved copy, the tiles from the disk cache
+# or Broady's folder. The shortcuts show app icons, so Home must look the same as before it was
+# hidden. The shell along the top is left out of the comparison, because the clock and date change
+# with the time; it ends above row 100 on this screen. No tiles.json is set yet, so there is no
+# tile to let go of here; ci/perf.sh measures the memory that is freed.
 log "Home hidden behind another app, and shown again"
 open_app
 shot home-before-hidden shortcuts_title
@@ -578,7 +591,119 @@ sun_theme "$NIGHT_LON" dark down
 shot home-auto-sun-night shortcuts_title
 adb logcat -c >/dev/null 2>&1 || true
 sun_theme "$NOON_LON" light up
+
+# ---------- the map with tiles kept on the unit ----------
+# Broady ships no tile source; an owner names one in tiles.json in Broady's folder. Here it is a
+# folder of made-up tiles there, so no provider is used and nothing is downloaded. LiveMap logs
+# each frame it draws while log.tag.BroadyMap is DEBUG, which it reads as Broady starts.
+log "the map with tiles from Broady's folder, by day and by night"
+TILE_LAT=1.0
+TILE_LON=10.0
+python3 "$HERE/maptiles.py" "$TMP/tiles" "$TILE_LAT" "$TILE_LON" || fail "could not draw the test tiles"
+adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test tiles in Broady's folder"
+put_look tiles.json '{"url": "tiles/{z}/{x}/{y}.png", "attribution": "Test tiles"}'
+adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
+
+fixes_at() { # fixes_at <latitude> <seconds>: a parked car's fix there every second
+    local i
+    for i in $(seq 1 "$2"); do
+        adb emu geo fix "$TILE_LON" "$1" 40 8 0 >/dev/null || fail "adb emu geo fix $TILE_LON $1 failed"
+        sleep 1
+    done
+}
+map_frames() { adb logcat -d -s BroadyMap:D | grep -c 'map drawn' || true; }
+
+for theme in light dark; do
+    apply_prefs lang=en theme=$theme
+    open_app
+    check_alive
+    fixes_at "$TILE_LAT" 8
+    shot "home-map-tiles-$theme" shortcuts_title
+done
+
+log "the map draws no frame for a parked car's fixes, and draws again when it moves"
+adb logcat -c >/dev/null 2>&1 || true
+JITTER_LAT=$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.000005 }')
+for _ in $(seq 1 8); do
+    fixes_at "$JITTER_LAT" 1
+    fixes_at "$TILE_LAT" 1
+done
+frames=$(map_frames)
+[ "$frames" = 0 ] || fail "the map drew $frames frames for 16 fixes that moved it by under a pixel"
+fixes_at "$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.0001 }')" 3
+frames=$(map_frames)
+[ "$frames" -ge 1 ] || fail "the map drew no frame when the position moved about 11 m"
+log "parked: 0 map frames for 16 fixes under a pixel apart; $frames after a move of about 11 m"
+check_alive
+clear_look
+adb shell setprop log.tag.BroadyMap "''" >/dev/null 2>&1 || true
 adb shell settings put secure location_mode 0
+apply_prefs lang=en
+
+# ---------- the curated layouts at the plan's sizes ----------
+# Each curated layout goes in Broady's folder as layout.json, and Home opens on screens of
+# 1280x720 and 1024x600 with the navigation bar hidden, so the window is the whole screen
+# (Broady is preconfirmed, so Android's immersive-mode confirmation does not cover it),
+# and of 1280x720 with the bar, a 1280x672 window. At 160 dpi a unit is a pixel. Home logs
+# the layout it used, its variant and the size in units; at 1024x600 Solid and Dock do not
+# fit, so Home logs why and uses the built-in fallback, Column, in its small-screen variant.
+# The screen size and the bar are put back after, for the fresh install.
+log "the curated layouts at the plan's sizes"
+STRINGS=$EN
+SOLID="$ROOT/res/raw/layout.json"
+DOCK="$ROOT/examples/layouts/dock.json"
+COLUMN="$ROOT/res/raw/fallback.json"
+
+screen_size() { # screen_size <width> <height> <bar|nobar>
+    adb shell wm size "${1}x${2}"
+    if [ "$3" = nobar ]; then
+        adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG"
+    else
+        adb shell settings delete global policy_control >/dev/null
+    fi
+    [ "$(applied size)" = "${1}x${2}" ] || fail "the screen is $(applied size), it must be ${1}x${2}"
+}
+
+# layout_shot <name> <layout file> <screen width> <screen height> <shortcuts: yes|no> <log line>...
+layout_shot() {
+    local name=$1 layout=$2 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
+    shift 5
+    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+    adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
+    apply_prefs lang=en
+    adb logcat -c >/dev/null 2>&1 || true
+    open_app
+    check_alive
+    for line in "$@"; do
+        logged "$line" || { adb logcat -d -s Broady:I | grep -F layout >&2 || true; fail "$name: Home did not log '$line'"; }
+    done
+    if [ "$shortcuts" = yes ]; then
+        on_screen shortcuts_title || fail "$name: the shortcuts card is not on Home"
+    else
+        ! on_screen shortcuts_title || fail "$name: Home shows the shortcuts card, which this layout has not"
+    fi
+    adb exec-out screencap -p > "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$w" "$h" || fail "screenshot layout-$name has a problem"
+    check_a11y
+    python3 "$HERE/check_overlap.py" "$w" "$h" || fail "$name: controls overlap or leave the screen"
+    log "screenshot layout-$name ($(stat -c%s "$file") bytes)"
+}
+
+for size in "1280 720 nobar 1280x720" "1280 720 bar 1280x672"; do
+    set -- $size
+    screen_size "$1" "$2" "$3"
+    layout_shot "solid-$4" "$SOLID" "$1" "$2" yes "Home layout Solid, variant 0, at $4 units, from layout.json"
+    layout_shot "dock-$4" "$DOCK" "$1" "$2" no "Home layout Dock, variant 0, at $4 units, from layout.json"
+    layout_shot "column-$4" "$COLUMN" "$1" "$2" no "Home layout Column, variant 0, at $4 units, from layout.json"
+done
+screen_size 1024 600 nobar
+FALLBACK="Home layout Column, variant 1, at 1024x600 units, from the built-in fallback"
+layout_shot solid-1024x600 "$SOLID" 1024 600 no "layout.json is not used at 1024x600 units: it gives turn " "$FALLBACK"
+layout_shot dock-1024x600 "$DOCK" 1024 600 no "layout.json is not used at 1024x600 units: it gives drive " "$FALLBACK"
+layout_shot column-1024x600 "$COLUMN" 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from layout.json"
+screen_size "$WANT_W" "$WANT_H" bar
+clear_look
 apply_prefs lang=en
 
 # ---------- a fresh install: the first run ----------
@@ -673,6 +798,55 @@ tap_key action_done --exact
 sleep 2
 back_home
 ! on_screen firstrun_title || fail "the first-run card came back after Done, with nothing more taken back"
+
+# ---------- the position at boot, with GPS off ----------
+# Broady is the home screen now. It gets a fix, then location goes off, as in a garage, and the
+# emulator boots again: the Home it comes up on must show the fix saved before, at once. The log
+# property for the map's frames must outlive the boot, so it is the persist one. The lock screen
+# is switched off before the boot and dismissed after it, so Home is in front.
+log "the position at boot, with GPS off"
+adb shell settings put secure location_mode 3
+[ "$(adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
+# Away and back, so Broady asks for fixes again with location on.
+back_home
+for _ in $(seq 1 5); do
+    adb emu geo fix 20.0 1.0 40 8 0 >/dev/null || fail "adb emu geo fix 20.0 1.0 failed"
+    sleep 1
+done
+# Another app in front: Broady saves the fix as it goes to the background, if it has not yet.
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+sleep 4
+adb shell settings put secure location_mode 0
+[ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
+adb shell setprop persist.log.tag.BroadyMap DEBUG || fail "could not set persist.log.tag.BroadyMap"
+boot_id() { adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r'; }
+before=$(boot_id)
+adb shell locksettings set-disabled true >/dev/null 2>&1 || true
+adb reboot || fail "the emulator did not take the reboot"
+sleep 10
+adb wait-for-device
+for _ in $(seq 1 150); do
+    if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+    sleep 2
+done
+[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
+[ "$(boot_id)" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
+[ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location is on after the boot"
+# The forced screen size does not outlive the boot on this image (the density does), so both are set again.
+adb shell wm size "${WANT_W}x${WANT_H}"
+adb shell wm density "$DPI"
+[ "$(applied size) @ $(applied density)" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
+    fail "screen is $(applied size) @ $(applied density)dpi after the boot, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+adb shell input keyevent 82 >/dev/null 2>&1 || true
+sleep 20
+check_alive
+logged "position: the fix saved before this start" || fail "Broady did not start from the saved fix after the boot"
+adb logcat -d -s BroadyMap:D | grep -qF "map drawn at a position" ||
+    fail "the map did not draw the saved position after the boot"
+shot home-boot-gps-off shortcuts_title
+adb shell setprop persist.log.tag.BroadyMap "''" >/dev/null 2>&1 || true
 
 adb shell rm -f /sdcard/broady-ui.xml >/dev/null 2>&1 || true
 log "done: $(ls "$SHOTS"/*.png | wc -l) screenshots"

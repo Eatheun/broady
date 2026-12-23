@@ -12,8 +12,8 @@ import java.util.Map;
  * rejected whole: {@link #parse} returns null and the caller keeps the built-in look. Nothing here throws.
  *
  * <p>Colours are written the way CSS writes them, {@code #RGB}, {@code #RRGGBB} or {@code #RRGGBBAA}, and are turned
- * into the Android {@code #AARRGGBB} integers the views use. Corners and spacing are design units on the 1280x720
- * stage. Later rules win, so {@code both} comes first and {@code day} or {@code night} can change one colour.
+ * into the Android {@code #AARRGGBB} integers the views use. Corners and spacing are units, not pixels. Later rules
+ * win, so {@code both} comes first and {@code day} or {@code night} can change one colour.
  */
 public final class ThemeFile {
     /** The three blocks a theme file may use. */
@@ -26,13 +26,13 @@ public final class ThemeFile {
         "card-top", "card-bottom", "inner-top", "inner-bottom",
         "field-top", "field-bottom", "over-top", "over-bottom",
         "button-top", "button-bottom", "side-top", "side-bottom",
-        "select-top", "select-bottom", "select-fg", "chip", "window", "map",
+        "select-top", "select-bottom", "select-fg", "chip", "window", "map", "map-ink",
     };
     /**
      * The colour rules added after theme files were first written. A user's file may leave one out and then takes it
      * from the built-in look, so a file written before the rule came still reads. The built-in file must set them all.
      */
-    static final String[] ADDED = {"map"};
+    static final String[] ADDED = {"map", "map-ink"};
     /**
      * The corner and spacing rules, in the {@code both} block. Every one must be set. These are the values the app
      * shares rather than every radius it draws: a card, a panel inside a card, the width of the menu bar and the edge

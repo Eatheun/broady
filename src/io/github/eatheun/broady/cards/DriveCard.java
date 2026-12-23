@@ -19,8 +19,9 @@ import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * The top-right card: the GPS speedometer (which can be hidden in Settings) and the navigation panel. The panel shows a live map (LiveMap) at the GPS
+ * The drive card: the GPS speedometer (which can be hidden in Settings) and the navigation panel. The panel shows a live map (LiveMap) at the GPS
  * position, with turn-by-turn instructions from Google Maps/Waze navigation notifications drawn over it. Tap it to open the navigation app.
+ * The card fills the area the layout gives it: the speedometer takes the full height and the map the rest of the width.
  */
 public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Listener {
     private final SpeedGauge gauge;
@@ -41,24 +42,25 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         }
     };
 
-    public DriveCard(Context c) {
+    /** A drive card of {@code w} by {@code h} units; the layout check keeps it at least 518 by 200. */
+    public DriveCard(Context c, float w, float h) {
         super(c);
         setBackground(Ui.card());
         // Without the speedometer the map takes the whole width of the card.
         float mapX = 184;
         if (Ui.showSpeed(c)) {
-            FrameLayout box = Ui.add(this, new FrameLayout(c), 10, 10, 164, 250);
+            FrameLayout box = Ui.add(this, new FrameLayout(c), 10, 10, 164, h - 20);
             box.setBackground(Ui.inner());
-            gauge = Ui.add(box, new SpeedGauge(c), 0, 0, 164, 250);
+            gauge = Ui.add(box, new SpeedGauge(c), 0, 0, 164, h - 20);
         } else {
             gauge = null;
             mapX = 10;
         }
-        float mapW = 694 - mapX;
+        float mapW = w - 10 - mapX;
 
-        navPanel = Ui.add(this, new FrameLayout(c), mapX, 10, mapW, 250);
+        navPanel = Ui.add(this, new FrameLayout(c), mapX, 10, mapW, h - 20);
         Ui.clip(navPanel, 20);
-        // The live map shows the theme's map colour until there is a GPS fix.
+        // The live map shows the theme's map colour until there is a position.
         navPanel.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, 104);
@@ -71,7 +73,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         turnSmall.setMaxLines(2);
         Ui.add(turnBox, turnSmall, 92, 54, 196, 42);
 
-        FrameLayout footer = Ui.add(navPanel, new FrameLayout(c), 12, 196, mapW - 24, 42);
+        FrameLayout footer = Ui.add(navPanel, new FrameLayout(c), 12, h - 74, mapW - 24, 42);
         footer.setBackground(Ui.over(21));
         Ui.add(footer, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 14, 10, 22, 22);
         footW = mapW - 80;

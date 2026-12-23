@@ -139,6 +139,21 @@ public class ThemeFileTest {
         assertNull(ThemeFile.parse(older));
     }
 
+    /**
+     * map-ink came with the map's tile sources, after map, so a theme.css written before it reads too and takes the
+     * built-in ink; one that sets it keeps its own.
+     */
+    @Test public void aUserThemeWrittenBeforeMapInkTakesTheBuiltInInk() {
+        ThemeFile builtIn = ThemeFile.parse(complete() + "day { map-ink: #5E5850D9; }\nnight { map-ink: #A7ACB8E6; }\n");
+        String older = drop(drop(complete(), "  map-ink: #102030;\n"), "  map-ink: #102030;\n");
+        ThemeFile t = ThemeFile.parse(older, builtIn);
+        assertNotNull(t);
+        assertEquals(Integer.valueOf(0xD95E5850), t.day.get("map-ink"));
+        assertEquals(Integer.valueOf(0xE6A7ACB8), t.night.get("map-ink"));
+        assertEquals(Integer.valueOf(0xFF102030), t.day.get("map"));
+        assertNull(ThemeFile.parse(older));
+    }
+
     /** The text with its first copy of {@code line} taken out, as a user deleting one line would leave it. */
     private static String drop(String text, String line) {
         int at = text.indexOf(line);
@@ -159,6 +174,8 @@ public class ThemeFileTest {
         assertEquals(Integer.valueOf(0xFF15151F), t.night.get("window"));
         assertEquals(Integer.valueOf(0xFFF2EFE9), t.day.get("map"));
         assertEquals(Integer.valueOf(0xFF262A33), t.night.get("map"));
+        assertEquals(Integer.valueOf(0xD95E5850), t.day.get("map-ink"));
+        assertEquals(Integer.valueOf(0xE6A7ACB8), t.night.get("map-ink"));
         assertEquals(Integer.valueOf(0xFF16161A), t.day.get("text"));
         assertEquals(Integer.valueOf(0xFFF1F0F8), t.night.get("text"));
         assertEquals(Float.valueOf(108f), t.numbers.get("sidebar-width"));

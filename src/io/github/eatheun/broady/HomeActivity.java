@@ -15,8 +15,8 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -24,7 +24,7 @@ import android.widget.FrameLayout;
 import java.util.Locale;
 
 import io.github.eatheun.broady.cards.Clock;
-import io.github.eatheun.broady.cards.TopStrip;
+import io.github.eatheun.broady.cards.Shell;
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
@@ -33,22 +33,25 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.core.Tiles;
+import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.HomeSwitch;
 import io.github.eatheun.broady.units.Units;
 
 /**
- * The one and only HOME activity. The three screens (Home, All Apps, Settings) and the sidebar live on a single
- * 1280x720 "stage" scaled to the screen; switching screens only changes visibility, without opening a new Activity.
+ * The one and only HOME activity. A format 2 Home fills the whole window, with no scale to fit, so nothing is
+ * letterboxed. All Apps, Settings, the sidebar and a format 1 Home live on a 1280x720 "stage" scaled to fit the window,
+ * and the first-run card on a stage of its own over the whole window; switching screens only changes visibility,
+ * without opening a new Activity.
  *
- * <p>Only what is shown is built. Home and its top strip are built in {@link #onCreate} from the display size, before
+ * <p>Only what is shown is built. Home, with its shell, is built in {@link #onCreate} from the display size, before
  * the first frame; All Apps, Settings and the sidebar are built on first visit. A setting change drops what it
  * touches and builds again only the part of it that is up; a hidden screen it drops is built fresh when next shown.
  *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
-public final class HomeActivity extends Activity implements Sidebar.Nav, TopStrip.Nav {
+public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.Nav {
     private static final String TAG = "Broady";
     static final int REQ_LOC = 1;
     /** The gap between the content and the screen edge on the side away from the menu bar. */
@@ -56,7 +59,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     private FrameLayout root, stage;
     private Sidebar sidebar;
-    private TopStrip strip;
     private HomeScreen home;
     private AppsScreen apps;
     private SettingsScreen settings;
@@ -71,7 +73,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
     private Locale shown, unit;
-    /** The first-run card while it is on the stage, and whether it should be up. */
+    /** The first-run card while it is over the window, and whether it is up. */
     private FirstRunCard setup;
     private boolean setupUp;
     /** The grants last read for the first-run card, as {@link FirstRun} bits. */
@@ -135,6 +137,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         });
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
+        Tiles.dropOld(this);
     }
 
     @Override protected void onDestroy() {
@@ -273,10 +276,14 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         }
     }
 
-    /** Put the first-run card over the stage; a rebuilt stage gets a new one. */
+    /**
+     * Put the first-run card over the whole window, over the stage and a Home that fills the window and reaches past
+     * it; a rebuilt stage gets a new one.
+     */
     private void showSetup() {
         if (stage == null) return;
-        setup = Ui.add(stage, new FirstRunCard(this, builtW, builtH), 0, 0, Ui.W, Ui.H);
+        setup = new FirstRunCard(this, builtW, builtH, atEnd);
+        root.addView(setup);
         setup.refresh(grants);
     }
 
@@ -289,7 +296,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     void setupDone() {
         FirstRunCard.prefs(this).edit().putBoolean("done", true).putInt("had", grants).apply();
         setupUp = false;
-        if (setup != null) stage.removeView(setup);
+        if (setup != null) root.removeView(setup);
         setup = null;
     }
 
@@ -303,18 +310,15 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         builtW = w;
         builtH = h;
         float scrolled = stage != null && screen == Sidebar.SETTINGS && settings != null ? settings.position() : 0;
-        Ui.init(w, h);
+        Ui.init(w, h, getResources().getDisplayMetrics().density);
         Ui.layoutRtl = Ui.rtl(this);
+        dropHome();
         if (stage != null) root.removeView(stage);
-        home = null;
-        strip = null;
+        if (setup != null) root.removeView(setup);
         apps = null;
         settings = null;
         sidebar = null;
-        stage = new FrameLayout(this);
-        // Right-to-left languages mirror the whole stage.
-        stage.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        root.addView(stage, new FrameLayout.LayoutParams(Env.px(Ui.W), Env.px(Ui.H), Gravity.CENTER));
+        stage = Ui.stage(root);
         placeSidebar();
         if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
         go(screen);
@@ -334,22 +338,29 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     }
 
     /**
-     * Build Home, if it is not built yet, for the stage size, under a strip built before it. Home is built before the
-     * first frame. Its cards go up once the window is attached, which before the first frame is right after it
-     * attaches and still before it is drawn, so each card is attached as it is added and one that throws is left out.
+     * Build Home, if it is not built yet, from the layout for the window's size: a format 2 Home fills the window under
+     * the stage, and a format 1 Home goes on the stage. Home is built before the first frame. Its cards go up once the
+     * window is attached, which before the first frame is right after it attaches and still before it is drawn, so
+     * each card is attached as it is added and one that throws is left out.
      */
     private void ensureHome() {
         if (home != null) return;
-        final HomeScreen built = Ui.add(stage, new HomeScreen(this), 0, 0, Ui.W, Ui.H);
+        LayoutFile f = Look.layout(this, builtW, builtH);
+        final HomeScreen built = new HomeScreen(this, f, this, atEnd, Ui.screenW);
+        if (f != null && f.format == LayoutFile.GRID) {
+            built.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            root.addView(built, 0, new FrameLayout.LayoutParams(Env.px(Ui.screenW), Env.px(Ui.screenH)));
+        } else {
+            Ui.add(stage, built, 0, 0, Ui.W, Ui.H);
+        }
         home = built;
         if (stage.isAttachedToWindow()) {
-            home.fill(builtW, builtH);
+            home.fill();
         } else {
-            final int w = builtW, h = builtH;
             root.getViewTreeObserver().addOnWindowAttachListener(new ViewTreeObserver.OnWindowAttachListener() {
                 @Override public void onWindowAttached() {
                     root.getViewTreeObserver().removeOnWindowAttachListener(this);
-                    if (built == home) built.fill(w, h);
+                    if (built == home) built.fill();
                 }
 
                 @Override public void onWindowDetached() {
@@ -357,14 +368,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
             });
         }
         home.setVisibility(View.GONE);
-        if (strip != null) strip.bringToFront();
     }
 
-    /** Build the top strip, if it is not built yet. It is Home's menu. */
-    private void ensureStrip() {
-        if (strip != null) return;
-        strip = Ui.add(stage, new TopStrip(this, this), 20, 18, 1240, 74);
-        strip.setVisibility(View.GONE);
+    /** Take Home off, from the window or the stage, wherever its layout put it. */
+    private void dropHome() {
+        if (home != null) ((ViewGroup) home.getParent()).removeView(home);
+        home = null;
     }
 
     /** Build All Apps, if it is not built yet, on first visit, under a sidebar built on an earlier visit. */
@@ -394,11 +403,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
         sidebar.setVisibility(View.GONE);
     }
 
-    /** The menu position choice from Settings. Home and its strip do not use the sidebar, so they are kept. */
+    /** The menu position choice from Settings: it moves the sidebar, and a shell Home has at the start edge. */
     void changeSidebar(boolean right) {
         if (right == Ui.sidebarRight(this)) return;
         Ui.setSidebarRight(this, right);
         rebuildSideScreens();
+        rebuildHome();
     }
 
     /**
@@ -433,8 +443,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
 
     /** Drop Home for a setting only Home shows: it is built again now if it is up, else on the next visit. */
     private void rebuildHome() {
-        if (home != null) stage.removeView(home);
-        home = null;
+        dropHome();
         go(screen);
     }
 
@@ -477,23 +486,19 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
             return;
         }
         if (s != Sidebar.APPS && apps != null) apps.hideKeyboard();
-        // Home has no side menu: its menu is the strip across the top, so Home uses the whole width.
+        // Home has no side menu: its menu is the shell its layout places.
         if (s == Sidebar.HOME) {
             if (home == null) customDirty = false;
             ensureHome();
-            ensureStrip();
         }
         if (s == Sidebar.APPS) ensureApps();
         if (s == Sidebar.SETTINGS) ensureSettings(0);
         if (s != Sidebar.HOME) ensureSidebar();
-        // A screen built just now goes on top; the first-run card stays over it.
-        if (setup != null) setup.bringToFront();
         if (s == Sidebar.SETTINGS && screen != s) settings.scrollTo(0, 0);
         screen = s;
         if (home != null) home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
         if (apps != null) apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);
         if (settings != null) settings.setVisibility(s == Sidebar.SETTINGS ? View.VISIBLE : View.GONE);
-        if (strip != null) strip.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
         if (sidebar != null) {
             sidebar.setVisibility(s != Sidebar.HOME ? View.VISIBLE : View.GONE);
             sidebar.select(s);
@@ -528,9 +533,9 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, TopStri
     /**
      * Free what only showing needs while Broady is hidden: the map tiles in memory and the map's waiting tile requests,
      * and the pixels of the app icons. When Home is shown again, the map asks for its tiles again from the disk cache
-     * and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a hidden window, and the
-     * cards stop their timers when they are no longer seen (onVisibilityAggregated): the player's 1 s progress and the
-     * speedometer's check for a fix that stopped.
+     * or Broady's folder, and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a
+     * hidden window, and the cards stop their timers when they are no longer seen (onVisibilityAggregated): the
+     * player's 1 s progress and the speedometer's check for a fix that stopped.
      */
     private void letGo() {
         int tiles = Tiles.letGo(), icons = Apps.letGo();

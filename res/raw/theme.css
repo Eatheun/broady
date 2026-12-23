@@ -5,13 +5,13 @@
  *
  * This is not CSS. It is a small set of rules in a CSS-like shape and only these are read: a block named day,
  * night or both, and inside it lines of name and value. Comments may be written anywhere between the rules.
- * Colours are written the way CSS writes them, #RGB, #RRGGBB or #RRGGBBAA. Corners and spacing are design units
- * on the 1280x720 stage, and a font is a family name. Corners, spacing and fonts go in the both block only.
+ * Colours are written the way CSS writes them, #RGB, #RRGGBB or #RRGGBBAA. Corners and spacing are units, not
+ * pixels, and a font is a family name. Corners, spacing and fonts go in the both block only.
  * Later rules win, so both comes first and day or night can then change one colour.
  *
  * A rule the app does not know, or a file that is missing one of these, is not read at all: Broady keeps the
- * built-in look and writes a line saying so to the log. The one rule a file may leave out is map, which came later:
- * a file without it takes the built-in map colour. Put your own copy of this file in Broady's folder on the
+ * built-in look and writes a line saying so to the log. The rules a file may leave out are map and map-ink, which
+ * came later: a file without one takes the built-in colour. Put your own copy of this file in Broady's folder on the
  * unit, Android/data/io.github.eatheun.broady/files, to change the look without rebuilding the app. It is read
  * when Broady starts and again when the day or night theme changes.
  */
@@ -78,8 +78,10 @@ day {
   chip: #FFFFFF73;
   /* window */
   window: #E9DCCBFF;
-  /* map */
+  /* map: the backdrop, and what the light parts of map tiles are drawn in */
   map: #F2EFE9FF;
+  /* map-ink: what their dark parts are drawn in; its alpha is how much of the tiles' own colour goes */
+  map-ink: #5E5850D9;
 }
 
 /* The night look. */
@@ -130,6 +132,8 @@ night {
   chip: #FFFFFF1F;
   /* window */
   window: #15151FFF;
-  /* map */
+  /* map: the backdrop, and what the light parts of map tiles are drawn in */
   map: #262A33FF;
+  /* map-ink: what their dark parts are drawn in; its alpha is how much of the tiles' own colour goes */
+  map-ink: #A7ACB8E6;
 }
