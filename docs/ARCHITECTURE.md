@@ -469,8 +469,11 @@ break and needs no device:
   variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
   1024x600, with none of them overlapping at any size; and the built-in fallback on every screen from
   1024x600 to 2560x1600.
-- `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
-  language, fits its three lines at the normal text size, measured with the widths of Roboto Medium.
+- `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
+  dimensions and text of 24 units, judged in units whatever the density.
+- `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
+  destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
+  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
@@ -481,6 +484,9 @@ break and needs no device:
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
 checks that fail on a missing translation or a control without a spoken description, not by unit tests.
+Home, in each of those passes and under each curated layout below, must log that it passed the size
+check (`HomeSizeCheck`), which walks Home's view tree after its first layout and fails on a clickable
+under 76 units or text under 24.
 The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
 theme and a broken layout, with which Home must still open with the built-in theme and the built-in
 fallback layout; and a damaged

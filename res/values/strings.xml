@@ -5,7 +5,7 @@
     <!-- The name of this language, in this language. The Language list in Settings shows it. -->
     <string name="language_name">English</string>
 
-    <!-- Sidebar and screen names -->
+    <!-- Shell and screen names -->
     <string name="nav_home">Home</string>
     <string name="nav_maps">Maps</string>
     <string name="nav_music">Music</string>
