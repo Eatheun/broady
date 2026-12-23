@@ -21,6 +21,7 @@ import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
+import java.util.List;
 import java.util.Locale;
 
 import io.github.eatheun.broady.cards.Clock;
@@ -41,33 +42,39 @@ import io.github.eatheun.broady.units.Units;
 
 /**
  * The one and only HOME activity. A format 2 Home fills the whole window, with no scale to fit, so nothing is
- * letterboxed. All Apps, Settings, the sidebar and a format 1 Home live on a 1280x720 "stage" scaled to fit the window,
+ * letterboxed. All Apps, Settings and a format 1 Home live on a 1280x720 "stage" scaled to fit the window,
  * and the first-run card on a stage of its own over the whole window; switching screens only changes visibility,
  * without opening a new Activity.
  *
+ * <p>One navigation, on every screen: the shell the layout places, on its edge with its items. Home carries it in
+ * its layout; All Apps and Settings carry the same shell on the stage, laid out to clear it, instead of a sidebar
+ * of their own.
+ *
  * <p>Only what is shown is built. Home, with its shell, is built in {@link #onCreate} from the display size, before
- * the first frame; All Apps, Settings and the sidebar are built on first visit. A setting change drops what it
+ * the first frame; All Apps, Settings and the side shell are built on first visit. A setting change drops what it
  * touches and builds again only the part of it that is up; a hidden screen it drops is built fresh when next shown.
  *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
-public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.Nav {
+public final class HomeActivity extends Activity implements Shell.Nav {
     private static final String TAG = "Broady";
     static final int REQ_LOC = 1;
     /** The gap between the content and the screen edge on the side away from the menu bar. */
     private static final float FAR_EDGE = 24;
 
     private FrameLayout root, stage;
-    private Sidebar sidebar;
+    private Shell sideShell;
     private HomeScreen home;
     private AppsScreen apps;
     private SettingsScreen settings;
-    private int screen = Sidebar.HOME, builtW, builtH;
+    private int screen = Shell.HOME, builtW, builtH;
     /**
-     * The content offset for All Apps and Settings, whether the sidebar sits on the physical right, and whether that
-     * is the end edge, for this stage.
+     * The side shell for All Apps and Settings: the layout's shell, on the stage, with the clearances the content
+     * below or above it needs. {@code off} shifts the content towards the start when a start shell sits at the
+     * end edge.
      */
-    private float off;
+    private String shellEdge = LayoutFile.TOP;
+    private float shellDepth, topClear, bottomClear, off;
     private boolean right, atEnd;
     /** A custom card file changed while another screen was up; rebuild Home when it comes back. */
     private boolean customDirty;
@@ -150,7 +157,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     /** A custom card file changed: rebuild Home so the new version is checked and shown. */
     void refreshCustomCards() {
         if (stage == null) return;
-        if (screen != Sidebar.HOME) {
+        if (screen != Shell.HOME) {
             customDirty = true;
             return;
         }
@@ -309,7 +316,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         if (w <= 0 || h <= 0 || (w == builtW && h == builtH)) return;
         builtW = w;
         builtH = h;
-        float scrolled = stage != null && screen == Sidebar.SETTINGS && settings != null ? settings.position() : 0;
+        float scrolled = stage != null && screen == Shell.SETTINGS && settings != null ? settings.position() : 0;
         Ui.init(w, h, getResources().getDisplayMetrics().density);
         Ui.layoutRtl = Ui.rtl(this);
         dropHome();
@@ -317,24 +324,32 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         if (setup != null) root.removeView(setup);
         apps = null;
         settings = null;
-        sidebar = null;
+        sideShell = null;
         stage = Ui.stage(root);
-        placeSidebar();
-        if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
+        placeShell();
+        if (screen == Shell.SETTINGS) ensureSettings(scrolled);
         go(screen);
         if (setupUp) showSetup();
     }
 
     /**
-     * The screen is laid out for the sidebar at the start edge (content starts at the theme's content edge, 128 in the
-     * built-in theme). Sidebar at the end edge: shift the content towards the start so it starts 24 from the edge
-     * (24..1152 in the built-in theme) and put the sidebar at the other edge, keeping the same margins and gaps. The
-     * choice is a physical side, and the start edge is on the right in a right-to-left language.
+     * The side shell is the layout's shell, on the stage: a format 2 layout's edge and items, or a format 1 Home's
+     * top shell. A start shell follows the menu position, physical side {@code right}, mirrored in a right-to-left
+     * language: at the end edge the content shifts towards the start (24..1152 in the built-in theme) and the shell
+     * goes to the other edge, keeping the same margins and gaps. A top or bottom shell leaves the content full
+     * width and gives it its depth to clear.
      */
-    private void placeSidebar() {
+    private void placeShell() {
+        LayoutFile f = builtW > 0 && builtH > 0 ? Look.layout(this, builtW, builtH) : null;
+        shellEdge = f != null && f.format == LayoutFile.GRID ? f.shell.id : LayoutFile.TOP;
+        boolean wide = LayoutFile.TOP.equals(shellEdge) || LayoutFile.BOTTOM.equals(shellEdge);
+        shellDepth = f != null && f.format == LayoutFile.GRID
+                ? (wide ? f.shell.h : f.shell.w) : LayoutFile.TOP_DEPTH;
+        topClear = LayoutFile.TOP.equals(shellEdge) ? shellDepth : 0;
+        bottomClear = LayoutFile.BOTTOM.equals(shellEdge) ? shellDepth : 0;
         right = Ui.sidebarRight(this);
         atEnd = right != Ui.layoutRtl;
-        off = atEnd ? FAR_EDGE - Ui.contentEdge : 0;
+        off = LayoutFile.START.equals(shellEdge) && atEnd ? FAR_EDGE - Ui.contentEdge : 0;
     }
 
     /**
@@ -376,35 +391,41 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         home = null;
     }
 
-    /** Build All Apps, if it is not built yet, on first visit, under a sidebar built on an earlier visit. */
+    /** Build All Apps, if it is not built yet, on first visit, under a side shell built on an earlier visit. */
     private void ensureApps() {
         if (apps != null) return;
-        apps = Ui.add(stage, new AppsScreen(this, this), off, 0, Ui.W, Ui.H);
+        apps = Ui.add(stage, new AppsScreen(this, topClear, bottomClear), off, 0, Ui.W, Ui.H);
         apps.setVisibility(View.GONE);
-        if (sidebar != null) sidebar.bringToFront();
+        if (sideShell != null) sideShell.bringToFront();
     }
 
     /**
-     * Build Settings, if it is not built yet, on first visit, starting at this scroll position, under a sidebar built
+     * Build Settings, if it is not built yet, on first visit, starting at this scroll position, under a side shell built
      * on an earlier visit.
      */
     private void ensureSettings(float startAt) {
         if (settings != null) return;
-        settings = Ui.add(stage, new SettingsScreen(this, startAt), off, 0, Ui.W, Ui.H);
+        settings = Ui.add(stage, new SettingsScreen(this, startAt, topClear, bottomClear), off, 0, Ui.W, Ui.H);
         settings.setVisibility(View.GONE);
-        if (sidebar != null) sidebar.bringToFront();
+        if (sideShell != null) sideShell.bringToFront();
     }
 
-    /** Build the sidebar, if it is not built yet, on first visit away from Home. */
-    private void ensureSidebar() {
-        if (sidebar != null) return;
-        float side = Ui.sidebarWidth;
-        sidebar = Ui.add(stage, new Sidebar(this, this, right), atEnd ? Ui.W - side : 0, 0, side, Ui.H);
-        sidebar.setVisibility(View.GONE);
+    /** Build the side shell, if it is not built yet, on first visit away from Home: the layout's shell on the stage. */
+    private void ensureSideShell() {
+        if (sideShell != null) return;
+        LayoutFile f = builtW > 0 && builtH > 0 ? Look.layout(this, builtW, builtH) : null;
+        List<String> items = f != null && f.format == LayoutFile.GRID ? f.items : HomeScreen.MENU;
+        boolean wide = LayoutFile.TOP.equals(shellEdge) || LayoutFile.BOTTOM.equals(shellEdge);
+        sideShell = new Shell(this, this, shellEdge, items, atEnd,
+                wide ? Ui.W : shellDepth, wide ? shellDepth : Ui.H);
+        if (LayoutFile.TOP.equals(shellEdge)) Ui.add(stage, sideShell, 0, 0, Ui.W, shellDepth);
+        else if (LayoutFile.BOTTOM.equals(shellEdge)) Ui.add(stage, sideShell, 0, Ui.H - shellDepth, Ui.W, shellDepth);
+        else Ui.add(stage, sideShell, atEnd ? Ui.W - shellDepth : 0, 0, shellDepth, Ui.H);
+        sideShell.setVisibility(View.GONE);
     }
 
-    /** The menu position choice from Settings: it moves the sidebar, and a shell Home has at the start edge. */
-    void changeSidebar(boolean right) {
+    /** The menu position choice from Settings: it moves a start shell, on Home and on the other screens. */
+    void changeShellSide(boolean right) {
         if (right == Ui.sidebarRight(this)) return;
         Ui.setSidebarRight(this, right);
         rebuildSideScreens();
@@ -412,19 +433,18 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     }
 
     /**
-     * Drop All Apps, Settings and the sidebar for a setting only they show: the one that is up is built again now, at
+     * Drop All Apps, Settings and the side shell for a setting only they show: the one that is up is built again now, at
      * the same scroll position, and the other on its next visit.
      */
     private void rebuildSideScreens() {
-        float scrolled = screen == Sidebar.SETTINGS ? settings.position() : 0;
+        float scrolled = screen == Shell.SETTINGS ? settings.position() : 0;
         if (apps != null) stage.removeView(apps);
         if (settings != null) stage.removeView(settings);
-        if (sidebar != null) stage.removeView(sidebar);
         apps = null;
         settings = null;
-        sidebar = null;
-        placeSidebar();
-        if (screen == Sidebar.SETTINGS) ensureSettings(scrolled);
+        sideShell = null;
+        placeShell();
+        if (screen == Shell.SETTINGS) ensureSettings(scrolled);
         go(screen);
     }
 
@@ -485,26 +505,26 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
             screen = s;
             return;
         }
-        if (s != Sidebar.APPS && apps != null) apps.hideKeyboard();
-        // Home has no side menu: its menu is the shell its layout places.
-        if (s == Sidebar.HOME) {
+        if (s != Shell.APPS && apps != null) apps.hideKeyboard();
+        // Home carries its shell in its layout; the other screens carry the side shell.
+        if (s == Shell.HOME) {
             if (home == null) customDirty = false;
             ensureHome();
         }
-        if (s == Sidebar.APPS) ensureApps();
-        if (s == Sidebar.SETTINGS) ensureSettings(0);
-        if (s != Sidebar.HOME) ensureSidebar();
-        if (s == Sidebar.SETTINGS && screen != s) settings.scrollTo(0, 0);
+        if (s == Shell.APPS) ensureApps();
+        if (s == Shell.SETTINGS) ensureSettings(0);
+        if (s != Shell.HOME) ensureSideShell();
+        if (s == Shell.SETTINGS && screen != s) settings.scrollTo(0, 0);
         screen = s;
-        if (home != null) home.setVisibility(s == Sidebar.HOME ? View.VISIBLE : View.GONE);
-        if (apps != null) apps.setVisibility(s == Sidebar.APPS ? View.VISIBLE : View.GONE);
-        if (settings != null) settings.setVisibility(s == Sidebar.SETTINGS ? View.VISIBLE : View.GONE);
-        if (sidebar != null) {
-            sidebar.setVisibility(s != Sidebar.HOME ? View.VISIBLE : View.GONE);
-            sidebar.select(s);
+        if (home != null) home.setVisibility(s == Shell.HOME ? View.VISIBLE : View.GONE);
+        if (apps != null) apps.setVisibility(s == Shell.APPS ? View.VISIBLE : View.GONE);
+        if (settings != null) settings.setVisibility(s == Shell.SETTINGS ? View.VISIBLE : View.GONE);
+        if (sideShell != null) {
+            sideShell.setVisibility(s != Shell.HOME ? View.VISIBLE : View.GONE);
+            sideShell.select(s);
         }
-        if (s == Sidebar.SETTINGS) settings.refresh();
-        if (s == Sidebar.HOME && customDirty) refreshCustomCards();
+        if (s == Shell.SETTINGS) settings.refresh();
+        if (s == Shell.HOME && customDirty) refreshCustomCards();
     }
 
     @Override protected void onStart() {
@@ -560,11 +580,11 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         // The HOME button pressed while the launcher is already in front: go back to the Home screen.
-        if (Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_HOME)) go(Sidebar.HOME);
+        if (Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_HOME)) go(Shell.HOME);
     }
 
     @Override public void onBackPressed() {
-        if (screen != Sidebar.HOME) go(Sidebar.HOME);
+        if (screen != Shell.HOME) go(Shell.HOME);
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {

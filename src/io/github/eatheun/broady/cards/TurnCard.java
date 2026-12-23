@@ -25,13 +25,13 @@ public final class TurnCard extends FrameLayout implements Nav.Listener {
     public TurnCard(Context c) {
         super(c);
         setBackground(Ui.over(18));
-        icon = Ui.add(this, new ImageView(c), 14, 26, 48, 44);
+        icon = Ui.add(this, new ImageView(c), 14, 16, 48, 48);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        big = Ui.add(this, Ui.text(c, 24, Ui.bold, Ui.TEXT), 72, 16, 178, 30);
-        small = Ui.text(c, 14, Ui.medium, Ui.TEXT2);
+        big = Ui.add(this, Ui.text(c, 24, Ui.bold, Ui.TEXT), 72, 8, 178, 32);
+        small = Ui.text(c, 24, Ui.medium, Ui.TEXT2);
         small.setSingleLine(false);
         small.setMaxLines(2);
-        Ui.add(this, small, 72, 50, 178, 34);
+        Ui.add(this, small, 72, 40, 178, 58);
         Ui.pressable(this, 18);
         setOnClickListener(v -> open(getContext()));
         show();

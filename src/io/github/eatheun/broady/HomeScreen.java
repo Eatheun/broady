@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Canvas;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import java.util.Arrays;
@@ -22,6 +23,7 @@ import io.github.eatheun.broady.cards.custom.CardStore;
 import io.github.eatheun.broady.cards.custom.CustomCard;
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.HomeSizeCheck;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
@@ -48,7 +50,7 @@ import io.github.eatheun.broady.ui.Ui;
 final class HomeScreen extends FrameLayout {
     private static final String TAG = "Broady";
     /** The shell a format 1 layout gets across the top of the stage: design A's menu, every item but favourites. */
-    private static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 10);
+    static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 10);
     private final Activity a;
     private final LayoutFile layout;
     private final Shell.Nav nav;
@@ -56,6 +58,7 @@ final class HomeScreen extends FrameLayout {
     private final boolean mirror;
     private final float width;
     private boolean watching;
+    private boolean sizesChecked;
 
     /**
      * Home for {@code layout}, on a screen {@code width} units wide; {@code menuAtEnd} says the menu position puts a
@@ -83,6 +86,17 @@ final class HomeScreen extends FrameLayout {
         for (LayoutFile.Card card : f.cards()) put(card.id, card);
         if (grid) put("shell", f.shell);
         else put("shell", 0, 0, Ui.W, LayoutFile.TOP_DEPTH);
+        // The F13 size lint, once, after the first layout: it reads laid-out sizes, so not before then.
+        if (!sizesChecked) {
+            getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
+                    if (getWidth() <= 0) return;
+                    getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                    sizesChecked = true;
+                    HomeSizeCheck.check(HomeScreen.this);
+                }
+            });
+        }
     }
 
     private void put(String id, LayoutFile.Card at) {
@@ -137,7 +151,7 @@ final class HomeScreen extends FrameLayout {
             case 3: return new TurnCard(a);
             case 4: return new SpeedCard(a);
             case 5: return new ShortcutsCard(a);
-            case 6: return new MediaCard(a);
+            case 6: return new MediaCard(a, w, h);
             case 7: return SliderCard.volume(a);
             case 8: return SliderCard.brightness(a);
             default: return null;

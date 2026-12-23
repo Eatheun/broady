@@ -53,6 +53,9 @@
 # Settings row cannot be scrolled to, a clickable or adjustable control has no spoken
 # description (ci/check_a11y.py), the right-to-left layout is wrong (ci/check_rtl.py), or Home
 # does not come back the same after being hidden (ci/samepng.py).
+# The F13 size lint runs on Home in the app and logs its verdict: a clickable under 76 units or text under
+# 24 units fails the run here, as does a layout that does not load as expected.
+#
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
 # the pictures; only the Auto theme, map and boot checks switch it on, and back off after.
@@ -222,6 +225,16 @@ check_a11y() {
     python3 "$HERE/check_a11y.py" || fail "a control has no spoken description"
 }
 
+# The app wrote this to the log since the log was last cleared.
+logged() { # logged <text>
+    adb logcat -d -s Broady:I | grep -qF "$1"
+}
+
+# The F13 size lint, logged by Home after its first layout.
+check_home_sizes() {
+    logged "Home size check OK" || fail "Home has a clickable under 76 units or text under 24 units"
+}
+
 shot() { # shot <name> <string key that only appears on that screen>
     local file="$SHOTS/$1.png"
     check_alive
@@ -259,6 +272,7 @@ take_pass() { # take_pass <name> <strings file> [preference name=value ...]
     log "pass $name"
     apply_prefs "$@"
     open_app
+    check_home_sizes
     # The app opens on the Home screen, so the first screenshot is taken right there.
     shot "home-$name" shortcuts_title
     tap_key nav_apps --exact
@@ -354,11 +368,6 @@ clear_look() {
 
 on_screen() { # on_screen <string key>
     python3 "$HERE/expecttext.py" "$(label "$1")" 2>/dev/null
-}
-
-# The app wrote this to the log since the log was last cleared.
-logged() { # logged <text>
-    adb logcat -d -s Broady:I | grep -qF "$1"
 }
 
 log "a layout file of its own, saved with a byte-order mark first"
@@ -679,6 +688,7 @@ layout_shot() {
     for line in "$@"; do
         logged "$line" || { adb logcat -d -s Broady:I | grep -F layout >&2 || true; fail "$name: Home did not log '$line'"; }
     done
+    check_home_sizes
     if [ "$shortcuts" = yes ]; then
         on_screen shortcuts_title || fail "$name: the shortcuts card is not on Home"
     else

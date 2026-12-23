@@ -58,8 +58,8 @@ public final class LevelDialog extends Dialog {
         panel.setBackground(Ui.over(26));
         setContentView(panel);
 
-        ImageView close = Ui.add(panel, Ui.icon(c, R.drawable.ic_close, Ui.TEXT2), 314, 12, 48, 48);
-        close.setPadding(Env.px(9), Env.px(9), Env.px(9), Env.px(9));
+        ImageView close = Ui.add(panel, Ui.icon(c, R.drawable.ic_close, Ui.TEXT2), 296, 12, 76, 76);
+        close.setPadding(Env.px(20), Env.px(20), Env.px(20), Env.px(20));
         close.setContentDescription(getContext().getString(R.string.action_close));
         Ui.pressable(close, -1);
         close.setOnClickListener(v -> dismiss());
@@ -74,7 +74,7 @@ public final class LevelDialog extends Dialog {
 
         value = Ui.add(panel, Ui.text(c, 44, Ui.bold, Ui.TEXT), 120, 412, 140, 52);
         value.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView hint = Ui.add(panel, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 28, 470, 324, 20);
+        TextView hint = Ui.add(panel, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 28, 470, 324, 32);
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
         hint.setText(getContext().getString(R.string.level_hint));
 

@@ -232,22 +232,19 @@ public final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("reducedMotion", on).apply();
     }
 
-    /** The multiplier for the chosen text size. */
+    /** The multiplier for the chosen text size: the car-size base, or larger. There is no smaller size. */
     public static float textScale(Context c) {
-        String v = textSizePref(c);
-        if ("small".equals(v)) return 0.9f;
-        if ("large".equals(v)) return 1.2f;
-        return 1f;
+        return "large".equals(textSizePref(c)) ? 1.2f : 1f;
     }
 
     public static void setTextScale(Context c, String size) {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("textSize", size).apply();
     }
 
-    /** The text size choice: "small", "normal" (the default) or "large". An unknown one is normal. */
+    /** The text size choice: "normal" (the default) or "large" only. An unknown one, including the old "small",
+     *  is normal. */
     public static String textSizePref(Context c) {
-        String v = Env.saved(c, "textSize", "normal");
-        return "small".equals(v) || "large".equals(v) ? v : "normal";
+        return "large".equals(Env.saved(c, "textSize", "normal")) ? "large" : "normal";
     }
 
     /** Read the display settings into the statics the view builders use. Call before building or theming. */

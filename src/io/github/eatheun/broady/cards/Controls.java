@@ -13,8 +13,8 @@ import io.github.eatheun.broady.ui.Ui;
 
 /** The previous / play-pause / next buttons, used by the player card and the mini player. */
 public final class Controls extends FrameLayout {
-    /** The smallest touch target, in design units (48 dp on the 160 dpi target screen). */
-    private static final float MIN_TOUCH = 48;
+    /** The smallest touch target, in design units: the car-size default, 76. */
+    private static final float MIN_TOUCH = 76;
 
     private final ImageView play;
     private final FrameLayout pb;

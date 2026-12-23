@@ -22,8 +22,8 @@ import io.github.eatheun.broady.ui.Ui;
  */
 public final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
 
-    /** How high the card is when folded away: the title bar and nothing else. */
-    private static final float FOLD_H = 48f;
+    /** How high the card is when folded away: the title bar and nothing else, at the 76-unit target. */
+    private static final float FOLD_H = 76f;
 
     private final FrameLayout[] cells = new FrameLayout[Shortcuts.N];
     private final ImageView[] icons = new ImageView[Shortcuts.N];
@@ -41,16 +41,16 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         setBackground(Ui.card());
 
         // The title bar. One tap target across its whole width, with the pencil clear of it.
-        FrameLayout head = Ui.add(this, new FrameLayout(c), 0, 0, 208, FOLD_H);
+        FrameLayout head = Ui.add(this, new FrameLayout(c), 0, 0, 180, FOLD_H);
         Ui.pressable(head, -1);
-        title = Ui.add(head, Ui.text(c, 16, Ui.bold, Ui.TEXT), 16, 14, 140, 20);
+        title = Ui.add(head, Ui.text(c, 24, Ui.bold, Ui.TEXT), 16, 20, 128, 32);
         title.setText(c.getString(R.string.shortcuts_title));
-        chevron = Ui.add(head, Ui.icon(c, R.drawable.ic_chevron, Ui.TEXT2), 168, 11, 26, 26);
+        chevron = Ui.add(head, Ui.icon(c, R.drawable.ic_chevron, Ui.TEXT2), 146, 22, 32, 32);
         chevron.setPadding(Env.px(3), Env.px(3), Env.px(3), Env.px(3));
         head.setOnClickListener(v -> setFolded(!folded));
 
-        edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), 214, 0, 48, 48);
-        edit.setPadding(Env.px(14), Env.px(14), Env.px(14), Env.px(14));
+        edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), 188, 0, 76, 76);
+        edit.setPadding(Env.px(20), Env.px(20), Env.px(20), Env.px(20));
         edit.setContentDescription(c.getString(R.string.cd_edit));
         Ui.pressable(edit, -1);
         edit.setOnClickListener(v -> setEditing(!editing));
@@ -59,10 +59,10 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         for (int i = 0; i < Shortcuts.N; i++) {
             final int slot = i;
             FrameLayout cell = Ui.add(grid, new FrameLayout(c),
-                    6 + (i % 3) * 84, 58 + (i / 3) * 104, 84, 76);
-            icons[i] = Ui.add(cell, new ImageView(c), 20, 0, 44, 44);
+                    6 + (i % 3) * 84, 80 + (i / 3) * 84, 84, 84);
+            icons[i] = Ui.add(cell, new ImageView(c), 20, 6, 44, 44);
             icons[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
-            labels[i] = Ui.add(cell, Ui.text(c, 11, Ui.medium, Ui.TEXT), 0, 52, 84, 20);
+            labels[i] = Ui.add(cell, Ui.text(c, 24, Ui.medium, Ui.TEXT), 0, 50, 84, 32);
             labels[i].setGravity(Gravity.CENTER_HORIZONTAL);
             Ui.pressable(cell, 16);
             cell.setOnClickListener(v -> tap(slot));

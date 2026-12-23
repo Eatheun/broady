@@ -121,7 +121,7 @@
     <string name="settings_theme_title">Theme</string>
     <string name="settings_theme_desc">Golden light, dark, or automatic (dark from sunset to sunrise).</string>
     <string name="settings_menu_pos_title">Menu position</string>
-    <string name="settings_menu_pos_desc">Side of the menu bar in All Apps and Settings.</string>
+    <string name="settings_menu_pos_desc">Side of the shell when it runs along the start edge.</string>
     <string name="settings_speedo_title">Speedometer</string>
     <string name="settings_speedo_desc">Hide it if the car already has one; the trip details take its place.</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
@@ -149,8 +149,7 @@
     <string name="settings_speedunit_title">Speed unit</string>
     <string name="settings_speedunit_desc">Kilometres or miles per hour on the speedometer.</string>
     <string name="settings_textsize_title">Text size</string>
-    <string name="settings_textsize_desc">Make the on-screen text larger or smaller.</string>
-    <string name="text_small">Small</string>
+    <string name="settings_textsize_desc">Make the on-screen text larger.</string>
     <string name="text_normal">Normal</string>
     <string name="text_large">Large</string>
     <string name="settings_contrast_title">High contrast</string>

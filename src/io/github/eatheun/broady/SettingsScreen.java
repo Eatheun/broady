@@ -36,11 +36,11 @@ import io.github.eatheun.broady.units.Units;
  */
 final class SettingsScreen extends ScrollView {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
-    private static final String[] TEXT_SIZES = {"small", "normal", "large"};
+    private static final String[] TEXT_SIZES = {"normal", "large"};
 
-    private static final float ROW_H = 66, BTN_Y = 8, BTN_H = 50, STEP = 74, TOP = 96;
-    /** Seventeen rows, then the version line. */
-    private static final float CONTENT_H = TOP + 16 * STEP + ROW_H + 42;
+    private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, STEP = 84;
+    /** The first row, below the shell when it runs along the top, and the scroll height, above a bottom shell. */
+    private final float top, contentH;
 
     /**
      * The rows run from the theme's content edge to 24 short of the far edge (128..1256 in the built-in theme), and
@@ -63,13 +63,15 @@ final class SettingsScreen extends ScrollView {
     private final TextView[] contrastBtns = new TextView[2];
     private final TextView[] motionBtns = new TextView[2];
 
-    SettingsScreen(HomeActivity a, float startAt) {
+    SettingsScreen(HomeActivity a, float startAt, float topClear, float bottomClear) {
         super(a);
         act = a;
         this.startAt = startAt;
+        top = 96 + topClear;
+        contentH = top + 16 * STEP + ROW_H + 42 + bottomClear;
         content = new FrameLayout(a);
 
-        TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), edge + 12, 30, 600, 60);
+        TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), edge + 12, 30 + topClear, 600, 60);
         title.setText(a.getString(R.string.settings_title));
 
         String[] themeNames = {a.getString(R.string.theme_light), a.getString(R.string.theme_dark),
@@ -77,11 +79,10 @@ final class SettingsScreen extends ScrollView {
         String[] sideNames = {a.getString(R.string.side_left), a.getString(R.string.side_right)};
         String[] speedNames = {a.getString(R.string.speed_show), a.getString(R.string.speed_hide)};
         String[] unitNames = {a.getString(R.string.unit_kmh), a.getString(R.string.unit_mph)};
-        String[] textSizeNames = {a.getString(R.string.text_small), a.getString(R.string.text_normal),
-            a.getString(R.string.text_large)};
+        String[] textSizeNames = {a.getString(R.string.text_normal), a.getString(R.string.text_large)};
         String[] onOff = {a.getString(R.string.toggle_on), a.getString(R.string.toggle_off)};
 
-        float y = TOP;
+        float y = top;
         FrameLayout lang = rowBox(y, a.getString(R.string.settings_lang_title),
                 a.getString(R.string.settings_lang_desc), 700);
         langBtn = choice(lang, 0, 1, 240, languageName(Env.langPref(a)), v -> pickLanguage());
@@ -96,7 +97,7 @@ final class SettingsScreen extends ScrollView {
                 a.getString(R.string.settings_menu_pos_desc), 700);
         for (int i = 0; i < 2; i++) {
             final boolean right = i == 1;
-            sideBtns[i] = choice(side, i, 2, 172, sideNames[i], v -> act.changeSidebar(right));
+            sideBtns[i] = choice(side, i, 2, 172, sideNames[i], v -> act.changeShellSide(right));
         }
         FrameLayout speed = rowBox(y += STEP, a.getString(R.string.settings_speedo_title),
                 a.getString(R.string.settings_speedo_desc), 700);
@@ -161,11 +162,11 @@ final class SettingsScreen extends ScrollView {
         FrameLayout usb = Ui.add(content, new FrameLayout(a), edge, y += STEP, rowW, ROW_H);
         usb.setBackground(Ui.card());
         usb.setTag(a.getString(R.string.settings_usb_title));
-        TextView usbTitle = Ui.add(usb, Ui.text(a, 21, Ui.medium, Ui.TEXT), 28, 7, 700, 28);
+        TextView usbTitle = Ui.add(usb, Ui.text(a, 24, Ui.medium, Ui.TEXT), 28, 6, 700, 32);
         usbTitle.setText(a.getString(R.string.settings_usb_title));
-        usbDescView = Ui.add(usb, Ui.text(a, 16, Ui.regular, Ui.TEXT2), 28, 37, end - 250, 22);
-        Ui.textIn(usbDescView, a.getString(R.string.settings_usb_desc), 16, end - 250);
-        usbBtn = Ui.add(usb, Ui.text(a, 18, Ui.medium, Ui.WHITE), end - 200, BTN_Y, 200, BTN_H);
+        usbDescView = Ui.add(usb, Ui.text(a, 24, Ui.regular, Ui.TEXT2), 28, 40, end - 250, 32);
+        Ui.textIn(usbDescView, a.getString(R.string.settings_usb_desc), 24, end - 250);
+        usbBtn = Ui.add(usb, Ui.text(a, 24, Ui.medium, Ui.WHITE), end - 200, BTN_Y, 200, BTN_H);
         usbBtn.setGravity(Gravity.CENTER);
         usbBtn.setText(a.getString(R.string.action_open));
         Ui.pressable(usbBtn, 26);
@@ -193,10 +194,10 @@ final class SettingsScreen extends ScrollView {
             });
         }
 
-        TextView ver = Ui.add(content, Ui.text(a, 15, Ui.regular, Ui.TEXT3), edge + 12, y + ROW_H + 12, 600, 20);
+        TextView ver = Ui.add(content, Ui.text(a, 24, Ui.regular, Ui.TEXT3), edge + 12, y + ROW_H + 12, 600, 32);
         ver.setText(a.getString(R.string.app_name) + " " + version());
 
-        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(CONTENT_H)));
+        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(contentH)));
         refresh();
     }
 
@@ -239,17 +240,17 @@ final class SettingsScreen extends ScrollView {
         FrameLayout r = Ui.add(content, new FrameLayout(c), edge, y, rowW, ROW_H);
         r.setBackground(Ui.card());
         r.setTag(title);
-        TextView t = Ui.add(r, Ui.text(c, 21, Ui.medium, Ui.TEXT), 28, 7, 700, 28);
+        TextView t = Ui.add(r, Ui.text(c, 24, Ui.medium, Ui.TEXT), 28, 6, 700, 32);
         t.setText(title);
-        TextView d = Ui.add(r, Ui.text(c, 16, Ui.regular, Ui.TEXT2), 28, 37, descW, 22);
-        Ui.textIn(d, desc, 16, descW);
+        TextView d = Ui.add(r, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 28, 40, descW, 32);
+        Ui.textIn(d, desc, 24, descW);
         return r;
     }
 
     /** The i-th choice button out of n, right-aligned in the row. w is the button width in design units. */
     private TextView choice(FrameLayout row, int i, int n, float w, String label, View.OnClickListener click) {
         float gap = 8, start = end - n * w - (n - 1) * gap;
-        TextView b = Ui.add(row, Ui.text(getContext(), 18, Ui.medium, Ui.TEXT), start + i * (w + gap), BTN_Y, w, BTN_H);
+        TextView b = Ui.add(row, Ui.text(getContext(), 24, Ui.medium, Ui.TEXT), start + i * (w + gap), BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
         b.setText(label);
         describe(b);
@@ -260,7 +261,7 @@ final class SettingsScreen extends ScrollView {
 
     private TextView row(float y, String title, String desc, View.OnClickListener click) {
         FrameLayout r = rowBox(y, title, desc, end - 250);
-        TextView b = Ui.add(r, Ui.text(getContext(), 18, Ui.medium, Ui.WHITE), end - 200, BTN_Y, 200, BTN_H);
+        TextView b = Ui.add(r, Ui.text(getContext(), 24, Ui.medium, Ui.WHITE), end - 200, BTN_Y, 200, BTN_H);
         b.setGravity(Gravity.CENTER);
         Ui.pressable(b, 26);
         b.setOnClickListener(click);
@@ -274,9 +275,9 @@ final class SettingsScreen extends ScrollView {
     private TextView labelledRow(float y, String title, String desc, String label, View.OnClickListener click) {
         float w = 280;
         FrameLayout r = rowBox(y, title, desc, end - w - 52);
-        TextView b = Ui.add(r, Ui.text(getContext(), 18, Ui.medium, Ui.WHITE), end - w, BTN_Y, w, BTN_H);
+        TextView b = Ui.add(r, Ui.text(getContext(), 24, Ui.medium, Ui.WHITE), end - w, BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
-        Ui.textIn(b, label, 18, w - 16);
+        Ui.textIn(b, label, 24, w - 16);
         b.setBackground(Ui.accent(26));
         Ui.pressable(b, 26);
         b.setOnClickListener(click);
@@ -330,7 +331,7 @@ final class SettingsScreen extends ScrollView {
         state(brightBtn, Settings.System.canWrite(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
         boolean usbOn = LocalAdb.debuggingOn(act);
         usbDescView.setText(usbOn ? act.getString(R.string.settings_usb_warning) : act.getString(R.string.settings_usb_desc));
-        Ui.textIn(usbDescView, usbDescView.getText().toString(), 16, end - 250);
+        Ui.textIn(usbDescView, usbDescView.getText().toString(), 24, end - 250);
         state(usbBtn, usbOn, act.getString(R.string.status_active), act.getString(R.string.action_open));
         state(customBtn, !CustomCards.recoveryOn(act), act.getString(R.string.toggle_on), act.getString(R.string.toggle_off));
         select(devBtns, CustomCards.developerMode() ? 0 : 1);

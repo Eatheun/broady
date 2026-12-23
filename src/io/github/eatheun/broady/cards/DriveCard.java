@@ -63,21 +63,21 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         // The live map shows the theme's map colour until there is a position.
         navPanel.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, 104);
+        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, 128);
         turnBox.setBackground(Ui.over(18));
         turnIcon = Ui.add(turnBox, new ImageView(c), 14, 19, 66, 66);
         turnIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         turnBig = Ui.add(turnBox, Ui.text(c, 30, Ui.bold, Ui.TEXT), 92, 14, 196, 36);
-        turnSmall = Ui.text(c, 17, Ui.medium, Ui.TEXT);
+        turnSmall = Ui.text(c, 24, Ui.medium, Ui.TEXT);
         turnSmall.setSingleLine(false);
         turnSmall.setMaxLines(2);
-        Ui.add(turnBox, turnSmall, 92, 54, 196, 42);
+        Ui.add(turnBox, turnSmall, 92, 54, 196, 62);
 
         FrameLayout footer = Ui.add(navPanel, new FrameLayout(c), 12, h - 74, mapW - 24, 42);
         footer.setBackground(Ui.over(21));
         Ui.add(footer, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 14, 10, 22, 22);
         footW = mapW - 80;
-        footText = Ui.add(footer, Ui.text(c, 17, Ui.medium, Ui.TEXT), 44, 0, footW, 42);
+        footText = Ui.add(footer, Ui.text(c, 24, Ui.medium, Ui.TEXT), 44, 0, footW, 42);
         footText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
 
         Ui.pressable(navPanel, 20);
@@ -107,7 +107,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             foot = c.getString(Media.allowed(c) ? R.string.nav_off_footer : R.string.nav_need_notif);
             spoken = foot;
         }
-        Ui.textIn(footText, foot, 17, footW);
+        Ui.textIn(footText, foot, 24, footW);
         navPanel.setContentDescription(spoken);
     }
 
