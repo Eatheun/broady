@@ -407,7 +407,8 @@ One `Unit` interface says what Broady needs to know about a head unit: detection
 the home screen choice, a system command and repairs. `Units.get` picks one at start and keeps it for
 the process. The system properties detection needs are read once, on a background thread, and cached
 (`HomeSwitch.preload`), because each `getprop` starts a process; nothing is forked on the main thread
-or read again while the app is idle. A debug build (`BROADY_DEBUG=1`) switches StrictMode on at the
+or read again while the app is idle. The start thread picks the unit before Home is built, so the main
+thread never waits for the properties either. A debug build (`BROADY_DEBUG=1`) switches StrictMode on at the
 start of `HomeActivity.onCreate`, so disk and exec work on the main thread is logged and the
 screenshots job fails on it at start and resume.
 

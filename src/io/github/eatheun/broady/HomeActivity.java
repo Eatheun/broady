@@ -159,13 +159,16 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
      * Off the main thread, what building and showing Home reads from disk: the preference files, the crash marks - so
      * repeated crashes turn every custom file off before any card is built, and crashes are marked from here on - the
      * user's theme, layout and tile source files, and the custom cards the layout names on a {@code w} by {@code h}
-     * pixel window at {@code s} pixels to the unit, which are returned.
+     * pixel window at {@code s} pixels to the unit, which are returned. Last, the unit is picked, so the main thread
+     * finds it picked and never waits for the system properties.
      */
     private static Map<String, CardStore.Loaded> load(Context app, int w, int h, float s) {
         for (String name : START_PREFS) Env.prefs(app, name).getAll();
         CustomCards.startup(app);
         Look.preload(app);
-        return HomeScreen.check(app, Look.layout(app, w, h, s));
+        Map<String, CardStore.Loaded> cards = HomeScreen.check(app, Look.layout(app, w, h, s));
+        Units.get(app);
+        return cards;
     }
 
     /**

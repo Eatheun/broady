@@ -61,6 +61,8 @@ matches, `GenericUnit` otherwise.
 Detection reads system properties with `getprop`, and each of those starts a process, so the
 properties are read once, on a background thread, and cached (`HomeSwitch.preload`); detection must
 not fork a process on the main thread and must do nothing while the app is idle.
+`HomeActivity`'s start thread calls `Units.get` before Home is built, so the unit is picked there; on the
+main thread `Units.get` never waits for the properties, and a unit picked without them is not kept.
 `HomeSwitch.preload` reads only the properties listed in `HomeSwitch.KEYS`, and `HomeSwitch.prop`
 returns "" for any other, so a unit that needs a new property must add it to `HomeSwitch.KEYS`.
 

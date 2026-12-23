@@ -6,6 +6,7 @@ import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Looper;
 import android.provider.Settings;
 import android.widget.Toast;
 
@@ -69,15 +70,16 @@ public final class HomeSwitch {
     }
 
     /**
-     * Wait, briefly, for the one background load, so unit detection sees the properties. The fork runs off the calling
-     * thread. False when the load is not done in time, so the properties still read as "".
+     * Wait, briefly, for the one background load, so unit detection sees the properties; on the main thread, not at
+     * all. The fork runs off the calling thread. False when the load is not done in time, so the properties still read
+     * as "".
      */
     static boolean awaitProps() {
         preload();
         CountDownLatch latch;
         synchronized (HomeSwitch.class) { latch = ready; }
         try {
-            return latch.await(3, TimeUnit.SECONDS);
+            return latch.await(Looper.myLooper() == Looper.getMainLooper() ? 0 : 3, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
