@@ -28,7 +28,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     private final FrameLayout turnBox;
     private final ImageView turnIcon;
     private final TextView turnBig, turnSmall, footText;
-    private final float footW;
+    private final float footW, turnSmallH;
     /** The navigation panel: the map with the turn instruction, which is tapped to open the navigation app. */
     private final FrameLayout navPanel;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -63,7 +63,9 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         // The live map shows the theme's map colour until there is a position.
         navPanel.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, 128);
+        float boxH = Math.min(128, h - 94);
+        turnSmallH = boxH - 66;
+        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, boxH);
         turnBox.setBackground(Ui.over(18));
         turnIcon = Ui.add(turnBox, new ImageView(c), 14, 19, 66, 66);
         turnIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -71,7 +73,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         turnSmall = Ui.text(c, 24, Ui.medium, Ui.TEXT);
         turnSmall.setSingleLine(false);
         turnSmall.setMaxLines(2);
-        Ui.add(turnBox, turnSmall, 92, 54, 196, 62);
+        Ui.add(turnBox, turnSmall, 92, 54, 196, turnSmallH);
 
         FrameLayout footer = Ui.add(navPanel, new FrameLayout(c), 12, h - 74, mapW - 24, 42);
         footer.setBackground(Ui.over(21));
@@ -98,10 +100,9 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             // The turn icon from Maps/Waze is tinted blue so it matches the theme.
             turnIcon.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
             turnBig.setText(Nav.primary);
-            turnSmall.setText(Nav.secondary != null ? Nav.secondary : "");
-            String tap = c.getString(R.string.nav_active_footer);
-            foot = Nav.footer != null ? Nav.footer : tap;
-            spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, tap);
+            Ui.textIn(turnSmall, Nav.secondary != null ? Nav.secondary : "", 24, 196, turnSmallH);
+            foot = Nav.footer != null ? Nav.footer : c.getString(R.string.nav_active_short);
+            spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, c.getString(R.string.nav_active_footer));
         } else {
             turnBox.setVisibility(View.GONE);
             boolean allowed = Media.allowed(c);

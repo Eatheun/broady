@@ -67,8 +67,10 @@
     <!-- Home screen: media card and mini player -->
     <string name="media_music">Musik</string>
     <string name="media_player">Pemutar</string>
-    <string name="media_allow_notif">Izinkan akses</string>
-    <string name="media_tap_to_show">Agar lagu tampil</string>
+    <string name="media_allow_notif">Izinkan akses notifikasi</string>
+    <string name="media_allow_notif_short">Izinkan akses</string>
+    <string name="media_tap_to_show">Ketuk di sini supaya musik yang diputar tampil</string>
+    <string name="media_tap_to_show_short">Agar lagu tampil</string>
     <string name="media_nothing_playing">Tidak memutar</string>
     <string name="media_no_music">Belum ada lagu</string>
     <string name="media_tap_to_open">Tekan putar</string>
@@ -78,7 +80,8 @@
 
     <!-- Home screen: navigation panel -->
     <string name="nav_hint">Navigasi</string>
-    <string name="nav_active_footer">Rute aktif</string>
+    <string name="nav_active_footer">Navigasi aktif - ketuk untuk membuka</string>
+    <string name="nav_active_short">Rute aktif</string>
     <string name="nav_off_footer">Navigasi tidak aktif - ketuk untuk membuka Maps</string>
     <string name="nav_need_notif">Izinkan akses notifikasi untuk petunjuk belokan</string>
     <!-- The same two, short enough for the three short lines of the speed panel on Home -->
