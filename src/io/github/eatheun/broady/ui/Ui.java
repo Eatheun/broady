@@ -31,14 +31,20 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Sun;
 
 /**
- * Shared units, colours and view builders. Every position is written in 1280x720 design units (the NWD K2401 screen)
- * and then scaled to the real screen, so the layout follows the mockup on any screen.
+ * Shared units, colours and view builders. Every position is written in units: one unit is one density-independent
+ * pixel, unless the screen would then be smaller than 1024x600 units ({@link LayoutFile#scale}). Home's format 2 layout
+ * fills the whole screen in units ({@link #screenW} by {@link #screenH}); All Apps, Settings, the sidebar, the first-run
+ * card and a format 1 Home are written for a 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the
+ * screen ({@link #stageScale}).
  *
  * Colours are theme tokens (Light/Dark, see {@link #theme}). Views read the tokens when they are created, so changing
  * the theme means rebuilding the interface (HomeActivity.applyTheme).
  */
 public final class Ui {
+    /** The stage All Apps, Settings, the sidebar, the first-run card and a format 1 Home are written for, in units. */
     public static final float W = 1280f, H = 720f;
+    /** The whole screen in units, set by {@link #init}. */
+    public static float screenW = W, screenH = H;
     public static final int WHITE = 0xFFFFFFFF;
 
     public static final String LIGHT = "light", DARK = "dark", AUTO = "auto";
@@ -288,11 +294,32 @@ public final class Ui {
         return d;
     }
 
-    public static void init(int w, int h) {
-        Env.s = Math.min(w / W, h / H);
+    /** Set the units for a screen of {@code w} by {@code h} pixels at this display density, and load the fonts. */
+    public static void init(int w, int h, float density) {
+        Env.s = LayoutFile.scale(w, h, density);
+        screenW = w / Env.s;
+        screenH = h / Env.s;
         regular = Typeface.create(familyRegular, Typeface.NORMAL);
         medium = Typeface.create(familyMedium, Typeface.NORMAL);
         bold = Typeface.create(familyBold, Typeface.BOLD);
+    }
+
+    /** How much the 1280x720 stage is scaled to fit the screen: 1 when the screen is exactly that many units. */
+    public static float stageScale() {
+        return Math.min(screenW / W, screenH / H);
+    }
+
+    /**
+     * Add a 1280x720 stage to {@code parent}: right-to-left languages mirror it, and it is scaled about its centre to
+     * fit the window, which it may overhang.
+     */
+    public static FrameLayout stage(FrameLayout parent) {
+        FrameLayout s = new FrameLayout(parent.getContext());
+        s.setLayoutDirection(layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        parent.addView(s, new FrameLayout.LayoutParams(Env.px(W), Env.px(H), Gravity.CENTER));
+        s.setScaleX(stageScale());
+        s.setScaleY(stageScale());
+        return s;
     }
 
     public static float pxf(float u) {

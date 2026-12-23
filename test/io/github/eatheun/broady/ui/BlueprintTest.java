@@ -1,0 +1,322 @@
+package io.github.eatheun.broady.ui;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import org.junit.Test;
+
+/**
+ * Layout format 2, the blueprint: the grid that fills the screen, the shell, panels, card minimums, small-screen
+ * variants and the checks a file must pass on load. The three curated layouts are checked at the sizes the plan names
+ * (1280x720, 1280x672 for the K2401 with its system bar, and 1024x600), and the built-in fallback on every screen
+ * Broady supports.
+ */
+public class BlueprintTest {
+    private static final String SOLID = "res/raw/layout.json", COLUMN = "res/raw/fallback.json",
+            DOCK = "examples/layouts/dock.json";
+
+    private static String file(String shell, String home, String extra) {
+        return "{\"format\": 2, \"name\": \"Test\", \"shell\": " + shell + ", \"home\": [" + home + "]" + extra + "}";
+    }
+
+    private static final String TOP = "{\"edge\": \"top\", \"items\": [\"home\", \"apps\", \"settings\"]}";
+
+    private static String card(String id, int col, int row, int cols, int rows) {
+        return "{\"card\": \"" + id + "\", \"col\": " + col + ", \"row\": " + row + ", \"cols\": " + cols
+                + ", \"rows\": " + rows + "}";
+    }
+
+    private static LayoutFile at(String text, int w, int h) {
+        return LayoutFile.read(text, w, h, 1, LayoutFile.CARDS);
+    }
+
+    private static String read(String path) throws IOException {
+        return new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8);
+    }
+
+    private static void near(String what, float want, float got) {
+        assertEquals(what, want, got, 0.01f);
+    }
+
+    /** The grid fills the screen outside the shell: 12 by 6, with a 16-unit margin and gutter, and no scale. */
+    @Test public void theGridFillsTheScreenOutsideTheShell() {
+        LayoutFile f = at(file(TOP, card("turn", 1, 1, 3, 2) + ", " + card("media", 9, 4, 4, 3), ""), 1280, 720);
+        assertNull(f.error);
+        assertEquals(LayoutFile.GRID, f.format);
+        assertEquals("Test", f.name);
+        near("shell height", 96, f.shell.h);
+        near("shell width", 1280, f.shell.w);
+        near("area top", 96, f.area.y);
+        near("area height", 624, f.area.h);
+        // A column is (1280 - 13 * 16) / 12 wide and a row (624 - 7 * 16) / 6 tall.
+        float cw = (1280 - 13 * 16) / 12f, rh = (624 - 7 * 16) / 6f;
+        LayoutFile.Card turn = f.cards().get(0), media = f.cards().get(1);
+        near("turn x", 16, turn.x);
+        near("turn y", 96 + 16, turn.y);
+        near("turn w", 3 * cw + 2 * 16, turn.w);
+        near("turn h", 2 * rh + 16, turn.h);
+        // The last column and row end on the margin, so the grid reaches both far edges.
+        near("media right", 1280 - 16, media.x + media.w);
+        near("media bottom", 720 - 16, media.y + media.h);
+    }
+
+    /** The shell on each edge, 96 deep on top and 104 at the bottom or the start, and the area beside it. */
+    @Test public void theShellSitsOnItsEdge() {
+        String home = card("speed", 1, 1, 3, 2);
+        LayoutFile bottom = at(file("{\"edge\": \"bottom\", \"items\": [\"home\"]}", home, ""), 1280, 672);
+        near("bottom shell y", 672 - 104, bottom.shell.y);
+        near("bottom area height", 672 - 104, bottom.area.h);
+        near("bottom area y", 0, bottom.area.y);
+        LayoutFile start = at(file("{\"edge\": \"start\", \"items\": [\"home\"]}", home, ""), 1280, 672);
+        near("start shell width", 104, start.shell.w);
+        near("start shell height", 672, start.shell.h);
+        near("start area x", 104, start.area.x);
+        near("start card x", 104 + 16, start.cards().get(0).x);
+        assertEquals("start", start.shell.id);
+        assertEquals(Arrays.asList("home"), start.items);
+    }
+
+    /**
+     * A start shell follows the menu position: Home is mirrored only for a format 2 start shell that the menu puts at
+     * the end edge. A top or bottom shell, a format 1 layout and a refused file are never mirrored.
+     */
+    @Test public void onlyAStartShellAtTheEndEdgeIsMirrored() throws IOException {
+        LayoutFile column = at(read(COLUMN), 1280, 720);
+        assertTrue(column.mirrored(true));
+        assertFalse(column.mirrored(false));
+        assertFalse("Solid", at(read(SOLID), 1280, 720).mirrored(true));
+        assertFalse("Dock", at(read(DOCK), 1280, 720).mirrored(true));
+        String format1 = "{\"format\": 1, \"default\": [{\"id\": \"clock\", \"x\": 128, \"y\": 36, \"w\": 410,"
+                + " \"h\": 270}]}";
+        assertFalse("format 1", at(format1, 1280, 720).mirrored(true));
+        assertFalse("refused", at("{\"format\": 3}", 1280, 720).mirrored(true));
+    }
+
+    /** A panel covers its area and the margin and gutters around it, inside the grid's area. */
+    @Test public void aPanelReachesIntoTheMargins() {
+        String text = file("{\"edge\": \"start\", \"items\": [\"home\"]}", "",
+                ", \"backdrop\": \"map\", \"panels\": [{\"col\": 1, \"row\": 1, \"cols\": 6, \"rows\": 6}]");
+        LayoutFile f = at(text, 1280, 720);
+        assertTrue(f.map);
+        LayoutFile.Card p = f.panels.get(0);
+        near("panel x", 104, p.x);
+        near("panel y", 0, p.y);
+        near("panel height", 720, p.h);
+        float cw = (1176 - 13 * 16) / 12f;
+        near("panel width", 6 * cw + 5 * 16 + 2 * 16, p.w);
+        assertTrue("a backdrop left out is plain", !at(file(TOP, "", ""), 1280, 720).map);
+    }
+
+    /** Each card's minimum: the size of what it draws, and drive, which fills its area, at least 518 by 200. */
+    @Test public void cardsGuardTheirOwnMinimums() {
+        String[][] mins = {{"turn", "264", "100"}, {"speed", "264", "140"}, {"drive", "518", "200"},
+            {"media", "330", "220"}, {"shortcuts", "264", "248"}, {"clock", "410", "280"}, {"volume", "340", "90"},
+            {"brightness", "340", "90"}};
+        for (String[] m : mins) {
+            float[] got = LayoutFile.min(m[0]);
+            assertNotNull(m[0], got);
+            near(m[0] + " width", Float.parseFloat(m[1]), got[0]);
+            near(m[0] + " height", Float.parseFloat(m[2]), got[1]);
+            assertEquals(m[0], "drive".equals(m[0]), LayoutFile.fills(m[0]));
+        }
+        assertNull(LayoutFile.min("custom:hello"));
+        assertTrue(LayoutFile.fills("custom:hello"));
+        // Two columns are 194.7 wide at 1280x720: too narrow for the turn card, so the layout is not used there.
+        LayoutFile f = at(file(TOP, card("turn", 1, 1, 2, 2), ""), 1280, 720);
+        assertEquals("gives turn 195x187, under its 264x100", f.error);
+        assertTrue(f.cards().isEmpty());
+        assertNull(LayoutFile.parse(file(TOP, card("turn", 1, 1, 2, 2), ""), 1280, 720, LayoutFile.CARDS));
+        // A custom card has no minimum of its own here.
+        assertNull(at(file(TOP, card("custom:hello", 1, 1, 1, 1), ""), 1280, 720).error);
+    }
+
+    /** What must hold on any screen: rejected whole, whichever variant the mistake is in. */
+    @Test public void rejectsWhatNoScreenCanUse() {
+        String ok = card("turn", 1, 1, 3, 2);
+        String[][] cases = {
+            {file("{\"edge\": \"left\", \"items\": []}", ok, ""), "names an unknown edge: left"},
+            {file("{\"edge\": \"top\", \"items\": [\"radio\"]}", ok, ""), "names an unknown shell item: radio"},
+            {file("{\"edge\": \"top\", \"items\": [\"favourites:7\"]}", ok, ""), "names an unknown shell item: favourites:7"},
+            {file("{\"edge\": \"top\", \"items\": \"home\"}", ok, ""), "is damaged at items"},
+            {"{\"format\": 2, \"home\": []}", "has no shell"},
+            {file(TOP, card("map", 1, 1, 3, 2), ""), "names an unknown card: map"},
+            {file(TOP, card("turn", 11, 1, 3, 2), ""), "puts turn outside the grid"},
+            {file(TOP, card("turn", 1, 5, 3, 3), ""), "puts turn outside the grid"},
+            {file(TOP, card("turn", 0, 1, 3, 2), ""), "is damaged at turn col"},
+            {file(TOP, "{\"card\": \"turn\", \"col\": 1.5, \"row\": 1, \"cols\": 3, \"rows\": 2}", ""), "is damaged at turn col"},
+            {file(TOP, "{\"card\": \"turn\", \"row\": 1, \"cols\": 3, \"rows\": 2}", ""), "is damaged at turn col"},
+            {file(TOP, ok + ", " + card("speed", 3, 2, 3, 2), ""), "has turn and speed overlapping"},
+            {file(TOP, ok, ", \"backdrop\": \"photo\""), "names an unknown backdrop: photo"},
+            {file(TOP, ok, ", \"panels\": {}"), "is damaged at panels"},
+            {file(TOP, ok, ", \"variants\": {}"), "is damaged at variants"},
+            {file(TOP, ok, ", \"variants\": [{\"home\": []}]"), "is damaged at variants"},
+            {file(TOP, ok, ", \"variants\": [{\"maxWidth\": \"narrow\", \"home\": []}]"),
+                "is damaged at variants"},
+            // A mistake in a variant for another screen still rejects the file at 1280x720.
+            {file(TOP, ok, ", \"variants\": [{\"maxWidth\": 1100, \"home\": [" + card("nope", 1, 1, 1, 1) + "]}]"),
+                "names an unknown card: nope"},
+        };
+        for (String[] c : cases) assertEquals(c[0], c[1], at(c[0], 1280, 720).error);
+        // Seven cards are one too many, even where they would fit.
+        StringBuilder seven = new StringBuilder();
+        for (int i = 0; i < 7; i++) seven.append(i > 0 ? ", " : "").append(card("custom:c" + i, 1 + i, 1, 1, 1));
+        assertEquals("has 7 cards on Home, 6 at most", at(file(TOP, seven.toString(), ""), 1280, 720).error);
+        // A panel under a card is not an overlap; cards sit on panels.
+        assertNull(at(file(TOP, ok, ", \"panels\": [{\"col\": 1, \"row\": 1, \"cols\": 4, \"rows\": 6}]"), 1280, 720).error);
+    }
+
+    /** A file of 16 KB or more is refused before anything in it is used; a known format is a must. */
+    @Test public void refusesABigFileOrAnUnknownFormat() {
+        StringBuilder pad = new StringBuilder();
+        while (pad.length() < LayoutFile.MAX_BYTES) pad.append("                ");
+        String big = file(TOP, card("turn", 1, 1, 3, 2), ", \"description\": \"" + pad + "\"");
+        assertEquals("is 16 KB or more", at(big, 1280, 720).error);
+        assertNull(at(file(TOP, card("turn", 1, 1, 3, 2), ", \"description\": \"short\""), 1280, 720).error);
+        assertEquals("has no format this app knows", at("{\"format\": 3}", 1280, 720).error);
+        assertEquals("is not a JSON object", at("{", 1280, 720).error);
+        assertEquals("is missing", at(null, 1280, 720).error);
+    }
+
+    /** The shell must hold its items: each button is 76 long, with 16 at either end. */
+    @Test public void theShellMustHoldItsItems() {
+        StringBuilder items = new StringBuilder();
+        for (int i = 0; i < 9; i++) items.append(i > 0 ? ", " : "").append("\"home\"");
+        // Nine buttons need 9 * 76 + 32 = 716 units: more than a start shell has at 1280x672.
+        String text = file("{\"edge\": \"start\", \"items\": [" + items + "]}", "", "");
+        assertEquals("needs 716 units for its shell items, more than 672", at(text, 1280, 672).error);
+        assertNull(at(text, 1280, 720).error);
+        near("favourites", 4 * LayoutFile.SLOT, LayoutFile.length("favourites", true));
+        near("favourites:2", 2 * LayoutFile.SLOT, LayoutFile.length("favourites:2", false));
+        near("clock along the top", 180, LayoutFile.length("clock", true));
+        near("clock down the side", 64, LayoutFile.length("clock", false));
+    }
+
+    /** The first variant the screen is no wider than replaces the shell, panels and cards it gives, and keeps the rest. */
+    @Test public void aVariantReplacesWhatItGivesOnNarrowerScreens() {
+        String text = file(TOP, card("media", 1, 1, 4, 3), ", \"backdrop\": \"map\", \"variants\": ["
+                + "{\"maxWidth\": 1100, \"home\": [" + card("media", 1, 1, 6, 3) + "]}, "
+                + "{\"maxWidth\": 1279, \"shell\": {\"edge\": \"bottom\", \"items\": [\"home\"]}}]");
+        LayoutFile big = at(text, 1280, 720);
+        assertEquals(0, big.variant);
+        assertEquals("top", big.shell.id);
+        assertEquals("the width alone picks a variant", 0, at(text, 1280, 600).variant);
+        LayoutFile mid = at(text, 1200, 720);
+        assertEquals(2, mid.variant);
+        assertEquals("bottom", mid.shell.id);
+        assertTrue("a variant keeps the backdrop it leaves out", mid.map);
+        assertEquals(1, mid.cards().size());
+        LayoutFile small = at(text, 1024, 600);
+        assertEquals("the first variant that holds wins", 1, small.variant);
+        assertEquals("top", small.shell.id);
+        near("the variant's media", 6 * 68 + 5 * 16, small.cards().get(0).w);
+    }
+
+    /** The unit is the display's density, but the screen is never less than 1024 by 600 units. */
+    @Test public void theScreenIsAtLeastTheSmallestSupportedSize() {
+        near("1280x720 at 160 dpi", 1f, LayoutFile.scale(1280, 720, 1f));
+        near("1920x1080 at 240 dpi", 1.5f, LayoutFile.scale(1920, 1080, 1.5f));
+        near("1024x600 at 240 dpi", 1f, LayoutFile.scale(1024, 600, 1.5f));
+        near("800x480 at 160 dpi", 0.78125f, LayoutFile.scale(800, 480, 1f));
+        int[][] screens = {{800, 480}, {1024, 600}, {1024, 768}, {1280, 480}, {1280, 672}, {1920, 720}, {2000, 1200},
+            {720, 1280}, {600, 1024}};
+        for (int[] s : screens) {
+            for (float density : new float[] {0.75f, 1f, 1.33f, 1.5f, 2f, 3f}) {
+                float k = LayoutFile.scale(s[0], s[1], density);
+                assertTrue(s[0] + "x" + s[1] + " at " + density, s[0] / k >= 1024 - 0.01f && s[1] / k >= 600 - 0.01f);
+            }
+        }
+    }
+
+    private static List<String> ids(LayoutFile f) {
+        List<String> out = new ArrayList<String>();
+        for (LayoutFile.Card c : f.cards()) out.add(c.id);
+        return out;
+    }
+
+    /**
+     * The three curated layouts at the plan's sizes. Solid, the built-in Home, and Dock load at 1280x720 and at
+     * 1280x672; at 1024x600 their cards do not fit, so the fallback is used. Column, the fallback, loads at all three,
+     * with its small-screen variant at 1024x600.
+     */
+    @Test public void theCuratedLayoutsAtThePlansSizes() throws IOException {
+        String solid = read(SOLID), dock = read(DOCK), column = read(COLUMN);
+        for (int[] size : new int[][] {{1280, 720}, {1280, 672}}) {
+            LayoutFile s = at(solid, size[0], size[1]), d = at(dock, size[0], size[1]), c = at(column, size[0], size[1]);
+            String where = " at " + size[0] + "x" + size[1];
+            assertNull("Solid" + where, s.error);
+            assertNull("Dock" + where, d.error);
+            assertNull("Column" + where, c.error);
+            assertEquals("Column uses no variant" + where, 0, c.variant);
+            assertEquals("Solid", s.name);
+            assertEquals(Arrays.asList("turn", "speed", "media", "shortcuts"), ids(s));
+            assertEquals("top", s.shell.id);
+            assertTrue(s.map);
+            assertEquals("bottom", d.shell.id);
+            assertEquals(Arrays.asList("drive", "media"), ids(d));
+            assertEquals("start", c.shell.id);
+            assertEquals(1, c.panels.size());
+        }
+        assertEquals("gives turn 236x147, under its 264x100", at(solid, 1024, 600).error);
+        assertEquals("gives drive 488x224, under its 518x200", at(dock, 1024, 600).error);
+        LayoutFile small = at(column, 1024, 600);
+        assertNull(small.error);
+        assertEquals(1, small.variant);
+        assertEquals(Arrays.asList("drive", "media"), ids(small));
+    }
+
+    /**
+     * The built-in fallback must load on every screen Broady supports: every screen, since {@link LayoutFile#scale}
+     * never leaves less than 1024 by 600 units. Swept from there to 2560 by 1600 units, in steps of 4, plus the edges
+     * of its variant.
+     */
+    @Test public void theFallbackLoadsOnEveryScreen() throws IOException {
+        String column = read(COLUMN);
+        int n = 0;
+        for (int w = 1024; w <= 2560; w += 4) {
+            for (int h = 600; h <= 1600; h += 4) {
+                LayoutFile f = at(column, w, h);
+                assertNull("Column at " + w + "x" + h + ": " + f.error, f.error);
+                n++;
+            }
+        }
+        for (int w : new int[] {1199, 1200}) assertNull(at(column, w, 600).error);
+        assertEquals(385 * 251, n);
+    }
+
+    /** Every curated layout keeps to the blueprint whatever the screen: none of them ever loads with an overlap. */
+    @Test public void noCuratedLayoutOverlapsAtAnySize() throws IOException {
+        for (String path : new String[] {SOLID, DOCK, COLUMN}) {
+            String text = read(path);
+            for (int w = 1024; w <= 1920; w += 32) {
+                for (int h = 600; h <= 1080; h += 24) {
+                    LayoutFile f = at(text, w, h);
+                    if (f.error != null) continue;
+                    List<LayoutFile.Card> all = new ArrayList<LayoutFile.Card>(f.cards());
+                    all.add(f.shell);
+                    for (int i = 0; i < all.size(); i++) {
+                        LayoutFile.Card a = all.get(i);
+                        assertTrue(path + " " + a + " inside " + w + "x" + h,
+                                a.x >= -0.01f && a.y >= -0.01f && a.x + a.w <= w + 0.01f && a.y + a.h <= h + 0.01f);
+                        for (int j = i + 1; j < all.size(); j++) {
+                            LayoutFile.Card b = all.get(j);
+                            boolean overlap = a.x < b.x + b.w - 0.01f && b.x < a.x + a.w - 0.01f
+                                    && a.y < b.y + b.h - 0.01f && b.y < a.y + a.h - 0.01f;
+                            assertTrue(path + " " + a + " and " + b + " at " + w + "x" + h, !overlap);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

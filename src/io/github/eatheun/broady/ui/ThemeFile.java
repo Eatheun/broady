@@ -12,8 +12,8 @@ import java.util.Map;
  * rejected whole: {@link #parse} returns null and the caller keeps the built-in look. Nothing here throws.
  *
  * <p>Colours are written the way CSS writes them, {@code #RGB}, {@code #RRGGBB} or {@code #RRGGBBAA}, and are turned
- * into the Android {@code #AARRGGBB} integers the views use. Corners and spacing are design units on the 1280x720
- * stage. Later rules win, so {@code both} comes first and {@code day} or {@code night} can change one colour.
+ * into the Android {@code #AARRGGBB} integers the views use. Corners and spacing are units, not pixels. Later rules
+ * win, so {@code both} comes first and {@code day} or {@code night} can change one colour.
  */
 public final class ThemeFile {
     /** The three blocks a theme file may use. */

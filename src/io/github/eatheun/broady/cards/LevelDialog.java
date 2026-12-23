@@ -27,7 +27,7 @@ import io.github.eatheun.broady.ui.Ui;
 
 /**
  * The level dialog: one big vertical track for volume or brightness, opened from the two buttons in
- * the top strip.
+ * Home's shell.
  *
  * <p>A vertical track is what a driver's thumb expects from a wheel-side control, and it can be
  * dragged by feel without looking. The panel is drawn at design A's size and position.</p>

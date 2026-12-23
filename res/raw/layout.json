@@ -1,11 +1,12 @@
 {
-  "format": 1,
-  "default": [
-    { "id": "map", "x": 0, "y": 0, "w": 1280, "h": 720 },
-    { "id": "turn", "x": 20, "y": 106, "w": 264, "h": 100 },
-    { "id": "speed", "x": 20, "y": 218, "w": 264, "h": 140 },
-    { "id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264 },
-    { "id": "media", "x": 930, "y": 106, "w": 330, "h": 220 }
-  ],
-  "screens": []
+  "format": 2,
+  "name": "Solid",
+  "shell": { "edge": "top", "items": ["home", "maps", "music", "apps", "settings", "clock", "weather", "volume", "brightness", "links"] },
+  "backdrop": "map",
+  "home": [
+    { "card": "turn", "col": 1, "row": 1, "cols": 3, "rows": 2 },
+    { "card": "speed", "col": 1, "row": 3, "cols": 3, "rows": 2 },
+    { "card": "media", "col": 9, "row": 1, "cols": 4, "rows": 3 },
+    { "card": "shortcuts", "col": 9, "row": 4, "cols": 4, "rows": 3 }
+  ]
 }

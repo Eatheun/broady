@@ -11,21 +11,26 @@
 # Then comes the Home screen in the dark high-contrast theme.
 #
 # Last, the look files. A layout.json put in Broady's own folder must change Home; a
-# broken theme.css and layout.json must leave the built-in look, and Home must still
-# open; and a damaged setting that makes the shortcuts card throw as it is attached must
-# leave that card out, and Home must still open. Then the custom cards: a broken
-# card.json and a card whose script throws must leave Home up, a card whose script loops
-# forever, once its page has loaded or from the start, must be taken off with Home still
-# usable, "Not now" must leave a note that asks again on a tap, "Not now" on the system
-# command warning must still approve the rest of a card, a card's web view must live only
-# while the card is on screen, and recovery mode must use the built-in look whatever files
-# are in Broady's folder.
+# broken theme.css must leave the built-in theme, a broken layout.json must bring up the
+# built-in fallback layout, Column, and Home must still open; and a damaged setting that
+# makes the shortcuts card throw as it is attached must leave that card out, and Home must
+# still open. Then the custom cards: a broken card.json and a card whose script throws
+# must leave Home up, a card whose script loops forever, once its page has loaded or from
+# the start, must be taken off with Home still usable, "Not now" must leave a note that
+# asks again on a tap, "Not now" on the system command warning must still approve the rest
+# of a card, a card's web view must live only while the card is on screen, and recovery
+# mode must use the built-in look whatever files are in Broady's folder.
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
 # Broady's folder and named in tiles.json (ci/maptiles.py): they must show, muted in the
 # theme's colours, by day and by night, and the map must draw no frame for a parked car's
 # fixes, which move it by under a pixel, and draw again for a move of a few pixels.
+#
+# Then the curated layouts, Solid, Dock and Column, each at 1280x720 and 1024x600 with the
+# navigation bar hidden and at 1280x720 with it, a 1280x672 window: Home must log the
+# layout it used, or why it fell back to Column, and no two controls may partly overlap
+# or leave the screen (ci/check_overlap.py).
 #
 # Finally, a fresh install: the first-run card must come up, one tap each in it must make
 # Broady the home screen, allow location and allow notification access, Done must bring
@@ -365,9 +370,13 @@ put_look theme.css 'day { text: red; }'
 put_look layout.json '{"format": 1, "default": [{"id": "nope"'
 adb logcat -c >/dev/null 2>&1 || true
 open_app
-shot home-broken-look shortcuts_title
+# A layout that cannot be used brings up the built-in fallback, Column: drive and media,
+# no shortcuts.
+shot home-broken-look media_no_music
+! on_screen shortcuts_title || fail "the broken layout.json did not bring up the built-in fallback"
 logged "theme.css was not read" || fail "the broken theme.css was not reported in the log"
-logged "layout.json was not read" || fail "the broken layout.json was not reported in the log"
+logged "layout.json is not used at " || fail "the broken layout.json was not reported in the log"
+logged "Home layout Column, variant 0, at " || fail "the built-in fallback did not come up for the broken layout.json"
 clear_look
 
 log "a card that throws as it is attached"
@@ -605,6 +614,71 @@ check_alive
 clear_look
 adb shell setprop log.tag.BroadyMap "''" >/dev/null 2>&1 || true
 adb shell settings put secure location_mode 0
+apply_prefs lang=en
+
+# ---------- the curated layouts at the plan's sizes ----------
+# Each curated layout goes in Broady's folder as layout.json, and Home opens on screens of
+# 1280x720 and 1024x600 with the navigation bar hidden, so the window is the whole screen
+# (Broady is preconfirmed, so Android's immersive-mode confirmation does not cover it),
+# and of 1280x720 with the bar, a 1280x672 window. At 160 dpi a unit is a pixel. Home logs
+# the layout it used, its variant and the size in units; at 1024x600 Solid and Dock do not
+# fit, so Home logs why and uses the built-in fallback, Column, in its small-screen variant.
+# The screen size and the bar are put back after, for the fresh install.
+log "the curated layouts at the plan's sizes"
+STRINGS=$EN
+SOLID="$ROOT/res/raw/layout.json"
+DOCK="$ROOT/examples/layouts/dock.json"
+COLUMN="$ROOT/res/raw/fallback.json"
+
+screen_size() { # screen_size <width> <height> <bar|nobar>
+    adb shell wm size "${1}x${2}"
+    if [ "$3" = nobar ]; then
+        adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG"
+    else
+        adb shell settings delete global policy_control >/dev/null
+    fi
+    [ "$(applied size)" = "${1}x${2}" ] || fail "the screen is $(applied size), it must be ${1}x${2}"
+}
+
+# layout_shot <name> <layout file> <screen width> <screen height> <shortcuts: yes|no> <log line>...
+layout_shot() {
+    local name=$1 layout=$2 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
+    shift 5
+    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+    adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
+    apply_prefs lang=en
+    adb logcat -c >/dev/null 2>&1 || true
+    open_app
+    check_alive
+    for line in "$@"; do
+        logged "$line" || { adb logcat -d -s Broady:I | grep -F layout >&2 || true; fail "$name: Home did not log '$line'"; }
+    done
+    if [ "$shortcuts" = yes ]; then
+        on_screen shortcuts_title || fail "$name: the shortcuts card is not on Home"
+    else
+        ! on_screen shortcuts_title || fail "$name: Home shows the shortcuts card, which this layout has not"
+    fi
+    adb exec-out screencap -p > "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$w" "$h" || fail "screenshot layout-$name has a problem"
+    check_a11y
+    python3 "$HERE/check_overlap.py" "$w" "$h" || fail "$name: controls overlap or leave the screen"
+    log "screenshot layout-$name ($(stat -c%s "$file") bytes)"
+}
+
+for size in "1280 720 nobar 1280x720" "1280 720 bar 1280x672"; do
+    set -- $size
+    screen_size "$1" "$2" "$3"
+    layout_shot "solid-$4" "$SOLID" "$1" "$2" yes "Home layout Solid, variant 0, at $4 units, from layout.json"
+    layout_shot "dock-$4" "$DOCK" "$1" "$2" no "Home layout Dock, variant 0, at $4 units, from layout.json"
+    layout_shot "column-$4" "$COLUMN" "$1" "$2" no "Home layout Column, variant 0, at $4 units, from layout.json"
+done
+screen_size 1024 600 nobar
+FALLBACK="Home layout Column, variant 1, at 1024x600 units, from the built-in fallback"
+layout_shot solid-1024x600 "$SOLID" 1024 600 no "layout.json is not used at 1024x600 units: it gives turn " "$FALLBACK"
+layout_shot dock-1024x600 "$DOCK" 1024 600 no "layout.json is not used at 1024x600 units: it gives drive " "$FALLBACK"
+layout_shot column-1024x600 "$COLUMN" 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from layout.json"
+screen_size "$WANT_W" "$WANT_H" bar
+clear_look
 apply_prefs lang=en
 
 # ---------- a fresh install: the first run ----------

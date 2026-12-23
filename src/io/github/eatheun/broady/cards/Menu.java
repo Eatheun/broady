@@ -15,8 +15,8 @@ import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * What the side menu of All Apps and Settings and the top strip of Home share: the Maps and Music buttons, and the
- * WiFi and Bluetooth icons with the broadcasts that change them.
+ * What the side menu of All Apps and Settings and Home's shell share: the Maps and Music buttons, and the WiFi and
+ * Bluetooth icons with the broadcasts that change them.
  */
 public final class Menu {
 
