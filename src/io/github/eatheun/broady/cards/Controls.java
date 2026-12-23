@@ -31,8 +31,8 @@ public final class Controls extends FrameLayout {
 
     public Controls(Context c, float playSize, float iconSize, float gap) {
         super(c);
-        // Previous and next get a 48 dp touch target with the icon centred inside it, so the icon and the
-        // play button stay where they were.
+        // Previous and next get a touch target of MIN_TOUCH units with the icon centred inside it, so the icon and
+        // the play button stay where they were.
         float pad = pad(iconSize), touch = iconSize + pad * 2;
         float ty = (playSize - touch) / 2f, playX = pad + iconSize + gap;
         // Player buttons keep their order in every language: previous on the left, next on the right.

@@ -40,7 +40,7 @@ import io.github.eatheun.broady.units.Units;
 public final class Shell extends FrameLayout implements Loc.Listener, Apps.Listener, Runnable, View.OnClickListener,
         DialogInterface.OnDismissListener, SharedPreferences.OnSharedPreferenceChangeListener {
 
-    /** The screens the menu can go to, matching what the side menu offers. */
+    /** The screens the menu can go to: Home, All Apps and Settings, which all carry this shell. */
     public interface Nav {
         void go(int screen);
     }
@@ -69,7 +69,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     /** The menu buttons, in the order of {@link LayoutFile#ITEMS} among the menu items, with their marks and icons. */
     private final List<FrameLayout> menuBox = new ArrayList<FrameLayout>();
     private final List<ImageView> menuIcon = new ArrayList<ImageView>();
-    /** One current-screen mark, moved between the menu buttons by select(), so it costs one view. */
+    /** One current-screen mark, moved between the menu buttons by select() and kept behind the icon. */
     private View mark;
     private float menuW, menuH;
     private final List<Integer> menuDoes = new ArrayList<Integer>();
@@ -181,7 +181,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             menuIcon.get(i).setImageTintList(android.content.res.ColorStateList.valueOf(on ? Ui.SELECT_FG : Ui.TEXT2));
             if (on && mark != null && mark.getParent() != menuBox.get(i)) {
                 if (mark.getParent() != null) ((ViewGroup) mark.getParent()).removeView(mark);
-                Ui.add(menuBox.get(i), mark, (menuW - 56) / 2, (menuH - 56) / 2, 56, 56);
+                menuBox.get(i).addView(mark, 0, Ui.at((menuW - 56) / 2, (menuH - 56) / 2, 56, 56));
             }
         }
     }

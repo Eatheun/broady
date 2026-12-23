@@ -21,7 +21,8 @@ both {
   /* A card, and the panels inside a card. */
   corner-card: 26;
   corner-inner: 20;
-  /* The menu bar, and the edge the content of a screen starts at. */
+  /* No longer used: the old menu bar's width, still read so older files load. Then the edge the content of All
+     Apps and Settings starts at beside a shell on the start edge, at least clear of the shell. */
   sidebar-width: 108;
   content-edge: 128;
   /* The three fonts the interface is set in. */

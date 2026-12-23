@@ -50,9 +50,8 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 | Pintasan | Enam ikon aplikasi dalam grid 3x2. Ketuk bilah judulnya untuk melipat atau membukanya lagi. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. |
 | Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada yang diputar, tombol putar dan tombol Musik membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
 
-Semua Aplikasi dan Pengaturan tetap memakai menu sebagai bilah samping, dengan jam kecil, status WiFi
-dan Bluetooth, serta jalan ke Home, Maps, musik (atau nama aplikasi musik Anda setelah Broady
-menemukannya), Semua Aplikasi, dan Pengaturan. Pengaturan meletakkannya di kiri atau kanan.
+Semua Aplikasi dan Pengaturan membawa bilah yang sama, di tepi yang sama dengan item yang sama, jadi
+hanya ada satu cara berpindah. Pengaturan meletakkan bilah di tepi awal di kiri atau kanan.
 
 Semua Aplikasi adalah daftar dengan pencarian, tab Semua, Navigasi, Media, dan Sistem, grid 6x2 yang
 bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau menurut paling sering
@@ -100,15 +99,16 @@ Bahasa membuka daftarnya: ikuti locale unit itu sendiri, atau pilih satu bahasa 
 sendiri. Tanggal dan pengurutan aplikasi mengikuti locale yang dipilih. Format waktu, 12 atau 24 jam,
 mengikuti unit. Satuan kecepatan mulai dari wilayah yang diatur di unit itu sendiri - mph di Amerika
 Serikat, Britania Raya, Liberia, dan Myanmar, km/j di tempat lain - dan pilihan di Pengaturan selalu
-menang. Bahasa kanan-ke-kiri mencerminkan tata letak. Bilah menu Semua Aplikasi dan Pengaturan
+menang. Bahasa kanan-ke-kiri mencerminkan tata letak. Bilah di tepi awal
 tetap di sisi yang dipilih di Pengaturan, dan peta, speedometer, serta kontrol pemutar tetap pada
 arahnya.
 
-Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (kecil, normal, atau besar), tema kontras
+Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (normal atau lebih besar), tema kontras
 tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tidak punya teks yang
 terbaca membawa deskripsi lisan, jalur level volume dan kecerahan dikenali sebagai kontrol
-adjustable yang benar beserta nilainya, dan target sentuh minimal 48 dp pada layar 1280x720 dengan 160 dpi.
-Pemeriksaan otomatis hanya mencakup terjemahan dan deskripsi lisan. Pemeriksaan dengan pembaca layar
+adjustable yang benar beserta nilainya, dan teks minimal 24 unit serta target sentuh minimal 76 unit,
+satu unit adalah satu piksel pada layar 1280x720 dengan 160 dpi. Pemeriksaan otomatis hanya mencakup
+terjemahan, deskripsi lisan, dan ukuran teks serta target di Home. Pemeriksaan dengan pembaca layar
 di head unit nyata masih harus dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
 
 README ini tersedia dalam bahasa yang sama: berkas ini berbahasa Indonesia dan
@@ -272,8 +272,8 @@ adb uninstall io.github.eatheun.broady
 |---|---|
 | Lokasi (fine dan coarse) | Speedometer, peta, cuaca, dan tema Otomatis semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer, tema Otomatis, dan peta menggunakannya di unit saja; cuaca, dan sumber tile peta di internet bila Anda mengaturnya, mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
 | Internet | Untuk mengunduh cuaca saat ini dari Open-Meteo, dan tile peta dari sumber tile yang Anda atur, bila sumber itu ada di internet; dan bagi kartu kustom yang Anda tambahkan, untuk menjangkau situs yang tercantum di `card.json`-nya. |
-| Status jaringan | Untuk menggambar ikon status WiFi di bilah Home dan bilah samping, dan mengunduh tile peta hanya saat unit online. |
-| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah Home dan bilah samping. |
+| Status jaringan | Untuk menggambar ikon status WiFi di bilah, dan mengunduh tile peta hanya saat unit online. |
+| Bluetooth | Untuk menggambar ikon status Bluetooth di bilah. |
 | Ubah setelan sistem | Supaya pengatur kecerahan mengubah kecerahan sistem, bukan hanya jendela Broady sendiri. Tanpanya pengatur tetap berfungsi, tetapi hanya untuk jendela Broady. |
 | Akses notifikasi | Untuk membaca media session (judul, artis, sampul) dan notifikasi navigasi Google Maps, Waze, Sygic, dan OsmAnd. Notifikasi aplikasi lain tidak dibaca. |
 

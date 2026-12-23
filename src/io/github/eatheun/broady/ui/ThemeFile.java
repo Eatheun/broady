@@ -35,8 +35,9 @@ public final class ThemeFile {
     static final String[] ADDED = {"map", "map-ink"};
     /**
      * The corner and spacing rules, in the {@code both} block. Every one must be set. These are the values the app
-     * shares rather than every radius it draws: a card, a panel inside a card, the width of the menu bar and the edge
-     * the content starts at. A later change can widen the set.
+     * shares rather than every radius it draws: a card, a panel inside a card, and the edge the content of All Apps
+     * and Settings starts at beside a start shell. {@code sidebar-width}, the old menu bar's width, is no longer used
+     * but still read, so a file written for it still loads. A later change can widen the set.
      */
     static final String[] NUMBERS = {
         "corner-card", "corner-inner", "sidebar-width", "content-edge",

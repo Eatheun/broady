@@ -32,16 +32,16 @@ import io.github.eatheun.broady.core.Sun;
 
 /**
  * Shared units, colours and view builders. Every position is written in units: one unit is one density-independent
- * pixel, unless the screen would then be smaller than 1024x600 units ({@link LayoutFile#scale}). Home's format 2 layout
- * fills the whole screen in units ({@link #screenW} by {@link #screenH}); All Apps, Settings, the sidebar, the first-run
- * card and a format 1 Home are written for a 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the
- * screen ({@link #stageScale}).
+ * pixel, unless the screen would then be smaller than 1024x600 units ({@link LayoutFile#scale}). Home's format 2 layout,
+ * and the shell All Apps and Settings carry with it, fill the whole screen in units ({@link #screenW} by
+ * {@link #screenH}); All Apps, Settings, the first-run card and a format 1 Home, with its shell, are written for a
+ * 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the screen ({@link #stageScale}).
  *
  * Colours are theme tokens (Light/Dark, see {@link #theme}). Views read the tokens when they are created, so changing
  * the theme means rebuilding the interface (HomeActivity.applyTheme).
  */
 public final class Ui {
-    /** The stage All Apps, Settings, the sidebar, the first-run card and a format 1 Home are written for, in units. */
+    /** The stage All Apps, Settings, the first-run card and a format 1 Home are written for, in units. */
     public static final float W = 1280f, H = 720f;
     /** The whole screen in units, set by {@link #init}. */
     public static float screenW = W, screenH = H;
@@ -53,7 +53,7 @@ public final class Ui {
     /** The last Auto answer and what decided it, so the log has a line only when either changes. */
     private static String autoWhy;
     public static int TEXT, TEXT2, TEXT3, ACCENT, ACCENT_LIGHT, TRACK, OFF, LINE, STROKE, RIPPLE;
-    /** Top/bottom gradients: cards, inner panels, fields (search, tabs, chips), boxes over the map, the play button, the sidebar, active items. */
+    /** Top/bottom gradients: cards, inner panels, fields (search, tabs, chips), boxes over the map, the play button, the shell, active items. */
     public static int CARD_T, CARD_B, INNER_T, INNER_B, FIELD_T, FIELD_B, OVER_T, OVER_B, BUTTON_T, BUTTON_B;
     public static int SIDE_A, SIDE_B, SELECT_T, SELECT_B, SELECT_FG, CHIP, WINDOW, MAP;
     /** What the dark parts of map tiles are drawn in; its alpha is how strongly tiles are muted (MapRules.muted). */
@@ -63,7 +63,7 @@ public final class Ui {
     public static int DIALOG;
 
     /** The corners, spacing and fonts of the theme file, set by {@link #theme}. */
-    public static float cornerCard, cornerInner, sidebarWidth, contentEdge;
+    public static float cornerCard, cornerInner, contentEdge;
     /** The font families the theme file names, used by {@link #init}. */
     public static String familyRegular, familyMedium, familyBold;
 
@@ -121,7 +121,6 @@ public final class Ui {
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         cornerCard = f.numbers.get("corner-card");
         cornerInner = f.numbers.get("corner-inner");
-        sidebarWidth = f.numbers.get("sidebar-width");
         contentEdge = f.numbers.get("content-edge");
         familyRegular = f.fonts.get("font-regular");
         familyMedium = f.fonts.get("font-medium");
@@ -174,7 +173,7 @@ public final class Ui {
         c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("theme", t).apply();
     }
 
-    /** The sidebar on the right of the screen (for cars whose head unit is closer to the driver's right hand). */
+    /** A start shell on the right of the screen (for cars whose head unit is closer to the driver's right hand). */
     public static boolean sidebarRight(Context c) {
         return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("sidebarRight", false);
     }
