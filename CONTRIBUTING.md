@@ -81,10 +81,11 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 - Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
   start, memory on Home and hidden, view count, frames while parked, janky frames during a scripted
   drive with and without music and navigation, and APK size. Fail when memory, the view count, the
-  map's frames while parked or APK size is over its budget in `ci/perf-budgets`; the start times,
-  all frames while parked and janky frames are printed as report-only, because the emulator on
-  GitHub's runners is too slow and noisy for a timing budget. Run it locally the same way, against
-  a running emulator set up as the header of `ci/perf.sh` describes.
+  map's frames while parked or APK size is over its budget in `ci/perf-budgets`, or when Broady,
+  hidden behind Settings, lets go of no map tiles; the start times, all frames while parked and
+  janky frames are printed as report-only, because the emulator on GitHub's runners is too slow
+  and noisy for a timing budget. Run it locally the same way, against a running emulator set up as
+  the header of `ci/perf.sh` describes.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The

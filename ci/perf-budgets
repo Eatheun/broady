@@ -17,8 +17,14 @@
 # "Performance budgets" job on a GitHub runner (the API 29 emulator at
 # 1280x720, 160 dpi, with CPU drawing).
 #
-# Memory on Home and hidden, for the build at PR 17, in
-# https://github.com/Eatheun/broady/actions/runs/51172866469:
+# Memory on Home and hidden, in
+# https://github.com/Eatheun/broady/actions/runs/51172866469, which
+# measured PR 17 at c339b05, before it was rebased onto PR 18 and PR 19
+# and before its APK was shrunk: Home's map downloaded OpenStreetMap
+# tiles from the network, and Home had no Shell. The build and
+# ci/perf.sh, which now gives the map made-up tiles from ci/maptiles.py,
+# have changed since, so these two budgets are kept as ceilings until
+# CI's runs of the build at PR 17 measure them again:
 #   run 1, job 158047022549: cold_start_ms=1725 hot_start_ms=128 mem_home_mb=27.4 mem_hidden_mb=22.4 views=85 janky_drive_pct=18.5 janky_drive_music_nav_pct=0.0 apk_kb=174.4
 #   run 2, the run's re-run, job 158060800336: cold_start_ms=1512 hot_start_ms=88 mem_home_mb=33.4 mem_hidden_mb=24.2 views=85 janky_drive_pct=4.3 janky_drive_music_nav_pct=0.0 apk_kb=174.4
 #
