@@ -46,7 +46,9 @@ preference files, the crash marks and recovery mode, and the user's `theme.css`,
 `tiles.json`. Until they are in, the window shows a plain backdrop in the built-in light theme's window
 colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
 those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
-that draws Home. All Apps, Settings and the sidebar are built on their first visit.
+that draws Home, and Broady reports that frame to Android with `reportFullyDrawn`, which logs it as
+`Fully drawn`; `ci/perf.sh` times cold starts to it. All Apps, Settings and the sidebar are built on
+their first visit.
 
 Nothing is updated in place: a change builds again only what it touches. When the screen size, the
 theme, the language, the text size, high contrast, reduced motion, the custom files switch or the

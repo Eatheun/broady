@@ -38,7 +38,7 @@ public final class HomeSwitch {
     private HomeSwitch() { }
 
     /** The two properties Broady reads, each once per process, on a background thread. */
-    private static final String[] KEYS = {"ro.nwd.start.launcher.by.fw", NwdUnit.NWD_PROP};
+    private static final String[] KEYS = {NwdUnit.START_BY_FW_PROP, NwdUnit.NWD_PROP};
     private static final Map<String, String> props = new HashMap<>();
     private static boolean loading;
     private static CountDownLatch ready = new CountDownLatch(1);
@@ -65,12 +65,20 @@ public final class HomeSwitch {
         }, "props").start();
     }
 
-    /** Wait, briefly, for the one background load, so unit detection sees the properties. The fork runs off the calling thread. */
-    static void awaitProps() {
+    /**
+     * Wait, briefly, for the one background load, so unit detection sees the properties. The fork runs off the calling
+     * thread. False when the load is not done in time, so the properties still read as "".
+     */
+    static boolean awaitProps() {
         preload();
         CountDownLatch latch;
         synchronized (HomeSwitch.class) { latch = ready; }
-        try { latch.await(3, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        try {
+            return latch.await(3, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     /** The cached value of a system property, or "" when it is not read yet. Never forks and never blocks. */

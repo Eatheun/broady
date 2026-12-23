@@ -129,12 +129,13 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
             }
         };
         setContentView(root);
-        // The marker for the first frame that actually draws Home.
+        // The marker for the first frame that actually draws Home, also reported to Android as the start's end.
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override public boolean onPreDraw() {
                 if (home == null || builtW != root.getWidth() || builtH != root.getHeight()) return true;
                 root.getViewTreeObserver().removeOnPreDrawListener(this);
                 Log.i(TAG, "Home drawn");
+                reportFullyDrawn();
                 return true;
             }
         });

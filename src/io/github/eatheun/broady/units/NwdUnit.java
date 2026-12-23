@@ -32,6 +32,8 @@ import io.github.eatheun.broady.ui.Ui;
 public final class NwdUnit extends GenericUnit {
     /** The property the firmware reads to pick the launcher at boot; changing it needs the unit's own ADB. */
     public static final String NWD_PROP = "persist.nwd.launcher.default";
+    /** The firmware's own property, "true" when it starts the launcher {@link #NWD_PROP} names. */
+    public static final String START_BY_FW_PROP = "ro.nwd.start.launcher.by.fw";
     /** The real volume on this unit: the knob value the MCU stores (an ordinary app can only read it). */
     public static final String MCU_VOLUME = "mcu_system_volume";
     private static final String GOLDENDASH = "com.goldendash.launcher";
@@ -52,7 +54,7 @@ public final class NwdUnit extends GenericUnit {
      * ({@link HomeSwitch#preload}), so this runs once per process ({@link Units}) and forks nothing here.
      */
     @Override public boolean detect(Context c) {
-        byProperty = UnitChoice.byProperty(HomeSwitch.prop("ro.nwd.start.launcher.by.fw"),
+        byProperty = UnitChoice.byProperty(HomeSwitch.prop(START_BY_FW_PROP),
                 () -> HomeSwitch.prop(NWD_PROP));
         int mcu = Settings.System.getInt(c.getContentResolver(), MCU_VOLUME, -1);
         boolean is = UnitChoice.isNwd(byProperty, mcu);

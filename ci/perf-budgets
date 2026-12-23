@@ -11,7 +11,10 @@
 # build at PR 9 in
 # https://github.com/Eatheun/broady/actions/runs/50974115863 measured a
 # 1551 ms cold start, a 428 ms hot start, and 98.9% and 66.1% janky
-# frames on the first run, and 840 ms and 182 ms on the second.
+# frames on the first run, and 840 ms and 182 ms on the second. Up to
+# PR 17, cold_start_ms was `am start -W` TotalTime, the time to the
+# window's first frame; from F5 on it is the time to the first frame that
+# draws Home, so it does not compare with the cold starts recorded below.
 #
 # Each budget is set from two full runs of ci/perf.sh in CI's
 # "Performance budgets" job on a GitHub runner (the API 29 emulator at
