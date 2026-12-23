@@ -432,8 +432,8 @@ break and needs no device:
 
 - `NotifText` - picking the distance out of a navigation notification.
 - `GpsSpeed` - when a fix counts as a speed.
-- `TilesCache` - the request queue, retry delay, the retry when a network comes up, age and disk
-  trimming.
+- `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
+  when a network comes up, age and disk trimming.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
   least a pixel, when a fix is saved, and the muted tile colours from the theme.
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
@@ -473,13 +473,15 @@ fallback layout; and a damaged
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
-lives only while the card is on screen, and that recovery mode uses the built-in look. It then turns
-the emulator's location on with the Auto theme and sends geo fixes on the equator where it is solar
-noon and then solar midnight, and Home must turn light, dark and light again. It puts made-up tiles
-in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is used), and
-takes Home with them by day and by night; then the map must draw no frame for 16 fixes that move it
-by under a pixel, and must draw again for a move of about 11 m. It then opens each curated layout,
-Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
+lives only while the card is on screen, and that recovery mode uses the built-in look. It then hides
+Home behind Android's settings and shows it again: Broady must log that it let go of its app icons, and
+Home below the shell must come back the same, to within a few levels a channel (`ci/samepng.py`). It
+then turns the emulator's location on with the Auto theme and sends geo fixes on the equator where it
+is solar noon and then solar midnight, and Home must turn light, dark and light again. It puts
+made-up tiles in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is
+used), and takes Home with them by day and by night; then the map must draw no frame for 16 fixes
+that move it by under a pixel, and must draw again for a move of about 11 m. It then opens each curated
+layout, Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
 1280x720 with it, a 1280x672 window: Home must log the layout it used, or why it fell back to Column,
 and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). Then it installs
 the APK afresh and goes through the first-run card as a driver would: the card must come up, its three
@@ -487,7 +489,8 @@ one-tap grants, each with Android's own confirmation, and Done must bring up a w
 grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's
 own screens. Last, Broady, now the home screen, gets a fix, location goes off and the emulator boots
 again: the Home it comes up on must start from the saved fix and draw the map at that position.
-`ci/perf.sh` counts the map's frames over 60 s parked on Home, which must be 0.
+`ci/perf.sh`, with made-up tiles in Broady's folder, counts the map's frames over 60 s parked on Home,
+which must be 0, and fails when Broady, hidden behind Settings, lets go of no map tiles.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape
