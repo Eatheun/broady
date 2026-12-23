@@ -65,10 +65,11 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   on an Android 10 emulator at 1280x720, and upload them as an artifact. This job builds with
   `BROADY_DEBUG=1` (a release build has no StrictMode code) and fails when StrictMode reports a disk
   or exec violation on the main thread at start or resume. Fail when a clickable or
-  adjustable control has no spoken description, when the theme or Language buttons in Settings do not
-  store and show the choice, or when the right-to-left layout is wrong. Fail too when Home does not
-  follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
-  `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
+  adjustable control has no spoken description, when Home has a clickable under 76 units or text under
+  24 units, when the theme or Language buttons in Settings do not store and show the choice, or when
+  the right-to-left layout is wrong. Fail too when Home does not follow a `layout.json` put in
+  Broady's folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
+  throws, or does not stay up and usable with a custom card that is
   broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix,
   when Home does not come back the same after it was hidden behind another app, or when the map,
   given made-up tiles in Broady's folder through a `tiles.json`, draws a frame for a parked car's
