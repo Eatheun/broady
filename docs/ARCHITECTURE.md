@@ -41,9 +41,14 @@ the sidebar and a format 1 Home live in a single 1280x720 "stage" that is scaled
 fit the window; the first-run card has a stage of its own, over the whole window. Switching screens
 only changes visibility, so there is no activity transition and no second activity to bring back.
 
-Only what is shown is built. Home, with its shell, is built in `onCreate`, from the display size,
-so the first frame already shows Home; the log line `Home drawn` (tag `Broady`) marks that frame.
-All Apps, Settings and the sidebar are built on their first visit.
+Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
+preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json` and
+`tiles.json`, and the custom cards that layout names, checked. Until they are in, the window shows a plain backdrop in the built-in light theme's window
+colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
+those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
+that draws Home, and Broady reports that frame to Android with `reportFullyDrawn`, which logs it as
+`Fully drawn`; `ci/perf.sh` times cold starts to it. All Apps, Settings and the sidebar are built on
+their first visit.
 
 Nothing is updated in place: a change builds again only what it touches. When the screen size, the
 theme, the language, the text size, high contrast, reduced motion, the custom files switch or the
@@ -78,7 +83,7 @@ logs `hidden: let go of ...`); a tile or an app list that finishes loading while
 pixels either. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or above does the same, but Android sends it
 only once the process has dropped to the background, and the notification listener, once it has
 access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
-the disk cache or Broady's folder, and each icon is decoded again from its PNG copy as it is drawn.
+the disk cache or Broady's folder, and each icon is decoded again, on a background thread, from its PNG copy as it is drawn.
 Android drops the drawn frames of a hidden window itself, and the cards' own timers - the player's 1 s
 progress and the speedometer's check for a fix that stopped - stop whenever their card is not seen.
 
@@ -128,9 +133,9 @@ can be changed without rebuilding, and so a head unit can be given its own witho
 - `res/raw/fallback.json` - the built-in fallback, Column, which Home uses when the active layout
   cannot be used on the screen.
 
-All are read by `ui/Look.java`: the theme once when the activity starts and again when the day or night
-theme changes, and only the active layout, once for each window size, so nothing is read while the
-interface is idle. A unit can override `theme.css` or `layout.json` by putting a file of the
+All are read by `ui/Look.java`: the user's files once when the activity starts, on its background
+thread, and again, also off the main thread, when the day or night theme changes; the theme is made from them once, and only the
+active layout, once for each window size, so nothing is read while the interface is idle. A unit can override `theme.css` or `layout.json` by putting a file of the
 same name in Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on its
 shared storage, which wins over the one in the APK unless recovery mode is on (see
 [Custom cards](#custom-cards)).
@@ -291,8 +296,8 @@ panels, cards and shell the layout names; the built-in layout is Solid: a shell 
 the turn panel, the speed panel, the player and the shortcuts. `Shell` is not a card: it is Home's one
 bar, on the edge the layout names, and All Apps and Settings keep the sidebar.
 
-- `Shell`, `Clock`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock and date,
-  the weather, the level buttons, the link status and the favourites.
+- `Shell`, `Clock`, `ClockFormats`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock
+  and date, the weather, the level buttons, the link status and the favourites.
 - `Menu` - what the shell and the sidebar share: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track.
@@ -321,7 +326,8 @@ reach, `PageWatch` decides when a running page is taken off Home, `BridgeRules` 
 and every load, and `Recovery` decides when repeated crashes mean recovery mode. `CustomCards` is the only
 place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
 flag, and, while Home's layout names a custom card, watches the folder and its subfolders so saving a file
-reloads Home, even for a card that is not on screen. `CustomCard` creates the web view, and asks for approval,
+reloads Home, even for a card that is not on screen. The cards Home's layout names are checked off the main
+thread at start and when the day or night theme changes, and the folders to watch are listed off it. `CustomCard` creates the web view, and asks for approval,
 only while the card is on screen - Home shown and Broady in front - and destroys it when Home is hidden,
 another app comes in front, or the card leaves, so a layout without a `custom:` card never loads the engine;
 it serves the page from the snapshot and answers every request the engine asks about through `CardRequests`
@@ -378,8 +384,9 @@ only the built-in theme and layout - until the user turns them back on.
   the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. `NotifText` picks the distance
   out of that notification text as a pure rule.
 - `Apps` loads the installed app list on a background thread, sorts it, categorises it and reloads it
-  when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy, and pixels that
-  are freed while Broady is hidden and decoded again from the copy the next time a view draws it.
+  when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy made on that
+  background thread, and pixels that are freed while Broady is hidden and decoded again, on a background
+  thread, from the copy the next time a view draws it.
 
 ## Preferences
 
@@ -390,14 +397,20 @@ each app was opened), `media` (the app that played last), `volume` (the learned 
 method), `weather` (the last result), `fix` (the last position, which `Loc` saves for the next
 start), `cards` (custom-card approvals, recent crashes and recovery mode; developer mode is never
 saved), and `firstrun` (whether the first-run card was closed with Done, and the grants Broady had
-then and since).
+then and since). Each is opened through the application context (`Prefs.get`), and `HomeActivity`
+loads them on its start thread before it builds Home, so the main thread never waits for one to be
+read from disk.
 
 ## Units
 
 One `Unit` interface says what Broady needs to know about a head unit: detection, volume, brightness,
 the home screen choice, a system command and repairs. `Units.get` picks one at start and keeps it for
-the process, because detection reads system properties and each `getprop` starts a process; nothing
-is read again while the app is idle.
+the process. The system properties detection needs are read once, on a background thread, and cached
+(`HomeSwitch.preload`), because each `getprop` starts a process; nothing is forked on the main thread
+or read again while the app is idle. The start thread picks the unit before Home is built, so the main
+thread never waits for the properties either. A debug build (`BROADY_DEBUG=1`) switches StrictMode on at the
+start of `HomeActivity.onCreate`, so disk and exec work on the main thread is logged and the
+screenshots job fails on it at start and resume.
 
 - `GenericUnit` is what any Android head unit does: the media volume, the system brightness and
   Android's own Home app choice: from Android 10 Android's home app dialog; before Android 10, or
@@ -441,6 +454,8 @@ break and needs no device:
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a press
   is a tap until it moves past the touch slop, and that a drag starts from the current level.
+- `ClockFormats` - the time in 12 and 24 hours, and that the one time and date formatter follows a
+  change of the locale or the 24-hour setting.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
@@ -475,7 +490,8 @@ without it. It then puts custom cards there: a broken `card.json`, a script that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
 lives only while the card is on screen, and that recovery mode uses the built-in look. It then hides
 Home behind Android's settings and shows it again: Broady must log that it let go of its app icons, and
-Home below the shell must come back the same, to within a few levels a channel (`ci/samepng.py`). It
+Home below the shell must come back the same, to within a few levels a channel but for a few corner
+pixels of shapes the icons' redraw clips (`ci/samepng.py`). It
 then turns the emulator's location on with the Auto theme and sends geo fixes on the equator where it
 is solar noon and then solar midnight, and Home must turn light, dark and light again. It puts
 made-up tiles in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is

@@ -38,7 +38,7 @@ public final class Weather {
     private Weather() { }
 
     private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences("weather", Context.MODE_PRIVATE);
+        return Prefs.get(c, "weather");
     }
 
     public static void load(Context c) {

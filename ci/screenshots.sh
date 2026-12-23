@@ -1,8 +1,9 @@
 #!/bin/bash
 # Screenshots on an Android 10 emulator (API 29, 1280x720 landscape, 160 dpi).
 #
-# Flow: install the APK, grant permissions, close the first-run card that the first start
-# shows, then use the Settings buttons the way a user does: choose Light and Dark, save
+# Flow: install the APK (a debug build, so StrictMode is on), grant permissions, check that
+# StrictMode reports no disk or exec violation at start or resume, close the first-run card
+# that the first start shows, then use the Settings buttons the way a user does: choose Light and Dark, save
 # the three screens in the dark theme, and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
 # Apps and Settings. Settings is taller than the screen, so it is saved twice: at the
@@ -23,7 +24,7 @@
 #
 # Then Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
-# levels a channel (ci/samepng.py).
+# levels a channel but for a few at the corners of shapes the icons' redraw clips (ci/samepng.py).
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
@@ -274,6 +275,31 @@ check_rtl() { # check_rtl <left|right>
     python3 "$HERE/check_rtl.py" "$(label nav_apps)" "$1" "$(label settings_menu_pos_title)" "$WANT_W" ||
         fail "the right-to-left layout is wrong"
 }
+
+# ---------- StrictMode: no disk or exec work on the main thread ----------
+# This job builds with BROADY_DEBUG=1, so HomeActivity switches StrictMode on at the start of onCreate.
+# Start, hide behind another app and resume, then fail on any violation StrictMode logged for Broady's
+# process in that window; a getprop run shows as a disk read of its output. Only Broady's process is
+# read, so StrictMode lines from other apps on the emulator do not count. A release build carries no
+# StrictMode code at all.
+log "StrictMode at start and resume"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings for the StrictMode resume check"
+sleep 4
+open_app
+check_alive
+adb logcat -d -s Broady:I | grep -qF "StrictMode enabled" ||
+    fail "StrictMode was not enabled in the debug build"
+pid=$(adb shell pidof "$PKG" | tr -d '\r' || true)
+pid=${pid%% *}
+[ -n "$pid" ] || fail "Broady's process was not found for the StrictMode check"
+strict=$(adb logcat -d --pid="$pid" -s StrictMode:D)
+if grep -qF 'StrictMode policy violation' <<<"$strict"; then
+    printf '%s\n' "$strict" >&2
+    fail "StrictMode reported a disk or exec violation on the main thread at start or resume"
+fi
 
 # ---------- the first-run card ----------
 # The first start has no stored settings, so the first-run card comes up over Home. Done
@@ -535,7 +561,9 @@ apply_prefs lang=en
 # Hidden behind another app, Broady frees the pixels of its app icons and its map tiles, and
 # draws them again when Home is back: the icons from a saved copy, the tiles from the disk cache
 # or Broady's folder. The shortcuts show app icons, so Home must look the same as before it was
-# hidden. The shell along the top is left out of the comparison, because the clock and date change
+# hidden. The icons are decoded off the main thread, so Home draws once without them and again as they
+# come in; that partial redraw may anti-alias a few corner pixels of the shapes it clips differently.
+# The shell along the top is left out of the comparison, because the clock and date change
 # with the time; it ends above row 100 on this screen. No tiles.json is set yet, so there is no
 # tile to let go of here; ci/perf.sh hides Home with tiles loaded from Broady's folder and
 # measures what is freed, tiles and icons.

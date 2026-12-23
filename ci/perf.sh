@@ -7,11 +7,16 @@
 #   clears its data, puts made-up map tiles in Broady's folder, closes
 #   the first-run card that the first start shows, primes Home once with
 #   a GPS fix, then measures, in order:
-#     cold start      median of 8 `am start -W` TotalTime values after
-#                     force-stop and a cache drop, each one a COLD launch,
-#                     before notification access is allowed: Home starts
-#                     without it, so Media.start neither watches media
-#                     sessions nor scans notifications
+#     cold start      median of 8 times to Home after force-stop and a
+#                     cache drop, each one a COLD launch: from the launch
+#                     to the first frame that draws Home, from the "Fully
+#                     drawn" line Android logs when Broady reports that
+#                     frame (reportFullyDrawn). `am start -W` TotalTime
+#                     ends at the window's first frame, which on a cold
+#                     start is the plain backdrop shown while Home's files
+#                     load. Taken before notification access is allowed:
+#                     Home starts without it, so Media.start neither
+#                     watches media sessions nor scans notifications
 #     hot start       median of 5 starts from Settings, each one a HOT
 #                     launch
 #     memory on Home  TOTAL PSS after 90 s on Home, and the view count
@@ -160,15 +165,52 @@ decimal() {
     awk -v v="$1" -v d="$2" 'BEGIN { printf "%.1f", v / d }'
 }
 
-# Start Broady, check that the launch was of the expected kind, and keep its time.
+# Milliseconds from a duration as Android's TimeUtils.formatDuration writes it: +612ms, +1s234ms, +1m2s3ms.
+duration_ms() { # duration_ms <duration>
+    printf '%s\n' "$1" | awk '{
+        s = $0; sub(/^\+/, "", s); total = 0
+        while (match(s, /^[0-9]+(ms|d|h|m|s)/)) {
+            tok = substr(s, 1, RLENGTH); s = substr(s, RLENGTH + 1); n = tok + 0
+            if (tok ~ /ms$/) total += n
+            else if (tok ~ /s$/) total += n * 1000
+            else if (tok ~ /m$/) total += n * 60000
+            else if (tok ~ /h$/) total += n * 3600000
+            else total += n * 86400000
+        }
+        if (s != "") exit 1
+        print total
+    }'
+}
+
+# The time from the launch to the first frame that draws Home, from the "Fully drawn" line Android logs when
+# Broady calls reportFullyDrawn. The log must be cleared before the launch.
+drawn_ms() {
+    local line=
+    for _ in $(seq 1 30); do
+        line=$(adb logcat -d | tr -d '\r' | grep -F "Fully drawn $ACT: " | tail -1) || true
+        [ -z "$line" ] || break
+        sleep 1
+    done
+    [ -n "$line" ] || fail "Android logged no 'Fully drawn' line for $ACT within 30 s: Home was not drawn"
+    duration_ms "${line##*Fully drawn $ACT: }" || fail "could not read the time in: $line"
+}
+
+# Start Broady, check that the launch was of the expected kind, and keep its time: to the first
+# frame that draws Home for a COLD launch, and `am start -W` TotalTime for a HOT one, where Home
+# is already built.
 start_timed() { # start_timed <COLD|HOT> <out file>
     local out state t
+    if [ "$1" = COLD ]; then adb logcat -c >/dev/null 2>&1 || fail "could not clear the log"; fi
     out=$(adb shell am start -W -n "$ACT" | tr -d '\r') || fail "am start -W failed"
     state=$(printf '%s\n' "$out" | awk -F': ' '/^LaunchState:/ {print $2; exit}')
     [ "$state" = "$1" ] ||
         fail "expected a $1 launch, am start -W reported '${state:-no LaunchState}' (COLD needs Broady's process gone before the launch, HOT needs Home still alive behind Settings)"
-    t=$(printf '%s\n' "$out" | awk -F': ' '/^TotalTime:/ {print $2; exit}')
-    case "$t" in ''|0|*[!0-9]*) fail "am start -W gave no TotalTime, or 0: '$t'" ;; esac
+    if [ "$1" = COLD ]; then
+        t=$(drawn_ms) || exit 1
+    else
+        t=$(printf '%s\n' "$out" | awk -F': ' '/^TotalTime:/ {print $2; exit}')
+    fi
+    case "$t" in ''|0|*[!0-9]*) fail "no $1 start time, or 0: '$t'" ;; esac
     echo "$t" >> "$2"
 }
 

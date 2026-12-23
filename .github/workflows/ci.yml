@@ -92,12 +92,14 @@ jobs:
           mkdir res/values-ar-rXB
           sed 's|\(name="language_name">\)[^<]*|\1ar-XB|' res/values/strings.xml > res/values-ar-rXB/strings.xml
 
+      # A debug build, so ci/screenshots.sh can fail on StrictMode violations at start and resume; a plain build has no StrictMode code.
       - name: Build APK
         run: |
           set -euo pipefail
           ANDROID_HOME="$ANDROID_HOME" \
             BT="$ANDROID_HOME/build-tools/$BT_VERSION" \
             JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" \
+            BROADY_DEBUG=1 \
             bash build.sh
 
       - name: Enable KVM

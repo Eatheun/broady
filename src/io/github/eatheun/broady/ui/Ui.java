@@ -28,6 +28,7 @@ import java.util.Map;
 
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.core.Sun;
 
 /**
@@ -162,34 +163,34 @@ public final class Ui {
     }
 
     public static String themePref(Context c) {
-        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("theme", LIGHT);
+        return prefs(c).getString("theme", LIGHT);
     }
 
     /** The launcher's own settings, so the file name is not repeated around the code. */
     public static android.content.SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences("ui", Context.MODE_PRIVATE);
+        return Prefs.get(c, "ui");
     }
 
     public static void setThemePref(Context c, String t) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("theme", t).apply();
+        prefs(c).edit().putString("theme", t).apply();
     }
 
     /** The sidebar on the right of the screen (for cars whose head unit is closer to the driver's right hand). */
     public static boolean sidebarRight(Context c) {
-        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("sidebarRight", false);
+        return prefs(c).getBoolean("sidebarRight", false);
     }
 
     public static void setSidebarRight(Context c, boolean right) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("sidebarRight", right).apply();
+        prefs(c).edit().putBoolean("sidebarRight", right).apply();
     }
 
     /** The speedometer in the speed panel; when hidden, the destination takes its place. */
     public static boolean showSpeed(Context c) {
-        return c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("showSpeed", true);
+        return prefs(c).getBoolean("showSpeed", true);
     }
 
     public static void setShowSpeed(Context c, boolean show) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("showSpeed", show).apply();
+        prefs(c).edit().putBoolean("showSpeed", show).apply();
     }
 
     /** The speed unit choice: "" follows the unit's region, "kmh" or "mph" is the explicit choice. */
@@ -205,7 +206,7 @@ public final class Ui {
     }
 
     public static void setSpeedUnitKmh(Context c, boolean kmh) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("speedUnit", kmh ? SPEED_KMH : SPEED_MPH).apply();
+        prefs(c).edit().putString("speedUnit", kmh ? SPEED_KMH : SPEED_MPH).apply();
     }
 
     /** The few regions that read road speed in miles per hour. */
@@ -220,7 +221,7 @@ public final class Ui {
     }
 
     public static void setHighContrast(Context c, boolean on) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("highContrast", on).apply();
+        prefs(c).edit().putBoolean("highContrast", on).apply();
     }
 
     /** Reduced motion: no ripple or page animation. */
@@ -229,7 +230,7 @@ public final class Ui {
     }
 
     public static void setReducedMotion(Context c, boolean on) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("reducedMotion", on).apply();
+        prefs(c).edit().putBoolean("reducedMotion", on).apply();
     }
 
     /** The multiplier for the chosen text size. */
@@ -241,7 +242,7 @@ public final class Ui {
     }
 
     public static void setTextScale(Context c, String size) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("textSize", size).apply();
+        prefs(c).edit().putString("textSize", size).apply();
     }
 
     /** The text size choice: "small", "normal" (the default) or "large". An unknown one is normal. */

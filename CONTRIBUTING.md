@@ -62,7 +62,9 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 - Fail if the APK contains any test class.
 - Take screenshots of the Home, All Apps and Settings screens in English, Indonesian, the
   right-to-left test language `ar-XB`, the dark theme, at the largest text size and in high contrast
-  on an Android 10 emulator at 1280x720, and upload them as an artifact. Fail when a clickable or
+  on an Android 10 emulator at 1280x720, and upload them as an artifact. This job builds with
+  `BROADY_DEBUG=1` (a release build has no StrictMode code) and fails when StrictMode reports a disk
+  or exec violation on the main thread at start or resume. Fail when a clickable or
   adjustable control has no spoken description, when the theme or Language buttons in Settings do not
   store and show the choice, or when the right-to-left layout is wrong. Fail too when Home does not
   follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and

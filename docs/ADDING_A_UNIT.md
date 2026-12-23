@@ -42,6 +42,9 @@ translated labels with an untranslated unit name.
 
 `SliderCard.Source` is reused for volume and brightness so a unit changes the value a slider works
 with without touching the slider view.
+A unit that keeps a preference file of its own, as `NwdUnit` keeps `volume`, opens it with
+`Prefs.get`, and adds its name to `HomeActivity.START_PREFS` when Home reads it while it is built, so
+it is loaded off the main thread at start.
 `LocalAdb` runs a command over the unit's own ADB on 127.0.0.1:5555, which needs no computer. Broady
 runs one to switch the home screen, and an approved custom card can run one through its `broady`
 bridge, only with its own system-command approval or while developer mode is on, with USB
@@ -55,19 +58,26 @@ also add its row in Settings, which shows nothing while the list is empty.
 
 `Units.get(Context)` picks the unit once per process and keeps it: `NwdUnit` when its detection
 matches, `GenericUnit` otherwise.
-Detection reads system properties with `getprop`, and each of those starts a process, so it must not
-run more often than once per process and must do nothing while the app is idle.
+Detection reads system properties with `getprop`, and each of those starts a process, so the
+properties are read once, on a background thread, and cached (`HomeSwitch.preload`); detection must
+not fork a process on the main thread and must do nothing while the app is idle.
+`HomeActivity`'s start thread calls `Units.get` before Home is built, so the unit is picked there; on the
+main thread `Units.get` never waits for the properties, and a unit picked without them is not kept.
+`HomeSwitch.preload` reads only the properties listed in `HomeSwitch.KEYS`, and `HomeSwitch.prop`
+returns "" for any other, so a unit that needs a new property must add it to `HomeSwitch.KEYS`.
 
 The rules themselves live in `UnitChoice`, a class with no Android imports.
 Put the decision there rather than in `detect`, so it can be tested without a device.
-`NwdUnit.detect` gives `UnitChoice` the two properties and the MCU volume value, and the second
-property is read only when the first does not settle it.
+`NwdUnit.detect` gives `UnitChoice` the two properties and the MCU volume value.
+`HomeSwitch.preload` has already read both properties, whether or not the first settles it.
 A unit that has the MCU value without the property is still that unit, because its volume behaves the
 same way.
 
 Add your unit to `Units.get` next to the existing one, and keep the order of the checks cheapest
-first: a settings value such as the MCU volume beats a package query, and a package query beats a
-`getprop`, which starts a process.
+first: a settings value such as the MCU volume beats a package query.
+Detection reads a property from the cache, but each one in `HomeSwitch.KEYS` costs a `getprop`
+process at every start, whatever the order of the checks, so add one only when nothing cheaper tells
+the unit apart.
 `NwdUnit` reads its properties even when the MCU value is there, because its home screen choice
 depends on them.
 

@@ -31,7 +31,7 @@ public final class Env {
     /** A saved choice from Settings. A missing or damaged one is the default, so the app always starts. */
     @SuppressWarnings("unchecked")
     public static <T> T saved(Context c, String key, T def) {
-        Object v = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getAll().get(key);
+        Object v = Prefs.get(c, "ui").getAll().get(key);
         return def.getClass().isInstance(v) ? (T) v : def;
     }
 
@@ -42,7 +42,7 @@ public final class Env {
     }
 
     public static void setLangPref(Context c, String lang) {
-        c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("lang", lang).apply();
+        Prefs.get(c, "ui").edit().putString("lang", lang).apply();
     }
 
     /** The language choice. One the app does not have follows the unit. */

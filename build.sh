@@ -1,6 +1,12 @@
 #!/bin/bash
 # Build Broady without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
 # Use: ./build.sh            build only                     -> build/broady.apk
+#        BROADY_DEBUG=1 ./build.sh
+#                                   debug build: StrictMode reports disk and exec work on the main
+#                                   thread (see DebugStrict below); CI's screenshots job builds this way.
+#                                   Its stack traces show source files and line numbers.
+#                                   A plain build is a release build: no StrictMode code, and stack
+#                                   traces name the methods without source files or line numbers.
 #        ./build.sh install    build, install on the head unit over ADB, grant permissions, make it the default launcher
 #        DEVICE=<unit-ip>:5555 ./build.sh install   when more than one ADB device is attached
 #
@@ -68,7 +74,51 @@ public final class Languages {
 }
 EOF
 
-javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
+# StrictMode exists only in a debug build: build.sh generates DebugStrict with the real policy when
+# BROADY_DEBUG=1 and a no-op when it is not set, so a release APK contains no StrictMode reference at all.
+# Debug info too: a debug build keeps javac's default, the source file and line numbers stack traces show;
+# a release build leaves them out (-g:none): about 10 KB less compressed dex, two of the APK's 4 KB pages.
+if [ "${BROADY_DEBUG:-0}" = "1" ]; then
+    DEBUG_INFO=-g:source,lines
+    cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
+package $PKG;
+
+import android.os.StrictMode;
+import android.util.Log;
+
+/**
+ * Made by build.sh for a debug build: disk and exec work on the main thread, logged so CI can fail on it. A getprop
+ * run shows as a disk read of its output. Added to the policy Android set, so its checks and penalties stay, and only
+ * builder calls that exist on Android 7.0 are used.
+ */
+public final class DebugStrict {
+    private DebugStrict() { }
+
+    public static void enable() {
+        StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder(StrictMode.getThreadPolicy())
+                .detectDiskReads()
+                .detectDiskWrites()
+                .penaltyLog()
+                .build());
+        Log.i("Broady", "StrictMode enabled: disk and exec on the main thread are logged");
+    }
+}
+EOF
+else
+    DEBUG_INFO=-g:none
+    cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
+package $PKG;
+
+/** Made by build.sh for a release build: no StrictMode in a release APK. */
+public final class DebugStrict {
+    private DebugStrict() { }
+
+    public static void enable() { }
+}
+EOF
+fi
+
+javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
     -d build/classes $(find src build/gen -name '*.java')
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 

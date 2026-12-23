@@ -8,6 +8,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.custom.CustomCards;
@@ -36,8 +38,10 @@ import io.github.eatheun.broady.core.TileSource;
  *
  * <p>In recovery mode every custom file is off, so no user file is read and the built-in look is used.
  *
- * <p>The files are read once and kept. Nothing is read again while the app is idle and nothing is read while a screen
- * is drawn; {@link #reload} is the only way to read them again.
+ * <p>The files are read once and kept. HomeActivity reads the user's files with {@link #preload} off the main thread
+ * before it builds Home, and again the same way when the day or night theme changes, so the theme, the layout for each
+ * screen size and the tile source are then made from what was read. Nothing is read again while the app is idle and
+ * nothing is read while a screen is drawn; besides {@link #preload}, only {@link #reload} has them read again.
  */
 public final class Look {
     private static final String TAG = "Broady";
@@ -50,6 +54,21 @@ public final class Look {
     private static float layoutS;
     private static boolean layoutOwn, tilesRead;
     private static TileSource tiles;
+    /** The user's files as read from Broady's folder, by name; a name with no entry is read when it is next needed. */
+    private static final Map<String, UserFile> files = new HashMap<>();
+    /** How many times the files were forgotten ({@link #reload}), so a {@link #preload} sees one made while it read. */
+    private static int generation;
+
+    /** A user's file: whether it is in Broady's folder, and its text, null when there is none or it does not read. */
+    private static final class UserFile {
+        final boolean exists;
+        final String text;
+
+        UserFile(boolean exists, String text) {
+            this.exists = exists;
+            this.text = text;
+        }
+    }
 
     private Look() { }
 
@@ -60,12 +79,17 @@ public final class Look {
     }
 
     /** The Home layout for a screen of this size in pixels, at the units {@link Ui#init} set, read once for that size. */
-    public static synchronized LayoutFile layout(Context c, int width, int height) {
-        if (layout == null || layoutW != width || layoutH != height || layoutS != Env.s) {
-            layout = readLayout(c, width, height);
+    public static LayoutFile layout(Context c, int width, int height) {
+        return layout(c, width, height, Env.s);
+    }
+
+    /** The Home layout for a screen of this size in pixels at {@code scale} pixels to the unit, read once per size. */
+    public static synchronized LayoutFile layout(Context c, int width, int height, float scale) {
+        if (layout == null || layoutW != width || layoutH != height || layoutS != scale) {
+            layout = readLayout(c, width, height, scale);
             layoutW = width;
             layoutH = height;
-            layoutS = Env.s;
+            layoutS = scale;
         }
         return layout;
     }
@@ -85,12 +109,32 @@ public final class Look {
         return tiles;
     }
 
+    /**
+     * Read the user's files now, on the calling thread, in place of those read before: the next theme, layout and tile
+     * source are made from these and read none. Nothing waits on the look while the files are read. When the files are
+     * forgotten while they are read, by recovery mode switching for one, what was read is dropped, so the look is read
+     * again for the state that came with it.
+     */
+    public static void preload(Context c) {
+        int from;
+        synchronized (Look.class) { from = generation; }
+        Map<String, UserFile> read = new HashMap<>();
+        for (String name : new String[] {THEME_NAME, LAYOUT_NAME, TILES_NAME}) read.put(name, readUser(c, name));
+        synchronized (Look.class) {
+            if (from != generation) return;
+            reload();
+            files.putAll(read);
+        }
+    }
+
     /** Forget the files, so the next {@link #theme(Context)}, {@link #layout} and {@link #tiles} read them again. */
     public static synchronized void reload() {
+        generation++;
         theme = null;
         layout = null;
         layoutW = layoutH = -1;
         tilesRead = false;
+        files.clear();
     }
 
     private static ThemeFile readTheme(Context c) {
@@ -103,16 +147,16 @@ public final class Look {
         return shipped;
     }
 
-    private static LayoutFile readLayout(Context c, int width, int height) {
+    private static LayoutFile readLayout(Context c, int width, int height, float scale) {
         if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + LAYOUT_NAME + " is not read");
         boolean own = userExists(c, LAYOUT_NAME);
-        String size = Math.round(width / Env.s) + "x" + Math.round(height / Env.s) + " units";
+        String size = Math.round(width / scale) + "x" + Math.round(height / scale) + " units";
         layoutOwn = false;
         // The active layout, then the built-in fallback when the active one cannot be used on this screen.
         for (int i = 0; i < 2; i++) {
             String from = i > 0 ? "the built-in fallback" : own ? LAYOUT_NAME : "the built-in " + LAYOUT_NAME;
             LayoutFile f = LayoutFile.read(i > 0 ? builtIn(c, R.raw.fallback) : own ? user(c, LAYOUT_NAME)
-                    : builtIn(c, R.raw.layout), width, height, Env.s, LayoutFile.CARDS);
+                    : builtIn(c, R.raw.layout), width, height, scale, LayoutFile.CARDS);
             if (f.error == null) {
                 layoutOwn = own && i == 0;
                 Log.i(TAG, "Home layout " + (f.name != null ? f.name : "of format " + f.format) + ", variant "
@@ -140,23 +184,35 @@ public final class Look {
 
     /** True when a user has put a file of this name in Broady's folder, whether or not it reads. */
     private static boolean userExists(Context c, String name) {
-        File d = dir(c);
-        return d != null && new File(d, name).isFile();
+        return file(c, name).exists;
     }
 
     /** A user's file from Broady's folder, or null when there is none or it cannot be read. */
     private static String user(Context c, String name) {
+        return file(c, name).text;
+    }
+
+    /** A user's file as read since the last {@link #reload}, read from Broady's folder the first time it is asked for. */
+    private static UserFile file(Context c, String name) {
+        UserFile f = files.get(name);
+        if (f == null) {
+            f = readUser(c, name);
+            files.put(name, f);
+        }
+        return f;
+    }
+
+    private static UserFile readUser(Context c, String name) {
         File d = dir(c);
-        if (d == null) return null;
-        File f = new File(d, name);
-        if (!f.isFile()) return null;
+        File f = d == null ? null : new File(d, name);
+        if (f == null || !f.isFile()) return new UserFile(false, null);
         InputStream in = null;
         try {
             in = new FileInputStream(f);
             // A layout of 16 KB or more is refused unread: one byte past the limit is enough for LayoutFile to say so.
-            return read(in, LAYOUT_NAME.equals(name) ? LayoutFile.MAX_BYTES + 1 : Integer.MAX_VALUE);
+            return new UserFile(true, read(in, LAYOUT_NAME.equals(name) ? LayoutFile.MAX_BYTES + 1 : Integer.MAX_VALUE));
         } catch (IOException | RuntimeException e) {
-            return null;
+            return new UserFile(true, null);
         } finally {
             close(in);
         }
