@@ -69,8 +69,10 @@
     <!-- Home screen: media card and mini player -->
     <string name="media_music">Music</string>
     <string name="media_player">Player</string>
-    <string name="media_allow_notif">Allow access</string>
-    <string name="media_tap_to_show">To show songs</string>
+    <string name="media_allow_notif">Allow notification access</string>
+    <string name="media_allow_notif_short">Allow access</string>
+    <string name="media_tap_to_show">Tap here to show what is playing</string>
+    <string name="media_tap_to_show_short">To show songs</string>
     <string name="media_nothing_playing">Nothing playing</string>
     <string name="media_no_music">No music yet</string>
     <string name="media_tap_to_open">Press play</string>
@@ -80,7 +82,8 @@
 
     <!-- Home screen: navigation panel -->
     <string name="nav_hint">Navigation</string>
-    <string name="nav_active_footer">Route active</string>
+    <string name="nav_active_footer">Navigation active - tap to open</string>
+    <string name="nav_active_short">Route active</string>
     <string name="nav_off_footer">Navigation off - tap to open Maps</string>
     <string name="nav_need_notif">Allow notification access for turn directions</string>
     <!-- The same two, short enough for the three short lines of the speed panel on Home -->

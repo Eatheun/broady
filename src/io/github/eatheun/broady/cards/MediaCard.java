@@ -117,10 +117,11 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         }
         appName.setText(app != null ? app.label : c.getString(R.string.media_music));
         heart.setVisibility(View.GONE);
-        if (!Media.allowed(c)) {
+        boolean allowed = Media.allowed(c);
+        if (!allowed) {
             status.setText(c.getString(R.string.media_player));
-            title.setText(c.getString(R.string.media_allow_notif));
-            artist.setText(c.getString(R.string.media_tap_to_show));
+            title.setText(c.getString(R.string.media_allow_notif_short));
+            artist.setText(c.getString(R.string.media_tap_to_show_short));
             placeholderArt();
         } else if (!m.has()) {
             status.setText(c.getString(R.string.media_nothing_playing));
@@ -144,7 +145,9 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             }
             showLike(m);
         }
-        setContentDescription(Ui.spoken(appName.getText(), status.getText(), title.getText(), artist.getText(),
+        setContentDescription(Ui.spoken(appName.getText(), status.getText(),
+                allowed ? title.getText() : c.getString(R.string.media_allow_notif),
+                allowed ? artist.getText() : c.getString(R.string.media_tap_to_show),
                 c.getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
         showProgress();

@@ -45,7 +45,7 @@ public class SpeedPanelTextTest {
     private static final float SIZE = 24;
 
     /** The texts the speed card and the drive card show when the navigation app has not written one. */
-    private static final String[] NAV = {"nav_active_footer", "nav_off_short", "nav_need_notif_short"};
+    private static final String[] NAV = {"nav_active_short", "nav_off_short", "nav_need_notif_short"};
     private static final String[] CONDITIONS = {"weather_allow_location", "weather_clear", "weather_cloudy",
         "weather_drizzle", "weather_fog", "weather_partly", "weather_rain", "weather_rain_heavy", "weather_rain_light",
         "weather_rain_moderate", "weather_snow", "weather_thunder", "weather_waiting_gps"};

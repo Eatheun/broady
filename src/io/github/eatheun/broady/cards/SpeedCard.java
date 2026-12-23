@@ -74,9 +74,8 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
         Context c = getContext();
         String foot, spoken;
         if (Nav.active) {
-            String tap = c.getString(R.string.nav_active_footer);
-            foot = Nav.footer != null ? Nav.footer : tap;
-            spoken = Ui.spoken(Nav.footer, tap);
+            foot = Nav.footer != null ? Nav.footer : c.getString(R.string.nav_active_short);
+            spoken = Ui.spoken(Nav.footer, c.getString(R.string.nav_active_footer));
         } else {
             boolean allowed = Media.allowed(c);
             foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
