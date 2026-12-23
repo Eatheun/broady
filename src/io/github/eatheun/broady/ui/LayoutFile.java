@@ -57,7 +57,8 @@ public final class LayoutFile {
     public static final float GAP = 16;
     /** The shell's edges, and how deep it is on each, in units. */
     public static final String TOP = "top", BOTTOM = "bottom", START = "start";
-    private static final float TOP_DEPTH = 96, DEPTH = 104;
+    public static final float TOP_DEPTH = 96;
+    private static final float DEPTH = 104;
 
     /**
      * The cards a format 2 layout can place, and the room each needs in units. Each is the size of what the card draws

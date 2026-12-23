@@ -49,7 +49,6 @@ final class HomeScreen extends FrameLayout {
     private static final String TAG = "Broady";
     /** The shell a format 1 layout gets across the top of the stage: design A's menu, every item but favourites. */
     private static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 10);
-    static final float MENU_DEPTH = 96;
     private final Activity a;
     private final LayoutFile layout;
     private final Shell.Nav nav;
@@ -83,7 +82,7 @@ final class HomeScreen extends FrameLayout {
         for (LayoutFile.Card panel : f.panels) put(panel.id, panel);
         for (LayoutFile.Card card : f.cards()) put(card.id, card);
         if (grid) put("shell", f.shell);
-        else put("shell", 0, 0, Ui.W, MENU_DEPTH);
+        else put("shell", 0, 0, Ui.W, LayoutFile.TOP_DEPTH);
     }
 
     private void put(String id, LayoutFile.Card at) {

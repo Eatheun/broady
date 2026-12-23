@@ -618,7 +618,8 @@ apply_prefs lang=en
 
 # ---------- the curated layouts at the plan's sizes ----------
 # Each curated layout goes in Broady's folder as layout.json, and Home opens on screens of
-# 1280x720 and 1024x600 with the navigation bar hidden, so the window is the whole screen,
+# 1280x720 and 1024x600 with the navigation bar hidden, so the window is the whole screen
+# (Broady is preconfirmed, so Android's immersive-mode confirmation does not cover it),
 # and of 1280x720 with the bar, a 1280x672 window. At 160 dpi a unit is a pixel. Home logs
 # the layout it used, its variant and the size in units; at 1024x600 Solid and Dock do not
 # fit, so Home logs why and uses the built-in fallback, Column, in its small-screen variant.
@@ -632,7 +633,7 @@ COLUMN="$ROOT/res/raw/fallback.json"
 screen_size() { # screen_size <width> <height> <bar|nobar>
     adb shell wm size "${1}x${2}"
     if [ "$3" = nobar ]; then
-        adb shell settings put global policy_control "immersive.navigation=$PKG"
+        adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG"
     else
         adb shell settings delete global policy_control >/dev/null
     fi

@@ -125,10 +125,11 @@ same name in Broady's own files directory, `Android/data/io.github.eatheun.broad
 shared storage, which wins over the one in the APK unless recovery mode is on (see
 [Custom cards](#custom-cards)).
 
-A user's file that is missing, unreadable or damaged is not an error: `Look` falls back to the
-built-in theme, or for a layout to the built-in fallback, and writes a line to the log each time it
-does. Broady still starts. The built-in `theme.css` is the only definition of the look, so it has to
-read; `ThemeFileTest` checks that it does.
+With no user file, the built-in copy is used: for the layout, that is Solid. A user's file that is
+unreadable or damaged is not an error: `Look` falls back to the built-in theme, or for a layout to
+the built-in fallback, Column, which is also used when the active layout does not fit the screen,
+and writes a line to the log each time it does. Broady still starts. The built-in `theme.css` is
+the only definition of the look, so it has to read; `ThemeFileTest` checks that it does.
 
 **theme.css is not CSS.** It is a small grammar of its own, read by `ui/ThemeFile.java`, and it
 understands only what Broady needs:

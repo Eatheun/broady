@@ -107,7 +107,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         if (f != null) {
             for (LayoutFile.Card c : f.cards()) box(preview, c, k, "map".equals(c.id) ? Ui.MAP : Ui.CARD_T);
             if (grid) box(preview, f.shell, k, Ui.SIDE_A);
-            else Ui.add(preview, new View(a), 0, 0, PREVIEW_W, HomeScreen.MENU_DEPTH * k).setBackgroundColor(Ui.SIDE_A);
+            else Ui.add(preview, new View(a), 0, 0, PREVIEW_W, LayoutFile.TOP_DEPTH * k).setBackgroundColor(Ui.SIDE_A);
         }
         TextView name = Ui.add(tile, Ui.text(a, 24, Ui.medium, Ui.WHITE), 8, ph + 14, PREVIEW_W, 32);
         name.setGravity(Gravity.CENTER);
