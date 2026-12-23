@@ -38,15 +38,12 @@ final class SettingsScreen extends ScrollView {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
     private static final String[] TEXT_SIZES = {"normal", "large"};
 
-    private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, STEP = 84;
-    /** The first row, below the shell when it runs along the top, and the scroll height, above a bottom shell. */
-    private final float top, contentH;
+    private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, STEP = 84, TOP = 96;
+    /** Seventeen rows, then the version line. */
+    private static final float CONTENT_H = TOP + 16 * STEP + ROW_H + 42;
 
-    /**
-     * The rows run from the theme's content edge to 24 short of the far edge (128..1256 in the built-in theme), and
-     * their buttons end 28 in from the row's end.
-     */
-    private final float edge = Ui.contentEdge, rowW = Ui.W - 24 - edge, end = rowW - 28;
+    /** The rows run from {@code edge} to 24 short of the far edge, and their buttons end 28 in from the row's end. */
+    private final float edge, rowW, end;
 
     private final HomeActivity act;
     /** The scroll position to start at, in design units. */
@@ -63,15 +60,17 @@ final class SettingsScreen extends ScrollView {
     private final TextView[] contrastBtns = new TextView[2];
     private final TextView[] motionBtns = new TextView[2];
 
-    SettingsScreen(HomeActivity a, float startAt, float topClear, float bottomClear) {
+    /** Settings with its rows from {@code edge}, placed by the activity clear of the shell. */
+    SettingsScreen(HomeActivity a, float startAt, float edge) {
         super(a);
         act = a;
         this.startAt = startAt;
-        top = 96 + topClear;
-        contentH = top + 16 * STEP + ROW_H + 42 + bottomClear;
+        this.edge = edge;
+        rowW = Ui.W - 24 - edge;
+        end = rowW - 28;
         content = new FrameLayout(a);
 
-        TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), edge + 12, 30 + topClear, 600, 60);
+        TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), edge + 12, 30, 600, 60);
         title.setText(a.getString(R.string.settings_title));
 
         String[] themeNames = {a.getString(R.string.theme_light), a.getString(R.string.theme_dark),
@@ -82,7 +81,7 @@ final class SettingsScreen extends ScrollView {
         String[] textSizeNames = {a.getString(R.string.text_normal), a.getString(R.string.text_large)};
         String[] onOff = {a.getString(R.string.toggle_on), a.getString(R.string.toggle_off)};
 
-        float y = top;
+        float y = TOP;
         FrameLayout lang = rowBox(y, a.getString(R.string.settings_lang_title),
                 a.getString(R.string.settings_lang_desc), 700);
         langBtn = choice(lang, 0, 1, 240, languageName(Env.langPref(a)), v -> pickLanguage());
@@ -197,7 +196,7 @@ final class SettingsScreen extends ScrollView {
         TextView ver = Ui.add(content, Ui.text(a, 24, Ui.regular, Ui.TEXT3), edge + 12, y + ROW_H + 12, 600, 32);
         ver.setText(a.getString(R.string.app_name) + " " + version());
 
-        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(contentH)));
+        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(CONTENT_H)));
         refresh();
     }
 

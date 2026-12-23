@@ -15,13 +15,13 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -50,8 +50,9 @@ import io.github.eatheun.broady.units.Units;
  * without opening a new Activity.
  *
  * <p>One navigation, on every screen: the shell the layout places, on its edge with its items. Home carries it in
- * its layout; All Apps and Settings carry the same shell on the stage, laid out to clear it, instead of a sidebar
- * of their own.
+ * its layout; All Apps and Settings carry the same shell where Home has it, and lay their content out to clear it:
+ * a format 2 shell over the window in window units, the same depth, items and text as Home's, and a format 1
+ * Home's shell across the top of the stage.
  *
  * <p>Only what is shown is built. {@link #onCreate} loads, on a background thread, the preferences and the user's files
  * Home is built from, and checks the custom cards its layout names; until they are in, the window shows its plain
@@ -64,7 +65,7 @@ import io.github.eatheun.broady.units.Units;
 public final class HomeActivity extends Activity implements Shell.Nav {
     private static final String TAG = "Broady";
     static final int REQ_LOC = 1;
-    /** The gap between the content and the screen edge on the side away from the menu bar. */
+    /** The gap between the content and the screen edge away from a start shell, or on both sides of the others. */
     private static final float FAR_EDGE = 24;
     /**
      * The preference files the main thread reads while Home is built and shown, loaded off it at start ({@link #load}).
@@ -80,12 +81,12 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private SettingsScreen settings;
     private int screen = Shell.HOME, builtW, builtH;
     /**
-     * The side shell for All Apps and Settings: the layout's shell, on the stage, with the clearances the content
-     * below or above it needs. {@code off} shifts the content towards the start when a start shell sits at the
-     * end edge.
+     * How All Apps and Settings clear the side shell, in stage units: what of the stage it covers at the top or the
+     * bottom, and the edge their content starts at. {@code off} shifts the content towards the start when a start
+     * shell sits at the end edge. {@code right} is the physical side of a start shell, and {@code atEnd} whether
+     * that is the end edge.
      */
-    private String shellEdge = LayoutFile.TOP;
-    private float shellDepth, topClear, bottomClear, off;
+    private float topClear, bottomClear, contentEdge, off;
     private boolean right, atEnd;
     /** A custom card file changed while another screen was up; rebuild Home when it comes back. */
     private boolean customDirty;
@@ -409,9 +410,9 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         dropHome();
         if (stage != null) root.removeView(stage);
         if (setup != null) root.removeView(setup);
+        dropSideShell();
         apps = null;
         settings = null;
-        sideShell = null;
         stage = Ui.stage(root);
         placeShell();
         if (screen == Shell.SETTINGS) ensureSettings(scrolled);
@@ -420,23 +421,27 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     /**
-     * The side shell is the layout's shell, on the stage: a format 2 layout's edge and items, or a format 1 Home's
-     * top shell. A start shell follows the menu position, physical side {@code right}, mirrored in a right-to-left
-     * language: at the end edge the content shifts towards the start (24..1152 in the built-in theme) and the shell
-     * goes to the other edge, keeping the same margins and gaps. A top or bottom shell leaves the content full
-     * width and gives it its depth to clear.
+     * Work out how All Apps and Settings clear the side shell. A format 2 shell is in window units over the scaled
+     * stage, so only what of it reaches over the stage counts, in stage units; a format 1 Home's top shell is on the
+     * stage already. A top or bottom shell gives its depth to clear and leaves the same far-edge margin on both
+     * sides. A start shell follows the menu position, physical side {@code right}, mirrored in a right-to-left
+     * language: the content starts at the theme's content edge, or further in where the shell reaches past it, and
+     * at the end edge the content shifts towards the start, keeping the same margins and gaps.
      */
     private void placeShell() {
-        LayoutFile f = builtW > 0 && builtH > 0 ? Look.layout(this, builtW, builtH) : null;
-        shellEdge = f != null && f.format == LayoutFile.GRID ? f.shell.id : LayoutFile.TOP;
-        boolean wide = LayoutFile.TOP.equals(shellEdge) || LayoutFile.BOTTOM.equals(shellEdge);
-        shellDepth = f != null && f.format == LayoutFile.GRID
-                ? (wide ? f.shell.h : f.shell.w) : LayoutFile.TOP_DEPTH;
-        topClear = LayoutFile.TOP.equals(shellEdge) ? shellDepth : 0;
-        bottomClear = LayoutFile.BOTTOM.equals(shellEdge) ? shellDepth : 0;
+        LayoutFile f = Look.layout(this, builtW, builtH);
+        boolean grid = f != null && f.format == LayoutFile.GRID;
+        String edge = grid ? f.shell.id : LayoutFile.TOP;
+        boolean wide = !LayoutFile.START.equals(edge);
+        float s = Ui.stageScale();
+        float cover = !grid ? LayoutFile.TOP_DEPTH : Math.max(0, ((wide ? f.shell.h : f.shell.w)
+                - (wide ? Ui.screenH - Ui.H * s : Ui.screenW - Ui.W * s) / 2) / s);
+        topClear = LayoutFile.TOP.equals(edge) ? cover : 0;
+        bottomClear = LayoutFile.BOTTOM.equals(edge) ? cover : 0;
+        contentEdge = wide ? FAR_EDGE : Math.max(Ui.contentEdge, cover + FAR_EDGE);
         right = Ui.sidebarRight(this);
         atEnd = right != Ui.layoutRtl;
-        off = LayoutFile.START.equals(shellEdge) && atEnd ? FAR_EDGE - Ui.contentEdge : 0;
+        off = !wide && atEnd ? FAR_EDGE - contentEdge : 0;
     }
 
     /**
@@ -478,37 +483,57 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         home = null;
     }
 
-    /** Build All Apps, if it is not built yet, on first visit, under a side shell built on an earlier visit. */
+    /**
+     * Build All Apps, if it is not built yet, on first visit: at the bottom of the stage, under a shell on the stage,
+     * and laid out to clear the side shell.
+     */
     private void ensureApps() {
         if (apps != null) return;
-        apps = Ui.add(stage, new AppsScreen(this, topClear, bottomClear), off, 0, Ui.W, Ui.H);
+        apps = new AppsScreen(this, contentEdge, topClear, bottomClear);
+        stage.addView(apps, 0, Ui.at(off, 0, Ui.W, Ui.H));
         apps.setVisibility(View.GONE);
-        if (sideShell != null) sideShell.bringToFront();
     }
 
     /**
-     * Build Settings, if it is not built yet, on first visit, starting at this scroll position, under a side shell built
-     * on an earlier visit.
+     * Build Settings, if it is not built yet, on first visit, starting at this scroll position: at the bottom of the
+     * stage, between a top or bottom shell's clearances, so no row scrolls under the shell.
      */
     private void ensureSettings(float startAt) {
         if (settings != null) return;
-        settings = Ui.add(stage, new SettingsScreen(this, startAt, topClear, bottomClear), off, 0, Ui.W, Ui.H);
+        settings = new SettingsScreen(this, startAt, contentEdge);
+        stage.addView(settings, 0, Ui.at(off, topClear, Ui.W, Ui.H - topClear - bottomClear));
         settings.setVisibility(View.GONE);
-        if (sideShell != null) sideShell.bringToFront();
     }
 
-    /** Build the side shell, if it is not built yet, on first visit away from Home: the layout's shell on the stage. */
+    /**
+     * Build the side shell, if it is not built yet, on first visit away from Home: the shell Home has, where Home has
+     * it. A format 2 shell goes over the window in window units, just above the stage and under the first-run card,
+     * a start shell on the physical side the menu position names; a format 1 Home's shell goes across the top of the
+     * stage.
+     */
     private void ensureSideShell() {
         if (sideShell != null) return;
-        LayoutFile f = builtW > 0 && builtH > 0 ? Look.layout(this, builtW, builtH) : null;
-        List<String> items = f != null && f.format == LayoutFile.GRID ? f.items : HomeScreen.MENU;
-        boolean wide = LayoutFile.TOP.equals(shellEdge) || LayoutFile.BOTTOM.equals(shellEdge);
-        sideShell = new Shell(this, this, shellEdge, items, atEnd,
-                wide ? Ui.W : shellDepth, wide ? shellDepth : Ui.H);
-        if (LayoutFile.TOP.equals(shellEdge)) Ui.add(stage, sideShell, 0, 0, Ui.W, shellDepth);
-        else if (LayoutFile.BOTTOM.equals(shellEdge)) Ui.add(stage, sideShell, 0, Ui.H - shellDepth, Ui.W, shellDepth);
-        else Ui.add(stage, sideShell, atEnd ? Ui.W - shellDepth : 0, 0, shellDepth, Ui.H);
+        LayoutFile f = Look.layout(this, builtW, builtH);
+        if (f == null || f.format != LayoutFile.GRID) {
+            sideShell = new Shell(this, this, LayoutFile.TOP, HomeScreen.MENU, right, Ui.W, LayoutFile.TOP_DEPTH);
+            Ui.add(stage, sideShell, 0, 0, Ui.W, LayoutFile.TOP_DEPTH);
+        } else {
+            LayoutFile.Card at = f.shell;
+            sideShell = new Shell(this, this, at.id, f.items, right, at.w, at.h);
+            sideShell.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Env.px(at.w), Env.px(at.h),
+                    Gravity.LEFT | Gravity.TOP);
+            lp.leftMargin = Env.px(right && LayoutFile.START.equals(at.id) ? Ui.screenW - at.x - at.w : at.x);
+            lp.topMargin = Env.px(at.y);
+            root.addView(sideShell, root.indexOfChild(stage) + 1, lp);
+        }
         sideShell.setVisibility(View.GONE);
+    }
+
+    /** Take the side shell off, from the window or the stage, wherever it was put. */
+    private void dropSideShell() {
+        if (sideShell != null) ((ViewGroup) sideShell.getParent()).removeView(sideShell);
+        sideShell = null;
     }
 
     /** The menu position choice from Settings: it moves a start shell, on Home and on the other screens. */
@@ -527,9 +552,9 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         float scrolled = screen == Shell.SETTINGS ? settings.position() : 0;
         if (apps != null) stage.removeView(apps);
         if (settings != null) stage.removeView(settings);
+        dropSideShell();
         apps = null;
         settings = null;
-        sideShell = null;
         placeShell();
         if (screen == Shell.SETTINGS) ensureSettings(scrolled);
         go(screen);

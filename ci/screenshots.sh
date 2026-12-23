@@ -231,9 +231,14 @@ logged() { # logged <text>
     adb logcat -d -s Broady:I | grep -qF "$1"
 }
 
-# The F13 size lint, logged by Home after its first layout.
+# The F13 size lint, logged by every Home after its first layout: any Home built since the log was
+# last cleared that failed it fails the run, and at least one must have passed.
 check_home_sizes() {
-    logged "Home size check OK" || fail "Home has a clickable under 76 units or text under 24 units"
+    if logged "Home size check failed"; then
+        adb logcat -d -s Broady:I | grep -F "Home size check" >&2 || true
+        fail "Home has a clickable under 76 units or text under 24 units"
+    fi
+    logged "Home size check OK" || fail "Home did not log its size check"
 }
 
 shot() { # shot <name> <string key that only appears on that screen>
@@ -246,7 +251,7 @@ shot() { # shot <name> <string key that only appears on that screen>
     log "screenshot $1 ($(stat -c%s "$file") bytes)"
 }
 
-# Swipe Settings until a row is on screen. x=640 is clear of the menu bar on either side
+# Swipe Settings until a row is on screen. x=640 is clear of a start shell on either side
 # and of the buttons in the rows.
 scroll_to() { # scroll_to <string key> <swipe from y> <swipe to y>
     local row
@@ -272,6 +277,7 @@ take_pass() { # take_pass <name> <strings file> [preference name=value ...]
     shift 2
     log "pass $name"
     apply_prefs "$@"
+    adb logcat -c >/dev/null 2>&1 || true
     open_app
     check_home_sizes
     # The app opens on the Home screen, so the first screenshot is taken right there.
@@ -284,10 +290,22 @@ take_pass() { # take_pass <name> <strings file> [preference name=value ...]
     shot_settings "$name"
 }
 
-# The menu bar must be on the given side of a mirrored Settings screen.
+# A start shell must be on the given side of a mirrored Settings screen, and on it only once.
 check_rtl() { # check_rtl <left|right>
     python3 "$HERE/check_rtl.py" "$(label nav_apps)" "$1" "$(label settings_menu_pos_title)" "$WANT_W" ||
         fail "the right-to-left layout is wrong"
+}
+
+LOOK="/sdcard/Android/data/$PKG/files"
+
+put_look() { # put_look <file name> <text>
+    printf '%s\n' "$2" > "$TMP/$1"
+    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+    adb push "$TMP/$1" "$LOOK/$1" >/dev/null || fail "could not put $1 in Broady's folder"
+}
+
+clear_look() {
+    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
 }
 
 # ---------- StrictMode: no disk or exec work on the main thread ----------
@@ -365,11 +383,19 @@ check_alive
 take_pass en "$EN" lang=en
 take_pass in "$ID" lang=in
 take_pass arxb "$EN" lang=ar-XB
-scroll_to settings_menu_pos_title 120 600
+# The menu position moves a shell on the start edge only, so the side is checked under Column, the
+# built-in layout with that shell.
+log "right-to-left menu position, under Column"
+put_look layout.json "$(cat "$ROOT/res/raw/fallback.json")"
+apply_prefs lang=ar-XB
+open_app
+tap_key nav_settings --exact
+sleep 4
 check_rtl left
 tap_key side_right --exact
 sleep 4
 check_rtl right
+clear_look
 take_pass largetext "$EN" lang=en textSize=large
 take_pass contrast "$EN" lang=en highContrast=true
 
@@ -380,17 +406,6 @@ shot home-dark-contrast shortcuts_title
 
 # ---------- look files and a card that throws ----------
 STRINGS=$EN
-LOOK="/sdcard/Android/data/$PKG/files"
-
-put_look() { # put_look <file name> <text>
-    printf '%s\n' "$2" > "$TMP/$1"
-    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
-    adb push "$TMP/$1" "$LOOK/$1" >/dev/null || fail "could not put $1 in Broady's folder"
-}
-
-clear_look() {
-    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
-}
 
 on_screen() { # on_screen <string key>
     python3 "$HERE/expecttext.py" "$(label "$1")" 2>/dev/null

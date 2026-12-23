@@ -46,9 +46,10 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private final TextView empty;
     private int tab;
 
-    /** {@code topClear} and {@code bottomClear} are the shell's depth when it runs along the top or the bottom,
-     *  else 0: the content is laid out below or above it, and the grid runs tighter under a bottom shell. */
-    AppsScreen(Context c, float topClear, float bottomClear) {
+    /** The content runs from {@code edge} to 24 short of the far edge. {@code topClear} and {@code bottomClear} are
+     *  what a shell along the top or the bottom covers of the screen, else 0: the content is laid out below or above
+     *  it, and the grid's rows fit the height that leaves. */
+    AppsScreen(Context c, float edge, float topClear, float bottomClear) {
         super(c);
         String[] tabNames = {c.getString(R.string.tab_all), c.getString(R.string.tab_nav),
             c.getString(R.string.tab_media), c.getString(R.string.tab_system)};
@@ -58,18 +59,17 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         aturText.setText(c.getString(R.string.apps_manage));
         // The Manage button is 108 wide, or wider for a longer label; the search field then moves towards the title.
         float more = Math.max(0, Math.min(120, Ui.width(aturText) + 10 - 54));
-        // The content runs from the theme's content edge to 24 short of the far edge: 128..1256 in the built-in theme.
-        float edge = Ui.contentEdge, wide = Ui.W - 24 - edge;
-        // With a top shell the rows pack tighter so the card and the mini player still fit above the bottom edge.
-        float titleY = topClear > 0 ? topClear + 4 : 44, tabsY = topClear > 0 ? topClear + 72 : 126;
-        float cardY = topClear > 0 ? topClear + 128 : 196;
+        float wide = Ui.W - 24 - edge;
+        // The search and Manage row, 76 deep, then the tabs and the card; with a top or bottom shell the rows pack
+        // tighter so the card and the mini player still fit beside it.
+        float rowY = topClear > 0 ? topClear + 4 : 24, tabsY = rowY + 90, cardY = tabsY + 98;
         float miniY = bottomClear > 0 ? Ui.H - bottomClear - 98 : topClear > 0 ? Ui.H - 98 : 606;
-        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), edge + 12, titleY, 708 - edge - more, 64);
+        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), edge + 12, rowY + 6, 708 - edge - more, 64);
         title.setText(c.getString(R.string.apps_title));
 
-        FrameLayout box = Ui.add(this, new FrameLayout(c), 752 - more, titleY + 2, 382, 64);
+        FrameLayout box = Ui.add(this, new FrameLayout(c), 752 - more, rowY, 382, 76);
         box.setBackground(Ui.field(32));
-        Ui.add(box, Ui.icon(c, R.drawable.ic_search, Ui.TEXT), 22, 16, 32, 32);
+        Ui.add(box, Ui.icon(c, R.drawable.ic_search, Ui.TEXT), 22, 22, 32, 32);
         search = new EditText(c);
         search.setBackground(null);
         search.setPadding(0, 0, 0, 0);
@@ -83,7 +83,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Without this the landscape keyboard covers the whole screen with its own text box.
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
-        Ui.add(box, search, 64, 0, 300, 64);
+        Ui.add(box, search, 64, 0, 300, 76);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
 
@@ -98,27 +98,27 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             return true;
         });
 
-        FrameLayout atur = Ui.add(this, new FrameLayout(c), 1148 - more, titleY + 2, 108 + more, 64);
+        FrameLayout atur = Ui.add(this, new FrameLayout(c), 1148 - more, rowY, 108 + more, 76);
         atur.setBackground(Ui.field(22));
-        Ui.add(atur, Ui.icon(c, R.drawable.ic_tune, Ui.TEXT), 16, 18, 28, 28);
-        Ui.add(atur, aturText, 52, 0, 54 + more, 64);
+        Ui.add(atur, Ui.icon(c, R.drawable.ic_tune, Ui.TEXT), 16, 24, 28, 28);
+        Ui.add(atur, aturText, 52, 0, 54 + more, 76);
         aturText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
         atur.setContentDescription(c.getString(R.string.apps_manage));
         Ui.pressable(atur, 22);
         atur.setOnClickListener(v -> arrange());
 
-        FrameLayout bar = Ui.add(this, new FrameLayout(c), edge + 12, tabsY, TAB_W * tabNames.length, 56);
+        FrameLayout bar = Ui.add(this, new FrameLayout(c), edge + 12, tabsY, TAB_W * tabNames.length, 84);
         bar.setBackground(Ui.field(28));
         for (int i = 0; i < tabNames.length; i++) {
             final int k = i;
-            TextView t = Ui.add(bar, Ui.text(c, 24, Ui.medium, Ui.TEXT2), i * TAB_W + 4, 4, TAB_W - 8, 48);
+            TextView t = Ui.add(bar, Ui.text(c, 24, Ui.medium, Ui.TEXT2), i * TAB_W + 4, 4, TAB_W - 8, 76);
             t.setGravity(Gravity.CENTER);
             t.setText(tabNames[i]);
             t.setOnClickListener(v -> setTab(k));
             tabs[i] = t;
         }
         for (int i = 0; i < seps.length; i++) {
-            seps[i] = Ui.add(bar, new View(c), (i + 1) * TAB_W, 15, 1.5f, 26);
+            seps[i] = Ui.add(bar, new View(c), (i + 1) * TAB_W, 25, 1.5f, 34);
             seps[i].setBackgroundColor(Ui.LINE);
             seps[i].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
@@ -126,7 +126,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         float cardH = miniY - 12 - cardY;
         FrameLayout card = Ui.add(this, new FrameLayout(c), edge, cardY, wide, cardH);
         card.setBackground(Ui.card());
-        grid = Ui.add(card, new AppGrid(c, wide, this, cardH < 382), 0, 0, wide, cardH - 20);
+        grid = Ui.add(card, new AppGrid(c, wide, cardH - 20, this), 0, 0, wide, cardH - 20);
         dots = Ui.add(card, new AppGrid.Dots(c), 0, cardH - 20, wide, 20);
         empty = Ui.add(card, Ui.text(c, 24, Ui.medium, Ui.TEXT2), 0, 170, wide, 36);
         empty.setGravity(Gravity.CENTER_HORIZONTAL);

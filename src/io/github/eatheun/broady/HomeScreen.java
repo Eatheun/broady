@@ -5,7 +5,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.util.Log;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import java.util.Arrays;
@@ -63,7 +62,8 @@ final class HomeScreen extends FrameLayout {
     /** The custom cards already checked for this Home ({@link #check}), by card id, or null. */
     private final Map<String, CardStore.Loaded> checked;
     private boolean watching;
-    private boolean sizesChecked;
+    /** Home is filled and not yet checked: the F13 size lint runs at its next layout, as it reads laid-out sizes. */
+    private boolean checkSizes;
 
     /**
      * Home for {@code layout}, on a screen {@code width} units wide; {@code menuAtEnd} says the menu position puts a
@@ -114,16 +114,14 @@ final class HomeScreen extends FrameLayout {
         for (LayoutFile.Card card : f.cards()) put(card.id, card);
         if (grid) put("shell", f.shell);
         else put("shell", 0, 0, Ui.W, LayoutFile.TOP_DEPTH);
-        // The F13 size lint, once, after the first layout: it reads laid-out sizes, so not before then.
-        if (!sizesChecked) {
-            getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override public void onGlobalLayout() {
-                    if (getWidth() <= 0) return;
-                    getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                    sizesChecked = true;
-                    HomeSizeCheck.check(HomeScreen.this);
-                }
-            });
+        checkSizes = true;
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (checkSizes && getWidth() > 0) {
+            checkSizes = false;
+            HomeSizeCheck.check(this);
         }
     }
 
