@@ -17,21 +17,22 @@
 # "Performance budgets" job on a GitHub runner (the API 29 emulator at
 # 1280x720, 160 dpi, with CPU drawing).
 #
-# Memory on Home and hidden, in
+# The view count and APK size, for the build at PR 17, in
+# https://github.com/Eatheun/broady/actions/runs/51395895022, which
+# measured PR 20's first commit. That commit changes no file, so the build
+# is main's at 0f91a5a, after PR 17:
+#   run 1, job 158802271120: cold_start_ms=1440 hot_start_ms=105 mem_home_mb=29.2 mem_hidden_mb=24.5 views=89 janky_drive_pct=11.6 janky_drive_music_nav_pct=1.1 apk_kb=169.8
+#   run 2, the run's re-run, job 158818172185: cold_start_ms=1845 hot_start_ms=170 mem_home_mb=35.5 mem_hidden_mb=31.7 views=89 janky_drive_pct=38.0 janky_drive_music_nav_pct=30.8 apk_kb=169.8
+#
+# Memory on Home and hidden is not set from those two runs: their worse
+# values would make budgets of 39 and 35 MB, above the 37 and 27 MB below,
+# and a budget is not loosened. Run 2 measured mem_hidden_mb=31.7, over
+# its budget. The two budgets stay as set from
 # https://github.com/Eatheun/broady/actions/runs/51172866469, which
 # measured PR 17 at c339b05, before it was rebased onto PR 18 and PR 19
-# and before its APK was shrunk: Home's map downloaded OpenStreetMap
-# tiles from the network, and Home had no Shell. The build and
-# ci/perf.sh, which now gives the map made-up tiles from ci/maptiles.py,
-# have changed since, so these two budgets are kept as ceilings until
-# CI's runs of the build at PR 17 measure them again:
+# and before its APK was shrunk:
 #   run 1, job 158047022549: cold_start_ms=1725 hot_start_ms=128 mem_home_mb=27.4 mem_hidden_mb=22.4 views=85 janky_drive_pct=18.5 janky_drive_music_nav_pct=0.0 apk_kb=174.4
 #   run 2, the run's re-run, job 158060800336: cold_start_ms=1512 hot_start_ms=88 mem_home_mb=33.4 mem_hidden_mb=24.2 views=85 janky_drive_pct=4.3 janky_drive_music_nav_pct=0.0 apk_kb=174.4
-#
-# The view count and APK size, for the build at PR 10, in
-# https://github.com/Eatheun/broady/actions/runs/51006485938:
-#   run 1, job 157471882577: cold_start_ms=473 hot_start_ms=120 mem_home_mb=35.7 mem_hidden_mb=35.9 views=284 janky_drive_pct=1.1 janky_drive_music_nav_pct=1.1 apk_kb=174.4
-#   run 2, the perf job's re-run, job 157486604936: cold_start_ms=314 hot_start_ms=106 mem_home_mb=38.8 mem_hidden_mb=35.4 views=284 janky_drive_pct=1.1 janky_drive_music_nav_pct=2.4 apk_kb=174.4
 #
 # Each budget is the worse (larger) value of the two runs plus a margin
 # for emulator noise: memory on Home and hidden x1.10, rounded to a whole
@@ -49,6 +50,6 @@
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
 mem_home_mb=37
 mem_hidden_mb=27
-views=287
+views=92
 map_frames_parked=0
-apk_kb=177
+apk_kb=173
