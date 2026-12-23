@@ -97,7 +97,7 @@ public final class AppGrid extends FrameLayout {
         f.setContentDescription(a.label);
         ImageView iv = Ui.add(f, new ImageView(c), 38, 0, 112, 112);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iv.setImageBitmap(a.icon);
+        if (a.icon != null) iv.setImageDrawable(a.icon.drawable(getResources()));
         TextView t = Ui.add(f, Ui.text(c, 18, Ui.medium, Ui.TEXT), 4, 124, 180, 26);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setText(a.label);

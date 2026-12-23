@@ -72,6 +72,16 @@ the next tap goes the way the unit has without it.
 Location is asked for from the card or the Settings row only, never at start; once Android stops
 asking, the next ask opens Broady's app info instead.
 
+Nothing that only showing needs is kept while Broady is hidden. `onStop` lets go of the map tiles in
+memory, the map's waiting tile requests and the pixels of the app icons (`HomeActivity.letGo`, which
+logs `hidden: let go of ...`); a tile or an app list that finishes loading while hidden keeps no
+pixels either. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or above does the same, but Android sends it
+only once the process has dropped to the background, and the notification listener, once it has
+access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
+the disk cache or Broady's folder, and each icon is decoded again from its PNG copy as it is drawn.
+Android drops the drawn frames of a hidden window itself, and the cards' own timers - the player's 1 s
+progress and the speedometer's check for a fix that stopped - stop whenever their card is not seen.
+
 ## Layout and theme
 
 Every position in the code is written in units and turned into pixels by `Env.px()`. A unit is one
@@ -350,15 +360,15 @@ only the built-in theme and layout - until the user turns them back on.
   `HomeActivity` checks every minute, once more as soon as the first fix comes, and whenever the
   night mode changes.
 - `Tiles` fetches 256 px map tiles from the owner's `TileSource`, and starts only once there is one.
-  It keeps them in an 8 MB memory cache, and tiles it downloads also in a disk cache that lives 7 days
-  and is trimmed to about 40 MB. One thread works through a queue of at most 24 tiles, newest first,
-  because the car keeps moving. A tile that failed may be asked for again once 30 s have passed, the
-  next time the map draws; with a source on the internet, also at once when a network comes up or
-  first gains internet: a network callback clears the failed marks and the map draws once to ask for
-  them. A one-off failure on a network that already has internet waits for the map's next draw.
-  Nothing times a retry, so a parked car draws no other map frames. `TilesCache` holds the queue,
-  the ages and the retry delay as pure rules. The disk cache of the builds before tile sources,
-  `cacheDir/tiles`, is deleted at start.
+  It keeps them in an 8 MB memory cache while Broady can be seen, and tiles it downloads also in a disk
+  cache that lives 7 days and is trimmed to about 40 MB. One thread works through a queue of at most 24
+  tiles, newest first, because the car keeps moving. A tile that failed may be asked for again once
+  30 s have passed, the next time the map draws; with a source on the internet, also at once when a
+  network comes up or first gains internet: a network callback clears the failed marks and the map
+  draws once to ask for them. A one-off failure on a network that already has internet waits for the
+  map's next draw. Nothing times a retry, so a parked car draws no other map frames. `TilesCache`
+  holds the queue, the ages and the retry delay as pure rules. The disk cache of the builds before
+  tile sources, `cacheDir/tiles`, is deleted at start.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The city
   name comes from Android's own Geocoder.
@@ -368,7 +378,8 @@ only the built-in theme and layout - until the user turns them back on.
   the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. `NotifText` picks the distance
   out of that notification text as a pure rule.
 - `Apps` loads the installed app list on a background thread, sorts it, categorises it and reloads it
-  when an app is installed, updated or removed.
+  when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy, and pixels that
+  are freed while Broady is hidden and decoded again from the copy the next time a view draws it.
 
 ## Preferences
 
@@ -421,8 +432,8 @@ break and needs no device:
 
 - `NotifText` - picking the distance out of a navigation notification.
 - `GpsSpeed` - when a fix counts as a speed.
-- `TilesCache` - the request queue, retry delay, the retry when a network comes up, age and disk
-  trimming.
+- `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
+  when a network comes up, age and disk trimming.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
   least a pixel, when a fix is saved, and the muted tile colours from the theme.
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
@@ -462,13 +473,15 @@ fallback layout; and a damaged
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
-lives only while the card is on screen, and that recovery mode uses the built-in look. It then turns
-the emulator's location on with the Auto theme and sends geo fixes on the equator where it is solar
-noon and then solar midnight, and Home must turn light, dark and light again. It puts made-up tiles
-in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is used), and
-takes Home with them by day and by night; then the map must draw no frame for 16 fixes that move it
-by under a pixel, and must draw again for a move of about 11 m. It then opens each curated layout,
-Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
+lives only while the card is on screen, and that recovery mode uses the built-in look. It then hides
+Home behind Android's settings and shows it again: Broady must log that it let go of its app icons, and
+Home below the shell must come back the same, to within a few levels a channel (`ci/samepng.py`). It
+then turns the emulator's location on with the Auto theme and sends geo fixes on the equator where it
+is solar noon and then solar midnight, and Home must turn light, dark and light again. It puts
+made-up tiles in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is
+used), and takes Home with them by day and by night; then the map must draw no frame for 16 fixes
+that move it by under a pixel, and must draw again for a move of about 11 m. It then opens each curated
+layout, Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
 1280x720 with it, a 1280x672 window: Home must log the layout it used, or why it fell back to Column,
 and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). Then it installs
 the APK afresh and goes through the first-run card as a driver would: the card must come up, its three
@@ -476,7 +489,8 @@ one-tap grants, each with Android's own confirmation, and Done must bring up a w
 grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's
 own screens. Last, Broady, now the home screen, gets a fix, location goes off and the emulator boots
 again: the Home it comes up on must start from the saved fix and draw the map at that position.
-`ci/perf.sh` counts the map's frames over 60 s parked on Home, which must be 0.
+`ci/perf.sh`, with made-up tiles in Broady's folder, counts the map's frames over 60 s parked on Home,
+which must be 0, and fails when Broady, hidden behind Settings, lets go of no map tiles.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

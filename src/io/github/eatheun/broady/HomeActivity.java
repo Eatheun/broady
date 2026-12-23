@@ -48,6 +48,8 @@ import io.github.eatheun.broady.units.Units;
  * <p>Only what is shown is built. Home, with its shell, is built in {@link #onCreate} from the display size, before
  * the first frame; All Apps, Settings and the sidebar are built on first visit. A setting change drops what it
  * touches and builds again only the part of it that is up; a hidden screen it drops is built fresh when next shown.
+ *
+ * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
 public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.Nav {
     private static final String TAG = "Broady";
@@ -78,6 +80,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     private int grants;
     /** Location was refused for good, so Android will not ask again: the next ask opens Broady's app info instead. */
     private boolean locationBlocked;
+    /** Between onStart and onStop: Broady can be seen. */
+    private boolean started;
 
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -501,6 +505,41 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         }
         if (s == Sidebar.SETTINGS) settings.refresh();
         if (s == Sidebar.HOME && customDirty) refreshCustomCards();
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        started = true;
+        Tiles.shown();
+        Apps.shown();
+    }
+
+    /**
+     * Hidden. Android sends {@link #onTrimMemory} with {@code TRIM_MEMORY_UI_HIDDEN} only once the process has dropped
+     * to the background, and the notification listener, once it has access, keeps the process above that while Home
+     * is hidden; so letting go starts here.
+     */
+    @Override protected void onStop() {
+        started = false;
+        letGo();
+        super.onStop();
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN && !started) letGo();
+    }
+
+    /**
+     * Free what only showing needs while Broady is hidden: the map tiles in memory and the map's waiting tile requests,
+     * and the pixels of the app icons. When Home is shown again, the map asks for its tiles again from the disk cache
+     * or Broady's folder, and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a
+     * hidden window, and the cards stop their timers when they are no longer seen (onVisibilityAggregated): the
+     * player's 1 s progress and the speedometer's check for a fix that stopped.
+     */
+    private void letGo() {
+        int tiles = Tiles.letGo(), icons = Apps.letGo();
+        Log.i(TAG, "hidden: let go of " + tiles + " map tiles and " + icons + " app icons");
     }
 
     @Override protected void onResume() {

@@ -203,7 +203,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             box.setVisibility(a != null && a.icon != null ? VISIBLE : INVISIBLE);
             if (a == null || a.icon == null) continue;
             ImageView iv = Ui.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44);
-            iv.setImageBitmap(a.icon);
+            iv.setImageDrawable(a.icon.drawable(getResources()));
             tappable(box, a.label, FAVOURITE + i);
         }
     }

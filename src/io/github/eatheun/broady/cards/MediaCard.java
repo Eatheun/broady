@@ -92,7 +92,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             appIcon.setImageTintList(null);
             appIcon.setBackground(null);
             appIcon.setPadding(0, 0, 0, 0);
-            appIcon.setImageBitmap(app.icon);
+            appIcon.setImageDrawable(app.icon.drawable(getResources()));
         } else {
             appIcon.setImageResource(R.drawable.ic_music);
             appIcon.setImageTintList(ColorStateList.valueOf(Ui.WHITE));
