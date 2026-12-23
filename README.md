@@ -102,9 +102,10 @@ touch targets of at least 76 units (Android's dialogs keep the system's sizes), 
 on a 1280x720 screen at 160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
 its shell keep those sizes on any screen. All Apps, Settings and a format 1 Home are laid out for
 1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.
-The automated
-checks cover translations, spoken descriptions and the text and target sizes on Home only. A screen reader pass on a real head unit is
-still to be done, so treat accessibility as not fully checked yet.
+The automated checks cover translations, spoken descriptions and the text and target sizes on Home
+only. The Home size check measures a format 1 Home in 1280x720 stage units, before it is scaled, so
+it passes a format 1 Home that comes out smaller on such a screen. A screen reader pass on a real
+head unit is still to be done, so treat accessibility as not fully checked yet.
 
 This README is available in the same languages: this file is English and
 [README.id.md](README.id.md) is Indonesian. Adding a language - to the app or to the README - is a

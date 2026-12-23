@@ -112,7 +112,9 @@ piksel pada layar 1280x720 dengan 160 dpi. Dengan tata letak format 2, seperti s
 bawaan Broady, Home dan bilahnya mempertahankan ukuran itu di layar mana pun. Semua Aplikasi,
 Pengaturan, dan Home format 1 ditata untuk 1280x720 lalu diskalakan agar muat, jadi di layar dengan
 unit lebih sedikit, misalnya 1024x600, ketiganya tampil lebih kecil. Pemeriksaan otomatis hanya mencakup
-terjemahan, deskripsi lisan, dan ukuran teks serta target di Home. Pemeriksaan dengan pembaca layar
+terjemahan, deskripsi lisan, dan ukuran teks serta target di Home. Pemeriksaan ukuran Home mengukur
+Home format 1 dalam unit panggung 1280x720, sebelum diskalakan, jadi Home format 1 yang tampil lebih
+kecil di layar seperti itu tetap lolos. Pemeriksaan dengan pembaca layar
 di head unit nyata masih harus dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
 
 README ini tersedia dalam bahasa yang sama: berkas ini berbahasa Indonesia dan
