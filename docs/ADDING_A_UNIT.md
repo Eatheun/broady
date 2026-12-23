@@ -58,11 +58,13 @@ matches, `GenericUnit` otherwise.
 Detection reads system properties with `getprop`, and each of those starts a process, so the
 properties are read once, on a background thread, and cached (`HomeSwitch.preload`); detection must
 not fork a process on the main thread and must do nothing while the app is idle.
+`HomeSwitch.preload` reads only the properties listed in `HomeSwitch.KEYS`, and `HomeSwitch.prop`
+returns "" for any other, so a unit that needs a new property must add it to `HomeSwitch.KEYS`.
 
 The rules themselves live in `UnitChoice`, a class with no Android imports.
 Put the decision there rather than in `detect`, so it can be tested without a device.
-`NwdUnit.detect` gives `UnitChoice` the two properties and the MCU volume value, and the second
-property is read only when the first does not settle it.
+`NwdUnit.detect` gives `UnitChoice` the two properties and the MCU volume value.
+`HomeSwitch.preload` has already read both properties, whether or not the first settles it.
 A unit that has the MCU value without the property is still that unit, because its volume behaves the
 same way.
 

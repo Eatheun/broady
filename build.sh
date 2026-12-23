@@ -81,17 +81,18 @@ package $PKG;
 import android.os.StrictMode;
 import android.util.Log;
 
-/** Made by build.sh for a debug build: disk and exec work on the main thread, logged so CI can fail on it. */
+/**
+ * Made by build.sh for a debug build: disk and exec work on the main thread, logged so CI can fail on it. A getprop
+ * run shows as a disk read of its output. Added to the policy Android set, so its checks and penalties stay, and only
+ * builder calls that exist on Android 7.0 are used.
+ */
 public final class DebugStrict {
     private DebugStrict() { }
 
     public static void enable() {
-        StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder()
-                .detectAll()
-                .permitNetwork()
-                .permitResourceMismatches()
-                .permitUnbufferedIo()
-                .permitExplicitGc()
+        StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder(StrictMode.getThreadPolicy())
+                .detectDiskReads()
+                .detectDiskWrites()
                 .penaltyLog()
                 .build());
         Log.i("Broady", "StrictMode enabled: disk and exec on the main thread are logged");

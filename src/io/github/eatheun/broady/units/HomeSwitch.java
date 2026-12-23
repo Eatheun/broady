@@ -91,11 +91,6 @@ public final class HomeSwitch {
         }, "props-refresh").start();
     }
 
-    /** Forget a cached property, so the next {@link #prop} load reads it again in the background. */
-    static void invalidate(String key) {
-        synchronized (props) { props.remove(key); }
-    }
-
     /** The value of a system property, or "" when it cannot be read. getprop starts a process, so call this only off the main thread. */
     private static String readProp(String key) {
         try {

@@ -102,6 +102,8 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     };
 
     @Override protected void onCreate(Bundle b) {
+        // In a debug build, StrictMode reports disk and exec work on the main thread from here on, the whole start included.
+        DebugStrict.enable();
         super.onCreate(b);
         // Read the system properties once, on a background thread, so the unit detection below forks nothing here.
         HomeSwitch.preload();
@@ -140,11 +142,6 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
         Tiles.dropOld(this);
-        // The tile source too: the first LiveMap, built when Home attaches, would otherwise read it here.
-        Look.tiles(this);
-        // From here on, in a debug build, StrictMode reports disk and exec work on the main thread; the
-        // one-time theme, layout and tile source reads above are cached and never repeated while a screen is drawn.
-        DebugStrict.enable();
     }
 
     @Override protected void onDestroy() {
@@ -261,12 +258,14 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
 
     /**
      * Read the grants the first-run card asks for, off the UI thread because on some units the home screen check starts
-     * a process, then put the card up, show the grants on it, or remember them.
+     * a process, and load the card's preferences there too, so the UI thread reads them from memory; then put the card
+     * up, show the grants on it, or remember them.
      */
     private void checkSetup() {
         final Context app = getApplicationContext();
         new Thread(() -> {
             final int now = FirstRunCard.grants(app);
+            FirstRunCard.prefs(app).getAll();
             runOnUiThread(() -> setupRead(now));
         }, "first-run").start();
     }

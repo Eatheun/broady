@@ -277,9 +277,11 @@ check_rtl() { # check_rtl <left|right>
 }
 
 # ---------- StrictMode: no disk or exec work on the main thread ----------
-# This job builds with BROADY_DEBUG=1, so HomeActivity switches StrictMode on once the one-time theme
-# and layout reads are cached. Start, hide behind another app and resume, then fail on any violation
-# StrictMode logged in that window. A release build carries no StrictMode code at all.
+# This job builds with BROADY_DEBUG=1, so HomeActivity switches StrictMode on at the start of onCreate.
+# Start, hide behind another app and resume, then fail on any violation StrictMode logged for Broady's
+# process in that window; a getprop run shows as a disk read of its output. Only Broady's process is
+# read, so StrictMode lines from other apps on the emulator do not count. A release build carries no
+# StrictMode code at all.
 log "StrictMode at start and resume"
 adb logcat -c >/dev/null 2>&1 || true
 open_app
@@ -290,8 +292,12 @@ open_app
 check_alive
 adb logcat -d -s Broady:I | grep -qF "StrictMode enabled" ||
     fail "StrictMode was not enabled in the debug build"
-if adb logcat -d | grep -q 'StrictMode violation'; then
-    adb logcat -d | grep -A 30 'StrictMode violation' >&2 || true
+pid=$(adb shell pidof "$PKG" | tr -d '\r' || true)
+pid=${pid%% *}
+[ -n "$pid" ] || fail "Broady's process was not found for the StrictMode check"
+strict=$(adb logcat -d --pid="$pid" -s StrictMode:D)
+if grep -qF 'StrictMode policy violation' <<<"$strict"; then
+    printf '%s\n' "$strict" >&2
     fail "StrictMode reported a disk or exec violation on the main thread at start or resume"
 fi
 

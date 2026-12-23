@@ -224,13 +224,10 @@ public final class NwdUnit extends GenericUnit {
                     String cmd = "setprop " + NWD_PROP + " " + prev
                             + (stock != null ? "; cmd package set-home-activity " + stock.flattenToShortString() : "")
                             + "; input keyevent KEYCODE_HOME";
-                    systemCommand(a, cmd, null, (r, out) -> {
-                        HomeSwitch.invalidate(NWD_PROP);
-                        a.runOnUiThread(() -> {
-                            done.run();
-                            if (r != LocalAdb.DONE) HomeSwitch.fail(a, HomeSwitch.failure(a, r));
-                        });
-                    });
+                    systemCommand(a, cmd, null, (r, out) -> HomeSwitch.refresh(NWD_PROP, () -> a.runOnUiThread(() -> {
+                        done.run();
+                        if (r != LocalAdb.DONE) HomeSwitch.fail(a, HomeSwitch.failure(a, r));
+                    })));
                 })
                 .show();
     }

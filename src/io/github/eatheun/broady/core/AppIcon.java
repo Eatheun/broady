@@ -8,6 +8,8 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Collections;
@@ -33,6 +35,8 @@ public final class AppIcon {
         t.setDaemon(true);
         return t;
     });
+    /** The main thread, where a finished decode asks the views to draw again. */
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     /** The PNG copy; null in the unlikely case that none could be made, and then the pixels stay. */
     private final byte[] png;
@@ -66,15 +70,17 @@ public final class AppIcon {
     }
 
     /**
-     * Free the pixels; true when there were any. Nothing outside this class holds them, and a frame Android still has
-     * to draw keeps its own reference until it is done.
+     * Free the pixels; true when there were any. A decode still on its way is dropped when it finishes. Nothing
+     * outside this class holds the pixels, and a frame Android still has to draw keeps its own reference until it is
+     * done.
      */
     synchronized boolean letGo() {
-        if (pixels == null || png == null) return false;
+        if (png == null) return false;
+        generation++;
+        decodeTried = false;
+        if (pixels == null) return false;
         pixels.recycle();
         pixels = null;
-        decodeTried = false;
-        generation++;
         return true;
     }
 
@@ -88,11 +94,16 @@ public final class AppIcon {
             Bitmap b = BitmapFactory.decodeByteArray(copy, 0, copy.length);
             synchronized (AppIcon.this) {
                 decoding = false;
-                decodeTried = true;
-                if (b != null && gen == generation) pixels = b;
-                else if (b != null) b.recycle();
+                if (gen == generation) {
+                    decodeTried = true;
+                    pixels = b;
+                } else if (b != null) {
+                    b.recycle();
+                }
             }
-            for (Shown s : showns.toArray(new Shown[0])) s.invalidateSelf();
+            MAIN.post(() -> {
+                for (Shown s : showns.toArray(new Shown[0])) s.invalidateSelf();
+            });
         });
         return null;
     }

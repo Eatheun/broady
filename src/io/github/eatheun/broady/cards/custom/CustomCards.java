@@ -141,7 +141,7 @@ public final class CustomCards {
     private static void crashed(Context c) {
         SharedPreferences p = prefs(c);
         String crashes = Recovery.atCrash(p.getString(CRASHES, ""), System.currentTimeMillis());
-        p.edit().putString(CRASHES, crashes).apply();
+        p.edit().putString(CRASHES, crashes).commit();
         Log.w(TAG, "crash marked; recent crashes: " + crashes + " (" + Recovery.MAX_CRASHES
                 + " turn recovery mode on)");
     }
