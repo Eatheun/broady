@@ -1,6 +1,10 @@
 #!/bin/bash
 # Build Broady without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
 # Use: ./build.sh            build only                     -> build/broady.apk
+#        BROADY_DEBUG=1 ./build.sh
+#                                   debug build: StrictMode reports disk and exec work on the main
+#                                   thread (see DebugStrict below); CI's screenshots job builds this way.
+#                                   A plain build is a release build and carries no StrictMode code.
 #        ./build.sh install    build, install on the head unit over ADB, grant permissions, make it the default launcher
 #        DEVICE=<unit-ip>:5555 ./build.sh install   when more than one ADB device is attached
 #
@@ -67,6 +71,45 @@ public final class Languages {
     public static final String[] TAGS = {$TAGS};
 }
 EOF
+
+# StrictMode exists only in a debug build: build.sh generates DebugStrict with the real policy when
+# BROADY_DEBUG=1 and a no-op when it is not set, so a release APK contains no StrictMode reference at all.
+if [ "${BROADY_DEBUG:-0}" = "1" ]; then
+    cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
+package $PKG;
+
+import android.os.StrictMode;
+import android.util.Log;
+
+/** Made by build.sh for a debug build: disk and exec work on the main thread, logged so CI can fail on it. */
+public final class DebugStrict {
+    private DebugStrict() { }
+
+    public static void enable() {
+        StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder()
+                .detectAll()
+                .permitNetwork()
+                .permitResourceMismatches()
+                .permitUnbufferedIo()
+                .permitExplicitGc()
+                .penaltyLog()
+                .build());
+        Log.i("Broady", "StrictMode enabled: disk and exec on the main thread are logged");
+    }
+}
+EOF
+else
+    cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
+package $PKG;
+
+/** Made by build.sh for a release build: no StrictMode in a release APK. */
+public final class DebugStrict {
+    private DebugStrict() { }
+
+    public static void enable() { }
+}
+EOF
+fi
 
 javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
     -d build/classes $(find src build/gen -name '*.java')

@@ -1,8 +1,9 @@
 #!/bin/bash
 # Screenshots on an Android 10 emulator (API 29, 1280x720 landscape, 160 dpi).
 #
-# Flow: install the APK, grant permissions, close the first-run card that the first start
-# shows, then use the Settings buttons the way a user does: choose Light and Dark, save
+# Flow: install the APK (a debug build, so StrictMode is on), grant permissions, check that
+# StrictMode reports no disk or exec violation at start or resume, close the first-run card
+# that the first start shows, then use the Settings buttons the way a user does: choose Light and Dark, save
 # the three screens in the dark theme, and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
 # Apps and Settings. Settings is taller than the screen, so it is saved twice: at the
@@ -274,6 +275,25 @@ check_rtl() { # check_rtl <left|right>
     python3 "$HERE/check_rtl.py" "$(label nav_apps)" "$1" "$(label settings_menu_pos_title)" "$WANT_W" ||
         fail "the right-to-left layout is wrong"
 }
+
+# ---------- StrictMode: no disk or exec work on the main thread ----------
+# This job builds with BROADY_DEBUG=1, so HomeActivity switches StrictMode on once the one-time theme
+# and layout reads are cached. Start, hide behind another app and resume, then fail on any violation
+# StrictMode logged in that window. A release build carries no StrictMode code at all.
+log "StrictMode at start and resume"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings for the StrictMode resume check"
+sleep 4
+open_app
+check_alive
+adb logcat -d -s Broady:I | grep -qF "StrictMode enabled" ||
+    fail "StrictMode was not enabled in the debug build"
+if adb logcat -d | grep -q 'StrictMode violation'; then
+    adb logcat -d | grep -A 30 'StrictMode violation' >&2 || true
+    fail "StrictMode reported a disk or exec violation on the main thread at start or resume"
+fi
 
 # ---------- the first-run card ----------
 # The first start has no stored settings, so the first-run card comes up over Home. Done

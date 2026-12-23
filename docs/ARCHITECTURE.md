@@ -78,7 +78,7 @@ logs `hidden: let go of ...`); a tile or an app list that finishes loading while
 pixels either. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or above does the same, but Android sends it
 only once the process has dropped to the background, and the notification listener, once it has
 access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
-the disk cache or Broady's folder, and each icon is decoded again from its PNG copy as it is drawn.
+the disk cache or Broady's folder, and each icon is decoded again, on a background thread, from its PNG copy as it is drawn.
 Android drops the drawn frames of a hidden window itself, and the cards' own timers - the player's 1 s
 progress and the speedometer's check for a fix that stopped - stop whenever their card is not seen.
 
@@ -378,8 +378,9 @@ only the built-in theme and layout - until the user turns them back on.
   the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. `NotifText` picks the distance
   out of that notification text as a pure rule.
 - `Apps` loads the installed app list on a background thread, sorts it, categorises it and reloads it
-  when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy, and pixels that
-  are freed while Broady is hidden and decoded again from the copy the next time a view draws it.
+  when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy made on that
+  background thread, and pixels that are freed while Broady is hidden and decoded again, on a background
+  thread, from the copy the next time a view draws it.
 
 ## Preferences
 
@@ -396,8 +397,11 @@ then and since).
 
 One `Unit` interface says what Broady needs to know about a head unit: detection, volume, brightness,
 the home screen choice, a system command and repairs. `Units.get` picks one at start and keeps it for
-the process, because detection reads system properties and each `getprop` starts a process; nothing
-is read again while the app is idle.
+the process. The system properties detection needs are read once, on a background thread, and cached
+(`HomeSwitch.preload`), because each `getprop` starts a process; nothing is forked on the main thread
+or read again while the app is idle. A debug build (`BROADY_DEBUG=1`) switches StrictMode on after the
+one-time theme and layout reads, so disk and exec work on the main thread is logged and the
+screenshots job fails on it at start and resume.
 
 - `GenericUnit` is what any Android head unit does: the media volume, the system brightness and
   Android's own Home app choice: from Android 10 Android's home app dialog; before Android 10, or

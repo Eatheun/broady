@@ -6,7 +6,8 @@ import io.github.eatheun.broady.R;
 
 /**
  * The unit of the head unit Broady runs on. Picked once per process, because detection reads system properties and
- * each of those starts a process; nothing is read again while the app is idle.
+ * each of those starts a process; the properties are read once on a background thread ({@link HomeSwitch#preload})
+ * and cached, so nothing is forked on the main thread or read again while the app is idle.
  */
 public final class Units {
     private static Unit unit;
@@ -18,6 +19,7 @@ public final class Units {
     /** The unit for this head unit: {@link NwdUnit} when its detection matches, {@link GenericUnit} otherwise. */
     public static synchronized Unit get(Context c) {
         if (unit == null) {
+            HomeSwitch.awaitProps();
             NwdUnit nwd = new NwdUnit();
             boolean isNwd = nwd.detect(c);
             whyRes = isNwd ? nwd.whyRes() : R.string.report_why_generic;

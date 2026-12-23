@@ -55,8 +55,9 @@ also add its row in Settings, which shows nothing while the list is empty.
 
 `Units.get(Context)` picks the unit once per process and keeps it: `NwdUnit` when its detection
 matches, `GenericUnit` otherwise.
-Detection reads system properties with `getprop`, and each of those starts a process, so it must not
-run more often than once per process and must do nothing while the app is idle.
+Detection reads system properties with `getprop`, and each of those starts a process, so the
+properties are read once, on a background thread, and cached (`HomeSwitch.preload`); detection must
+not fork a process on the main thread and must do nothing while the app is idle.
 
 The rules themselves live in `UnitChoice`, a class with no Android imports.
 Put the decision there rather than in `detect`, so it can be tested without a device.

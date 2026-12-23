@@ -47,11 +47,12 @@ public final class NwdUnit extends GenericUnit {
 
     /**
      * The firmware property says so, or the MCU stores the volume: a unit can have the MCU value without the
-     * property, and it works the same way. getprop starts a process, so this runs once per process ({@link Units}).
+     * property, and it works the same way. The properties are read once on a background thread and cached
+     * ({@link HomeSwitch#preload}), so this runs once per process ({@link Units}) and forks nothing here.
      */
     @Override public boolean detect(Context c) {
-        byProperty = UnitChoice.byProperty(HomeSwitch.getprop("ro.nwd.start.launcher.by.fw"),
-                () -> HomeSwitch.getprop(NWD_PROP));
+        byProperty = UnitChoice.byProperty(HomeSwitch.prop("ro.nwd.start.launcher.by.fw"),
+                () -> HomeSwitch.prop(NWD_PROP));
         int mcu = Settings.System.getInt(c.getContentResolver(), MCU_VOLUME, -1);
         boolean is = UnitChoice.isNwd(byProperty, mcu);
         if (is) whyRes = byProperty ? R.string.report_why_property : R.string.report_why_mcu;
@@ -180,7 +181,7 @@ public final class NwdUnit extends GenericUnit {
     /** The property decides when it marked this unit; when only the MCU value did, Android's own choice does. */
     @Override public boolean isDefaultHome(Context c) {
         if (!byProperty) return super.isDefaultHome(c);
-        return c.getPackageName().equals(HomeSwitch.getprop(NWD_PROP));
+        return c.getPackageName().equals(HomeSwitch.prop(NWD_PROP));
     }
 
     @Override public void makeDefaultHome(final HomeActivity a, Runnable done) {
@@ -189,7 +190,7 @@ public final class NwdUnit extends GenericUnit {
             return;
         }
         String me = a.getPackageName();
-        String cur = HomeSwitch.getprop(NWD_PROP);
+        String cur = HomeSwitch.prop(NWD_PROP);
         if (!cur.isEmpty() && !cur.equals(me) && !cur.equals(GOLDENDASH)) {
             prefs(a).edit().putString("nwdPrev", cur).apply();
         }
@@ -197,14 +198,14 @@ public final class NwdUnit extends GenericUnit {
                 + "; cmd package set-home-activity " + me + "/.HomeActivity";
         systemCommand(a, cmd, () -> a.runOnUiThread(() -> HomeSwitch.toast(a,
                         a.getString(R.string.homeswitch_usb_prompt))),
-                (r, out) -> a.runOnUiThread(() -> {
+                (r, out) -> HomeSwitch.refresh(NWD_PROP, () -> a.runOnUiThread(() -> {
                     done.run();
                     if (isDefaultHome(a)) {
                         HomeSwitch.toast(a, a.getString(R.string.homeswitch_is_default));
                     } else {
                         HomeSwitch.fail(a, HomeSwitch.failure(a, r));
                     }
-                }));
+                })));
     }
 
     /** Go back to the built-in launcher through the property; Broady stays installed. */
@@ -223,10 +224,13 @@ public final class NwdUnit extends GenericUnit {
                     String cmd = "setprop " + NWD_PROP + " " + prev
                             + (stock != null ? "; cmd package set-home-activity " + stock.flattenToShortString() : "")
                             + "; input keyevent KEYCODE_HOME";
-                    systemCommand(a, cmd, null, (r, out) -> a.runOnUiThread(() -> {
-                        done.run();
-                        if (r != LocalAdb.DONE) HomeSwitch.fail(a, HomeSwitch.failure(a, r));
-                    }));
+                    systemCommand(a, cmd, null, (r, out) -> {
+                        HomeSwitch.invalidate(NWD_PROP);
+                        a.runOnUiThread(() -> {
+                            done.run();
+                            if (r != LocalAdb.DONE) HomeSwitch.fail(a, HomeSwitch.failure(a, r));
+                        });
+                    });
                 })
                 .show();
     }

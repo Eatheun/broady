@@ -86,7 +86,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            applyTheme();
+            applyThemeIfAuto();
         }
     };
 
@@ -97,12 +97,14 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     private final Loc.Listener firstFix = new Loc.Listener() {
         @Override public void onLocation(Location l) {
             Loc.get(HomeActivity.this).remove(this);
-            applyTheme();
+            applyThemeIfAuto();
         }
     };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Read the system properties once, on a background thread, so the unit detection below forks nothing here.
+        HomeSwitch.preload();
         // Recovery first: crashes are marked from here on, and repeated ones turn every custom file off before any
         // card is built.
         CustomCards.startup(this);
@@ -138,6 +140,11 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
         Tiles.dropOld(this);
+        // The tile source too: the first LiveMap, built when Home attaches, would otherwise read it here.
+        Look.tiles(this);
+        // From here on, in a debug build, StrictMode reports disk and exec work on the main thread; the
+        // one-time theme, layout and tile source reads above are cached and never repeated while a screen is drawn.
+        DebugStrict.enable();
     }
 
     @Override protected void onDestroy() {
@@ -196,7 +203,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         syncLocale();
-        applyTheme();
+        applyThemeIfAuto();
     }
 
     /** The language choice from Settings. */
@@ -204,6 +211,12 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
         Env.setLangPref(this, lang);
         syncLocale();
         if (settings != null) settings.refresh();
+    }
+
+    /** The periodic theme check: only Auto has a theme that can change with the time of day or the sun. */
+    private void applyThemeIfAuto() {
+        if (!Ui.AUTO.equals(Ui.themePref(this))) return;
+        applyTheme();
     }
 
     /** Switch to the theme that should be active, if it differs: redraw the background and rebuild what is shown. */
@@ -545,7 +558,7 @@ public final class HomeActivity extends Activity implements Sidebar.Nav, Shell.N
     @Override protected void onResume() {
         super.onResume();
         syncLocale();
-        applyTheme();
+        applyThemeIfAuto();
         Loc.get(this).start();
         Media.get(this).start();
         if (settings != null) settings.refresh();

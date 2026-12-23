@@ -89,11 +89,12 @@ public final class CustomCards {
     }
 
     /**
-     * Switch recovery mode, and forget the look read so far, so the next build reads it for the new mode. Written to
-     * disk before this returns, so a crash right after cannot lose it.
+     * Switch recovery mode, and forget the look read so far, so the next build reads it for the new mode. The
+     * in-memory value changes at once, so a read right after sees it; the write to disk is queued by
+     * {@code SharedPreferences}, so this does not block the main thread.
      */
     public static void setRecovery(Context c, boolean on) {
-        prefs(c).edit().putBoolean("recovery", on).commit();
+        prefs(c).edit().putBoolean("recovery", on).apply();
         Look.reload();
         if (on) Log.w(TAG, "recovery mode on: all custom files are off");
     }
@@ -114,7 +115,7 @@ public final class CustomCards {
         SharedPreferences p = prefs(c);
         Recovery.Start start = Recovery.atStart(p.getString(CRASHES, ""), System.currentTimeMillis());
         if (start.recovery) setRecovery(c, true);
-        p.edit().putString(CRASHES, start.saved).commit();
+        p.edit().putString(CRASHES, start.saved).apply();
     }
 
     /**
@@ -140,7 +141,7 @@ public final class CustomCards {
     private static void crashed(Context c) {
         SharedPreferences p = prefs(c);
         String crashes = Recovery.atCrash(p.getString(CRASHES, ""), System.currentTimeMillis());
-        p.edit().putString(CRASHES, crashes).commit();
+        p.edit().putString(CRASHES, crashes).apply();
         Log.w(TAG, "crash marked; recent crashes: " + crashes + " (" + Recovery.MAX_CRASHES
                 + " turn recovery mode on)");
     }

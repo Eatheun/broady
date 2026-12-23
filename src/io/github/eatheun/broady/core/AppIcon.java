@@ -10,22 +10,40 @@ import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * One app's icon. Its pixels are kept only while Broady can be seen; {@link #letGo} frees them when it is hidden, and
- * the next view that draws the icon decodes them again from a PNG copy, a small fraction of their size, made when the
- * icon was drawn. Views show it through {@link #drawable}, never as a bitmap of their own, so letting go needs nothing
- * from them. PNG is lossless, so the icon looks the same afterwards. Used on the main thread, except {@link #of}, which
- * the app list loader calls on its own thread before the icon is handed over.
+ * One app's icon. Its pixels are kept only while Broady can be seen; {@link #letGo} frees them when it is hidden,
+ * and the next view that draws the icon decodes them again from a PNG copy, a small fraction of their size, made
+ * when the icon was drawn. The decode runs on a background thread, so a draw after a hide shows nothing for a frame
+ * and then redraws when the pixels are ready. Views show it through {@link #drawable}, never as a bitmap of their
+ * own, so letting go needs nothing from them. PNG is lossless, so the icon looks the same afterwards. Used on the
+ * main thread, except {@link #of}, which the app list loader calls on its own thread before the icon is handed over.
  */
 public final class AppIcon {
     /** As BitmapDrawable paints, so an icon looks as it did when views showed the bitmap itself. */
     private static final int PAINT = Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG;
+    /** One decoder, so a screen full of icons after a hide decodes in turn instead of forking a thread per icon. */
+    private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "app-icons");
+        t.setDaemon(true);
+        return t;
+    });
 
     /** The PNG copy; null in the unlikely case that none could be made, and then the pixels stay. */
     private final byte[] png;
     private final int size, density;
     private Bitmap pixels;
+    private boolean decoding, decodeTried;
+    /** Bumped by {@link #letGo}, so a decode that finishes after the icon was let go again does not keep its pixels. */
+    private int generation;
+    /** The live drawables for this icon, so a finished decode can ask each of them to draw again. */
+    private final Set<Shown> showns = Collections.synchronizedSet(
+            Collections.newSetFromMap(new WeakHashMap<Shown, Boolean>()));
 
     private AppIcon(byte[] png, Bitmap drawn) {
         this.png = png;
@@ -34,7 +52,7 @@ public final class AppIcon {
         pixels = drawn;
     }
 
-    /** The icon drawn into this square bitmap, which it then owns. */
+    /** The icon drawn into this square bitmap, which it then owns. Off the main thread: it PNG-encodes the icon. */
     static AppIcon of(Bitmap drawn) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         return new AppIcon(drawn.compress(Bitmap.CompressFormat.PNG, 100, out) ? out.toByteArray() : null, drawn);
@@ -42,23 +60,41 @@ public final class AppIcon {
 
     /** A drawable for one view: each view needs its own, as a drawable has one size and one owner. */
     public Drawable drawable(Resources res) {
-        return new Shown(res.getDisplayMetrics().densityDpi);
+        Shown s = new Shown(res.getDisplayMetrics().densityDpi);
+        showns.add(s);
+        return s;
     }
 
     /**
      * Free the pixels; true when there were any. Nothing outside this class holds them, and a frame Android still has
      * to draw keeps its own reference until it is done.
      */
-    boolean letGo() {
+    synchronized boolean letGo() {
         if (pixels == null || png == null) return false;
         pixels.recycle();
         pixels = null;
+        decodeTried = false;
+        generation++;
         return true;
     }
 
-    private Bitmap pixels() {
-        if (pixels == null) pixels = BitmapFactory.decodeByteArray(png, 0, png.length);
-        return pixels;
+    /** The pixels, or null while a background decode is on its way; the draw then draws nothing and waits for the redraw. */
+    private synchronized Bitmap pixels() {
+        if (pixels != null || png == null || decodeTried || decoding) return pixels;
+        decoding = true;
+        final int gen = generation;
+        final byte[] copy = png;
+        DECODER.execute(() -> {
+            Bitmap b = BitmapFactory.decodeByteArray(copy, 0, copy.length);
+            synchronized (AppIcon.this) {
+                decoding = false;
+                decodeTried = true;
+                if (b != null && gen == generation) pixels = b;
+                else if (b != null) b.recycle();
+            }
+            for (Shown s : showns.toArray(new Shown[0])) s.invalidateSelf();
+        });
+        return null;
     }
 
     /** The icon as a view shows it, the same size and paint as a BitmapDrawable of its pixels. */

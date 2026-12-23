@@ -73,7 +73,7 @@ public final class UnitInfo {
 
     /** The kind of launcher the firmware property names, never its package; "" when the property is empty. */
     private static String launcher(Context c) {
-        String pkg = HomeSwitch.getprop(NwdUnit.NWD_PROP);
+        String pkg = HomeSwitch.prop(NwdUnit.NWD_PROP);
         if (pkg.isEmpty()) return "";
         if (pkg.equals(c.getPackageName())) return c.getString(R.string.app_name);
         return c.getString(pkg.equals(NwdUnit.STOCK_HOME) ? R.string.report_launcher_stock

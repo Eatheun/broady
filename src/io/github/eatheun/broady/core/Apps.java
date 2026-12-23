@@ -30,8 +30,9 @@ import java.util.Set;
 
 /**
  * The installed app list with icons, category (Navigation/Media/System), hidden apps and open counts.
- * Loaded on a background thread and reloaded automatically when an app is installed, updated or removed.
- * While Broady is hidden the icons keep no pixels ({@link #letGo}); each is decoded again when it is next drawn.
+ * Loaded on a background thread, including the PNG copy each icon keeps, and reloaded automatically when an app
+ * is installed, updated or removed. While Broady is hidden the icons keep no pixels ({@link #letGo}); each is
+ * decoded again, on a background thread, when it is next drawn.
  */
 public final class Apps {
     public static final int OTHER = 0, NAV = 1, MEDIA = 2, SYSTEM = 3;
