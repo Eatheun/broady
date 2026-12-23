@@ -56,6 +56,8 @@ public final class Look {
     private static TileSource tiles;
     /** The user's files as read from Broady's folder, by name; a name with no entry is read when it is next needed. */
     private static final Map<String, UserFile> files = new HashMap<>();
+    /** How many times the files were forgotten ({@link #reload}), so a {@link #preload} sees one made while it read. */
+    private static int generation;
 
     /** A user's file: whether it is in Broady's folder, and its text, null when there is none or it does not read. */
     private static final class UserFile {
@@ -109,12 +111,17 @@ public final class Look {
 
     /**
      * Read the user's files now, on the calling thread, in place of those read before: the next theme, layout and tile
-     * source are made from these and read none. Nothing waits on the look while the files are read.
+     * source are made from these and read none. Nothing waits on the look while the files are read. When the files are
+     * forgotten while they are read, by recovery mode switching for one, what was read is dropped, so the look is read
+     * again for the state that came with it.
      */
     public static void preload(Context c) {
+        int from;
+        synchronized (Look.class) { from = generation; }
         Map<String, UserFile> read = new HashMap<>();
         for (String name : new String[] {THEME_NAME, LAYOUT_NAME, TILES_NAME}) read.put(name, readUser(c, name));
         synchronized (Look.class) {
+            if (from != generation) return;
             reload();
             files.putAll(read);
         }
@@ -122,6 +129,7 @@ public final class Look {
 
     /** Forget the files, so the next {@link #theme(Context)}, {@link #layout} and {@link #tiles} read them again. */
     public static synchronized void reload() {
+        generation++;
         theme = null;
         layout = null;
         layoutW = layoutH = -1;
