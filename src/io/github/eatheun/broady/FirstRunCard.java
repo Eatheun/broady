@@ -25,9 +25,9 @@ import io.github.eatheun.broady.units.Units;
  * fresh install and again when a grant Broady had is taken back ({@link FirstRun}). It is built only while it is up,
  * and its preview draws the layout Home has already read for its size, so nothing is read for it.
  *
- * <p>The layout pick shows the layout Home uses, as {@link Look} picks it: the user's own layout.json when it reads and
- * fits the screen, otherwise the built-in one, or the built-in fallback when that does not fit. There is nothing to
- * choose yet.
+ * <p>The layout pick shows the layout Home uses, as {@link Look} picks it: the user's own layout.json when there is one,
+ * otherwise the built-in one, and the built-in fallback when that one does not read or fit the screen. There is
+ * nothing to choose yet.
  */
 final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     /** The card on the 1280x720 stage, its grant rows, buttons and layout preview, in design units. */

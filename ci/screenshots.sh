@@ -12,14 +12,14 @@
 #
 # Last, the look files. A layout.json put in Broady's own folder must change Home; a
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the
-# built-in fallback layout, Column, and Home must still open; and a damaged setting that makes the shortcuts card throw as it is attached must
-# leave that card out, and Home must still open. Then the custom cards: a broken
-# card.json and a card whose script throws must leave Home up, a card whose script loops
-# forever, once its page has loaded or from the start, must be taken off with Home still
-# usable, "Not now" must leave a note that asks again on a tap, "Not now" on the system
-# command warning must still approve the rest of a card, a card's web view must live only
-# while the card is on screen, and recovery mode must use the built-in look whatever files
-# are in Broady's folder.
+# built-in fallback layout, Column, and Home must still open; and a damaged setting that
+# makes the shortcuts card throw as it is attached must leave that card out, and Home must
+# still open. Then the custom cards: a broken card.json and a card whose script throws
+# must leave Home up, a card whose script loops forever, once its page has loaded or from
+# the start, must be taken off with Home still usable, "Not now" must leave a note that
+# asks again on a tap, "Not now" on the system command warning must still approve the rest
+# of a card, a card's web view must live only while the card is on screen, and recovery
+# mode must use the built-in look whatever files are in Broady's folder.
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
