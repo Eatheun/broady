@@ -4,8 +4,9 @@
 #
 # Use: bash ci/perf.sh
 #   Builds the APK first when build/broady.apk is missing, installs it,
-#   clears its data, closes the first-run card that the first start
-#   shows, primes Home once with a GPS fix, then measures, in order:
+#   clears its data, puts made-up map tiles in Broady's folder, closes
+#   the first-run card that the first start shows, primes Home once with
+#   a GPS fix, then measures, in order:
 #     cold start      median of 8 `am start -W` TotalTime values after
 #                     force-stop and a cache drop, each one a COLD launch,
 #                     before notification access is allowed: Home starts
@@ -14,7 +15,9 @@
 #     hot start       median of 5 starts from Settings, each one a HOT
 #                     launch
 #     memory on Home  TOTAL PSS after 90 s on Home, and the view count
-#     memory hidden   TOTAL PSS after 60 s behind Settings
+#     memory hidden   TOTAL PSS after 60 s behind Settings, and what
+#                     Broady logs that it let go of as it was hidden,
+#                     which must include map tiles
 #     parked          frames over 60 s on Home with a GPS fix a second
 #                     that jitters by under a pixel, as a parked car's
 #                     does: all of Broady's frames, and the map's own,
@@ -32,15 +35,18 @@
 #   are checked against their budgets in ci/perf-budgets; cold and hot
 #   start, all frames while parked and janky frames are printed as
 #   report-only, with no budget. The script exits non-zero when a
-#   checked value is over budget, or when a measurement cannot be taken
-#   at all.
+#   checked value is over budget, when a measurement cannot be taken at
+#   all, or when Broady lets go of no map tiles as it is hidden.
 #
 # Every run starts from the same state: Broady's data is cleared after
 # install, so no saved fix, weather or settings carry over from an
 # earlier run, and Home gets a GPS fix at the drive's start point before
-# the cold starts. Broady ships no map tile source, so Home's map is the
-# plain backdrop with the position in every phase. The header of ci/perf-budgets names the runs that set
-# the budgets and the margin each budget adds to them, and says why the
+# the cold starts. Broady ships no map tile source; as the screenshot run
+# does, perf.sh puts made-up tiles from ci/maptiles.py around the start
+# point in Broady's folder and names them in tiles.json, so Home's map has
+# tiles in memory and the hidden phase lets go of them. Nothing is
+# downloaded. The header of ci/perf-budgets names the runs that set the
+# budgets and the margin each budget adds to them, and says why the
 # timing metrics are report-only.
 #
 # The harness runs only on the emulator and checks that it is one before
@@ -278,6 +284,18 @@ adb shell cmd notification disallow_listener "$LISTENER" || fail "could not disa
 # Ahead-of-time, as build.sh install does: background dexopt waits for the device to be idle.
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
+# ---------- map tiles in Broady's folder ----------
+# Put there after its data is cleared, which empties the folder, and before Broady first starts.
+log "putting made-up map tiles in Broady's folder"
+LOOK="/sdcard/Android/data/$PKG/files"
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+python3 "$HERE/maptiles.py" "$TMP/tiles" "$START_LAT" "$START_LON" >/dev/null || fail "could not draw the test tiles"
+printf '%s\n' '{"url": "tiles/{z}/{x}/{y}.png", "attribution": "Test tiles"}' > "$TMP/tiles.json"
+adb shell mkdir -p "$LOOK" >/dev/null || fail "could not make Broady's folder: $LOOK"
+adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test tiles in Broady's folder"
+adb push "$TMP/tiles.json" "$LOOK/tiles.json" >/dev/null || fail "could not put tiles.json in Broady's folder"
+
 # ---------- the same starting state on every run ----------
 # With its data cleared, Broady starts on the first-run card over Home. Done closes it, as
 # a driver who leaves the rest for later would; it stays closed while nothing Broady had is
@@ -345,12 +363,20 @@ views=$(views_count "$OUT/meminfo.txt")
 record views "$views"
 
 log "hidden behind Settings for ${HIDDEN_SECONDS} s"
+adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
 sleep "$HIDDEN_SECONDS"
 adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo-bg.txt" || fail "dumpsys meminfo failed while hidden"
 hidden_kb=$(mem_total_kb "$OUT/meminfo-bg.txt")
 hidden_mb=$(decimal "$hidden_kb" 1000)
 record mem_hidden_mb "$hidden_mb"
+# onStop lets go first; a later onTrimMemory finds nothing left to let go of.
+adb logcat -d -s Broady:I > "$OUT/hidden-log.txt" || fail "could not read the log while hidden"
+let_go=$(grep -m1 -oE 'hidden: let go of [0-9]+ map tiles and [0-9]+ app icons' "$OUT/hidden-log.txt") ||
+    fail "Broady did not log what it let go of as it was hidden"
+log "$let_go"
+[ "$(printf '%s\n' "$let_go" | awk '{print $5}')" -gt 0 ] ||
+    fail "Broady let go of no map tiles as it was hidden, so Home's map had none in memory"
 adb shell am start -n "$ACT" >/dev/null || true
 sleep 3
 

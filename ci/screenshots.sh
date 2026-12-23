@@ -537,7 +537,8 @@ apply_prefs lang=en
 # or Broady's folder. The shortcuts show app icons, so Home must look the same as before it was
 # hidden. The shell along the top is left out of the comparison, because the clock and date change
 # with the time; it ends above row 100 on this screen. No tiles.json is set yet, so there is no
-# tile to let go of here; ci/perf.sh measures the memory that is freed.
+# tile to let go of here; ci/perf.sh hides Home with tiles loaded from Broady's folder and
+# measures what is freed, tiles and icons.
 log "Home hidden behind another app, and shown again"
 open_app
 shot home-before-hidden shortcuts_title
