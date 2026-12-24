@@ -75,8 +75,8 @@ public final class LayoutFile {
     /** The items every shell holds, since the shell is the only way to Home, All Apps and Settings. */
     private static final String[] NEEDED = {"home", "apps", "settings"};
     /**
-     * The items a shell can hold. {@code favourites} is the first 4 saved shortcut slots, and {@code favourites:<n>}
-     * the first n, 1 to 6.
+     * The items a shell can hold. {@code favourites} is the 4 apps of the Shortcuts card, and {@code favourites:<n>}
+     * the first n of the saved ones, 1 to 6, the card's before the rest.
      */
     public static final String[] ITEMS = {"home", "maps", "music", "apps", "settings", "clock", "weather", "volume",
         "brightness", "links", "favourites", "volume-down", "volume-up"};

@@ -121,6 +121,12 @@ public class SpeedPanelTextTest {
         fits(CONDITIONS, 200 - 66, 32);
     }
 
+    /** The Location row in Settings, on a screen 1024 units wide with the shell down its side, at the large text size. */
+    @Test public void theLocationRowFitsOneLineAtTheLargeSize() throws Exception {
+        float row = 1024 - 24 - 128;
+        fits(new String[] {"settings_location_desc"}, (row - 2 * 28 - 200 - 24) / LARGE, 32);
+    }
+
     /** Each of {@code keys}, in every strings.xml, wrapped at {@code width} fits the lines {@code height} holds. */
     private static void fits(String[] keys, float width, float height) throws Exception {
         int lines = lines(height);

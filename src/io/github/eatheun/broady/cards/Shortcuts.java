@@ -33,12 +33,22 @@ public final class Shortcuts {
 
     /** The slots the Shortcuts card shows, ascending ({@link ShortcutSlots#shown}). Nothing saved is changed. */
     public static int[] shown(Context c) {
+        return ShortcutSlots.shown(holds(c));
+    }
+
+    /** The slots of the shell's first {@code n} favourites ({@link ShortcutSlots#favourites}). Nothing saved is changed. */
+    public static int[] favourites(Context c, int n) {
+        return ShortcutSlots.favourites(holds(c), n);
+    }
+
+    /** What each slot holds, as {@link ShortcutSlots} names it. */
+    private static int[] holds(Context c) {
         int[] holds = new int[N];
         for (int i = 0; i < N; i++) {
             holds[i] = get(c, i) == null ? ShortcutSlots.EMPTY
                     : prefs(c).contains("s" + i) ? ShortcutSlots.SAVED : ShortcutSlots.DEFAULT;
         }
-        return ShortcutSlots.shown(holds);
+        return holds;
     }
 
     private static Apps.App fallback(Apps apps, int i) {

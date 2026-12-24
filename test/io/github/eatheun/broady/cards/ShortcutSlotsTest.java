@@ -13,13 +13,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Arrays;
 
 import org.junit.Test;
 
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.TextFit;
 
-/** Which saved shortcuts the card shows, and that the names of common apps fit its cells. */
+/** Which saved shortcuts the card and the favourites show, and that the names of common apps fit its cells. */
 public class ShortcutSlotsTest {
     private static void shows(int[] holds, int... slots) {
         assertArrayEquals(slots, ShortcutSlots.shown(holds));
@@ -43,6 +44,42 @@ public class ShortcutSlotsTest {
     @Test public void theShownSlotsKeepTheirOrder() {
         shows(new int[] {EMPTY, SAVED, SAVED, SAVED, EMPTY, EMPTY}, 0, 1, 2, 3);
         shows(new int[] {EMPTY, EMPTY, DEFAULT, EMPTY, EMPTY, SAVED}, 0, 1, 2, 5);
+    }
+
+    private static void favourites(int[] holds, int... slots) {
+        assertArrayEquals(slots, ShortcutSlots.favourites(holds, slots.length));
+    }
+
+    @Test public void theFavouritesFillTheGapsAsTheCardDoes() {
+        favourites(new int[] {EMPTY, SAVED, EMPTY, SAVED, SAVED, SAVED}, 1, 3, 4, 5);
+        favourites(new int[] {DEFAULT, DEFAULT, DEFAULT, DEFAULT, DEFAULT, SAVED}, 0, 1, 2, 5);
+        favourites(new int[] {EMPTY, SAVED, EMPTY, DEFAULT, EMPTY, EMPTY}, 1, 3, 0, 2);
+    }
+
+    @Test public void moreFavouritesThanTheCardShowsComeAfterItsOwn() {
+        favourites(new int[] {SAVED, DEFAULT, SAVED, DEFAULT, SAVED, SAVED}, 0, 2, 4, 5, 1, 3);
+        favourites(new int[] {SAVED, SAVED, SAVED, SAVED, SAVED, SAVED}, 0, 1, 2, 3, 4);
+        favourites(new int[] {EMPTY, SAVED, SAVED, SAVED, SAVED, SAVED}, 1, 2, 3, 4, 5, 0);
+    }
+
+    /** Whatever the six slots hold, and however many favourites a layout asks for. */
+    @Test public void theFavouritesAndTheCardShowTheSameAppsInTheSameOrder() {
+        for (int code = 0; code < 729; code++) {
+            int[] holds = new int[6];
+            for (int i = 0, rest = code; i < 6; i++, rest /= 3) holds[i] = rest % 3;
+            int[] saved = holds.clone(), card = apps(holds, ShortcutSlots.shown(holds));
+            for (int n = 1; n <= 6; n++) {
+                int[] bar = apps(holds, ShortcutSlots.favourites(holds, n));
+                int both = Math.min(n, card.length);
+                assertArrayEquals(n + " of " + Arrays.toString(holds), Arrays.copyOf(card, both), Arrays.copyOf(bar, both));
+            }
+            assertArrayEquals("nothing saved is changed", saved, holds);
+        }
+    }
+
+    /** Those of {@code slots} that hold an app. */
+    private static int[] apps(int[] holds, int[] slots) {
+        return Arrays.stream(slots).filter(i -> holds[i] != EMPTY).toArray();
     }
 
     @Test public void shortNamesFitWholeOnTheNarrowestCard() {

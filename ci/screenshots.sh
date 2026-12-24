@@ -1029,11 +1029,12 @@ layout_shot column-1024x600 column 1024 600 no "Home layout Column, variant 1, a
 
 # No curated layout has the shortcuts card on that screen, but a layout of one's own can. Five of the
 # six slots are saved here, the first left empty: the card must show the first four picks and not the
-# fifth, and what is saved must stay as it is, the pick that is not shown too. The picks are apps of the
+# fifth, the favourites in the shell the same four in the same order, and what is saved must stay as it
+# is, the pick that is not shown too. The picks are apps of the
 # emulator's image, with the names Android gives them.
 log "more saved shortcuts than the card shows, at 1024x600"
 SHORTCUTS="$TMP/shortcuts-layout.json"
-printf '%s\n' '{"format": 2, "name": "Shortcuts", "shell": {"edge": "top", "items": ["home", "apps", "settings"]}, "home": [{"card": "shortcuts", "col": 1, "row": 1, "cols": 4, "rows": 4}]}' > "$SHORTCUTS"
+printf '%s\n' '{"format": 2, "name": "Shortcuts", "shell": {"edge": "top", "items": ["home", "apps", "settings", "favourites"]}, "home": [{"card": "shortcuts", "col": 1, "row": 1, "cols": 4, "rows": 4}]}' > "$SHORTCUTS"
 SAVED_PREFS="$(dirname "$PREFS")/shortcuts.xml"
 names=(Chrome Drive Gmail Maps Messages)
 packages=(com.android.chrome com.google.android.apps.docs com.google.android.gm com.google.android.apps.maps
@@ -1056,6 +1057,17 @@ for text in normal large; do
         python3 "$HERE/expecttext.py" "$name" || fail "the shortcuts card does not show $name, one of its first four picks"
     done
     ! python3 "$HERE/expecttext.py" "${names[4]}" 2>/dev/null || fail "the shortcuts card shows ${names[4]}, its fifth pick"
+    PYTHONPATH="$HERE" python3 - "${names[@]}" <<'PY' || fail "the favourites are not the shortcuts card's apps in its order"
+import sys
+from tapbytext import dump, nodes
+names = sys.argv[1:]
+apps = [v for v in nodes(dump()) if v["content-desc"] in names]
+# The shell is 96 pixels deep on this screen; the card is under it.
+bar = [v["content-desc"] for v in sorted(apps, key=lambda v: v["bounds"][0]) if v["bounds"][1] < 96]
+card = [v["content-desc"] for v in sorted(apps, key=lambda v: (v["bounds"][1], v["bounds"][0])) if v["bounds"][1] >= 96]
+print("favourites %s, shortcuts card %s" % (bar, card))
+sys.exit(not bar == card == names[:4])
+PY
 done
 adb shell cat "$SAVED_PREFS" | tr -d '\r' | cmp - "$TMP/shortcuts.xml" || fail "Home changed the saved shortcuts"
 adb shell am force-stop "$PKG"
