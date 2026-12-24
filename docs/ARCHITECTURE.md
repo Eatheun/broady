@@ -357,7 +357,7 @@ User settings live in shared preferences, one file per area: `ui` (theme, picked
 speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
 app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (the
-learned MCU maximum and method), `weather` (the last result), `fix` (the last position, which `Loc`
+learned maximum, and whether the volume request worked), `weather` (the last result), `fix` (the last position, which `Loc`
 saves for the next start), `cards` (custom-card approvals, recent crashes and recovery mode;
 developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done, and the
 grants Broady had then and since). Each is opened through the application context (`Prefs.get`), and
@@ -381,9 +381,10 @@ in a debug build only too; a release build gets a class of that name that does n
   once that dialog has come back without Broady, `set-home-activity` over `LocalAdb` first, then
   Android's home settings.
 - `NwdUnit` extends it and holds everything specific to the NWD K2401 firmware: the
-  `persist.nwd.launcher.default` property the firmware reads at boot, the MCU volume and its knob
-  broadcast, and the volume stepping. `VolumeSteps` holds the stepping rules as pure code and
-  remembers which method moved the volume.
+  `persist.nwd.launcher.default` property the firmware reads at boot, the stored volume the
+  knob also moves, the broadcast that asks the firmware for another level, and the volume stepping.
+  `VolumeSteps` holds the stepping rules as pure code: one level at a time, and a change made
+  elsewhere ends the target.
 - `UnitChoice` holds the detection rules as pure code with no Android imports, so unit selection is
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
@@ -420,7 +421,8 @@ break and needs no device:
   least a pixel, when a fix is saved, and the muted tile colours from the theme.
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
   address.
-- `VolumeSteps` - the order of the volume methods and what is learned from them, and that quick taps on the
+- `VolumeSteps` - that each volume request is one level from the stored one and inside the range, that a turn
+  of the knob on the way ends the target, what is learned from an ignored request, and that quick taps on the
   shell's minus and plus add up while the level the unit reports lags behind them.
 - `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a step
   is whole levels of the unit and at least one, that a press is a tap until it moves past the touch slop, and

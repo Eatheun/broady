@@ -40,6 +40,7 @@
     <string name="toast_saved_shortcut">%1$s saved as shortcut %2$d, not on the Shortcuts card</string>
     <string name="toast_no_hidden">No hidden apps</string>
     <string name="toast_volume_mcu">Broady cannot set this head unit\'s volume yet. Use the knob or steering wheel buttons.</string>
+    <string name="toast_volume_call">Broady cannot change the volume during a call. Use the knob or steering wheel buttons.</string>
     <string name="toast_brightness_perm">Allow \"Modify system settings\" so brightness applies in every app</string>
 
     <!-- All Apps screen -->

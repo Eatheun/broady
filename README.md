@@ -40,7 +40,7 @@ described under [Languages and accessibility](#languages-and-accessibility).
 | Card | What it does |
 |---|---|
 | Shell | Home's one bar, on the edge its layout names, across the top in the built-in layout: Home, Maps, music, All Apps and Settings as icons, the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. A layout may also give it favourites, the same apps in the same order as the Shortcuts card, and a minus and a plus for the volume, as Dock does. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
-| Volume and brightness | The shell's Volume and Brightness buttons each show their level and open a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. A minus and a plus in the shell move the volume by the same step for each tap. On an NWD head unit the real volume lives in the MCU, so Broady moves the volume one click at a time like the knob does. |
+| Volume and brightness | The shell's Volume and Brightness buttons each show their level and open a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. A minus and a plus in the shell move the volume by the same step for each tap. On an NWD head unit Broady asks the firmware for its real volume, as the unit's own slider does, one level at a time, and leaves it alone during a call. This is not tested on the unit yet. |
 | Map | The map fills the screen, with no card border; the panels below float over it. It is centred on your position, with a car marker, and the last position is kept, so the map shows it as soon as the unit starts, even with GPS off. Broady ships no map tiles: with no tile source set, the map is a plain backdrop in the theme's map colour with the car marker. With a source you set in `tiles.json` (below), it shows those tiles, muted in the theme's colours. It draws again only when the picture changes, so a parked car costs no map frames. |
 | Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
 | Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
@@ -144,10 +144,11 @@ units yet:
 
 | Unit | Report for GoldenDash |
 |---|---|
-| Audioteq AQ-A9 (NWD K2401) | Home, player, turn hints and brightness tested. MCU volume not yet tested. |
+| Audioteq AQ-A9 (NWD K2401) | Home, player, turn hints and brightness tested. Volume not tested. |
 | Peerless AI Box (Cello Audio) | Reported working by a user. |
 
-The NWD handling covers two things: choosing the launcher at boot and the MCU volume. Unit-specific
+The NWD handling covers two things: choosing the launcher at boot and setting the unit's real
+volume through the firmware's own volume request (not tested on the unit yet). Unit-specific
 code lives in one package, `units`, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) says where
 each part is; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) is the guide for another unit.
 
