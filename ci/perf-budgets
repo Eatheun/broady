@@ -16,69 +16,41 @@
 # frames on the first run, and 840 ms and 182 ms on the second. Up to
 # PR 17, cold_start_ms was `am start -W` TotalTime, the time to the
 # window's first frame; from F5 on it is the time to the first frame that
-# draws Home, so it does not compare with the cold starts recorded below.
+# draws Home, so it does not compare with cold starts measured before it.
 #
-# Each budget is set from two full runs of ci/perf.sh in CI's
-# "Performance budgets" job on a GitHub runner (the API 29 emulator at
-# 1280x720, 160 dpi, with CPU drawing).
+# Each budget is set from full runs of ci/perf.sh in CI's "Performance
+# budgets" job on a GitHub runner (the API 29 emulator at 1280x720,
+# 160 dpi, with CPU drawing).
 #
-# The view count and APK size, for the build at PR 17, in
-# https://github.com/Eatheun/broady/actions/runs/51395895022, which
-# measured PR 20's first commit. That commit changes no file, so the build
-# is main's at 0f91a5a, after PR 17:
-#   run 1, job 158802271120: cold_start_ms=1440 hot_start_ms=105 mem_home_mb=29.2 mem_hidden_mb=24.5 views=89 janky_drive_pct=11.6 janky_drive_music_nav_pct=1.1 apk_kb=169.8
-#   run 2, the run's re-run, job 158818172185: cold_start_ms=1845 hot_start_ms=170 mem_home_mb=35.5 mem_hidden_mb=31.7 views=89 janky_drive_pct=38.0 janky_drive_music_nav_pct=30.8 apk_kb=169.8
+# Memory, the view count and APK size are set from three readings with F5,
+# F6 and the fixed memory state in. Two are of the build at 31f462b, the
+# job and its re-run in
+# https://github.com/Eatheun/broady/actions/runs/51620374356:
+#   job 159554429227: cold_start_ms=724 hot_start_ms=158 mem_home_mb=23.9 mem_hidden_mb=20.0 views=83 janky_drive_pct=26.4 janky_drive_music_nav_pct=12.6 apk_kb=165.7
+#   job 159570039748: cold_start_ms=573 hot_start_ms=126 mem_home_mb=24.3 mem_hidden_mb=20.0 views=83 janky_drive_pct=21.1 janky_drive_music_nav_pct=2.7 apk_kb=165.7
+# The third is of the build at c2bf26f, whose APK is larger, in
+# https://github.com/Eatheun/broady/actions/runs/51626993730:
+#   job 159576637024: cold_start_ms=786 hot_start_ms=154 mem_home_mb=24.0 mem_hidden_mb=20.0 views=83 janky_drive_pct=29.6 janky_drive_music_nav_pct=13.7 apk_kb=169.8
 #
-# Memory on Home and hidden is not set from those two runs: their worse
-# values would make budgets of 39 and 35 MB, above the 37 and 27 MB below,
-# and a budget is not loosened. Run 2 measured mem_hidden_mb=31.7, over
-# its budget. The two budgets stay as set from
-# https://github.com/Eatheun/broady/actions/runs/51172866469, which
-# measured PR 17 at c339b05, before it was rebased onto PR 18 and PR 19
-# and before its APK was shrunk:
-#   run 1, job 158047022549: cold_start_ms=1725 hot_start_ms=128 mem_home_mb=27.4 mem_hidden_mb=22.4 views=85 janky_drive_pct=18.5 janky_drive_music_nav_pct=0.0 apk_kb=174.4
-#   run 2, the run's re-run, job 158060800336: cold_start_ms=1512 hot_start_ms=88 mem_home_mb=33.4 mem_hidden_mb=24.2 views=85 janky_drive_pct=4.3 janky_drive_music_nav_pct=0.0 apk_kb=174.4
-#
-# Each budget is the worse (larger) value of the two runs plus a margin
-# for emulator noise: memory on Home and hidden x1.10, rounded to a whole
-# MB; views +3; APK size x1.02, rounded down to a whole KB.
+# Each budget is the worst (largest) reading plus a margin: memory on Home
+# and hidden x1.10, rounded to a whole MB; views +3; APK size x1.02,
+# rounded down to a whole KB. That leaves 2 MB or more over the worst
+# memory reading; five runs of one build, 9e70e7c's, spread by 0.5 MB at
+# most, in
+# https://github.com/Eatheun/broady/actions/runs/51609304677.
 #
 # A pull request that sets or changes a budget says which runs set it.
 # Tighten a budget in place as a later foundation PR lands and the number
 # really falls; do not loosen one to make a run pass.
-#
-# F5 keeps the values below until its own build's two runs in CI's
-# "Performance budgets" job are in; then each budget whose number those
-# runs show has fallen is tightened from them by the rule above, and none
-# is loosened.
-#
-# F6 adds the CPU tick counts to the drive with music and navigation as
-# report-only numbers; they have no budget. The values below stay until
-# F6's own build's two runs in CI's "Performance budgets" job are in;
-# then each budget whose number those runs show has fallen is tightened
-# from them by the rule above, and none is loosened.
 #
 # map_frames_parked is a count, not a measurement: the frames the map
 # draws over 60 s parked on Home, with a GPS fix a second that jitters by
 # under a pixel. It is not set from runs and has no margin. The map draws
 # again only when its picture changes, so a parked car draws none (F11).
 #
-# The memory numbers above were read before ci/perf.sh fixed the state it
-# reads memory in: huge pages, swapping and garbage not yet collected moved
-# them by several MB from run to run. With the state fixed they read lower
-# and steady, so they do not compare with the ones above: five runs of one
-# build, 9e70e7c's, in
-# https://github.com/Eatheun/broady/actions/runs/51609304677 read
-# mem_home_mb 23.7 to 24.1 and mem_hidden_mb 19.7 to 20.2. The two memory
-# budgets stay as they are until they are tightened from runs of the new
-# reading. Until then the check lets a good deal through: the same build
-# holding 10 MB more passed there, at 30.1 and 26.0, and failed holding
-# 12, 16 or 24 MB more, in
-# https://github.com/Eatheun/broady/actions/runs/51611580137.
-#
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
-mem_home_mb=37
-mem_hidden_mb=27
-views=92
+mem_home_mb=27
+mem_hidden_mb=22
+views=86
 map_frames_parked=0
 apk_kb=173
