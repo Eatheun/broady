@@ -183,7 +183,8 @@ jobs:
       # ci/drawer.sh times opening All Apps and checks that hidden pages are not built, that
       # recent apps lead and that search is off while the car moves.
       # ci/boot.sh boots with Broady as the home screen and checks that Android starts it before it
-      # unlocks the user, asking nothing, and that Home comes up with its settings after that.
+      # unlocks the user, asking nothing, that Home comes up with its settings after that, and that
+      # Broady stays the default home app, also beside one that cannot run before the unlock.
       - name: ${{ matrix.name }} on an Android 10 emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:

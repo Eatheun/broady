@@ -8,7 +8,8 @@
 # Use: bash ci/boot.sh
 #   Builds the APK first when build/broady.apk is missing, and the same sources without directBootAware, the control.
 #   Installs two bare home apps that can run before the unlock, as a head unit's own launchers can, and the control;
-#   makes Broady the home screen, with the dark theme saved and a layout.json in its folder; then boots four times:
+#   disables the emulator's own home apps, which may not be able to; makes Broady the home screen, with the dark theme
+#   saved and a layout.json in its folder; then boots six times:
 #     control, PIN     the user stays locked until the PIN is typed. Android must not offer Broady and must ask
 #                      instead, which is the fault; once unlocked, Broady must be the default again
 #     control, no PIN  as on a head unit with no screen lock: Android must ask, without Broady in the list
@@ -16,11 +17,16 @@
 #                      killed three times then, as often as crashes turn recovery mode on. After the PIN, Home must
 #                      come up in the saved theme and layout, with no setting changed and no crash counted
 #     Broady, no PIN   Broady must be the home screen from before the unlock, with nothing asked, and draw Home after it
+#     extra home, twice, with the PIN  the same with a third home app installed, one that cannot run before the unlock,
+#                      so Android offers more home apps after it than before
+#   After the unlock of every boot with Broady, and after one more HOME press, Broady must still be the default home app.
+#   The first two of them are the case with only home apps that can run before the unlock. The home apps offered are
+#   printed before and after the unlock, but for the boots with no PIN, where the time before it is too short to ask.
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default). The script exits non-zero when a check
 #   fails, and also when the emulator does not keep the user locked, as then nothing was tested.
 #
-# The emulator must already be running, on an image that allows `adb root` (google_apis). The script sets a PIN and
-# reboots it, so it has a CI job of its own.
+# The emulator must already be running, on an image that allows `adb root` (google_apis). The script leaves it with a
+# PIN and without its own home apps, and reboots it, so it has a CI job of its own.
 set -euo pipefail
 
 PKG=io.github.eatheun.broady
@@ -88,8 +94,13 @@ in_state() { [ "$(user_state)" = "$1" ]; }
 # The home activity Android starts now: a home app's, or its own chooser.
 home_now() { adb shell cmd package resolve-activity --brief "${HOME_INTENT[@]}" | tr -d '\r' | tail -1; }
 home_is() { [ "$(home_now)" = "$1" ]; }
-# Every home activity Android offers now.
-homes() { adb shell cmd package query-activities --brief "${HOME_INTENT[@]}" | tr -d '\r'; }
+# Every home activity Android offers now, one to a line.
+homes() { adb shell cmd package query-activities --brief "${HOME_INTENT[@]}" | tr -d '\r' | grep -oE '[^ ]+/[^ ]+' | sort; }
+offered() { # offered <boot> <before|after>: print and keep the home apps Android offers now
+    homes > "$OUT/$1-homes-$2.txt" || fail "$1: Android offers no home app $2 the unlock"
+    echo "$1: the home apps offered $2 the unlock:"
+    sed 's/^/    /' "$OUT/$1-homes-$2.txt"
+}
 
 # This boot's log, in a file, so each check reads the same lines.
 read_log() { adb logcat -d -v threadtime | tr -d '\r' > "$OUT/$1-log.txt" || fail "could not read the log"; }
@@ -184,7 +195,7 @@ sed '/android:directBootAware="true"/d' "$ROOT/AndroidManifest.xml" > "$TMP/cont
 bash "$TMP/control/build.sh" >/dev/null || fail "the control did not build"
 
 # A home app with no code of its own: its one activity is Android's empty one.
-home_app() { # home_app <package> <name>
+home_app() { # home_app <package> <name> <directBootAware: true or false>
     local bt=${BT:-} jar=${JAR:-}
     [ -n "$bt" ] || bt=$(ls -d "$SDK"/build-tools/*/ | tail -1)
     [ -n "$jar" ] || jar=$(ls "$SDK"/platforms/android-*/android.jar | tail -1)
@@ -192,7 +203,7 @@ home_app() { # home_app <package> <name>
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$1">
     <application android:label="$2" android:hasCode="false">
-        <activity android:name="android.app.Activity" android:directBootAware="true">
+        <activity android:name="android.app.Activity" android:directBootAware="$3">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -209,8 +220,18 @@ XML
         --ks-pass "file:$ROOT/.keys/broady-dev-keystore-pass" "$TMP/$1.apk" || fail "the test home app $1 was not signed"
     adb install -r "$TMP/$1.apk" >/dev/null || fail "could not install the test home app $1"
 }
-home_app io.github.eatheun.testhome.one "Test home one"
-home_app io.github.eatheun.testhome.two "Test home two"
+home_app io.github.eatheun.testhome.one "Test home one" true
+home_app io.github.eatheun.testhome.two "Test home two" true
+
+log "disabling the emulator's own home apps"
+own=$(homes | cut -d/ -f1 | sort -u) || fail "Android offers no home app"
+for app in $own; do
+    case $app in
+        # Settings has the empty home screen Android falls back to, which can run before the unlock.
+        "$PKG" | io.github.eatheun.testhome.* | com.android.settings) ;;
+        *) adb shell pm disable-user --user 0 "$app" || fail "could not disable $app" ;;
+    esac
+done
 
 # ---------- the control: the fault ----------
 log "installing the control and making it the home screen"
@@ -250,13 +271,14 @@ log "control, PIN"
 adb shell locksettings set-pin "$PIN" || fail "could not set a PIN"
 restart
 stays_locked
-homes > "$OUT/control-homes-locked.txt"
-! grep -F "$PKG/" "$OUT/control-homes-locked.txt" || fail "control: Android offers Broady before the unlock"
-grep -qF io.github.eatheun.testhome.one/ "$OUT/control-homes-locked.txt" || fail "control: Android does not offer the test home apps"
+offered control-pin before
+! grep -F "$PKG/" "$OUT/control-pin-homes-before.txt" || fail "control: Android offers Broady before the unlock"
+grep -qF io.github.eatheun.testhome.one/ "$OUT/control-pin-homes-before.txt" || fail "control: Android does not offer the test home apps"
 home_is "android/$RESOLVER" || fail "control: the home screen before the unlock is $(home_now), not Android's chooser"
 asked control-pin
 type_pin
 wait_for 30 home_is "$ACT" || fail "control: the home screen after the unlock is $(home_now), not Broady"
+offered control-pin after
 echo "control: not offered before the unlock, the default again after it"
 
 log "control, no PIN"
@@ -310,15 +332,38 @@ sys.exit(mean > 100)
 PY
 }
 
-log "Broady, PIN"
-adb shell locksettings set-disabled false || true
-adb shell locksettings set-pin "$PIN" || fail "could not set a PIN"
-restart
-stays_locked
-homes > "$OUT/broady-homes-locked.txt"
-grep -qF "$ACT" "$OUT/broady-homes-locked.txt" || fail "Android does not offer Broady before the unlock"
-home_is "$ACT" || fail "the home screen before the unlock is $(home_now), not Broady"
-wait_for 30 says "started before the unlock" || fail "Broady did not wait for the unlock"
+still_default() { # still_default <boot> <when>
+    home_is "$ACT" || fail "$1, $CASE: Broady is no longer the default home app $2, Android starts $(home_now)"
+}
+set_pin() {
+    adb shell locksettings set-disabled false || true
+    adb shell locksettings set-pin "$PIN" || fail "could not set a PIN"
+}
+boot_locked() { # boot_locked <boot>: Broady is the home screen while the user is locked, and waits
+    restart
+    stays_locked
+    offered "$1" before
+    grep -qxF "$ACT" "$OUT/$1-homes-before.txt" || fail "$1: Android does not offer Broady before the unlock"
+    still_default "$1" "before the unlock"
+    wait_for 30 says "started before the unlock" || fail "$1: Broady did not wait for the unlock"
+}
+after_unlock() { # after_unlock <boot>: Home comes up as it was saved, Broady stays the default, and nothing was asked
+    offered "$1" after
+    still_default "$1" "after the unlock"
+    home_up "boot-$1"
+    kept "boot-$1"
+    adb shell input keyevent KEYCODE_HOME
+    sleep 3
+    still_default "$1" "after one more HOME press"
+    wait_for 10 on_screen "$(label shortcuts_title)" || fail "$1, $CASE: Home is not on screen after one more HOME press"
+    no_crash
+    started_first "$1"
+}
+
+CASE="with only home apps that can run before the unlock"
+log "Broady, PIN, $CASE"
+set_pin
+boot_locked broady-pin
 pid() { adb shell pidof "$PKG" | tr -d '\r'; }
 back_after() { # back_after <pid killed>: the home screen, asked for again, runs in a new process
     local now
@@ -335,23 +380,34 @@ done
 stays_locked
 no_crash
 ! says "Home built|Home layout|recovery mode" || fail "Broady went on before the unlock"
-started_first broady-pin
 type_pin
-home_up boot-broady-pin
-kept boot-broady-pin
-no_crash
-home_is "$ACT" || fail "the home screen after the unlock is $(home_now), not Broady"
+after_unlock broady-pin
+diff "$OUT/broady-pin-homes-before.txt" "$OUT/broady-pin-homes-after.txt" ||
+    fail "the unlock changed the home apps offered, so the case $CASE is not tested"
 echo "Broady: the home screen while locked, through $KILLS kills, and Home as it was saved after the PIN"
 
-log "Broady, no PIN"
+log "Broady, no PIN, $CASE"
 adb shell locksettings clear --old "$PIN" || fail "could not clear the PIN"
 adb shell locksettings set-disabled true || fail "could not switch the lock screen off"
 restart
 wait_for 60 in_state RUNNING_UNLOCKED || fail "the user is not unlocked: $(user_state)"
-home_up boot-broady-no-pin
-kept boot-broady-no-pin
-no_crash
-started_first broady-no-pin
+after_unlock broady-no-pin
 echo "Broady: the home screen from before the unlock, with nothing asked and nothing tapped"
+
+CASE="with a home app that cannot run before the unlock"
+log "installing a third home app and making Broady the home screen again"
+home_app io.github.eatheun.testhome.three "Test home three" false
+adb shell cmd package set-home-activity "$ACT" || fail "could not make Broady the home screen"
+home_is "$ACT" || fail "the home screen is $(home_now), not Broady"
+set_pin
+for boot in extra-home-1 extra-home-2; do
+    log "$boot, $CASE"
+    boot_locked "$boot"
+    ! grep -F testhome.three/ "$OUT/$boot-homes-before.txt" || fail "$boot: Android offers the third home app before the unlock"
+    type_pin
+    after_unlock "$boot"
+    grep -qF testhome.three/ "$OUT/$boot-homes-after.txt" || fail "$boot: Android does not offer the third home app after the unlock"
+done
+echo "Broady: still the default home app after two boots $CASE"
 
 log "boot: PASS"

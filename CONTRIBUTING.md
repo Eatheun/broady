@@ -98,7 +98,9 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 - Boot an emulator of its own with Broady as the home screen beside two others (`ci/boot.sh`), with a PIN
   that keeps the user locked and with no lock at all, and fail when Android asks which home app to use, when
   Broady is not started before the unlock, or when Home does not come up after it with its settings, a file in
-  its folder and its crash record as they were. The same build without `directBootAware` must fail to be
+  its folder and its crash record as they were. Fail too when Broady is no longer the default home app after the
+  unlock or after one more HOME press, over two boots with only home apps that can run before the unlock, and
+  over two more with one that cannot. The same build without `directBootAware` must fail to be
   offered, so the check is known to see the fault.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),

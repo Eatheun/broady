@@ -2,6 +2,7 @@ package io.github.eatheun.broady.cards.custom;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Environment;
 import android.os.FileObserver;
 import android.os.Handler;
 import android.os.Looper;
@@ -76,6 +77,11 @@ public final class CustomCards {
         }
     }
 
+    /** Whether shared storage, where Broady's own folder is, is mounted: before that no file of the user's is seen. */
+    public static boolean storageMounted() {
+        return Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
+    }
+
     /** The folder custom cards live in, or null when Broady has no external folder. */
     public static File cardsRoot(Context c) {
         File d = ownDir(c);
@@ -116,10 +122,10 @@ public final class CustomCards {
 
     /**
      * Start marking crashes, settle where the Advanced switch starts the first time there is one, and enter recovery
-     * mode when Broady has crashed again and again. Called once, before the first build, so a crashing custom file
-     * cannot lock the user out of the dash. Only a crash counts, or a run that died while a custom card was loading
-     * ({@link Recovery#atLeftover}): any other run, however short, leaves nothing behind, so short trips and Android
-     * closing Broady for memory never turn the custom files off.
+     * mode when Broady has crashed again and again. Called before the first build, so a crashing custom file
+     * cannot lock the user out of the dash, and again when shared storage came only after it. Only a crash counts, or a
+     * run that died while a custom card was loading ({@link Recovery#atLeftover}): any other run, however short, leaves
+     * nothing behind, so short trips and Android closing Broady for memory never turn the custom files off.
      */
     public static void startup(Context c) {
         // Only the first start in a process finds a mark left behind; after that it is of a card loading now.
@@ -147,17 +153,19 @@ public final class CustomCards {
     /**
      * The first start with the Advanced switch: save where it starts ({@link Advanced#startsOn}). Every earlier start
      * saved something in {@code p} or in the {@code ui} preferences, so both are empty only after a fresh install. This
-     * must come before this start saves anything there.
+     * must come before this start saves anything there. When the card folders would decide it and shared storage is not
+     * mounted, nothing is saved, so it is settled the next time.
      */
     private static void settleAdvanced(Context c, SharedPreferences p) {
         SharedPreferences ui = Ui.prefs(c);
         if (ui.contains("advanced")) return;
         boolean approvals = false;
         for (String key : p.getAll().keySet()) if (key.startsWith("appr:")) approvals = true;
+        boolean ranBefore = !p.getAll().isEmpty() || !ui.getAll().isEmpty();
+        if (ranBefore && !approvals && !storageMounted()) return;
         File root = cardsRoot(c);
         File[] folders = root == null ? null : root.listFiles(File::isDirectory);
-        boolean on = Advanced.startsOn(!p.getAll().isEmpty() || !ui.getAll().isEmpty(),
-                folders != null && folders.length > 0, approvals);
+        boolean on = Advanced.startsOn(ranBefore, folders != null && folders.length > 0, approvals);
         Ui.setAdvanced(c, on);
         Log.i(TAG, "Advanced starts " + (on ? "on: this unit already has a custom card" : "off"));
     }
