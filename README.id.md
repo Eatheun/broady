@@ -72,8 +72,12 @@ Sakelar Lanjutan di bawahnya mati secara bawaan. Bila menyala, ia menampilkan ba
 yang bila ditekan lama mematikan semua berkas kustom, baris Mode pengembang yang melewati persetujuan
 kartu sampai mulai ulang berikutnya, baris Debugging USB yang memberi peringatan selama USB debugging
 menyala, dan laporan unit. Selama mati, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
-berkas dan persetujuannya tetap disimpan. Unit yang sudah memakai salah satunya sebelum sakelar ini
-ada mulai dengan sakelar menyala.
+berkas dan persetujuannya tetap disimpan. Unit yang sudah punya kartu yang disetujui atau folder kartu
+sebelum sakelar ini ada mulai dengan sakelar menyala.
+
+Baris Kartu kustom juga tampil, dengan Lanjutan mati, selama mode pemulihan menyala: setelah tiga kali
+crash dalam sepuluh menit, Broady mematikan semua berkas kustom, termasuk tema, tata letak, dan tile
+peta Anda, dan satu ketukan pada baris itu menyalakannya lagi.
 
 Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
 tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi

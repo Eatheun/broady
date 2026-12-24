@@ -90,7 +90,8 @@ still send them off the unit (see [What a card can reach](#what-a-card-can-reach
 on that warning approves the card without system commands: its other permissions work, and every system command
 is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Advanced,
 Developer mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css` and
-`layout.json`, so the built-in look is used - until it is switched back on. It comes on at the start after Broady
+`layout.json`, so the built-in look is used - until a tap on the Custom cards row in Settings, which shows while
+recovery mode is on even with Advanced off, switches them back on. It comes on at the start after Broady
 crashed three times within ten minutes, or with a long press on the Custom cards row in Settings, Advanced. Only a real crash,
 an uncaught exception, counts: a run that ends without one, however short, such as a short trip or Android closing
 Broady for memory, counts for nothing.

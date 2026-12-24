@@ -137,9 +137,9 @@ public final class CustomCards {
         File root = cardsRoot(c);
         File[] folders = root == null ? null : root.listFiles(File::isDirectory);
         boolean on = Advanced.startsOn(!p.getAll().isEmpty() || !ui.getAll().isEmpty(),
-                folders != null && folders.length > 0, approvals, recoveryOn(c), debuggingOn(c));
+                folders != null && folders.length > 0, approvals);
         Ui.setAdvanced(c, on);
-        Log.i(TAG, "Advanced starts " + (on ? "on: this unit already uses something behind it" : "off"));
+        Log.i(TAG, "Advanced starts " + (on ? "on: this unit already has a custom card" : "off"));
     }
 
     /**

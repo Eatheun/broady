@@ -36,15 +36,17 @@ import io.github.eatheun.broady.units.Units;
  * An everyday row is a card with a title and its buttons; a row across the screen has a one-line description too.
  *
  * <p>The rows behind Advanced - custom cards, developer mode, USB debugging and the unit report - are built only while
- * it is on, and then the screen scrolls. The Permissions row opens a page of its own in the same place, with a row for
- * each grant. The activity builds this screen again for the other page and when the switch changes.
+ * it is on, and then the screen scrolls. The Custom cards row, which ends recovery mode, is up without the switch too
+ * while that mode is on, and all of it still fits on one screen. The Permissions row opens a page of its own in the
+ * same place, with a row for each grant. The activity builds this screen again for the other page and when the switch
+ * changes.
  */
 final class SettingsScreen extends ScrollView {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
     private static final String[] TEXT_SIZES = {"normal", "large"};
 
     private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, GAP = 8, STEP = ROW_H + GAP, TOP = 96, PAD = 28,
-            LANG_W = 240, SWITCH_W = 120;
+            LANG_W = 240, SWITCH_W = 120, SPEED_W = 100;
     /** The everyday rows in a column. Two columns make eight, the most Settings shows (ci/check_settings.py). */
     private static final int LINES = 4;
 
@@ -76,9 +78,12 @@ final class SettingsScreen extends ScrollView {
         refresh();
     }
 
-    /** The everyday rows, the Advanced switch and what it shows, and the version; returns their height. */
+    /** The version, the everyday rows, the Advanced switch and the rows under it; returns their height. */
     private float settings() {
         title(R.string.settings_title);
+        TextView ver = Ui.add(content, Ui.text(act, 24, Ui.regular, Ui.TEXT3), edge + rowW - 12 - 300, 52, 300, 32);
+        ver.setGravity(Ui.layoutRtl ? Gravity.LEFT : Gravity.RIGHT);
+        ver.setText(act.getString(R.string.app_name) + " " + version());
         String[] onOff = {act.getString(R.string.toggle_on), act.getString(R.string.toggle_off)};
         int i = 0;
         themeBtns = choices(everyday(i++, R.string.settings_theme_title, 3, SWITCH_W), SWITCH_W, new String[] {
@@ -86,7 +91,7 @@ final class SettingsScreen extends ScrollView {
                 k -> act.changeTheme(THEMES[k]));
         sideBtns = choices(everyday(i++, R.string.settings_menu_pos_title, 2, SWITCH_W), SWITCH_W, new String[] {
             act.getString(R.string.side_left), act.getString(R.string.side_right)}, k -> act.changeShellSide(k == 1));
-        speedBtns = choices(everyday(i++, R.string.settings_speedo_title, 3, 108), 108, new String[] {
+        speedBtns = choices(everyday(i++, R.string.settings_speedo_title, 3, SPEED_W), SPEED_W, new String[] {
             act.getString(R.string.unit_kmh), act.getString(R.string.unit_mph), act.getString(R.string.toggle_off)},
                 k -> act.changeSpeed(k < 2, k == 0));
         textSizeBtns = choices(everyday(i++, R.string.settings_textsize_title, 2, SWITCH_W), SWITCH_W, new String[] {
@@ -106,16 +111,15 @@ final class SettingsScreen extends ScrollView {
         float y = TOP + LINES * STEP;
         advancedBtns = choices(rowBox(y, R.string.settings_advanced_title, R.string.settings_advanced_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> act.changeAdvanced(k == 0));
-        if (Ui.advanced(act)) y = advanced(y, onOff);
-
-        TextView ver = Ui.add(content, Ui.text(act, 24, Ui.regular, Ui.TEXT3), edge + 12, y + ROW_H + 12, 600, 32);
-        ver.setText(act.getString(R.string.app_name) + " " + version());
-        return y + ROW_H + 12 + 32 + 10;
+        boolean advanced = Ui.advanced(act);
+        if (advanced || CustomCards.recoveryOn(act)) customCards(y += STEP);
+        if (advanced) y = advanced(y, onOff);
+        return y + ROW_H + 10;
     }
 
-    /** The rows behind the Advanced switch, under its row at {@code y}; returns where the last one is. */
-    private float advanced(float y, String[] onOff) {
-        customBtn = row(y += STEP, R.string.settings_custom_cards_title, R.string.settings_custom_cards_desc,
+    /** The Custom cards row, which is Off while recovery mode is on; a tap switches that mode. */
+    private void customCards(float y) {
+        customBtn = row(y, R.string.settings_custom_cards_title, R.string.settings_custom_cards_desc,
                 v -> {
                     CustomCards.setRecovery(act, !CustomCards.recoveryOn(act));
                     act.customFilesSwitched();
@@ -127,6 +131,10 @@ final class SettingsScreen extends ScrollView {
             act.recreate();
             return true;
         });
+    }
+
+    /** The other rows behind the Advanced switch, under the row at {@code y}; returns where the last one is. */
+    private float advanced(float y, String[] onOff) {
         devBtns = choices(rowBox(y += STEP, R.string.settings_devmode_title, R.string.settings_devmode_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> {
                     CustomCards.setDeveloperMode(k == 0);
@@ -334,8 +342,11 @@ final class SettingsScreen extends ScrollView {
         // The row stands out while a grant is missing.
         state(permBtn, home && loc && notif && bright, allowed, act.getString(R.string.action_open));
         select(advancedBtns, Ui.advanced(act) ? 0 : 1);
-        if (customBtn == null) return;
-        state(customBtn, !CustomCards.recoveryOn(act), act.getString(R.string.toggle_on), act.getString(R.string.toggle_off));
+        if (customBtn != null) {
+            state(customBtn, !CustomCards.recoveryOn(act), act.getString(R.string.toggle_on),
+                    act.getString(R.string.toggle_off));
+        }
+        if (devBtns == null) return;
         select(devBtns, CustomCards.developerMode() ? 0 : 1);
         boolean usbOn = LocalAdb.debuggingOn(act);
         Ui.textIn(usbDescView, act.getString(usbOn ? R.string.settings_usb_warning : R.string.settings_usb_desc), 24,

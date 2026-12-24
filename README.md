@@ -67,7 +67,11 @@ The Advanced switch under them is off by default. On, it shows a Custom cards ro
 turns every custom file off, a Developer mode row that skips card approvals until the next restart, a
 USB debugging row that warns while USB debugging is on, and the unit report. While it is off, no
 [custom card](docs/CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
-already used one of these before the switch existed starts with it on.
+already had an approved card or a card folder before the switch existed starts with it on.
+
+The Custom cards row also shows, with Advanced off, while recovery mode is on: after three crashes
+within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and a tap
+on that row turns them back on.
 
 After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own

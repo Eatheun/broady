@@ -5,21 +5,19 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Where the Advanced switch starts: off, but on for a unit that already uses something now behind it. */
+/** Where the Advanced switch starts: off, but on for an updated unit that already has a custom card. */
 public class AdvancedTest {
-    @Test public void aFreshInstallStartsOffWhateverTheUnitHasOn() {
-        assertFalse(Advanced.startsOn(false, false, false, false, false));
-        assertFalse(Advanced.startsOn(false, true, true, true, true));
+    @Test public void aFreshInstallStartsOffWhateverCardsThereAre() {
+        assertFalse(Advanced.startsOn(false, false, false));
+        assertFalse(Advanced.startsOn(false, true, true));
     }
 
-    @Test public void anUpdateStartsOffWhenNothingBehindTheSwitchIsUsed() {
-        assertFalse(Advanced.startsOn(true, false, false, false, false));
+    @Test public void anUpdateStartsOffWithNoCard() {
+        assertFalse(Advanced.startsOn(true, false, false));
     }
 
-    @Test public void anUpdateStartsOnForEachThingAlreadyUsed() {
-        assertTrue("card folders", Advanced.startsOn(true, true, false, false, false));
-        assertTrue("approvals", Advanced.startsOn(true, false, true, false, false));
-        assertTrue("recovery mode", Advanced.startsOn(true, false, false, true, false));
-        assertTrue("USB debugging", Advanced.startsOn(true, false, false, false, true));
+    @Test public void anUpdateStartsOnForACardFolderOrAnApprovedCard() {
+        assertTrue("a card folder", Advanced.startsOn(true, true, false));
+        assertTrue("an approved card", Advanced.startsOn(true, false, true));
     }
 }

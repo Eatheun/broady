@@ -21,7 +21,8 @@
 # the start, must be taken off with Home still usable, "Not now" must leave a note that
 # asks again on a tap, "Not now" on the system command warning must still approve the rest
 # of a card, a card's web view must live only while the card is on screen, and recovery
-# mode must use the built-in look whatever files are in Broady's folder. With Advanced off, an
+# mode must use the built-in look whatever files are in Broady's folder, with the row that ends it in
+# Settings while Advanced is off. With Advanced off, an
 # approved card must not load, and an update from a Broady without that switch must start with it on
 # for a unit that has a card, with the card still approved.
 #
@@ -279,8 +280,8 @@ set_advanced() { # set_advanced <on|off>
     check_settings "$1"
 }
 
-check_settings() { # check_settings <on|off>
-    python3 "$HERE/check_settings.py" "$(label settings_advanced_title)" "$1" || fail "Settings shows the wrong rows"
+check_settings() { # check_settings <on|off> [label of the row recovery mode adds with Advanced off]
+    python3 "$HERE/check_settings.py" "$(label settings_advanced_title)" "$@" || fail "Settings shows the wrong rows"
 }
 
 # Settings as it opens, with Advanced off: every row, on one screen. Then the Permissions page, and
@@ -638,6 +639,17 @@ open_app
 check_alive
 on_screen shortcuts_title || fail "recovery mode still used the layout file in Broady's folder"
 logged "recovery mode is on: layout.json is not read" || fail "recovery mode did not report the layout file it left off"
+tap_key nav_settings --exact
+sleep 4
+check_settings off "$(label settings_custom_cards_title)"
+tap_text "$(label settings_custom_cards_title), $(label toggle_off)" --exact
+sleep 4
+check_settings off
+tap_key nav_home --exact
+sleep 4
+check_alive
+on_screen nav_hint || fail "Home did not open once recovery mode was turned off in Settings"
+! on_screen shortcuts_title || fail "Home did not follow the layout file once recovery mode was turned off in Settings"
 
 clear_look
 apply_prefs lang=en

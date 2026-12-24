@@ -547,18 +547,28 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     /**
-     * Drop All Apps, Settings and the side shell for a setting only they show: the one that is up is built again now, at
-     * the same scroll position, and the other on its next visit.
+     * Drop All Apps, Settings and the side shell for a setting only they show. Settings, which is up, and the shell are
+     * built again now, and All Apps on its next visit.
      */
     private void rebuildSideScreens() {
-        float scrolled = screen == Shell.SETTINGS ? settings.position() : 0;
         if (apps != null) stage.removeView(apps);
-        if (settings != null) stage.removeView(settings);
-        dropSideShell();
         apps = null;
-        settings = null;
+        dropSideShell();
         placeShell();
-        if (screen == Shell.SETTINGS) ensureSettings(scrolled);
+        rebuildSettings();
+    }
+
+    /** Take Settings off the stage. */
+    private void dropSettings() {
+        if (settings != null) stage.removeView(settings);
+        settings = null;
+    }
+
+    /** Build Settings again while it is up, at the same scroll position, for a change to its own rows. */
+    private void rebuildSettings() {
+        float scrolled = settings.position();
+        dropSettings();
+        ensureSettings(scrolled);
         go(screen);
     }
 
@@ -581,13 +591,13 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         Ui.setAdvanced(this, on);
         if (!on) CustomCards.setDeveloperMode(false);
         dropHome();
-        rebuildSideScreens();
+        rebuildSettings();
     }
 
     /** Settings goes to its Permissions page, or back to its rows. */
     void showPermissions(boolean up) {
         permissionsUp = up;
-        rebuildSideScreens();
+        rebuildSettings();
     }
 
     /** Drop Home for a setting only Home shows: it is built again now if it is up, else on the next visit. */
@@ -638,8 +648,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         // Settings opens on its rows, so its Permissions page goes when it is left.
         if (s != Shell.SETTINGS && permissionsUp) {
             permissionsUp = false;
-            if (settings != null) stage.removeView(settings);
-            settings = null;
+            dropSettings();
         }
         // Home carries its shell in its layout; the other screens carry the side shell.
         if (s == Shell.HOME) {
