@@ -84,7 +84,12 @@ public final class SliderCard extends FrameLayout {
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         src.watch(changed);
-        pull();
+    }
+
+    /** The shell of another screen may have moved the level while Home was hidden. */
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        if (v) pull();
     }
 
     @Override protected void onDetachedFromWindow() {

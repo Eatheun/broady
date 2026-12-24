@@ -6,8 +6,8 @@
 # that the first start shows, then use the Settings buttons the way a user does: choose Light and Dark, save
 # the three screens in the dark theme, and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
-# Apps and Settings. Settings is taller than the screen, so it is saved twice: at the
-# first row and, after scrolling, at the last. The passes are English, Indonesian, the
+# Apps and Settings. Settings is taller than the screen, so it is saved three times: at the
+# first row, in the middle and at the last row. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 #
@@ -35,7 +35,9 @@
 # Then the curated layouts, Solid, Dock and Column, each at 1280x720 and 1024x600 with the
 # navigation bar hidden and at 1280x720 with it, a 1280x672 window: Home must log the
 # layout it used, or why it fell back to Column, and no two controls may partly overlap
-# or leave the screen (ci/check_overlap.py).
+# or leave the screen (ci/check_overlap.py). Then Home under Solid and under Column while
+# ci/simapp navigates and plays music, so the size lint judges the turn panels and the like
+# button too.
 #
 # Finally, a fresh install: the first-run card must come up, one tap each in it must make
 # Broady the home screen, allow location and allow notification access, Done must bring
@@ -54,8 +56,8 @@
 # Settings row cannot be scrolled to, a clickable or adjustable control has no spoken
 # description (ci/check_a11y.py), the right-to-left layout is wrong (ci/check_rtl.py), or Home
 # does not come back the same after being hidden (ci/samepng.py).
-# The F13 size lint runs on Home in the app and logs its verdict: a clickable under 76 units or text under
-# 24 units fails the run here, as does a layout that does not load as expected.
+# The F13 size lint runs on Home in a debug build of the app and logs its verdict: a clickable under 76 units or
+# text under 24 units fails the run here, as does a layout that does not load as expected.
 #
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
@@ -228,10 +230,10 @@ check_a11y() {
 
 # The app wrote this to the log since the log was last cleared.
 logged() { # logged <text>
-    adb logcat -d -s Broady:I | grep -qF "$1"
+    grep -qF "$1" <<<"$(adb logcat -d -s Broady:I)"
 }
 
-# The F13 size lint, logged by every Home after its first layout: any Home built since the log was
+# The F13 size lint, logged by Home each time it is laid out: any Home laid out since the log was
 # last cleared that failed it fails the run, and at least one must have passed.
 check_home_sizes() {
     if logged "Home size check failed"; then
@@ -253,22 +255,26 @@ shot() { # shot <name> <string key that only appears on that screen>
 
 # Swipe Settings until a row is on screen. x=640 is clear of a start shell on either side
 # and of the buttons in the rows.
-scroll_to() { # scroll_to <string key> <swipe from y> <swipe to y>
+scroll_to() { # scroll_to <string key> <swipe from y> <swipe to y> [swipe ms]
     local row
     row=$(label "$1")
     for _ in 1 2 3; do
-        adb shell input swipe 640 "$2" 640 "$3" 300
+        adb shell input swipe 640 "$2" 640 "$3" "${4:-300}"
         sleep 2
         if python3 "$HERE/expecttext.py" "$row"; then return 0; fi
     done
     fail "the Settings row '$row' is not on screen after 3 swipes"
 }
 
-# Both ends of Settings; together the two pictures show every row.
+# Settings from the top, the middle and the end; together the three pictures show every row. The top
+# one must reach the text size row, the middle one, after a slow swipe that is not flung on, must hold
+# the next row, high contrast, down to notification access, and the end one the rows from there to the last.
 shot_settings() { # shot_settings <name>
-    shot "settings-$1" settings_menu_pos_title
-    scroll_to settings_android_title 600 120
-    shot "settings-end-$1" settings_android_title
+    shot "settings-$1" settings_textsize_title
+    scroll_to settings_notif_title 600 120 2000
+    shot "settings-middle-$1" settings_contrast_title
+    scroll_to settings_devmode_title 600 120
+    shot "settings-end-$1" settings_brightness_title
 }
 
 take_pass() { # take_pass <name> <strings file> [preference name=value ...]
@@ -757,6 +763,57 @@ layout_shot solid-1024x600 "$SOLID" 1024 600 no "layout.json is not used at 1024
 layout_shot dock-1024x600 "$DOCK" 1024 600 no "layout.json is not used at 1024x600 units: it gives drive " "$FALLBACK"
 layout_shot column-1024x600 "$COLUMN" 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from layout.json"
 screen_size "$WANT_W" "$WANT_H" bar
+
+# ---------- Home while navigating with music on ----------
+# ci/simapp posts a navigation notification every second and plays a track with a like button, so
+# the turn card, the drive card's turn box and the like button come up. Home is laid out again then,
+# and the size lint names what it judged, which must hold all of them. The instruction and the
+# elapsed time change every second, so the screen is never idle, which uiautomator waits for: this
+# reads only the log and the picture.
+SIM_PKG=net.osmand
+SIM_APK="$HERE/simapp/build/sim.apk"
+
+# The size lint passed a Home that had every one of these texts and controls at once.
+sizes_passed_with() { # sizes_passed_with <text or spoken description>...
+    local lines item
+    lines=$(adb logcat -d -s Broady:I | grep -F "Home size check OK") || return 1
+    for item in "$@"; do
+        lines=$(grep -F "| $item |" <<<"$lines") || return 1
+    done
+}
+
+nav_shot() { # nav_shot <name> <layout file>
+    local file="$SHOTS/nav-$1.png" try
+    adb push "$2" "$LOOK/layout.json" >/dev/null || fail "could not put the $1 layout in Broady's folder"
+    apply_prefs lang=en
+    adb logcat -c >/dev/null 2>&1 || true
+    open_app
+    for try in $(seq 1 30); do
+        if sizes_passed_with "Turn right onto Example Street" "Long Drive Home" "$(label cd_like)" "$(label cd_pause)"; then
+            break
+        fi
+        if [ "$try" = 30 ]; then
+            adb logcat -d -s Broady:I | grep -F "Home size check" >&2 || true
+            fail "$1: the size check judged no Home with the turn instruction and the playing track"
+        fi
+        sleep 2
+    done
+    check_home_sizes
+    check_alive
+    adb exec-out screencap -p > "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot nav-$1 has a problem"
+    log "screenshot nav-$1 ($(stat -c%s "$file") bytes)"
+}
+
+log "Home while navigating with music on"
+[ -f "$SIM_APK" ] || bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
+adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
+adb install "$SIM_APK" >/dev/null || fail "could not install the simapp"
+adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
+    fail "could not start the music and navigation simulator"
+nav_shot solid "$SOLID"
+nav_shot column "$COLUMN"
+adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 clear_look
 apply_prefs lang=en
 

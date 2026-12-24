@@ -17,6 +17,7 @@ downloaded at run time except weather, and map tiles from a tile source the owne
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
+debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
 ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance budgets on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
@@ -404,7 +405,8 @@ only the built-in theme and layout - until the user turns them back on.
   The active notifications are gone through, in the system's order, only when the listener connects,
   when a navigation app's notification is removed, when another navigation notification posts while
   one is held, or when the held one no longer carries an instruction. `NotifText` picks the distance
-  out of that notification text as a pure rule.
+  out of that notification text, and shortens its trip text to what fits a card, never leaving out the
+  arrival time, as pure rules.
 - `Apps` loads the installed app list on a background thread, sorts it, categorises it and reloads it
   when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy made on that
   background thread, and pixels that are freed while Broady is hidden and decoded again, on a background
@@ -432,7 +434,8 @@ the process. The system properties detection needs are read once, on a backgroun
 or read again while the app is idle. The start thread picks the unit before Home is built, so the main
 thread never waits for the properties either. A debug build (`BROADY_DEBUG=1`) switches StrictMode on at the
 start of `HomeActivity.onCreate`, so disk and exec work on the main thread is logged and the
-screenshots job fails on it at start and resume.
+screenshots job fails on it at start and resume. The Home size check (`HomeSizeCheck`, in `debug/`) is
+in a debug build only too; a release build gets a class of that name that does nothing.
 
 - `GenericUnit` is what any Android head unit does: the media volume, the system brightness and
   Android's own Home app choice: from Android 10 Android's home app dialog; before Android 10, or
@@ -501,7 +504,8 @@ break and needs no device:
   76-unit target passes on a scale where 76 units rounds down to fewer pixels.
 - `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
-  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium.
+  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium,
+  and that both cards show the arrival time of a trip text that does not fit whole.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
@@ -513,8 +517,9 @@ The screen itself is checked in CI by the emulator screenshots - in English, Ind
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
 checks that fail on a missing translation or a control without a spoken description, not by unit tests.
 Home, in each of those passes and under each curated layout below, must log that it passed the size
-check (`HomeSizeCheck`), which walks Home's view tree after its first layout and fails on a clickable
-under 76 units or text under 24.
+check (`HomeSizeCheck`), which walks Home's view tree each time it is laid out and fails on a clickable
+under 76 units or text under 24. It must pass too under Solid and Column while `ci/simapp` navigates and
+plays music, with the turn instruction and the player's like button among what the check judged.
 The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
 theme and a broken layout, with which Home must still open with the built-in theme and the built-in
 fallback layout; and a damaged

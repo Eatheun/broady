@@ -38,7 +38,7 @@ final class SettingsScreen extends ScrollView {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
     private static final String[] TEXT_SIZES = {"normal", "large"};
 
-    private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, STEP = 84, TOP = 96;
+    private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, STEP = 84, TOP = 96, LANG_W = 240;
     /** Seventeen rows, then the version line. */
     private static final float CONTENT_H = TOP + 16 * STEP + ROW_H + 42;
 
@@ -84,7 +84,7 @@ final class SettingsScreen extends ScrollView {
         float y = TOP;
         FrameLayout lang = rowBox(y, a.getString(R.string.settings_lang_title),
                 a.getString(R.string.settings_lang_desc), 700);
-        langBtn = choice(lang, 0, 1, 240, languageName(Env.langPref(a)), v -> pickLanguage());
+        langBtn = choice(lang, 0, 1, LANG_W, languageName(Env.langPref(a)), v -> pickLanguage());
         langBtn.setBackground(Ui.field(26));
         FrameLayout theme = rowBox(y += STEP, a.getString(R.string.settings_theme_title),
                 a.getString(R.string.settings_theme_desc), 700);
@@ -251,7 +251,7 @@ final class SettingsScreen extends ScrollView {
         float gap = 8, start = end - n * w - (n - 1) * gap;
         TextView b = Ui.add(row, Ui.text(getContext(), 24, Ui.medium, Ui.TEXT), start + i * (w + gap), BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
-        b.setText(label);
+        Ui.textIn(b, label, 24, w - 16);
         describe(b);
         Ui.pressable(b, 26);
         b.setOnClickListener(click);
@@ -314,7 +314,7 @@ final class SettingsScreen extends ScrollView {
     }
 
     void refresh() {
-        langBtn.setText(languageName(Env.langPref(act)));
+        Ui.textIn(langBtn, languageName(Env.langPref(act)), 24, LANG_W - 16);
         describe(langBtn);
         select(themeBtns, indexOf(THEMES, Ui.themePref(act)));
         select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);

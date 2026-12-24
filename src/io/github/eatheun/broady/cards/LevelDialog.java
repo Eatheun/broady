@@ -76,7 +76,7 @@ public final class LevelDialog extends Dialog {
         value.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView hint = Ui.add(panel, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 28, 470, 324, 32);
         hint.setGravity(Gravity.CENTER_HORIZONTAL);
-        hint.setText(getContext().getString(R.string.level_hint));
+        Ui.textIn(hint, getContext().getString(R.string.level_hint), 24, 324);
 
         track.onChange = this::showValue;
         showValue();

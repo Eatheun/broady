@@ -3,10 +3,11 @@
 # Use: ./build.sh            build only                     -> build/broady.apk
 #        BROADY_DEBUG=1 ./build.sh
 #                                   debug build: StrictMode reports disk and exec work on the main
-#                                   thread (see DebugStrict below); CI's screenshots job builds this way.
+#                                   thread (see DebugStrict below), and the size check in debug/ logs
+#                                   whether Home keeps the car sizes; CI's screenshots job builds this way.
 #                                   Its stack traces show source files and line numbers.
-#                                   A plain build is a release build: no StrictMode code, and stack
-#                                   traces name the methods without source files or line numbers.
+#                                   A plain build is a release build: no StrictMode code, no size check, and
+#                                   stack traces name the methods without source files or line numbers.
 #        ./build.sh install    build, install on the head unit over ADB, grant permissions, make it the default launcher
 #        DEVICE=<unit-ip>:5555 ./build.sh install   when more than one ADB device is attached
 #
@@ -76,10 +77,13 @@ EOF
 
 # StrictMode exists only in a debug build: build.sh generates DebugStrict with the real policy when
 # BROADY_DEBUG=1 and a no-op when it is not set, so a release APK contains no StrictMode reference at all.
+# The Home size check is the same: a debug build compiles debug/, and a release build a no-op HomeSizeCheck.
 # Debug info too: a debug build keeps javac's default, the source file and line numbers stack traces show;
 # a release build leaves them out (-g:none): about 10 KB less compressed dex, two of the APK's 4 KB pages.
+SOURCES=(src build/gen)
 if [ "${BROADY_DEBUG:-0}" = "1" ]; then
     DEBUG_INFO=-g:source,lines
+    SOURCES+=(debug)
     cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
 package $PKG;
 
@@ -116,10 +120,21 @@ public final class DebugStrict {
     public static void enable() { }
 }
 EOF
+    mkdir -p "build/gen/$(tr . / <<<"$PKG")/ui"
+    cat > "build/gen/$(tr . / <<<"$PKG")/ui/HomeSizeCheck.java" <<EOF
+package $PKG.ui;
+
+/** Made by build.sh for a release build: no size check in a release APK. */
+public final class HomeSizeCheck {
+    private HomeSizeCheck() { }
+
+    public static void watch(android.view.View home) { }
+}
+EOF
 fi
 
 javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
-    -d build/classes $(find src build/gen -name '*.java')
+    -d build/classes $(find "${SOURCES[@]}" -name '*.java')
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 
 cp build/base.apk build/unaligned.apk

@@ -16,6 +16,7 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.core.NotifText;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -101,7 +102,8 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             turnIcon.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
             turnBig.setText(Nav.primary);
             Ui.textIn(turnSmall, Nav.secondary != null ? Nav.secondary : "", 24, 196, turnSmallH);
-            foot = Nav.footer != null ? Nav.footer : c.getString(R.string.nav_active_short);
+            foot = Nav.footer != null ? NotifText.trip(Nav.footer, t -> Ui.fits(footText, t, 24, footW, 42))
+                    : c.getString(R.string.nav_active_short);
             spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, c.getString(R.string.nav_active_footer));
         } else {
             turnBox.setVisibility(View.GONE);

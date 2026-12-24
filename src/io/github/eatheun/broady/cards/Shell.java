@@ -256,7 +256,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     @Override public void onLocation(Location l) {
-        Weather.update(c, l, Env.locale(c), this);
+        if (isShown()) Weather.update(c, l, Env.locale(c), this);
     }
 
     @Override public void onAppsChanged() {
@@ -278,6 +278,12 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             Shortcuts.prefs(c).registerOnSharedPreferenceChangeListener(this);
             showFavourites();
         }
+    }
+
+    /** Home and the other screens each keep a shell of their own; the one that comes up shows things as they are now. */
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        if (!v) return;
         refresh();
         showLevels();
     }

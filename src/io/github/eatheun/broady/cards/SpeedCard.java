@@ -12,9 +12,11 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.core.NotifText;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -29,6 +31,8 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     private static final float RIGHT = 254;
     /** The destination starts level with the pin and wraps down to the hint. */
     private static final float PLACE_Y = 28, PLACE_H = 58;
+    /** What the navigation app says about the trip takes the hint's room too. */
+    private static final float TRIP_H = 106;
     private final SpeedGauge gauge;
     private final TextView place, hint;
     private final float placeW, hintW;
@@ -61,6 +65,7 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
         place.setSingleLine(false);
         place.setMaxLines(2);
         Ui.add(this, place, x + 26, PLACE_Y, placeW, PLACE_H);
+        place.getLayoutParams().height += Env.px(TRIP_H - PLACE_H);
         hintW = RIGHT - x;
         hint = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), x, 86, hintW, 48);
         hint.setSingleLine(false);
@@ -73,15 +78,18 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     private void show() {
         Context c = getContext();
         String foot, spoken;
+        boolean trip = Nav.active && Nav.footer != null;
         if (Nav.active) {
-            foot = Nav.footer != null ? Nav.footer : c.getString(R.string.nav_active_short);
+            foot = trip ? NotifText.trip(Nav.footer, t -> Ui.fits(place, t, 24, placeW, TRIP_H))
+                    : c.getString(R.string.nav_active_short);
             spoken = Ui.spoken(Nav.footer, c.getString(R.string.nav_active_footer));
         } else {
             boolean allowed = Media.allowed(c);
             foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
             spoken = c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif);
         }
-        Ui.textIn(place, foot, 24, placeW, PLACE_H);
+        Ui.textIn(place, foot, 24, placeW, trip ? TRIP_H : PLACE_H);
+        hint.setVisibility(trip ? GONE : VISIBLE);
         Ui.textIn(hint, c.getString(R.string.nav_hint), 24, hintW, 48);
         setContentDescription(spoken);
     }

@@ -1,5 +1,6 @@
 package io.github.eatheun.broady.cards;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -16,12 +17,15 @@ import org.junit.Test;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import io.github.eatheun.broady.core.NotifText;
+
 /**
  * The drive status texts on Home are 24 units and must fit their boxes in full at the normal text size, in every
  * language the app ships; a longer one would end in an ellipsis. Each box is the smallest its card draws it, with the
  * speedometer shown: the speed card's destination, 106 wide and 58 tall beside the pin, and its hint, 132 by 48 under
  * it; the drive card's footer, 244 by 42 at the card's least width of 518; and the conditions in a top or bottom
- * shell, 134 by 32.
+ * shell, 134 by 32. While the navigation app says something about the trip, the speed card's hint makes room for it,
+ * 106 by 106, and what does not fit a card is left out, but never the arrival time.
  *
  * <p>The widths are the advance widths of Roboto Medium, the font Android 10 draws sans-serif-medium with, from the
  * hmtx table of Roboto-Medium.ttf in AOSP platform/external/roboto-fonts (android10-release): 2048 units to the em,
@@ -62,13 +66,24 @@ public class SpeedPanelTextTest {
         fits(NAV, 518 - 184 - 10 - 80, 42);
     }
 
+    @Test public void theSpeedCardShowsTheArrivalTime() {
+        assertEquals("12 min \u00b7 ETA 09:12", trip("12 min \u00b7 8.4 km \u00b7 ETA 09:12", 254 - 148, 134 - 28));
+        assertEquals("10:42 AM ETA", trip("1 hr 25 min \u00b7 108 km \u00b7 10:42 AM ETA", 254 - 148, 134 - 28));
+    }
+
+    @Test public void theDriveCardShowsTheArrivalTime() {
+        float width = 518 - 184 - 10 - 80;
+        assertEquals("12 min \u00b7 ETA 09:12", trip("12 min \u00b7 8.4 km \u00b7 ETA 09:12", width, 42));
+        assertEquals("10:42 AM ETA", trip("1 hr 25 min \u00b7 108 km \u00b7 10:42 AM ETA", width, 42));
+    }
+
     @Test public void theShellConditionsFitOneLine() throws Exception {
         fits(CONDITIONS, 200 - 66, 32);
     }
 
     /** Each of {@code keys}, in every strings.xml, wrapped at {@code width} fits the lines {@code height} holds. */
     private static void fits(String[] keys, float width, float height) throws Exception {
-        int lines = (int) (height / ((ASCENDER - DESCENDER) / UPEM * SIZE));
+        int lines = lines(height);
         File[] dirs = new File("res").listFiles((d, name) -> name.equals("values") || name.startsWith("values-"));
         assertNotNull("run from the project folder", dirs);
         int languages = 0;
@@ -86,6 +101,16 @@ public class SpeedPanelTextTest {
             }
         }
         assertTrue("both shipped languages are checked", languages >= 2);
+    }
+
+    /** What a card shows of a trip text in a box of this size. */
+    private static String trip(String text, float width, float height) {
+        return NotifText.trip(text, t -> wrap(t, width).size() <= lines(height));
+    }
+
+    /** How many lines of text a box of this height holds. */
+    private static int lines(float height) {
+        return (int) (height / ((ASCENDER - DESCENDER) / UPEM * SIZE));
     }
 
     /** The lines a text breaks into at spaces. A word wider than the box fails the test. */

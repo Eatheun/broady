@@ -33,6 +33,9 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private final Controls controls;
     /** The smallest card that shows everything. */
     private static final float FULL_W = 400, FULL_H = 260;
+    /** Room for a time such as 1000:00 at the largest text size; the smallest full card fits two. */
+    private static final float TIME_W = 112;
+    private final float textW;
     private final Handler h = new Handler(Looper.getMainLooper());
     /** The player icon and name are refreshed when an app is installed or removed. */
     private final Apps.Listener appsListener = this::show;
@@ -55,7 +58,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         super(c);
         setBackground(Ui.card());
         boolean full = w >= FULL_W && h >= FULL_H;
-        float colX = full ? 132 : 16, colW = w - 24 - colX, textW = w - 84 - colX, top = full ? 72 : 40;
+        float colX = full ? 132 : 16, colW = w - 24 - colX, top = full ? 72 : 40;
+        textW = w - 84 - colX;
         art = Ui.add(this, new ImageView(c), 10, 10, 110, 110);
         Ui.clip(art, 14);
         appIcon = Ui.add(this, new ImageView(c), colX, 12, 24, 24);
@@ -72,8 +76,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         bar = Ui.add(this, new Bar(c), colX, top + 68, colW, 8);
         // The progress runs left to right in every language, so the elapsed time is always on the left.
         boolean rtl = Ui.layoutRtl;
-        pos = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX + colW - 70 : colX, top + 80, 70, 32);
-        dur = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX : colX + colW - 70, top + 80, 70, 32);
+        pos = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX + colW - TIME_W : colX, top + 80, TIME_W, 32);
+        dur = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX : colX + colW - TIME_W, top + 80, TIME_W, 32);
         if (!full) {
             art.setVisibility(View.GONE);
             status.setVisibility(View.GONE);
@@ -119,20 +123,17 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         heart.setVisibility(View.GONE);
         boolean allowed = Media.allowed(c);
         if (!allowed) {
-            status.setText(c.getString(R.string.media_player));
-            title.setText(c.getString(R.string.media_allow_notif_short));
-            artist.setText(c.getString(R.string.media_tap_to_show_short));
+            say(c.getString(R.string.media_player), c.getString(R.string.media_allow_notif_short),
+                    c.getString(R.string.media_tap_to_show_short));
             placeholderArt();
         } else if (!m.has()) {
-            status.setText(c.getString(R.string.media_nothing_playing));
-            title.setText(c.getString(R.string.media_no_music));
-            artist.setText(c.getString(R.string.media_tap_to_open));
+            say(c.getString(R.string.media_nothing_playing), c.getString(R.string.media_no_music),
+                    c.getString(R.string.media_tap_to_open));
             placeholderArt();
         } else {
-            status.setText(m.playing() ? c.getString(R.string.media_now_playing) : c.getString(R.string.media_paused));
             String t = m.title(), a = m.artist();
-            title.setText(t != null ? t : app != null ? app.label : c.getString(R.string.media_playing));
-            artist.setText(a != null ? a : "");
+            say(c.getString(m.playing() ? R.string.media_now_playing : R.string.media_paused),
+                    t != null ? t : app != null ? app.label : c.getString(R.string.media_playing), a != null ? a : "");
             Bitmap b = m.art();
             if (b != null) {
                 art.setImageTintList(null);
@@ -153,6 +154,13 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         showProgress();
         h.removeCallbacks(tick);
         if (visible && m.playing()) h.postDelayed(tick, 1000);
+    }
+
+    /** Show the player's state, the track and who it is by. */
+    private void say(String state, String track, String by) {
+        Ui.textIn(status, state, 24, textW);
+        Ui.textIn(title, track, 24, textW);
+        Ui.textIn(artist, by, 24, textW);
     }
 
     /** The "like" icon comes from the playing app, so the liked or not-liked state matches that app. */
@@ -182,8 +190,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         Media m = Media.get(getContext());
         long d = m.has() ? m.duration() : 0, p = m.has() ? m.position() : 0;
         bar.set(d > 0 ? p / (float) d : 0f);
-        pos.setText(Ui.mmss(p));
-        dur.setText(d > 0 ? Ui.mmss(d) : "");
+        Ui.textIn(pos, Ui.mmss(p), 24, TIME_W);
+        Ui.textIn(dur, d > 0 ? Ui.mmss(d) : "", 24, TIME_W);
     }
 
     @Override public void onMediaChanged() {

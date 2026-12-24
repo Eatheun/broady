@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.location.Location;
 import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
@@ -376,17 +377,23 @@ public final class Ui {
         t.setText(text);
         float normal = pxf(size), px = normal * fontScale;
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        while (px > normal && height(t, w) > pxf(h)) {
+        while (px > normal && height(text, t.getPaint(), w) > pxf(h)) {
             px = Math.max(normal, px - 0.25f);
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
         }
         t.setMaxLines(Math.max(1, (int) (pxf(h) / t.getLineHeight())));
     }
 
-    /** The height in pixels of the text of t wrapped at a width of w design units. */
-    private static int height(TextView t, float w) {
-        CharSequence s = t.getText();
-        return StaticLayout.Builder.obtain(s, 0, s.length(), t.getPaint(), Math.round(pxf(w)))
+    /** Whether a text of the given size, in the font of t, wraps into a box w by h at the normal text size. */
+    public static boolean fits(TextView t, String text, float size, float w, float h) {
+        TextPaint p = new TextPaint(t.getPaint());
+        p.setTextSize(pxf(size));
+        return height(text, p, w) <= pxf(h);
+    }
+
+    /** The height in pixels of a text wrapped at a width of w design units. */
+    private static int height(String s, TextPaint p, float w) {
+        return StaticLayout.Builder.obtain(s, 0, s.length(), p, Math.round(pxf(w)))
                 .setIncludePad(false).build().getHeight();
     }
 
