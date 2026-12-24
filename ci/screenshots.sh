@@ -783,25 +783,38 @@ logged "card hello web view made" || fail "the card in use did not come up after
 # killed outright, so no exception is marked, and all that is left is the mark of the card that was loading.
 # The hello card is approved and on Home now, and its mark must go once it has loaded and stayed up.
 log "custom cards: a kill once a card has stayed up is no crash, and three while it loads turn recovery mode on"
+# Clearing the log can leave its last 3 seconds, which here hold what the killed Broady logged, so each check
+# reads only the lines of the process that kill_and_open started.
 marked() { adb shell "[ -e $CARD_MARK ]"; }
+broady_pid() { adb shell pidof "$PKG" | tr -d '\r' || true; }
+run_logged() { # run_logged <text>
+    grep -qF "$1" <<<"$(adb logcat -d --pid="$RUN" -s Broady:I)"
+}
 wait_log() { # wait_log <text>
     for _ in $(seq 1 30); do
-        if logged "$1"; then return 0; fi
+        if run_logged "$1"; then return 0; fi
         sleep 1
     done
     return 1
 }
 kill_and_open() {
-    adb logcat -c >/dev/null 2>&1 || true
-    adb shell "kill -9 \$(pidof $PKG)" || fail "could not kill Broady"
+    local old
+    old=$(broady_pid)
+    adb shell kill -9 "$old" || fail "could not kill Broady"
     sleep 1
     adb shell am start -n "$ACT" >/dev/null 2>&1 || fail "could not open $ACT"
+    for _ in $(seq 1 30); do
+        RUN=$(broady_pid)
+        if [ -n "$RUN" ] && [ "$RUN" != "$old" ]; then return 0; fi
+        sleep 1
+    done
+    fail "Broady did not start again after a kill"
 }
 for _ in $(seq 1 30); do marked || break; sleep 1; done
 ! marked || fail "the mark of a loading card is still there after the card stayed up"
 kill_and_open
 wait_log "card hello web view made" || fail "the card did not start again after a kill"
-! logged "marked as a crash" || fail "a kill once the card had stayed up was marked as a crash"
+! run_logged "marked as a crash" || fail "a kill once the card had stayed up was marked as a crash"
 for n in 1 2 3; do
     marked || fail "no mark while the card is loading, before kill $n"
     kill_and_open
@@ -812,7 +825,7 @@ wait_log "recovery mode on: all custom files are off" || fail "three kills while
 sleep 8
 check_alive
 on_screen shortcuts_title || fail "Home did not open in recovery mode after three kills"
-! logged "card hello web view made" || fail "the card was loaded in recovery mode"
+! run_logged "card hello web view made" || fail "the card was loaded in recovery mode"
 
 log "recovery mode: the built-in look, whatever files are in Broady's folder"
 adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true
