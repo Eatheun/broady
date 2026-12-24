@@ -14,7 +14,9 @@
 #                     frame (reportFullyDrawn). `am start -W` TotalTime
 #                     ends at the window's first frame, which on a cold
 #                     start is the plain backdrop shown while Home's files
-#                     load. Taken before notification access is allowed:
+#                     load. When `am start -W` fails, that whole cold
+#                     start is made again, twice at most over the run.
+#                     Taken before notification access is allowed:
 #                     Home starts without it, so Media.start neither
 #                     watches media sessions nor scans notifications
 #     hot start       median of 5 starts from Settings, each one a HOT
@@ -236,9 +238,8 @@ retry() { # retry <command...>
     return 1
 }
 
-# What is read from the log after this must not hold lines from an earlier phase, so a log that stays uncleared
-# fails the run.
-clear_log() { retry adb logcat -c || fail "could not clear the log"; }
+# mark_log and since_mark: each phase reads only what was logged since its own start.
+. "$HERE/applog.sh"
 
 # A dumpsys meminfo dump of Broady, collected and settled: SIGUSR1 makes Android's runtime collect garbage, and the
 # dump is taken again until two in a row agree.
@@ -261,11 +262,11 @@ settled_meminfo() { # settled_meminfo <out file> <where Broady is>
 }
 
 # The time from the launch to the first frame that draws Home, from the "Fully drawn" line Android logs when
-# Broady calls reportFullyDrawn. The log must be cleared before the launch.
+# Broady calls reportFullyDrawn, since the mark put in the log before the launch.
 drawn_ms() {
     local line=
     for _ in $(seq 1 30); do
-        line=$(adb logcat -d | tr -d '\r' | grep -F "Fully drawn $ACT: " | tail -1) || true
+        line=$(since_mark ActivityTaskManager:I ActivityManager:I | grep -F "Fully drawn $ACT: " | tail -1) || true
         [ -z "$line" ] || break
         sleep 1
     done
@@ -275,11 +276,12 @@ drawn_ms() {
 
 # Start Broady, check that the launch was of the expected kind, and keep its time: to the first
 # frame that draws Home for a COLD launch, and `am start -W` TotalTime for a HOT one, where Home
-# is already built.
+# is already built. Returns 1, with what am said, only when am start -W itself failed: nothing is
+# measured then. Everything after that, a launch of the wrong kind or no Home drawn, fails the run.
 start_timed() { # start_timed <COLD|HOT> <out file>
     local out state t
-    if [ "$1" = COLD ]; then clear_log; fi
-    out=$(adb shell am start -W -n "$ACT" | tr -d '\r') || fail "am start -W failed"
+    if [ "$1" = COLD ]; then mark_log; fi
+    out=$(adb shell am start -W -n "$ACT" 2>&1 | tr -d '\r') || { echo "am start -W failed: $out" >&2; return 1; }
     state=$(printf '%s\n' "$out" | awk -F': ' '/^LaunchState:/ {print $2; exit}')
     [ "$state" = "$1" ] ||
         fail "expected a $1 launch, am start -W reported '${state:-no LaunchState}' (COLD needs Broady's process gone before the launch, HOT needs Home still alive behind Settings)"
@@ -290,6 +292,31 @@ start_timed() { # start_timed <COLD|HOT> <out file>
     fi
     case "$t" in ''|0|*[!0-9]*) fail "no $1 start time, or 0: '$t'" ;; esac
     echo "$t" >> "$2"
+}
+
+# One cold start, from Broady stopped and the page cache dropped to Home drawn. When am start -W fails, all of it is
+# done again: the failed one may have started Broady, so a second launch alone would not be cold. Not when Broady
+# crashed, which fails the run, and at most COLD_RETRIES times over the whole run.
+COLD_RETRIES=2
+cold_start() { # cold_start <out file>
+    local crash
+    while :; do
+        adb shell input keyevent KEYCODE_HOME >/dev/null || true
+        sleep 3
+        stop_app
+        adb shell 'sync; echo 3 > /proc/sys/vm/drop_caches' >/dev/null || fail "could not drop the page cache"
+        sleep 1
+        if start_timed COLD "$1"; then return 0; fi
+        adb wait-for-device
+        crash=$(adb logcat -d -b crash) || fail "could not read the crash log after am start -W failed"
+        if grep -qF "Process: $PKG," <<<"$crash"; then
+            tail -60 <<<"$crash" >&2
+            fail "Broady crashed on a cold start"
+        fi
+        [ "$COLD_RETRIES" -gt 0 ] || fail "am start -W failed again, with no cold start left to repeat"
+        COLD_RETRIES=$((COLD_RETRIES - 1))
+        log "am start -W failed; the whole cold start is repeated ($COLD_RETRIES more allowed)"
+    done
 }
 
 # Force-stop Broady and confirm its process is gone, a few tries at most.
@@ -458,12 +485,7 @@ sleep 5
 log "cold starts: $COLD_RUNS runs, without notification access"
 : > "$OUT/cold.txt"
 for _ in $(seq 1 "$COLD_RUNS"); do
-    adb shell input keyevent KEYCODE_HOME >/dev/null || true
-    sleep 3
-    stop_app
-    adb shell 'sync; echo 3 > /proc/sys/vm/drop_caches' >/dev/null || fail "could not drop the page cache"
-    sleep 1
-    start_timed COLD "$OUT/cold.txt"
+    cold_start "$OUT/cold.txt"
     sleep 4
 done
 adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener"
@@ -475,7 +497,7 @@ log "hot starts: $HOT_RUNS runs"
 for _ in $(seq 1 "$HOT_RUNS"); do
     adb shell am start -n com.android.settings/.Settings >/dev/null || true
     sleep 3
-    start_timed HOT "$OUT/hot.txt"
+    start_timed HOT "$OUT/hot.txt" || fail "a hot start failed"
     sleep 2
 done
 hot_ms=$(median "$OUT/hot.txt")
@@ -494,7 +516,7 @@ views=$(views_count "$OUT/meminfo.txt")
 record views "$views"
 
 log "hidden behind Settings for ${HIDDEN_SECONDS} s"
-clear_log
+mark_log
 adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
 sleep "$HIDDEN_SECONDS"
 settled_meminfo "$OUT/meminfo-bg.txt" "hidden"
@@ -502,7 +524,7 @@ hidden_kb=$(mem_total_kb "$OUT/meminfo-bg.txt")
 hidden_mb=$(decimal "$hidden_kb" 1000)
 record mem_hidden_mb "$hidden_mb"
 # onStop lets go first; a later onTrimMemory finds nothing left to let go of.
-adb logcat -d -s Broady:I > "$OUT/hidden-log.txt" || fail "could not read the log while hidden"
+since_mark Broady:I > "$OUT/hidden-log.txt" || fail "could not read the log while hidden"
 let_go=$(grep -m1 -oE 'hidden: let go of [0-9]+ map tiles and [0-9]+ app icons' "$OUT/hidden-log.txt") ||
     fail "Broady did not log what it let go of as it was hidden"
 log "$let_go"
@@ -517,11 +539,11 @@ sleep 3
 log "parked on Home for ${PARKED_SECONDS} s"
 fresh_start
 sleep "$WARM_SECONDS"
-clear_log
+mark_log
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
 park
 adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-parked.txt" || fail "dumpsys gfxinfo failed while parked"
-adb logcat -d -s BroadyMap:D > "$OUT/map-parked.txt" || fail "could not read the map's frames from the log"
+since_mark BroadyMap:D > "$OUT/map-parked.txt" || fail "could not read the map's frames from the log"
 record parked_frames_per_min "$(frames_total "$OUT/gfx-parked.txt")"
 record map_frames_parked "$(grep -c 'map drawn' "$OUT/map-parked.txt" || true)"
 
