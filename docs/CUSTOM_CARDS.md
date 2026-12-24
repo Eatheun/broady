@@ -95,9 +95,10 @@ cards row in Settings, which shows while recovery mode is on even with Advanced 
 comes on at the start after Broady crashed three times within ten minutes, or with a long press on the Custom cards
 row in Settings, Advanced. Two things count as a crash: an uncaught exception, and Broady ending while a custom card
 is loading, which takes in what Broady cannot see itself, such as a page that takes Broady down with it on Android 7 or
-Android closing Broady for not responding. A card counts as loading until 10 seconds after its page has loaded; a
-crash after that counts only as an uncaught exception. Any other end counts for nothing, however short the run: a
-short trip, a restart of the unit, or Android closing Broady for memory while it is hidden.
+Android closing Broady for not responding. A card counts as loading until it leaves the screen or 10 seconds after its
+page has loaded, whichever is first; after that only an uncaught exception counts. A restart of the unit counts for
+nothing, even while a card is loading, and so does any other end, however short the run, such as a short trip or
+Android closing Broady for memory while it is hidden.
 
 ## The `broady` interface
 
@@ -155,9 +156,11 @@ line. The snapshot is on disk, so it is still there after a restart and costs no
 This is a balance check, not a parser: it does not catch a script that runs and throws, or one that loops
 forever. Those are contained while the card runs. More than three uncaught script errors, or a dead renderer, drop
 the card, and the rest of the dash keeps going; a request that fails or is refused, and a `console.error`, do not
-count. A watchdog asks the page for an answer every 10 seconds the whole time the card is on screen, while it
-loads and after. A page that is only slow to load, waiting on a listed site, still answers and stays. A page that
-does not answer, such as a script stuck in a loop, has stopped responding:
+count. On Android 7 the page renders inside Broady's own process, so there a dead renderer ends Broady too;
+[Permissions](#permissions) says when that counts towards recovery mode. A watchdog asks the page for an answer
+every 10 seconds the whole time the card is on screen, while it loads and after. A page that is only slow to load,
+waiting on a listed site, still answers and stays. A page that does not answer, such as a script stuck in a loop,
+has stopped responding:
 
 - On Android 10 and later Broady stops the card's renderer and takes the card off Home. Android 10 also reports a
   renderer that stops taking touches, which is handled the same way.
