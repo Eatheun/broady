@@ -58,12 +58,20 @@ Settings holds the theme: Light, Dark, or Auto, which is dark from sunset to sun
 position, worked out on the unit with no network, and from 18:00 to 06:00 until there is a position.
 Auto is also dark whenever Android's night mode is on, which some head units switch on with the
 headlights; no unit has been checked to do so yet. It also holds the menu position (left or right),
-whether to show the speedometer, the language, speed unit, text size, high contrast and reduced
-motion choices described under [Languages and accessibility](#languages-and-accessibility), and a
-row for each permission you grant yourself, with its current status and a button to grant it. For
-[custom cards](docs/CUSTOM_CARDS.md) it has a Custom cards row, whose long press turns every custom
-file off, a Developer mode row that skips card approvals until the next restart, and a USB debugging
-row that warns while USB debugging is on.
+the speedometer (km/h, mph or off), the text size, high contrast, reduced motion and language choices
+described under [Languages and accessibility](#languages-and-accessibility), and Permissions, which
+opens a page with a row for each permission you grant yourself, its current status and a button to
+grant it. All of it fits on one screen.
+
+The Advanced switch under them is off by default. On, it shows a Custom cards row, whose long press
+turns every custom file off, a Developer mode row that skips card approvals until the next restart, a
+USB debugging row that warns while USB debugging is on, and the unit report. While it is off, no
+[custom card](docs/CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
+already had an approved card or a card folder before the switch existed starts with it on.
+
+The Custom cards row also shows, with Advanced off, while recovery mode is on: after three crashes
+within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and a tap
+on that row turns them back on.
 
 After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
@@ -138,7 +146,7 @@ The NWD handling covers two things: choosing the launcher at boot and the MCU vo
 code lives in one package, `units`, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) says where
 each part is; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) is the guide for another unit.
 
-Reports from other head units are welcome. Settings has a "Copy unit report" button that puts a plain
+Reports from other head units are welcome. Settings, Advanced has a "Copy unit report" button that puts a plain
 summary of the head unit on the clipboard, with no location, accounts or network details in it.
 [Open an issue](https://github.com/Eatheun/broady/issues) with that report, the unit model, the
 screen size and the Android version, and leave out anything private - see
@@ -188,8 +196,8 @@ From a USB stick, without a computer:
 3. On the first-run card, tap the button on each row and confirm in Android's own screen: Make home
    screen, so Broady shows every time the unit starts; Location; and Notification access, for the
    player card and turn instructions. Then tap Done.
-4. Open Settings in Broady and use the Change screen brightness row, so the brightness control
-   covers the whole system. Settings also has a row for each grant you skipped on the card.
+4. Open Settings, Permissions in Broady and use the Change screen brightness row, so the brightness
+   control covers the whole system. That page also has a row for each grant you skipped on the card.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
 
 On NWD firmware the unit picks its launcher from the `persist.nwd.launcher.default` property at boot,
@@ -199,7 +207,7 @@ that property through the unit's own ADB, with no computer:
 
 1. Turn on USB debugging: Android Settings, About device, tap Build number seven times, then
    Developer options, USB debugging.
-2. Tap the button on that row in Broady's Settings.
+2. Tap the button on that row in Broady's Settings, Permissions.
 3. When "Allow USB debugging?" appears, tick "Always allow", then tap OK.
 
 If a message mentions port 5555 (common on Android 11 and later), the unit has not opened its ADB to
@@ -271,7 +279,7 @@ adb uninstall io.github.eatheun.broady
 
 You grant three of them yourself: location, modify system settings and notification access. Each is
 optional: the screen still works without it, and only the feature that needs it is limited or
-unavailable. Settings has a row for each, with its status and a button to grant it: Location (GPS),
+unavailable. Settings, Permissions has a row for each, with its status and a button to grant it: Location (GPS),
 Change screen brightness and Notification access. Android grants Internet, network state and
 Bluetooth when Broady is installed, so they have no row there.
 

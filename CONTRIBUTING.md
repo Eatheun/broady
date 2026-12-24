@@ -66,7 +66,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   `BROADY_DEBUG=1` (a release build has no StrictMode code and no Home size check) and fails when
   StrictMode reports a disk or exec violation on the main thread at start or resume. Fail when a clickable or
   adjustable control has no spoken description, when Home has a clickable under 76 units or text under
-  24 units, when the theme or Language buttons in Settings do not store and show the choice, or when
+  24 units, when Settings shows more than 8 rows before its Advanced switch or does not fit on one
+  screen with it off, when the theme or Language buttons in Settings do not store and show the choice, or when
   the right-to-left layout is wrong. Fail too when Home does not follow a `layout.json` put in
   Broady's folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
   throws, or does not stay up and usable with a custom card that is
@@ -161,7 +162,7 @@ Keep the list of supported languages in the README in step with the folders in `
 Unit reports are the most useful thing an outsider can send, because the code has to work on many
 head units and only one is covered today.
 
-The easiest one is the app's own: Settings has a "Copy unit report" button that puts a plain summary
+The easiest one is the app's own: Settings, Advanced has a "Copy unit report" button that puts a plain summary
 of the head unit on the clipboard. It is a fixed list of fields and leaves out serial numbers,
 accounts, location and network details, so it is safe to paste. Ask for it when a report lacks the
 unit's facts.

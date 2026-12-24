@@ -121,14 +121,9 @@
     <string name="theme_auto">Auto</string>
     <string name="side_left">Left</string>
     <string name="side_right">Right</string>
-    <string name="speed_show">Show</string>
-    <string name="speed_hide">Hide</string>
     <string name="settings_theme_title">Theme</string>
-    <string name="settings_theme_desc">Golden light, dark, or automatic (dark at night).</string>
     <string name="settings_menu_pos_title">Menu position</string>
-    <string name="settings_menu_pos_desc">Side of the shell when it runs along the start edge.</string>
     <string name="settings_speedo_title">Speedometer</string>
-    <string name="settings_speedo_desc">Hide it if the car has one; trip details take its place.</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
     <string name="firstrun_title">Set up Broady</string>
     <string name="layout_standard">Standard</string>
@@ -147,20 +142,17 @@
     <string name="action_copy_unit_report">Copy unit report</string>
     <string name="toast_report_copied">Unit report copied</string>
 
-    <!-- Settings screen: language, units, accessibility -->
+    <!-- Settings screen: language, accessibility, Permissions, Advanced -->
     <string name="settings_lang_title">Language</string>
-    <string name="settings_lang_desc">The language for the interface. Follow the unit, or pick one.</string>
     <string name="lang_follow">Follow unit</string>
-    <string name="settings_speedunit_title">Speed unit</string>
-    <string name="settings_speedunit_desc">Kilometres or miles per hour on the speedometer.</string>
     <string name="settings_textsize_title">Text size</string>
-    <string name="settings_textsize_desc">Make the on-screen text larger.</string>
     <string name="text_normal">Normal</string>
     <string name="text_large">Large</string>
     <string name="settings_contrast_title">High contrast</string>
-    <string name="settings_contrast_desc">Stronger colours and text for bright sunlight.</string>
     <string name="settings_motion_title">Reduced motion</string>
-    <string name="settings_motion_desc">Turn off ripple and page animations.</string>
+    <string name="settings_permissions_title">Permissions</string>
+    <string name="settings_advanced_title">Advanced</string>
+    <string name="settings_advanced_desc">Custom cards, developer mode, USB debugging and the unit report.</string>
 
     <!-- Content descriptions for controls that have no readable text -->
     <string name="cd_edit">Edit</string>

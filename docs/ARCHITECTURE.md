@@ -47,8 +47,8 @@ changes visibility, so there is no activity transition and no second activity to
 
 Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
 preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json` and
-`tiles.json`, and the custom cards that layout names, checked. Until they are in, the window shows a plain backdrop in the built-in light theme's window
-colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
+`tiles.json`, and, with Advanced on, the custom cards that layout names, checked. Until they are in,
+the window shows a plain backdrop in the built-in light theme's window colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
 those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
 that draws Home, and Broady reports that frame to Android with `reportFullyDrawn`, which logs it as
 `Fully drawn`; `ci/perf.sh` times cold starts to it. All Apps, Settings and their shell are built on
@@ -60,7 +60,8 @@ unit's own locale changes, the stage is rebuilt from scratch with only the scree
 others are built on their next visit. Showing or hiding the speedometer, changing the speed unit and
 saving a custom card's file rebuild only Home, now if it is up or else on its next visit; changing
 the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
-is on the start edge. That is cheap because building a
+is on the start edge. The Advanced switch rebuilds Settings, and Home on its next visit; opening or
+closing the Permissions page rebuilds only Settings. That is cheap because building a
 screen is only adding views, and it keeps the code free of incremental-update bugs.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
@@ -358,8 +359,19 @@ the main thread. System commands go through `Unit.systemCommand` (the unit's own
 separate approval, or while developer mode is on, and only while USB debugging is on. Developer mode skips
 approvals for one run only. Three crashes within ten minutes - an uncaught exception handler that `CustomCards`
 puts in place at start marks each one, so a short run that ends without a crash counts for nothing - or a long
-press on the Custom cards row in Settings, turns every custom file off - custom cards, and `Look` then reads
-only the built-in theme and layout - until the user turns them back on.
+press on the Custom cards row in Settings, Advanced, turns every custom file off - custom cards, and `Look` then reads
+only the built-in theme and layout - until the user turns them back on with a tap on that row.
+
+All of this is behind the Advanced switch in Settings (`Ui.advanced`), off by default. While it is off,
+`CustomCards.load` reads no card and Home watches no folder, so no web view, bridge or system command can
+start, and Settings does not build the rows for them; the user's theme and layout files still apply. Recovery
+mode turns those files off too, so while it is on, Settings builds the Custom cards row, which ends it, with
+Advanced off as well. At the first start with the switch, `CustomCards.startup` settles it by the rule in
+`Advanced`: on only when Broady ran on the unit before and it has a card folder or an approved card.
+
+The local ADB shell is behind Advanced with one explicit exception: making Broady the home screen, and
+restoring the previous one, from the first-run card or Settings, Permissions. The first run depends on it, so
+its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and only when the user taps that button.
 
 ## Where the data comes from
 
@@ -417,7 +429,7 @@ only the built-in theme and layout - until the user turns them back on.
 ## Preferences
 
 User settings live in shared preferences, one file per area: `ui` (theme, menu position,
-speedometer, language, speed unit, text size, high contrast, reduced motion, and the previous NWD
+speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
 each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
 method), `weather` (the last result), `fix` (the last position, which `Loc` saves for the next
@@ -451,10 +463,10 @@ in a debug build only too; a release build gets a class of that name that does n
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
   computer; it speaks the ADB wire protocol and its authentication is adapted from KlikDash's
-  `Tweaks.java`. Broady runs a system command to switch the home screen, and an approved custom card
-  can run one through its `broady` bridge, only with its own system-command approval or while
-  developer mode is on, with USB debugging on, and at most 256 characters long. No other app can
-  start one.
+  `Tweaks.java`. Broady runs a system command to switch the home screen, and, with Advanced on, an
+  approved custom card can run one through its `broady` bridge, only with its own system-command
+  approval or while developer mode is on, with USB debugging on, and at most 256 characters long. No
+  other app can start one.
 - `HomeSwitch` keeps the parts every unit shares: reading a property, Android's home app dialog, the
   dialogs around a failed attempt, and the Android home settings.
 
@@ -502,6 +514,8 @@ break and needs no device:
   variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
   1024x600, with none of them overlapping at any size; and the built-in fallback on every screen from
   1024x600 to 2560x1600.
+- `Advanced` - where the Advanced switch starts: off, but on after an update for a unit that already has a
+  card folder or an approved card.
 - `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
   dimensions and text of 24 units, judged at the pixels Broady lays that many units out at, so a
   76-unit target passes on a scale where 76 units rounds down to fewer pixels.
@@ -533,7 +547,9 @@ fallback layout; and a damaged
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
-lives only while the card is on screen, and that recovery mode uses the built-in look. It then hides
+lives only while the card is on screen, that no card loads with Advanced off, that an update starts with it on
+for a unit with a card in use, and that recovery mode uses the built-in look and can be turned off in Settings
+with Advanced off. It then hides
 Home behind Android's settings and shows it again: Broady must log that it let go of its app icons, and
 Home below the shell must come back the same, to within a few levels a channel but for a few corner
 pixels of shapes the icons' redraw clips (`ci/samepng.py`). It

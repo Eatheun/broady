@@ -18,6 +18,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.Locale;
+import java.util.function.IntConsumer;
 
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Env;
@@ -31,147 +32,94 @@ import io.github.eatheun.broady.units.UnitInfo;
 import io.github.eatheun.broady.units.Units;
 
 /**
- * The Settings screen. It scrolls, because it now holds the language, unit and accessibility choices next to the
- * permissions the home features need. Every row is a card with a title, a one-line description and its buttons.
+ * The Settings screen: the everyday rows in two columns, then the Advanced switch, all on one screen without scrolling.
+ * An everyday row is a card with a title and its buttons; a row across the screen has a one-line description too.
+ *
+ * <p>The rows behind Advanced - custom cards, developer mode, USB debugging and the unit report - are built only while
+ * it is on, and then the screen scrolls. The Custom cards row, which ends recovery mode, is up without the switch too
+ * while that mode is on, and all of it still fits on one screen. The Permissions row opens a page of its own in the
+ * same place, with a row for each grant. The activity builds this screen again for the other page and when the switch
+ * changes.
  */
 final class SettingsScreen extends ScrollView {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
     private static final String[] TEXT_SIZES = {"normal", "large"};
 
-    private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, STEP = 84, TOP = 96, LANG_W = 240;
-    /** Seventeen rows, then the version line. */
-    private static final float CONTENT_H = TOP + 16 * STEP + ROW_H + 42;
+    private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, GAP = 8, STEP = ROW_H + GAP, TOP = 96, PAD = 28,
+            LANG_W = 240, SWITCH_W = 120, SPEED_W = 100;
+    /** The everyday rows in a column. Two columns make eight, the most Settings shows (ci/check_settings.py). */
+    private static final int LINES = 4;
 
-    /** The rows run from {@code edge} to 24 short of the far edge, and their buttons end 28 in from the row's end. */
+    /** The rows run from {@code edge} to 24 short of the far edge, and their buttons end {@code PAD} in from the end. */
     private final float edge, rowW, end;
 
     private final HomeActivity act;
     /** The scroll position to start at, in design units. */
     private final float startAt;
-    private FrameLayout content;
-    private final TextView langBtn, launcherBtn, locBtn, notifBtn, brightBtn, customBtn, usbBtn;
-    private final TextView usbDescView;
-    private final TextView[] devBtns = new TextView[2];
-    private final TextView[] themeBtns = new TextView[THEMES.length];
-    private final TextView[] sideBtns = new TextView[2];
-    private final TextView[] speedBtns = new TextView[2];
-    private final TextView[] unitBtns = new TextView[2];
-    private final TextView[] textSizeBtns = new TextView[TEXT_SIZES.length];
-    private final TextView[] contrastBtns = new TextView[2];
-    private final TextView[] motionBtns = new TextView[2];
+    private final FrameLayout content;
+    /** The buttons of the rows; those of a page or of Advanced rows that are not up are null. */
+    private TextView langBtn, permBtn, launcherBtn, locBtn, notifBtn, brightBtn, customBtn, usbBtn, usbDescView;
+    private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, devBtns;
 
-    /** Settings with its rows from {@code edge}, placed by the activity clear of the shell. */
+    /**
+     * Settings with its rows from {@code edge}, placed by the activity clear of the shell: the Permissions page while
+     * the activity has it up, else the settings themselves.
+     */
     SettingsScreen(HomeActivity a, float startAt, float edge) {
         super(a);
         act = a;
         this.startAt = startAt;
         this.edge = edge;
         rowW = Ui.W - 24 - edge;
-        end = rowW - 28;
+        end = rowW - PAD;
         content = new FrameLayout(a);
+        float h = a.permissionsUp ? permissions() : settings();
+        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(h)));
+        refresh();
+    }
 
-        TextView title = Ui.add(content, Ui.text(a, 48, Ui.bold, Ui.TEXT), edge + 12, 30, 600, 60);
-        title.setText(a.getString(R.string.settings_title));
-
-        String[] themeNames = {a.getString(R.string.theme_light), a.getString(R.string.theme_dark),
-            a.getString(R.string.theme_auto)};
-        String[] sideNames = {a.getString(R.string.side_left), a.getString(R.string.side_right)};
-        String[] speedNames = {a.getString(R.string.speed_show), a.getString(R.string.speed_hide)};
-        String[] unitNames = {a.getString(R.string.unit_kmh), a.getString(R.string.unit_mph)};
-        String[] textSizeNames = {a.getString(R.string.text_normal), a.getString(R.string.text_large)};
-        String[] onOff = {a.getString(R.string.toggle_on), a.getString(R.string.toggle_off)};
-
-        float y = TOP;
-        FrameLayout lang = rowBox(y, a.getString(R.string.settings_lang_title),
-                a.getString(R.string.settings_lang_desc), 700);
-        langBtn = choice(lang, 0, 1, LANG_W, languageName(Env.langPref(a)), v -> pickLanguage());
+    /** The version, the everyday rows, the Advanced switch and the rows under it; returns their height. */
+    private float settings() {
+        title(R.string.settings_title);
+        TextView ver = Ui.add(content, Ui.text(act, 24, Ui.regular, Ui.TEXT3), edge + rowW - 12 - 300, 52, 300, 32);
+        ver.setGravity(Ui.layoutRtl ? Gravity.LEFT : Gravity.RIGHT);
+        ver.setText(act.getString(R.string.app_name) + " " + version());
+        String[] onOff = {act.getString(R.string.toggle_on), act.getString(R.string.toggle_off)};
+        int i = 0;
+        themeBtns = choices(everyday(i++, R.string.settings_theme_title, 3, SWITCH_W), SWITCH_W, new String[] {
+            act.getString(R.string.theme_light), act.getString(R.string.theme_dark), act.getString(R.string.theme_auto)},
+                k -> act.changeTheme(THEMES[k]));
+        sideBtns = choices(everyday(i++, R.string.settings_menu_pos_title, 2, SWITCH_W), SWITCH_W, new String[] {
+            act.getString(R.string.side_left), act.getString(R.string.side_right)}, k -> act.changeShellSide(k == 1));
+        speedBtns = choices(everyday(i++, R.string.settings_speedo_title, 3, SPEED_W), SPEED_W, new String[] {
+            act.getString(R.string.unit_kmh), act.getString(R.string.unit_mph), act.getString(R.string.toggle_off)},
+                k -> act.changeSpeed(k < 2, k == 0));
+        textSizeBtns = choices(everyday(i++, R.string.settings_textsize_title, 2, SWITCH_W), SWITCH_W, new String[] {
+            act.getString(R.string.text_normal), act.getString(R.string.text_large)},
+                k -> act.changeTextSize(TEXT_SIZES[k]));
+        contrastBtns = choices(everyday(i++, R.string.settings_contrast_title, 2, SWITCH_W), SWITCH_W, onOff,
+                k -> act.changeContrast(k == 0));
+        motionBtns = choices(everyday(i++, R.string.settings_motion_title, 2, SWITCH_W), SWITCH_W, onOff,
+                k -> act.changeMotion(k == 0));
+        langBtn = choices(everyday(i++, R.string.settings_lang_title, 1, LANG_W), LANG_W,
+                new String[] {languageName(Env.langPref(act))}, k -> pickLanguage())[0];
         langBtn.setBackground(Ui.field(26));
-        FrameLayout theme = rowBox(y += STEP, a.getString(R.string.settings_theme_title),
-                a.getString(R.string.settings_theme_desc), 700);
-        for (int i = 0; i < THEMES.length; i++) {
-            final int k = i;
-            themeBtns[i] = choice(theme, i, THEMES.length, 112, themeNames[i], v -> act.changeTheme(THEMES[k]));
-        }
-        FrameLayout side = rowBox(y += STEP, a.getString(R.string.settings_menu_pos_title),
-                a.getString(R.string.settings_menu_pos_desc), 700);
-        for (int i = 0; i < 2; i++) {
-            final boolean right = i == 1;
-            sideBtns[i] = choice(side, i, 2, 172, sideNames[i], v -> act.changeShellSide(right));
-        }
-        FrameLayout speed = rowBox(y += STEP, a.getString(R.string.settings_speedo_title),
-                a.getString(R.string.settings_speedo_desc), 700);
-        for (int i = 0; i < 2; i++) {
-            final boolean show = i == 0;
-            speedBtns[i] = choice(speed, i, 2, 172, speedNames[i], v -> act.changeSpeed(show));
-        }
-        FrameLayout unit = rowBox(y += STEP, a.getString(R.string.settings_speedunit_title),
-                a.getString(R.string.settings_speedunit_desc), 700);
-        for (int i = 0; i < 2; i++) {
-            final boolean kmh = i == 0;
-            unitBtns[i] = choice(unit, i, 2, 172, unitNames[i], v -> act.changeSpeedUnit(kmh));
-        }
-        FrameLayout textSize = rowBox(y += STEP, a.getString(R.string.settings_textsize_title),
-                a.getString(R.string.settings_textsize_desc), 700);
-        for (int i = 0; i < TEXT_SIZES.length; i++) {
-            final int k = i;
-            textSizeBtns[i] = choice(textSize, i, TEXT_SIZES.length, 112, textSizeNames[i],
-                    v -> act.changeTextSize(TEXT_SIZES[k]));
-        }
-        FrameLayout contrast = rowBox(y += STEP, a.getString(R.string.settings_contrast_title),
-                a.getString(R.string.settings_contrast_desc), 700);
-        for (int i = 0; i < 2; i++) {
-            final boolean on = i == 0;
-            contrastBtns[i] = choice(contrast, i, 2, 172, onOff[i], v -> act.changeContrast(on));
-        }
-        FrameLayout motion = rowBox(y += STEP, a.getString(R.string.settings_motion_title),
-                a.getString(R.string.settings_motion_desc), 700);
-        for (int i = 0; i < 2; i++) {
-            final boolean on = i == 0;
-            motionBtns[i] = choice(motion, i, 2, 172, onOff[i], v -> act.changeMotion(on));
-        }
-        launcherBtn = row(y += STEP, a.getString(R.string.settings_make_home_title),
-                a.getString(R.string.settings_make_home_desc),
-                v -> {
-                    Unit u = Units.get(act);
-                    if (u.isDefaultHome(act)) {
-                        FirstRunCard.givenUp(act, FirstRun.HOME);
-                        u.restoreHome(act, this::refresh);
-                    } else u.makeDefaultHome(act, this::refresh);
-                });
-        locBtn = row(y += STEP, a.getString(R.string.settings_location_title),
-                a.getString(R.string.settings_location_desc), v -> act.askLocation());
-        notifBtn = row(y += STEP, a.getString(R.string.settings_notif_title),
-                a.getString(R.string.settings_notif_desc),
-                v -> {
-                    if (Media.allowed(act)) FirstRunCard.givenUp(act, FirstRun.NOTIFICATIONS);
-                    Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-                });
-        brightBtn = row(y += STEP, a.getString(R.string.settings_brightness_title),
-                a.getString(R.string.settings_brightness_desc),
-                v -> Env.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));
-        labelledRow(y += STEP, a.getString(R.string.settings_report_title),
-                a.getString(R.string.settings_report_desc),
-                a.getString(R.string.action_copy_unit_report), v -> copyUnitReport());
-        TextView sys = row(y += STEP, a.getString(R.string.settings_android_title),
-                a.getString(R.string.settings_android_desc),
-                v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
-        state(sys, false, "", a.getString(R.string.action_open));
-        // USB debugging: the description itself warns while it is on, because system commands need it and
-        // leaving it on leaves the unit open to anyone on the same network.
-        FrameLayout usb = Ui.add(content, new FrameLayout(a), edge, y += STEP, rowW, ROW_H);
-        usb.setBackground(Ui.card());
-        usb.setTag(a.getString(R.string.settings_usb_title));
-        TextView usbTitle = Ui.add(usb, Ui.text(a, 24, Ui.medium, Ui.TEXT), 28, 6, 700, 32);
-        usbTitle.setText(a.getString(R.string.settings_usb_title));
-        usbDescView = Ui.add(usb, Ui.text(a, 24, Ui.regular, Ui.TEXT2), 28, 40, end - 250, 32);
-        Ui.textIn(usbDescView, a.getString(R.string.settings_usb_desc), 24, end - 250);
-        usbBtn = Ui.add(usb, Ui.text(a, 24, Ui.medium, Ui.WHITE), end - 200, BTN_Y, 200, BTN_H);
-        usbBtn.setGravity(Gravity.CENTER);
-        usbBtn.setText(a.getString(R.string.action_open));
-        Ui.pressable(usbBtn, 26);
-        usbBtn.setOnClickListener(v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
-        customBtn = row(y += STEP, a.getString(R.string.settings_custom_cards_title),
-                a.getString(R.string.settings_custom_cards_desc),
+        langBtn.setTextColor(Ui.TEXT);
+        permBtn = choices(everyday(i++, R.string.settings_permissions_title, 1, 200), 200,
+                new String[] {act.getString(R.string.action_open)}, k -> act.showPermissions(true))[0];
+
+        float y = TOP + LINES * STEP;
+        advancedBtns = choices(rowBox(y, R.string.settings_advanced_title, R.string.settings_advanced_desc,
+                2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> act.changeAdvanced(k == 0));
+        boolean advanced = Ui.advanced(act);
+        if (advanced || CustomCards.recoveryOn(act)) customCards(y += STEP);
+        if (advanced) y = advanced(y, onOff);
+        return y + ROW_H + 10;
+    }
+
+    /** The Custom cards row, which is Off while recovery mode is on; a tap switches that mode. */
+    private void customCards(float y) {
+        customBtn = row(y, R.string.settings_custom_cards_title, R.string.settings_custom_cards_desc,
                 v -> {
                     CustomCards.setRecovery(act, !CustomCards.recoveryOn(act));
                     act.customFilesSwitched();
@@ -183,21 +131,62 @@ final class SettingsScreen extends ScrollView {
             act.recreate();
             return true;
         });
-        FrameLayout dev = rowBox(y += STEP, a.getString(R.string.settings_devmode_title),
-                a.getString(R.string.settings_devmode_desc), 700);
-        for (int i = 0; i < 2; i++) {
-            final boolean on = i == 0;
-            devBtns[i] = choice(dev, i, 2, 172, onOff[i], v -> {
-                CustomCards.setDeveloperMode(on);
-                refresh();
-            });
-        }
+    }
 
-        TextView ver = Ui.add(content, Ui.text(a, 24, Ui.regular, Ui.TEXT3), edge + 12, y + ROW_H + 12, 600, 32);
-        ver.setText(a.getString(R.string.app_name) + " " + version());
+    /** The other rows behind the Advanced switch, under the row at {@code y}; returns where the last one is. */
+    private float advanced(float y, String[] onOff) {
+        devBtns = choices(rowBox(y += STEP, R.string.settings_devmode_title, R.string.settings_devmode_desc,
+                2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> {
+                    CustomCards.setDeveloperMode(k == 0);
+                    refresh();
+                });
+        // USB debugging: the description itself warns while it is on, because system commands need it and
+        // leaving it on leaves the unit open to anyone on the same network.
+        FrameLayout usb = rowBox(y += STEP, R.string.settings_usb_title, R.string.settings_usb_desc, 200);
+        usbDescView = (TextView) usb.getChildAt(1);
+        usbBtn = button(usb, 0, 200, "", v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
+        labelledRow(y += STEP, R.string.settings_report_title, R.string.settings_report_desc,
+                R.string.action_copy_unit_report, v -> copyUnitReport());
+        return y;
+    }
 
-        addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(CONTENT_H)));
-        refresh();
+    /** The Permissions page: a row for each grant, with its status, and Android's own settings; returns its height. */
+    private float permissions() {
+        title(R.string.settings_permissions_title);
+        TextView back = Ui.add(content, Ui.text(act, 24, Ui.medium, Ui.TEXT), edge + end - 200, 12, 200, BTN_H);
+        back.setGravity(Gravity.CENTER);
+        Ui.textIn(back, act.getString(R.string.action_go_back), 24, 200 - 16);
+        back.setBackground(Ui.field(26));
+        Ui.pressable(back, 26);
+        back.setOnClickListener(v -> act.showPermissions(false));
+
+        float y = TOP;
+        launcherBtn = row(y, R.string.settings_make_home_title, R.string.settings_make_home_desc,
+                v -> {
+                    Unit u = Units.get(act);
+                    if (u.isDefaultHome(act)) {
+                        FirstRunCard.givenUp(act, FirstRun.HOME);
+                        u.restoreHome(act, act::refreshSettings);
+                    } else u.makeDefaultHome(act, act::refreshSettings);
+                });
+        locBtn = row(y += STEP, R.string.settings_location_title, R.string.settings_location_desc,
+                v -> act.askLocation());
+        notifBtn = row(y += STEP, R.string.settings_notif_title, R.string.settings_notif_desc,
+                v -> {
+                    if (Media.allowed(act)) FirstRunCard.givenUp(act, FirstRun.NOTIFICATIONS);
+                    Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                });
+        brightBtn = row(y += STEP, R.string.settings_brightness_title, R.string.settings_brightness_desc,
+                v -> Env.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));
+        TextView sys = row(y += STEP, R.string.settings_android_title, R.string.settings_android_desc,
+                v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
+        state(sys, false, "", act.getString(R.string.action_open));
+        return y + ROW_H + 10;
+    }
+
+    private void title(int text) {
+        TextView t = Ui.add(content, Ui.text(act, 48, Ui.bold, Ui.TEXT), edge + 12, 30, 600, 60);
+        t.setText(act.getString(text));
     }
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
@@ -234,22 +223,52 @@ final class SettingsScreen extends ScrollView {
         return act.createConfigurationContext(config).getString(R.string.language_name);
     }
 
-    private FrameLayout rowBox(float y, String title, String desc, float descW) {
-        Context c = getContext();
-        FrameLayout r = Ui.add(content, new FrameLayout(c), edge, y, rowW, ROW_H);
-        r.setBackground(Ui.card());
-        r.setTag(title);
-        TextView t = Ui.add(r, Ui.text(c, 24, Ui.medium, Ui.TEXT), 28, 6, 700, 32);
-        t.setText(title);
-        TextView d = Ui.add(r, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 28, 40, descW, 32);
-        Ui.textIn(d, desc, 24, descW);
+    /**
+     * The i-th everyday row, down the start column and then down the end one: its title, with room at the end for
+     * {@code n} buttons {@code w} units wide.
+     */
+    private FrameLayout everyday(int i, int title, int n, float w) {
+        float colW = (rowW - GAP) / 2, titleW = colW - 2 * PAD - n * (w + GAP) - 4;
+        FrameLayout r = box(edge + i / LINES * (colW + GAP), TOP + i % LINES * STEP, colW, title);
+        TextView t = Ui.add(r, Ui.text(act, 24, Ui.medium, Ui.TEXT), PAD, 0, titleW, ROW_H);
+        t.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
+        Ui.textIn(t, act.getString(title), 24, titleW);
         return r;
     }
 
-    /** The i-th choice button out of n, right-aligned in the row. w is the button width in design units. */
-    private TextView choice(FrameLayout row, int i, int n, float w, String label, View.OnClickListener click) {
-        float gap = 8, start = end - n * w - (n - 1) * gap;
-        TextView b = Ui.add(row, Ui.text(getContext(), 24, Ui.medium, Ui.TEXT), start + i * (w + gap), BTN_Y, w, BTN_H);
+    /** A row across the screen, with a title and a description, and room at the end for {@code buttons} units of them. */
+    private FrameLayout rowBox(float y, int title, int desc, float buttons) {
+        float textW = end - PAD - buttons - 24;
+        FrameLayout r = box(edge, y, rowW, title);
+        TextView t = Ui.add(r, Ui.text(act, 24, Ui.medium, Ui.TEXT), PAD, 6, textW, 32);
+        Ui.textIn(t, act.getString(title), 24, textW);
+        TextView d = Ui.add(r, Ui.text(act, 24, Ui.regular, Ui.TEXT2), PAD, 40, textW, 32);
+        Ui.textIn(d, act.getString(desc), 24, textW);
+        return r;
+    }
+
+    /** The card of a row, tagged with its title for {@link #describe}. */
+    private FrameLayout box(float x, float y, float w, int title) {
+        FrameLayout r = Ui.add(content, new FrameLayout(act), x, y, w, ROW_H);
+        r.setBackground(Ui.card());
+        r.setTag(act.getString(title));
+        return r;
+    }
+
+    /** One button for each label, {@code w} units wide, up to the row's end; a tap on the k-th picks k. */
+    private TextView[] choices(FrameLayout row, float w, String[] labels, IntConsumer pick) {
+        TextView[] btns = new TextView[labels.length];
+        for (int i = 0; i < btns.length; i++) {
+            final int k = i;
+            btns[i] = button(row, (btns.length - 1 - i) * (w + GAP), w, labels[i], v -> pick.accept(k));
+        }
+        return btns;
+    }
+
+    /** A button {@code w} units wide that ends {@code before} units before the row's own end. */
+    private TextView button(FrameLayout row, float before, float w, String label, View.OnClickListener click) {
+        float rowEnd = row.getLayoutParams().width / Env.s - PAD;
+        TextView b = Ui.add(row, Ui.text(act, 24, Ui.medium, Ui.WHITE), rowEnd - before - w, BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
         Ui.textIn(b, label, 24, w - 16);
         describe(b);
@@ -258,30 +277,17 @@ final class SettingsScreen extends ScrollView {
         return b;
     }
 
-    private TextView row(float y, String title, String desc, View.OnClickListener click) {
-        FrameLayout r = rowBox(y, title, desc, end - 250);
-        TextView b = Ui.add(r, Ui.text(getContext(), 24, Ui.medium, Ui.WHITE), end - 200, BTN_Y, 200, BTN_H);
-        b.setGravity(Gravity.CENTER);
-        Ui.pressable(b, 26);
-        b.setOnClickListener(click);
-        return b;
+    /** A row across the screen with one button that shows a status, set by {@link #state}. */
+    private TextView row(float y, int title, int desc, View.OnClickListener click) {
+        return button(rowBox(y, title, desc, 200), 0, 200, "", click);
     }
 
     /**
      * A row whose button carries its own label rather than a status. The label is held back as far as needed to fit
      * its button at the largest text size, and the row mirrors like every other one.
      */
-    private TextView labelledRow(float y, String title, String desc, String label, View.OnClickListener click) {
-        float w = 280;
-        FrameLayout r = rowBox(y, title, desc, end - w - 52);
-        TextView b = Ui.add(r, Ui.text(getContext(), 24, Ui.medium, Ui.WHITE), end - w, BTN_Y, w, BTN_H);
-        b.setGravity(Gravity.CENTER);
-        Ui.textIn(b, label, 24, w - 16);
-        b.setBackground(Ui.accent(26));
-        Ui.pressable(b, 26);
-        b.setOnClickListener(click);
-        describe(b);
-        return b;
+    private void labelledRow(float y, int title, int desc, int label, View.OnClickListener click) {
+        button(rowBox(y, title, desc, 280), 0, 280, act.getString(label), click).setBackground(Ui.accent(26));
     }
 
     /** The unit report on the clipboard, and a short confirmation. Nothing is sent anywhere. */
@@ -297,7 +303,7 @@ final class SettingsScreen extends ScrollView {
     }
 
     private static void state(TextView b, boolean ok, String on, String off) {
-        b.setText(ok ? on : off);
+        Ui.textIn(b, ok ? on : off, 24, b.getLayoutParams().width / Env.s - 16);
         describe(b);
         b.setBackground(ok ? Ui.field(26) : Ui.accent(26));
         b.setTextColor(ok ? Ui.TEXT2 : Ui.WHITE);
@@ -313,27 +319,39 @@ final class SettingsScreen extends ScrollView {
         }
     }
 
+    /** Show every choice and status as it is now, on the rows that are up. */
     void refresh() {
-        Ui.textIn(langBtn, languageName(Env.langPref(act)), 24, LANG_W - 16);
-        describe(langBtn);
+        String allowed = act.getString(R.string.status_allowed), allow = act.getString(R.string.action_allow);
+        boolean home = Units.get(act).isDefaultHome(act), loc = Loc.allowed(act), notif = Media.allowed(act),
+                bright = Settings.System.canWrite(act);
+        if (launcherBtn != null) {
+            state(launcherBtn, home, act.getString(R.string.status_active), act.getString(R.string.action_make_default));
+            state(locBtn, loc, allowed, allow);
+            state(notifBtn, notif, allowed, act.getString(R.string.action_open));
+            state(brightBtn, bright, allowed, allow);
+            return;
+        }
         select(themeBtns, indexOf(THEMES, Ui.themePref(act)));
         select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);
-        select(speedBtns, Ui.showSpeed(act) ? 0 : 1);
-        select(unitBtns, Ui.speedKmh(act) ? 0 : 1);
+        select(speedBtns, !Ui.showSpeed(act) ? 2 : Ui.speedKmh(act) ? 0 : 1);
         select(textSizeBtns, indexOf(TEXT_SIZES, Ui.textSizePref(act)));
         select(contrastBtns, Ui.highContrast(act) ? 0 : 1);
         select(motionBtns, Ui.reducedMotion(act) ? 0 : 1);
-        state(launcherBtn, Units.get(act).isDefaultHome(act), act.getString(R.string.status_active),
-                act.getString(R.string.action_make_default));
-        state(locBtn, Loc.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
-        state(notifBtn, Media.allowed(act), act.getString(R.string.status_allowed), act.getString(R.string.action_open));
-        state(brightBtn, Settings.System.canWrite(act), act.getString(R.string.status_allowed), act.getString(R.string.action_allow));
-        boolean usbOn = LocalAdb.debuggingOn(act);
-        usbDescView.setText(usbOn ? act.getString(R.string.settings_usb_warning) : act.getString(R.string.settings_usb_desc));
-        Ui.textIn(usbDescView, usbDescView.getText().toString(), 24, end - 250);
-        state(usbBtn, usbOn, act.getString(R.string.status_active), act.getString(R.string.action_open));
-        state(customBtn, !CustomCards.recoveryOn(act), act.getString(R.string.toggle_on), act.getString(R.string.toggle_off));
+        Ui.textIn(langBtn, languageName(Env.langPref(act)), 24, LANG_W - 16);
+        describe(langBtn);
+        // The row stands out while a grant is missing.
+        state(permBtn, home && loc && notif && bright, allowed, act.getString(R.string.action_open));
+        select(advancedBtns, Ui.advanced(act) ? 0 : 1);
+        if (customBtn != null) {
+            state(customBtn, !CustomCards.recoveryOn(act), act.getString(R.string.toggle_on),
+                    act.getString(R.string.toggle_off));
+        }
+        if (devBtns == null) return;
         select(devBtns, CustomCards.developerMode() ? 0 : 1);
+        boolean usbOn = LocalAdb.debuggingOn(act);
+        Ui.textIn(usbDescView, act.getString(usbOn ? R.string.settings_usb_warning : R.string.settings_usb_desc), 24,
+                end - PAD - 200 - 24);
+        state(usbBtn, usbOn, act.getString(R.string.status_active), act.getString(R.string.action_open));
     }
 
     private static int indexOf(String[] values, String v) {
