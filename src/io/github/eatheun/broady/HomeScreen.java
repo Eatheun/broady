@@ -25,6 +25,7 @@ import io.github.eatheun.broady.cards.custom.CardStore;
 import io.github.eatheun.broady.cards.custom.CustomCard;
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.HomeSizeCheck;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
@@ -34,10 +35,10 @@ import io.github.eatheun.broady.ui.Ui;
  *
  * <p>A format 2 layout fills the whole screen, laid out on the grid {@link LayoutFile} has already checked for this
  * size: the map or a plain backdrop, solid panels, the cards, and the shell on its edge. A card that fills its area
- * (drive, custom cards) is built at that size; every other card keeps the size it draws at, centred in its area. When
- * the shell is at the start edge and the menu position puts it on the other side, the whole grid is mirrored so the
- * shell stays next to the cards it was placed beside. A format 1 layout sits on the 1280x720 stage at the positions it
- * gives, under a shell across the top that holds design A's menu.
+ * (drive, media, custom cards) is built at that size; every other card keeps the size it draws at, centred in its
+ * area. When the shell is at the start edge and the menu position puts it on the other side, the whole grid is mirrored
+ * so the shell stays next to the cards it was placed beside. A format 1 layout sits on the 1280x720 stage at the
+ * positions it gives, under a shell across the top that holds design A's menu.
  *
  * <p>The layout is read once for the size of the screen ({@link Look#layout}), so nothing looks at a file while a
  * screen is drawn. A card that throws while it is built, attached to the screen or measured, or while Home draws it,
@@ -51,7 +52,7 @@ import io.github.eatheun.broady.ui.Ui;
 final class HomeScreen extends FrameLayout {
     private static final String TAG = "Broady";
     /** The shell a format 1 layout gets across the top of the stage: design A's menu, every item but favourites. */
-    private static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 10);
+    static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 10);
     private final Activity a;
     private final LayoutFile layout;
     private final Shell.Nav nav;
@@ -111,6 +112,8 @@ final class HomeScreen extends FrameLayout {
         for (LayoutFile.Card card : f.cards()) put(card.id, card);
         if (grid) put("shell", f.shell);
         else put("shell", 0, 0, Ui.W, LayoutFile.TOP_DEPTH);
+        // In a debug build, the F13 lint judges the target and text sizes on Home from its next layout on.
+        HomeSizeCheck.watch(this);
     }
 
     private void put(String id, LayoutFile.Card at) {
@@ -166,7 +169,7 @@ final class HomeScreen extends FrameLayout {
             case 3: return new TurnCard(a);
             case 4: return new SpeedCard(a);
             case 5: return new ShortcutsCard(a);
-            case 6: return new MediaCard(a);
+            case 6: return new MediaCard(a, w, h);
             case 7: return SliderCard.volume(a);
             case 8: return SliderCard.brightness(a);
             default: return null;

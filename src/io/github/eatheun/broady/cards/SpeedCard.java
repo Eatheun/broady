@@ -12,9 +12,11 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.core.NotifText;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -28,10 +30,12 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     /** Where the destination and the hint end, short of the panel's right edge. */
     private static final float RIGHT = 254;
     /** The destination starts level with the pin and wraps down to the hint. */
-    private static final float PLACE_Y = 28, PLACE_H = 86 - PLACE_Y;
+    private static final float PLACE_Y = 28, PLACE_H = 58;
+    /** What the navigation app says about the trip takes the hint's room too. */
+    private static final float TRIP_H = 106;
     private final SpeedGauge gauge;
     private final TextView place, hint;
-    private final float placeW, hintW;
+    private final float placeW, placeH, hintW;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean visible;
 
@@ -46,23 +50,27 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     public SpeedCard(Context c) {
         super(c);
         setBackground(Ui.over(21));
-        float x = 132;
+        float x = 122;
         if (Ui.showSpeed(c)) {
-            FrameLayout well = Ui.add(this, new FrameLayout(c), 10, 15, 110, 110);
+            FrameLayout well = Ui.add(this, new FrameLayout(c), 10, 12, 96, 96);
             well.setBackground(Ui.inner());
-            gauge = Ui.add(well, new SpeedGauge(c), 0, 0, 110, 110);
+            gauge = Ui.add(well, new SpeedGauge(c), 0, 0, 96, 96);
         } else {
             gauge = null;
             x = 16;
         }
         Ui.add(this, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), x, 32, 20, 20);
         placeW = RIGHT - (x + 26);
-        place = Ui.text(c, 15, Ui.medium, Ui.TEXT);
+        place = Ui.text(c, 24, Ui.medium, Ui.TEXT);
         place.setSingleLine(false);
         place.setMaxLines(2);
         Ui.add(this, place, x + 26, PLACE_Y, placeW, PLACE_H);
+        placeH = Ui.boxH(place);
+        place.getLayoutParams().height += Env.px(TRIP_H - PLACE_H);
         hintW = RIGHT - x;
-        hint = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), x, 86, hintW, 18);
+        hint = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), x, 86, hintW, 48);
+        hint.setSingleLine(false);
+        hint.setMaxLines(2);
         Ui.pressable(this, 21);
         setOnClickListener(v -> TurnCard.open(getContext()));
         show();
@@ -71,17 +79,19 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     private void show() {
         Context c = getContext();
         String foot, spoken;
+        boolean trip = Nav.active && Nav.footer != null;
         if (Nav.active) {
-            String tap = c.getString(R.string.nav_active_footer);
-            foot = Nav.footer != null ? Nav.footer : tap;
-            spoken = Ui.spoken(Nav.footer, tap);
+            foot = trip ? NotifText.trip(Nav.footer, t -> Ui.fits(place, t, 24, placeW, TRIP_H))
+                    : c.getString(R.string.nav_active_short);
+            spoken = Ui.spoken(Nav.footer, c.getString(R.string.nav_active_footer));
         } else {
             boolean allowed = Media.allowed(c);
             foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
             spoken = c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif);
         }
-        Ui.textIn(place, foot, 15, placeW, PLACE_H);
-        Ui.textIn(hint, c.getString(R.string.nav_hint), 11, hintW);
+        Ui.textIn(place, foot, 24, placeW, trip ? Ui.boxH(place) : placeH);
+        hint.setVisibility(trip ? GONE : VISIBLE);
+        Ui.textIn(hint, c.getString(R.string.nav_hint), 24, hintW, 48);
         setContentDescription(spoken);
     }
 

@@ -30,7 +30,12 @@ public class BlueprintTest {
         return "{\"format\": 2, \"name\": \"Test\", \"shell\": " + shell + ", \"home\": [" + home + "]" + extra + "}";
     }
 
-    private static final String TOP = "{\"edge\": \"top\", \"items\": [\"home\", \"apps\", \"settings\"]}";
+    /** A shell on {@code edge} with the items every shell must hold. */
+    private static String shell(String edge) {
+        return "{\"edge\": \"" + edge + "\", \"items\": [\"home\", \"apps\", \"settings\"]}";
+    }
+
+    private static final String TOP = shell("top");
 
     private static String card(String id, int col, int row, int cols, int rows) {
         return "{\"card\": \"" + id + "\", \"col\": " + col + ", \"row\": " + row + ", \"cols\": " + cols
@@ -74,17 +79,17 @@ public class BlueprintTest {
     /** The shell on each edge, 96 deep on top and 104 at the bottom or the start, and the area beside it. */
     @Test public void theShellSitsOnItsEdge() {
         String home = card("speed", 1, 1, 3, 2);
-        LayoutFile bottom = at(file("{\"edge\": \"bottom\", \"items\": [\"home\"]}", home, ""), 1280, 672);
+        LayoutFile bottom = at(file(shell("bottom"), home, ""), 1280, 672);
         near("bottom shell y", 672 - 104, bottom.shell.y);
         near("bottom area height", 672 - 104, bottom.area.h);
         near("bottom area y", 0, bottom.area.y);
-        LayoutFile start = at(file("{\"edge\": \"start\", \"items\": [\"home\"]}", home, ""), 1280, 672);
+        LayoutFile start = at(file(shell("start"), home, ""), 1280, 672);
         near("start shell width", 104, start.shell.w);
         near("start shell height", 672, start.shell.h);
         near("start area x", 104, start.area.x);
         near("start card x", 104 + 16, start.cards().get(0).x);
         assertEquals("start", start.shell.id);
-        assertEquals(Arrays.asList("home"), start.items);
+        assertEquals(Arrays.asList("home", "apps", "settings"), start.items);
     }
 
     /**
@@ -105,7 +110,7 @@ public class BlueprintTest {
 
     /** A panel covers its area and the margin and gutters around it, inside the grid's area. */
     @Test public void aPanelReachesIntoTheMargins() {
-        String text = file("{\"edge\": \"start\", \"items\": [\"home\"]}", "",
+        String text = file(shell("start"), "",
                 ", \"backdrop\": \"map\", \"panels\": [{\"col\": 1, \"row\": 1, \"cols\": 6, \"rows\": 6}]");
         LayoutFile f = at(text, 1280, 720);
         assertTrue(f.map);
@@ -118,7 +123,8 @@ public class BlueprintTest {
         assertTrue("a backdrop left out is plain", !at(file(TOP, "", ""), 1280, 720).map);
     }
 
-    /** Each card's minimum: the size of what it draws, and drive, which fills its area, at least 518 by 200. */
+    /** Each card's minimum: the size of what it draws, and for drive and media, which fill their area, the least they
+     *  can draw in. */
     @Test public void cardsGuardTheirOwnMinimums() {
         String[][] mins = {{"turn", "264", "100"}, {"speed", "264", "140"}, {"drive", "518", "200"},
             {"media", "330", "220"}, {"shortcuts", "264", "248"}, {"clock", "410", "280"}, {"volume", "340", "90"},
@@ -128,7 +134,7 @@ public class BlueprintTest {
             assertNotNull(m[0], got);
             near(m[0] + " width", Float.parseFloat(m[1]), got[0]);
             near(m[0] + " height", Float.parseFloat(m[2]), got[1]);
-            assertEquals(m[0], "drive".equals(m[0]), LayoutFile.fills(m[0]));
+            assertEquals(m[0], "drive".equals(m[0]) || "media".equals(m[0]), LayoutFile.fills(m[0]));
         }
         assertNull(LayoutFile.min("custom:hello"));
         assertTrue(LayoutFile.fills("custom:hello"));
@@ -149,6 +155,12 @@ public class BlueprintTest {
             {file("{\"edge\": \"top\", \"items\": [\"radio\"]}", ok, ""), "names an unknown shell item: radio"},
             {file("{\"edge\": \"top\", \"items\": [\"favourites:7\"]}", ok, ""), "names an unknown shell item: favourites:7"},
             {file("{\"edge\": \"top\", \"items\": \"home\"}", ok, ""), "is damaged at items"},
+            // The shell is the only way between Home, All Apps and Settings, so it must hold all three.
+            {file("{\"edge\": \"top\", \"items\": []}", ok, ""), "has no home in its shell"},
+            {file("{\"edge\": \"top\", \"items\": [\"home\", \"settings\", \"clock\"]}", ok, ""),
+                "has no apps in its shell"},
+            {file("{\"edge\": \"top\", \"items\": [\"home\", \"apps\", \"clock\"]}", ok, ""),
+                "has no settings in its shell"},
             {"{\"format\": 2, \"home\": []}", "has no shell"},
             {file(TOP, card("map", 1, 1, 3, 2), ""), "names an unknown card: map"},
             {file(TOP, card("turn", 11, 1, 3, 2), ""), "puts turn outside the grid"},
@@ -166,6 +178,8 @@ public class BlueprintTest {
             // A mistake in a variant for another screen still rejects the file at 1280x720.
             {file(TOP, ok, ", \"variants\": [{\"maxWidth\": 1100, \"home\": [" + card("nope", 1, 1, 1, 1) + "]}]"),
                 "names an unknown card: nope"},
+            {file(TOP, ok, ", \"variants\": [{\"maxWidth\": 1100, \"shell\": {\"edge\": \"bottom\","
+                + " \"items\": [\"home\", \"apps\"]}}]"), "has no settings in its shell"},
         };
         for (String[] c : cases) assertEquals(c[0], c[1], at(c[0], 1280, 720).error);
         // Seven cards are one too many, even where they would fit.
@@ -190,8 +204,8 @@ public class BlueprintTest {
 
     /** The shell must hold its items: each button is 76 long, with 16 at either end. */
     @Test public void theShellMustHoldItsItems() {
-        StringBuilder items = new StringBuilder();
-        for (int i = 0; i < 9; i++) items.append(i > 0 ? ", " : "").append("\"home\"");
+        StringBuilder items = new StringBuilder("\"home\", \"apps\", \"settings\"");
+        for (int i = 3; i < 9; i++) items.append(", \"maps\"");
         // Nine buttons need 9 * 76 + 32 = 716 units: more than a start shell has at 1280x672.
         String text = file("{\"edge\": \"start\", \"items\": [" + items + "]}", "", "");
         assertEquals("needs 716 units for its shell items, more than 672", at(text, 1280, 672).error);
@@ -204,9 +218,9 @@ public class BlueprintTest {
 
     /** The first variant the screen is no wider than replaces the shell, panels and cards it gives, and keeps the rest. */
     @Test public void aVariantReplacesWhatItGivesOnNarrowerScreens() {
-        String text = file(TOP, card("media", 1, 1, 4, 3), ", \"backdrop\": \"map\", \"variants\": ["
-                + "{\"maxWidth\": 1100, \"home\": [" + card("media", 1, 1, 6, 3) + "]}, "
-                + "{\"maxWidth\": 1279, \"shell\": {\"edge\": \"bottom\", \"items\": [\"home\"]}}]");
+        String text = file(TOP, card("turn", 1, 1, 4, 3), ", \"backdrop\": \"map\", \"variants\": ["
+                + "{\"maxWidth\": 1100, \"home\": [" + card("turn", 1, 1, 6, 3) + "]}, "
+                + "{\"maxWidth\": 1279, \"shell\": " + shell("bottom") + "}]");
         LayoutFile big = at(text, 1280, 720);
         assertEquals(0, big.variant);
         assertEquals("top", big.shell.id);
@@ -219,7 +233,7 @@ public class BlueprintTest {
         LayoutFile small = at(text, 1024, 600);
         assertEquals("the first variant that holds wins", 1, small.variant);
         assertEquals("top", small.shell.id);
-        near("the variant's media", 6 * 68 + 5 * 16, small.cards().get(0).w);
+        near("the variant's turn", 6 * 68 + 5 * 16, small.cards().get(0).w);
     }
 
     /** The unit is the display's density, but the screen is never less than 1024 by 600 units. */
@@ -273,6 +287,23 @@ public class BlueprintTest {
         assertNull(small.error);
         assertEquals(1, small.variant);
         assertEquals(Arrays.asList("drive", "media"), ids(small));
+    }
+
+    /**
+     * Solid loads on a unit a little short or narrow, as it did before the shell changed: 1280x660 and 1200x675 give
+     * its media card less than 400 by 260, so it is the compact card there.
+     */
+    @Test public void solidLoadsOnShorterAndNarrowerUnits() throws IOException {
+        String solid = read(SOLID);
+        for (int[] size : new int[][] {{1280, 660}, {1200, 675}}) {
+            String where = " at " + size[0] + "x" + size[1];
+            LayoutFile s = at(solid, size[0], size[1]);
+            assertNull("Solid" + where, s.error);
+            assertEquals(Arrays.asList("turn", "speed", "media", "shortcuts"), ids(s));
+            LayoutFile.Card media = s.cards().get(2);
+            assertTrue("media is under 400x260" + where, media.w < 400 || media.h < 260);
+            assertTrue("media is at least 330x220" + where, media.w >= 330 && media.h >= 220);
+        }
     }
 
     /**

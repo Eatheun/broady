@@ -16,6 +16,7 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.core.NotifText;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -63,21 +64,22 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         // The live map shows the theme's map colour until there is a position.
         navPanel.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, 104);
+        TurnBox turn = new TurnBox(h);
+        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, TurnBox.Y, 300, turn.h);
         turnBox.setBackground(Ui.over(18));
         turnIcon = Ui.add(turnBox, new ImageView(c), 14, 19, 66, 66);
         turnIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        turnBig = Ui.add(turnBox, Ui.text(c, 30, Ui.bold, Ui.TEXT), 92, 14, 196, 36);
-        turnSmall = Ui.text(c, 17, Ui.medium, Ui.TEXT);
+        turnBig = Ui.add(turnBox, Ui.text(c, 30, Ui.bold, Ui.TEXT), 92, turn.titleY, 196, TurnBox.TITLE_H);
+        turnSmall = Ui.text(c, 24, Ui.medium, Ui.TEXT);
         turnSmall.setSingleLine(false);
         turnSmall.setMaxLines(2);
-        Ui.add(turnBox, turnSmall, 92, 54, 196, 42);
+        Ui.add(turnBox, turnSmall, 92, turn.textY, 196, turn.textH);
 
         FrameLayout footer = Ui.add(navPanel, new FrameLayout(c), 12, h - 74, mapW - 24, 42);
         footer.setBackground(Ui.over(21));
         Ui.add(footer, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 14, 10, 22, 22);
         footW = mapW - 80;
-        footText = Ui.add(footer, Ui.text(c, 17, Ui.medium, Ui.TEXT), 44, 0, footW, 42);
+        footText = Ui.add(footer, Ui.text(c, 24, Ui.medium, Ui.TEXT), 44, 0, footW, 42);
         footText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
 
         Ui.pressable(navPanel, 20);
@@ -97,17 +99,18 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             }
             // The turn icon from Maps/Waze is tinted blue so it matches the theme.
             turnIcon.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
-            turnBig.setText(Nav.primary);
-            turnSmall.setText(Nav.secondary != null ? Nav.secondary : "");
-            String tap = c.getString(R.string.nav_active_footer);
-            foot = Nav.footer != null ? Nav.footer : tap;
-            spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, tap);
+            Ui.textIn(turnBig, Nav.primary, 30, 196);
+            Ui.textIn(turnSmall, Nav.secondary != null ? Nav.secondary : "", 24, 196, Ui.boxH(turnSmall));
+            foot = Nav.footer != null ? NotifText.trip(Nav.footer, t -> Ui.fits(footText, t, 24, footW, 42))
+                    : c.getString(R.string.nav_active_short);
+            spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, c.getString(R.string.nav_active_footer));
         } else {
             turnBox.setVisibility(View.GONE);
-            foot = c.getString(Media.allowed(c) ? R.string.nav_off_footer : R.string.nav_need_notif);
-            spoken = foot;
+            boolean allowed = Media.allowed(c);
+            foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
+            spoken = c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif);
         }
-        Ui.textIn(footText, foot, 17, footW);
+        Ui.textIn(footText, foot, 24, footW);
         navPanel.setContentDescription(spoken);
     }
 

@@ -31,11 +31,11 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
         setBackground(Ui.card());
         time = Ui.add(this, Ui.text(c, 100, Ui.bold, Ui.TEXT), 28, 18, 370, 108);
         time.setLetterSpacing(-0.03f);
-        date = Ui.add(this, Ui.text(c, 23, Ui.medium, Ui.TEXT), 32, 126, 360, 30);
+        date = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 32, 126, 360, 36);
         icon = Ui.add(this, new WeatherIcon(c), 24, 166, 116, 90);
-        city = Ui.add(this, Ui.text(c, 18, Ui.medium, Ui.TEXT), 158, 170, 230, 24);
+        city = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 158, 170, 230, 32);
         temp = Ui.add(this, tempView(c, 46), 156, 194, 230, 52);
-        cond = Ui.add(this, Ui.text(c, 18, Ui.regular, Ui.TEXT), 158, 240, 230, 24);
+        cond = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT), 158, 240, 230, 32);
         Weather.load(c);
         showTime();
         showWeather();
@@ -50,7 +50,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     private void showWeather() {
         city.setText(Weather.city != null ? Weather.city : getContext().getString(R.string.weather_city));
         temp.setText(tempText());
-        Ui.textIn(cond, condText(getContext()), 18, 230);
+        Ui.textIn(cond, condText(getContext()), 24, 230);
         icon.invalidate();
     }
 

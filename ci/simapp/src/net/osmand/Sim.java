@@ -17,7 +17,10 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 
-/** The CI perf simulator for ci/perf.sh: a playing media session with large album art, and a navigation notification updated every second. */
+/**
+ * The CI simulator for ci/perf.sh and ci/screenshots.sh: a playing media session with large album art and a like
+ * button, and a navigation notification updated every second.
+ */
 public final class Sim extends Service {
     private MediaSession session;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -53,6 +56,7 @@ public final class Sim extends Service {
                 .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art).build());
         session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY_PAUSE
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+                .addCustomAction("like", "Like", android.R.drawable.btn_star)
                 .setState(PlaybackState.STATE_PLAYING, 0, 1f, SystemClock.elapsedRealtime()).build());
         session.setActive(true);
     }

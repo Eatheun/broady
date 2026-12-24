@@ -47,9 +47,8 @@ described under [Languages and accessibility](#languages-and-accessibility).
 | Shortcuts | Six app icons in a 3x2 grid. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
 | Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
 
-All Apps and Settings keep the menu as a sidebar instead, with a small clock, the WiFi and Bluetooth
-status, and the way to Home, Maps, music (or the name of your music app once Broady finds one), All
-Apps and Settings. Settings puts it on the left or on the right.
+All Apps and Settings carry the same shell, on the same edge with the same items, so there is one way
+around. Settings puts a shell on the start edge on the left or on the right.
 
 All Apps is a searchable list with All, Navigation, Media and System tabs, a paged 6x2 grid, a mini
 player, and a Manage menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
@@ -92,15 +91,22 @@ list: follow the unit's own locale, or pick a language by its own name. Dates an
 the chosen locale. The time format, 12 or 24 hours, follows the unit. The speed unit starts from the
 region set on the unit itself - mph in the United States, the United Kingdom, Liberia and Myanmar,
 km/h everywhere else - and a choice in Settings always wins. A right-to-left language mirrors the
-layout. The menu bar of All Apps and Settings stays on the side chosen in Settings, and the map, the
-speedometer and the player controls keep their direction.
+layout. A shell on the start edge stays on the side chosen in Settings, and the map, the speedometer
+and the player controls keep their direction.
 
-Settings also holds the accessibility choices: text size (small, normal or large), a high-contrast
+Settings also holds the accessibility choices: text size (normal or larger), a high-contrast
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
 spoken description, the volume and brightness level tracks are exposed as proper adjustable
-controls with their value, and touch targets are at least 48 dp on a 1280x720 screen at 160 dpi. The automated
-checks cover translations and spoken descriptions only. A screen reader pass on a real head unit is
-still to be done, so treat accessibility as not fully checked yet.
+controls with their value, and Broady lays its own screens out with text of at least 24 units and
+touch targets of at least 76 units (Android's dialogs keep the system's sizes, and the map's credit
+line for its tile provider stays small fine print), a unit being a pixel on a 1280x720 screen at
+160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
+its shell keep those sizes on any screen. All Apps, Settings and a format 1 Home are laid out for
+1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.
+The automated checks cover translations, spoken descriptions and the text and target sizes on Home
+only. The Home size check measures a format 1 Home in 1280x720 stage units, before it is scaled, so
+it passes a format 1 Home that comes out smaller on such a screen. A screen reader pass on a real
+head unit is still to be done, so treat accessibility as not fully checked yet.
 
 This README is available in the same languages: this file is English and
 [README.id.md](README.id.md) is Indonesian. Adding a language - to the app or to the README - is a
@@ -258,8 +264,8 @@ adb uninstall io.github.eatheun.broady
 |---|---|
 | Fine and coarse location | The speedometer, the map, the weather and the Auto theme all need your position. It is read only while Broady is in front. The speedometer, the Auto theme and the map use it on the unit only; the weather, and a map tile source on the internet if you set one, send it out as described in [Privacy](#privacy). |
 | Internet | To download current weather from Open-Meteo, and map tiles from the tile source you set, if it is on the internet; and for a custom card you add, to reach the sites its `card.json` lists. |
-| Network state | To draw the WiFi status icon in Home's bar and the sidebar, and to download map tiles only when the unit is online. |
-| Bluetooth | To draw the Bluetooth status icon in Home's bar and the sidebar. |
+| Network state | To draw the WiFi status icon in the shell, and to download map tiles only when the unit is online. |
+| Bluetooth | To draw the Bluetooth status icon in the shell. |
 | Modify system settings | So the brightness control changes the system brightness, not just Broady's own window. Without it the control still works, but only for Broady's window. |
 | Notification access | To read media sessions (title, artist, cover) and the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. Other apps' notifications are not read. |
 

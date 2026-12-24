@@ -13,8 +13,8 @@ import io.github.eatheun.broady.ui.Ui;
 
 /** The previous / play-pause / next buttons, used by the player card and the mini player. */
 public final class Controls extends FrameLayout {
-    /** The smallest touch target, in design units (48 dp on the 160 dpi target screen). */
-    private static final float MIN_TOUCH = 48;
+    /** The smallest touch target, in design units: the car-size default, 76. */
+    private static final float MIN_TOUCH = 76;
 
     private final ImageView play;
     private final FrameLayout pb;
@@ -24,16 +24,22 @@ public final class Controls extends FrameLayout {
         return Math.max(0, (MIN_TOUCH - iconSize) / 2f);
     }
 
+    /** The gap between the play button and each outer icon: at least the pad, so no touch target reaches into play. */
+    private static float gap(float iconSize, float gap) {
+        return Math.max(gap, pad(iconSize));
+    }
+
     /** Total width in design units, from the touch target of one outer button to that of the other. */
     public static float width(float playSize, float iconSize, float gap) {
-        return (pad(iconSize) + iconSize + gap) * 2 + playSize;
+        return (pad(iconSize) + iconSize + gap(iconSize, gap)) * 2 + playSize;
     }
 
     public Controls(Context c, float playSize, float iconSize, float gap) {
         super(c);
-        // Previous and next get a 48 dp touch target with the icon centred inside it, so the icon and the
-        // play button stay where they were.
+        // Previous and next get a touch target of MIN_TOUCH units with the icon centred inside it, so the icon and
+        // the play button stay where they were.
         float pad = pad(iconSize), touch = iconSize + pad * 2;
+        gap = gap(iconSize, gap);
         float ty = (playSize - touch) / 2f, playX = pad + iconSize + gap;
         // Player buttons keep their order in every language: previous on the left, next on the right.
         float end = playX + playSize + gap - pad;

@@ -31,6 +31,11 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private final TextView appName, status, title, artist, pos, dur;
     private final Bar bar;
     private final Controls controls;
+    /** The smallest card that shows everything. */
+    private static final float FULL_W = 400, FULL_H = 260;
+    /** Room for a time such as 1000:00 at the largest text size; the smallest full card fits two. */
+    private static final float TIME_W = 112;
+    private final float textW;
     private final Handler h = new Handler(Looper.getMainLooper());
     /** The player icon and name are refreshed when an app is installed or removed. */
     private final Apps.Listener appsListener = this::show;
@@ -43,31 +48,45 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         }
     };
 
-    public MediaCard(Context c) {
+    /**
+     * A media card filling its area of {@code w} by {@code h} units, at least the 330 by 220 the layout guards. From
+     * {@link #FULL_W} by {@link #FULL_H} it shows the cover, the player's state and the elapsed times; below that it is
+     * the compact card, with the title, artist, progress and controls only, so the 76-unit controls and 24-unit text
+     * still fit.
+     */
+    public MediaCard(Context c, float w, float h) {
         super(c);
-        // Design A's music panel: 330x220, cover on the left, everything else in one column beside it.
         setBackground(Ui.card());
-        art = Ui.add(this, new ImageView(c), 10, 10, 120, 120);
+        boolean full = w >= FULL_W && h >= FULL_H;
+        float colX = full ? 132 : 16, colW = w - 24 - colX, top = full ? 72 : 40;
+        textW = w - 84 - colX;
+        art = Ui.add(this, new ImageView(c), 10, 10, 110, 110);
         Ui.clip(art, 14);
-        appIcon = Ui.add(this, new ImageView(c), 142, 12, 24, 24);
+        appIcon = Ui.add(this, new ImageView(c), colX, 12, 24, 24);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        appName = Ui.add(this, Ui.text(c, 13, Ui.medium, Ui.TEXT), 174, 12, 100, 20);
-        status = Ui.add(this, Ui.text(c, 12, Ui.regular, Ui.TEXT2), 142, 38, 178, 18);
-        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), 282, 3, 48, 48);
-        heart.setPadding(Env.px(14), Env.px(14), Env.px(14), Env.px(14));
+        appName = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), colX + 32, 4, textW - 32, 32);
+        status = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, 38, textW, 32);
+        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), w - 84, 4, 76, 76);
+        heart.setPadding(Env.px(20), Env.px(20), Env.px(20), Env.px(20));
         heart.setContentDescription(c.getString(R.string.cd_like));
         Ui.pressable(heart, -1);
         heart.setOnClickListener(v -> Media.get(c).like());
-        title = Ui.add(this, Ui.text(c, 19, Ui.bold, Ui.TEXT), 142, 62, 178, 26);
-        artist = Ui.add(this, Ui.text(c, 13, Ui.regular, Ui.TEXT2), 142, 88, 178, 20);
-        bar = Ui.add(this, new Bar(c), 142, 112, 178, 6);
+        title = Ui.add(this, Ui.text(c, 24, Ui.bold, Ui.TEXT), colX, top, textW, 32);
+        artist = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, top + 34, textW, 32);
+        bar = Ui.add(this, new Bar(c), colX, top + 68, colW, 8);
         // The progress runs left to right in every language, so the elapsed time is always on the left.
         boolean rtl = Ui.layoutRtl;
-        pos = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), rtl ? 250 : 142, 124, 70, 16);
-        dur = Ui.add(this, Ui.text(c, 11, Ui.regular, Ui.TEXT2), rtl ? 142 : 250, 124, 70, 16);
+        pos = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX + colW - TIME_W : colX, top + 80, TIME_W, 32);
+        dur = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX : colX + colW - TIME_W, top + 80, TIME_W, 32);
+        if (!full) {
+            art.setVisibility(View.GONE);
+            status.setVisibility(View.GONE);
+            pos.setVisibility(View.GONE);
+            dur.setVisibility(View.GONE);
+        }
         (rtl ? pos : dur).setGravity(Gravity.END);
-        float cw = Controls.width(48, 30, 18);
-        controls = Ui.add(this, new Controls(c, 48, 30, 18), 142, 148, cw, 48);
+        float cw = Controls.width(76, 30, 12);
+        controls = Ui.add(this, new Controls(c, 76, 30, 12), colX, h - 76, cw, 76);
         setOnClickListener(v -> open());
         show();
     }
@@ -102,21 +121,19 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         }
         appName.setText(app != null ? app.label : c.getString(R.string.media_music));
         heart.setVisibility(View.GONE);
-        if (!Media.allowed(c)) {
-            status.setText(c.getString(R.string.media_player));
-            title.setText(c.getString(R.string.media_allow_notif));
-            artist.setText(c.getString(R.string.media_tap_to_show));
+        boolean allowed = Media.allowed(c);
+        if (!allowed) {
+            say(c.getString(R.string.media_player), c.getString(R.string.media_allow_notif_short),
+                    c.getString(R.string.media_tap_to_show_short));
             placeholderArt();
         } else if (!m.has()) {
-            status.setText(c.getString(R.string.media_nothing_playing));
-            title.setText(c.getString(R.string.media_no_music));
-            artist.setText(c.getString(R.string.media_tap_to_open));
+            say(c.getString(R.string.media_nothing_playing), c.getString(R.string.media_no_music),
+                    c.getString(R.string.media_tap_to_open));
             placeholderArt();
         } else {
-            status.setText(m.playing() ? c.getString(R.string.media_now_playing) : c.getString(R.string.media_paused));
             String t = m.title(), a = m.artist();
-            title.setText(t != null ? t : app != null ? app.label : c.getString(R.string.media_playing));
-            artist.setText(a != null ? a : "");
+            say(c.getString(m.playing() ? R.string.media_now_playing : R.string.media_paused),
+                    t != null ? t : app != null ? app.label : c.getString(R.string.media_playing), a != null ? a : "");
             Bitmap b = m.art();
             if (b != null) {
                 art.setImageTintList(null);
@@ -129,12 +146,21 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             }
             showLike(m);
         }
-        setContentDescription(Ui.spoken(appName.getText(), status.getText(), title.getText(), artist.getText(),
+        setContentDescription(Ui.spoken(appName.getText(), status.getText(),
+                allowed ? title.getText() : c.getString(R.string.media_allow_notif),
+                allowed ? artist.getText() : c.getString(R.string.media_tap_to_show),
                 c.getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
         showProgress();
         h.removeCallbacks(tick);
         if (visible && m.playing()) h.postDelayed(tick, 1000);
+    }
+
+    /** Show the player's state, the track and who it is by. */
+    private void say(String state, String track, String by) {
+        Ui.textIn(status, state, 24, textW);
+        Ui.textIn(title, track, 24, textW);
+        Ui.textIn(artist, by, 24, textW);
     }
 
     /** The "like" icon comes from the playing app, so the liked or not-liked state matches that app. */
@@ -164,8 +190,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         Media m = Media.get(getContext());
         long d = m.has() ? m.duration() : 0, p = m.has() ? m.position() : 0;
         bar.set(d > 0 ? p / (float) d : 0f);
-        pos.setText(Ui.mmss(p));
-        dur.setText(d > 0 ? Ui.mmss(d) : "");
+        Ui.textIn(pos, Ui.mmss(p), 24, TIME_W);
+        Ui.textIn(dur, d > 0 ? Ui.mmss(d) : "", 24, TIME_W);
     }
 
     @Override public void onMediaChanged() {

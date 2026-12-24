@@ -36,6 +36,8 @@ public final class SliderCard extends FrameLayout {
         public void unwatch();
     }
 
+    /** Wide enough for "100%" at 24 units. */
+    private static final float PCT_W = 64;
     private final Source src;
     private final Slider slider;
     private final TextView pct;
@@ -46,19 +48,19 @@ public final class SliderCard extends FrameLayout {
         src = source;
         setBackground(Ui.card());
         Ui.add(this, Ui.icon(c, icon, Ui.TEXT), 20, 25, 36, 36);
-        TextView l = Ui.add(this, Ui.text(c, 16, Ui.medium, Ui.TEXT), 72, 14, 200, 22);
+        TextView l = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 72, 4, 200, 32);
         l.setText(label);
-        // A 48 dp tall touch target; the track is drawn at the same place as a 36 dp slider would be.
-        slider = Ui.add(this, new Slider(c), 64, 32, 205, 48);
+        // A 76-unit tall touch target under the label, with the track and knob through its middle.
+        slider = Ui.add(this, new Slider(c), 64, 14, 205, 76);
         // Spoken name and a proper adjustable role, so a screen reader can hear and move it.
         slider.setContentDescription(label);
         slider.setFocusable(true);
-        pct = Ui.add(this, Ui.text(c, 17, Ui.medium, Ui.TEXT), 273, 40, 56, 32);
+        pct = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 272, 34, PCT_W, 36);
         pct.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         slider.listener = new Slider.Listener() {
             @Override public void onChange(float v) {
                 src.set(v);
-                pct.setText(Math.round(v * 100) + "%");
+                showPct(v);
             }
 
             @Override public void onRelease() {
@@ -72,13 +74,22 @@ public final class SliderCard extends FrameLayout {
         if (slider.dragging) return;
         float v = LevelSteps.clamp(src.get());
         slider.set(v);
-        pct.setText(Math.round(v * 100) + "%");
+        showPct(v);
+    }
+
+    private void showPct(float v) {
+        Ui.textIn(pct, Math.round(v * 100) + "%", 24, PCT_W);
     }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         src.watch(changed);
-        pull();
+    }
+
+    /** The shell of another screen may have moved the level while Home was hidden. */
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        if (v) pull();
     }
 
     @Override protected void onDetachedFromWindow() {

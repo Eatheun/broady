@@ -29,10 +29,10 @@ import io.github.eatheun.broady.cards.MiniPlayer;
 import io.github.eatheun.broady.cards.Shortcuts;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Ui;
 
-/** The All Apps screen: search, category tabs, a paged grid, the mini player, and the button back to Home. */
+/** The All Apps screen: search, category tabs, a paged grid and the mini player, under the shell the layout places.
+ *  The shell is the one navigation, so there is no button back to Home here: the shell carries it. */
 final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host {
     private static final int[] TAB_CAT = {-1, Apps.NAV, Apps.MEDIA, Apps.SYSTEM};
     private static final float TAB_W = 164;
@@ -45,29 +45,35 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private final TextView empty;
     private int tab;
 
-    AppsScreen(Context c, final Sidebar.Nav nav) {
+    /** The content runs from {@code edge} to 24 short of the far edge. {@code topClear} and {@code bottomClear} are
+     *  what a shell along the top or the bottom covers of the screen, else 0: the content is laid out below or above
+     *  it, and the grid's rows fit the height that leaves. */
+    AppsScreen(Context c, float edge, float topClear, float bottomClear) {
         super(c);
         String[] tabNames = {c.getString(R.string.tab_all), c.getString(R.string.tab_nav),
             c.getString(R.string.tab_media), c.getString(R.string.tab_system)};
         tabs = new TextView[tabNames.length];
         seps = new View[tabNames.length - 1];
-        TextView aturText = Ui.text(c, 20, Ui.medium, Ui.TEXT);
+        TextView aturText = Ui.text(c, 24, Ui.medium, Ui.TEXT);
         aturText.setText(c.getString(R.string.apps_manage));
         // The Manage button is 108 wide, or wider for a longer label; the search field then moves towards the title.
         float more = Math.max(0, Math.min(120, Ui.width(aturText) + 10 - 54));
-        // The content runs from the theme's content edge to 24 short of the far edge: 128..1256 in the built-in theme.
-        float edge = Ui.contentEdge, wide = Ui.W - 24 - edge;
-        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), edge + 12, 44, 708 - edge - more, 68);
+        float wide = Ui.W - 24 - edge;
+        // The search and Manage row, 76 deep, then the tabs and the card; with a top or bottom shell the rows pack
+        // tighter so the card and the mini player still fit beside it.
+        float rowY = topClear > 0 ? topClear + 4 : 24, tabsY = rowY + 90, cardY = tabsY + 98;
+        float miniY = bottomClear > 0 ? Ui.H - bottomClear - 98 : topClear > 0 ? Ui.H - 98 : 606;
+        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), edge + 12, rowY + 6, 708 - edge - more, 64);
         title.setText(c.getString(R.string.apps_title));
 
-        FrameLayout box = Ui.add(this, new FrameLayout(c), 752 - more, 46, 382, 64);
+        FrameLayout box = Ui.add(this, new FrameLayout(c), 752 - more, rowY, 382, 76);
         box.setBackground(Ui.field(32));
-        Ui.add(box, Ui.icon(c, R.drawable.ic_search, Ui.TEXT), 22, 16, 32, 32);
+        Ui.add(box, Ui.icon(c, R.drawable.ic_search, Ui.TEXT), 22, 22, 32, 32);
         search = new EditText(c);
         search.setBackground(null);
         search.setPadding(0, 0, 0, 0);
         search.setSingleLine(true);
-        search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(22) * Ui.fontScale);
+        search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(24) * Ui.fontScale);
         search.setTypeface(Ui.regular);
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.TEXT3);
@@ -76,7 +82,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Without this the landscape keyboard covers the whole screen with its own text box.
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
-        Ui.add(box, search, 64, 0, 300, 64);
+        Ui.add(box, search, 64, 0, 300, 76);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
 
@@ -91,50 +97,42 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             return true;
         });
 
-        FrameLayout atur = Ui.add(this, new FrameLayout(c), 1148 - more, 46, 108 + more, 64);
+        FrameLayout atur = Ui.add(this, new FrameLayout(c), 1148 - more, rowY, 108 + more, 76);
         atur.setBackground(Ui.field(22));
-        Ui.add(atur, Ui.icon(c, R.drawable.ic_tune, Ui.TEXT), 16, 18, 28, 28);
-        Ui.add(atur, aturText, 52, 0, 54 + more, 64);
+        Ui.add(atur, Ui.icon(c, R.drawable.ic_tune, Ui.TEXT), 16, 24, 28, 28);
+        Ui.add(atur, aturText, 52, 0, 54 + more, 76);
         aturText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
         atur.setContentDescription(c.getString(R.string.apps_manage));
         Ui.pressable(atur, 22);
         atur.setOnClickListener(v -> arrange());
 
-        FrameLayout bar = Ui.add(this, new FrameLayout(c), edge + 12, 126, TAB_W * tabNames.length, 56);
+        FrameLayout bar = Ui.add(this, new FrameLayout(c), edge + 12, tabsY, TAB_W * tabNames.length, 84);
         bar.setBackground(Ui.field(28));
         for (int i = 0; i < tabNames.length; i++) {
             final int k = i;
-            TextView t = Ui.add(bar, Ui.text(c, 20, Ui.medium, Ui.TEXT2), i * TAB_W + 4, 4, TAB_W - 8, 48);
+            TextView t = Ui.add(bar, Ui.text(c, 24, Ui.medium, Ui.TEXT2), i * TAB_W + 4, 4, TAB_W - 8, 76);
             t.setGravity(Gravity.CENTER);
             t.setText(tabNames[i]);
             t.setOnClickListener(v -> setTab(k));
             tabs[i] = t;
         }
         for (int i = 0; i < seps.length; i++) {
-            seps[i] = Ui.add(bar, new View(c), (i + 1) * TAB_W, 15, 1.5f, 26);
+            seps[i] = Ui.add(bar, new View(c), (i + 1) * TAB_W, 25, 1.5f, 34);
             seps[i].setBackgroundColor(Ui.LINE);
             seps[i].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
-        FrameLayout card = Ui.add(this, new FrameLayout(c), edge, 196, wide, 396);
+        float cardH = miniY - 12 - cardY;
+        FrameLayout card = Ui.add(this, new FrameLayout(c), edge, cardY, wide, cardH);
         card.setBackground(Ui.card());
-        grid = Ui.add(card, new AppGrid(c, wide, this), 0, 0, wide, 362);
-        dots = Ui.add(card, new AppGrid.Dots(c), 0, 362, wide, 20);
-        empty = Ui.add(card, Ui.text(c, 20, Ui.medium, Ui.TEXT2), 0, 170, wide, 30);
+        grid = Ui.add(card, new AppGrid(c, wide, cardH - 20, this), 0, 0, wide, cardH - 20);
+        dots = Ui.add(card, new AppGrid.Dots(c), 0, cardH - 20, wide, 20);
+        empty = Ui.add(card, Ui.text(c, 24, Ui.medium, Ui.TEXT2), 0, 170, wide, 36);
         empty.setGravity(Gravity.CENTER_HORIZONTAL);
         empty.setText(c.getString(R.string.apps_empty));
         grid.setOnPage(dots::set);
 
-        Ui.add(this, new MiniPlayer(c), edge, 606, 1108 - edge, 90);
-        FrameLayout homeBtn = Ui.add(this, new FrameLayout(c), 1122, 606, 134, 90);
-        homeBtn.setBackground(Ui.card());
-        Ui.add(homeBtn, Ui.icon(c, R.drawable.ic_home, Ui.TEXT2), 47, 12, 40, 40);
-        TextView homeText = Ui.add(homeBtn, Ui.text(c, 18, Ui.medium, Ui.TEXT), 0, 58, 134, 24);
-        homeText.setGravity(Gravity.CENTER_HORIZONTAL);
-        homeText.setText(c.getString(R.string.nav_home));
-        homeBtn.setContentDescription(c.getString(R.string.nav_home));
-        Ui.pressable(homeBtn, 26);
-        homeBtn.setOnClickListener(v -> nav.go(Sidebar.HOME));
+        Ui.add(this, new MiniPlayer(c), edge, miniY, wide, 90);
 
         setTab(0);
     }

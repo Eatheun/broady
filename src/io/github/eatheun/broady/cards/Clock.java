@@ -45,6 +45,12 @@ public final class Clock {
         return DateFormat.is24HourFormat(unitContext);
     }
 
+    /** The date with the day and month cut short, for the narrow clock in the shell. */
+    public static String shortDate(Context c, Date d) {
+        Locale l = Env.locale(c);
+        return ClockFormats.date(DateFormat.getBestDateTimePattern(l, "EEEdMMM"), l, is24Hour(c), d);
+    }
+
     public static IntentFilter filter() {
         IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
         f.addAction(Intent.ACTION_TIME_CHANGED);

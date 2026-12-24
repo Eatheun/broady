@@ -63,19 +63,21 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 - Take screenshots of the Home, All Apps and Settings screens in English, Indonesian, the
   right-to-left test language `ar-XB`, the dark theme, at the largest text size and in high contrast
   on an Android 10 emulator at 1280x720, and upload them as an artifact. This job builds with
-  `BROADY_DEBUG=1` (a release build has no StrictMode code) and fails when StrictMode reports a disk
-  or exec violation on the main thread at start or resume. Fail when a clickable or
-  adjustable control has no spoken description, when the theme or Language buttons in Settings do not
-  store and show the choice, or when the right-to-left layout is wrong. Fail too when Home does not
-  follow a `layout.json` put in Broady's folder, or does not open with a broken `theme.css` and
-  `layout.json` or with a card that throws, or does not stay up and usable with a custom card that is
+  `BROADY_DEBUG=1` (a release build has no StrictMode code and no Home size check) and fails when
+  StrictMode reports a disk or exec violation on the main thread at start or resume. Fail when a clickable or
+  adjustable control has no spoken description, when Home has a clickable under 76 units or text under
+  24 units, when the theme or Language buttons in Settings do not store and show the choice, or when
+  the right-to-left layout is wrong. Fail too when Home does not follow a `layout.json` put in
+  Broady's folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
+  throws, or does not stay up and usable with a custom card that is
   broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix,
   when Home does not come back the same after it was hidden behind another app, or when the map,
   given made-up tiles in Broady's folder through a `tiles.json`, draws a frame for a parked car's
   fixes that move it by under a pixel, or none for a move of a few pixels; the tiles are taken by day
   and by night. Open each curated Home layout, Solid, Dock and Column, at 1280x720, 1280x672 and
   1024x600, and fail when Home does not log the layout it should use there, or when two controls
-  partly overlap or leave the screen (`ci/check_overlap.py`). Then install the APK afresh, and fail
+  partly overlap or leave the screen (`ci/check_overlap.py`). Check the sizes on Home again while
+  `ci/simapp`, a test-only simulator, navigates and plays music. Then install the APK afresh, and fail
   unless the first-run card comes up, its three one-tap grants and Done bring up a working Home, and
   a grant taken back brings the card back; the run logs the taps it took in Broady and in Android's
   own screens. Last, boot the emulator again with location off, and fail unless Home comes up drawing

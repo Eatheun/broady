@@ -13,3 +13,6 @@ test/out/
 shots/
 perf-out/
 __pycache__/
+# A local Android SDK, emulator and scratch files for building and measuring; never part of the repository
+.sdk-local/
+.e2e/

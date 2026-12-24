@@ -9,7 +9,7 @@ One Android package root, `io.github.eatheun.broady`, with four sub-packages and
 (media, location, weather, apps), `ui` (the design units, the theme and the view builders), `cards`
 (the built-in cards) and `units` (one `Unit` per real head unit). The activity and the notification
 listener stay in the root package, because the manifest names them and a firmware's default launcher
-setting follows the activity's name; the screens and the sidebar stay next to them. There is no
+setting follows the activity's name; the screens stay next to them. There is no
 Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly, and
 `test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
 downloaded at run time except weather, and map tiles from a tile source the owner sets.
@@ -17,11 +17,12 @@ downloaded at run time except weather, and map tiles from a tile source the owne
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
+debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
 ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance budgets on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
-                           HomeActivity, the three screens, the sidebar, NotifListener
+                           HomeActivity, the three screens, NotifListener
 src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env: no views
 src/io/github/eatheun/broady/ui/      design units, theme tokens, view builders
 src/io/github/eatheun/broady/cards/   the built-in cards, and custom/ for HTML cards
@@ -36,10 +37,13 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 ## The one activity
 
 `HomeActivity` is the app's only activity and it is the HOME activity. It holds three screens - Home,
-All Apps and Settings - plus the sidebar. A format 2 Home fills the whole window. All Apps, Settings,
-the sidebar and a format 1 Home live in a single 1280x720 "stage" that is scaled about its centre to
-fit the window; the first-run card has a stage of its own, over the whole window. Switching screens
-only changes visibility, so there is no activity transition and no second activity to bring back.
+All Apps and Settings - and one navigation: the shell the layout places, on every screen. A format 2
+Home fills the whole window. All Apps, Settings and a format 1 Home live in a single 1280x720 "stage"
+that is scaled about its centre to fit the window; the first-run card has a stage of its own, over the
+whole window. All Apps and Settings carry the same shell as Home, where Home has it: a format 2 shell
+over the window in window units, the same depth, items and text, and a format 1 Home's shell across
+the top of the stage. Their content is laid out on the stage to clear it. Switching screens only
+changes visibility, so there is no activity transition and no second activity to bring back.
 
 Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
 preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json` and
@@ -47,7 +51,7 @@ preference files, the crash marks and recovery mode, the user's `theme.css`, `la
 colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
 those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
 that draws Home, and Broady reports that frame to Android with `reportFullyDrawn`, which logs it as
-`Fully drawn`; `ci/perf.sh` times cold starts to it. All Apps, Settings and the sidebar are built on
+`Fully drawn`; `ci/perf.sh` times cold starts to it. All Apps, Settings and their shell are built on
 their first visit.
 
 Nothing is updated in place: a change builds again only what it touches. When the screen size, the
@@ -55,7 +59,7 @@ theme, the language, the text size, high contrast, reduced motion, the custom fi
 unit's own locale changes, the stage is rebuilt from scratch with only the screen that is up, and the
 others are built on their next visit. Showing or hiding the speedometer, changing the speed unit and
 saving a custom card's file rebuild only Home, now if it is up or else on its next visit; changing
-the menu position rebuilds All Apps, Settings and the sidebar, and Home, whose shell follows it when it
+the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
 is on the start edge. That is cheap because building a
 screen is only adding views, and it keeps the code free of incremental-update bugs.
 
@@ -114,14 +118,22 @@ The interface language is a choice in shared preferences, not a system setting: 
 it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
 from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
 them at the language again each time. A right-to-left language mirrors the layout because `Ui.at`
-measures x from the right edge and the stage and Home are set to right-to-left. The sidebar keeps its physical
-side, and the map, the speedometer and the player controls keep their direction. The labels live in
+measures x from the right edge and the stage and Home are set to right-to-left. A shell on the start edge keeps
+the physical side the menu position names, and the map, the speedometer and the player controls keep their
+direction. The labels live in
 `res/values/strings.xml` (English, the default) with `res/values-in/strings.xml` (Indonesian) as the
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
-At the large text size, `Ui.add` lets a text box that is too low grow upwards, and `Ui.textIn` holds a
-long line, or a text wrapped over a few lines, back to what fits its box.
+Text is 24 units or more and touch targets 76 units or more on every screen Broady draws; Android's own
+dialogs, such as the app menus All Apps opens, keep the system's sizes. The one smaller text Broady draws is
+the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
+rather than text to read while driving. The sizes hold on screen on a format 2
+Home and in its shell, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
+the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
+units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
+choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
+and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box.
 
 ### The theme and layout files
 
@@ -170,9 +182,10 @@ wrong block, a missing rule or a broken value all mean the built-in look, not a 
 The one exception is a colour added after files were first written, listed in `ThemeFile.ADDED`
 (today `map` and `map-ink`): a user's file may leave it out and takes the built-in value, so it
 still reads.
-The set of numbers is deliberately small - the corner radii, the sidebar width and the content edge,
-which the sidebar and the All Apps and Settings screens are laid out from - so a later change can
-widen it without breaking files written now.
+The set of numbers is deliberately small - the corner radii and the content edge, which All Apps and
+Settings start their content at beside a start shell - so a later change can widen it without breaking
+files written now. `sidebar-width`, the old menu bar's width, is no longer used but still read, so a
+file written for it still loads.
 
 **layout.json** names Home's shell, its backdrop and its cards, and where they go. Format 2, the
 blueprint, fills the screen:
@@ -199,21 +212,25 @@ blueprint, fills the screen:
 - **The shell.** One bar on the `top` (96 units deep), the `bottom` or the `start` edge (104 deep). It
   holds the `items` it lists, in order: `home`, `maps`, `music`, `apps`, `settings`, `clock`,
   `weather`, `volume`, `brightness`, `links` (the WiFi and Bluetooth status) and `favourites`, the
-  first 4 shortcuts, or `favourites:<n>` for the first 1 to 6. A start shell follows the menu position:
+  first 4 shortcuts, or `favourites:<n>` for the first 1 to 6. The shell is the only way between Home,
+  All Apps and Settings, so every shell, a variant's too, must hold `home`, `apps` and `settings`. A
+  start shell follows the menu position:
   on the right, the whole grid is mirrored so the shell stays beside the cards it was placed by.
 - **The backdrop.** `map` or `plain` (the default) under the grid, with solid `panels` over grid areas;
   a panel reaches into the margin and gutters around its area, so the cards on it sit inside it.
 - **The cards.** Each `home` card takes the area of `col`, `row`, `cols` and `rows`, counted from 1 at the
   start edge and the top: `turn`, `speed`, `drive`, `media`, `shortcuts`, `clock`, `volume`,
-  `brightness` or `custom:<id>`. Each card but `drive` and a custom card keeps the size it draws at,
-  centred in its area, and needs at least that much room: turn 264x100, speed 264x140, drive 518x200,
-  media 330x220, shortcuts 264x248, clock 410x280, volume and brightness 340x90 units (`LayoutFile.min`).
+  `brightness` or `custom:<id>`. `drive`, `media` and a custom card fill their area; each other card keeps
+  the size it draws at, centred in its area. Each needs at least this much room: turn 264x100, speed
+  264x140, drive 518x200, media 330x220, shortcuts 264x248, clock 410x280, volume and brightness 340x90
+  units (`LayoutFile.min`). Media below 400x260 is the compact card: no cover, player state or times.
 - **Variants.** Each entry in `variants` has a `maxWidth`; the first whose `maxWidth` the window is no
   wider than replaces the shell, backdrop, panels or cards it gives, and keeps the rest.
 - **The look.** A layout never sets a colour; the look comes from `theme.css` only.
 
 `LayoutFile` checks the layout when it is read, for the size of the window. Anything wrong, in any
-variant, refuses the whole file: a file of 16 KB or more, a `format` other than 1 or 2, no shell, a name
+variant, refuses the whole file: a file of 16 KB or more, a `format` other than 1 or 2, no shell, a shell
+without `home`, `apps` and `settings`, a name
 it does not know, a grid place that is not a whole number or leaves the grid, more than 6 cards, or two
 cards that overlap. For the variant the window uses, a card given less room than it needs, or shell
 items longer than the shell, refuses the file on that screen. A refused layout is logged with the
@@ -294,11 +311,11 @@ theme colours, and lower keeps that share of the tiles' own colours.
 A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` places the backdrop,
 panels, cards and shell the layout names; the built-in layout is Solid: a shell across the top, the map,
 the turn panel, the speed panel, the player and the shortcuts. `Shell` is not a card: it is Home's one
-bar, on the edge the layout names, and All Apps and Settings keep the sidebar.
+bar, on the edge the layout names, and All Apps and Settings carry the same shell.
 
 - `Shell`, `Clock`, `ClockFormats`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock
   and date, the weather, the level buttons, the link status and the favourites.
-- `Menu` - what the shell and the sidebar share: the Maps and Music buttons, and the WiFi and
+- `Menu` - what the shell's items do and show: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track.
 - `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`.
@@ -388,7 +405,8 @@ only the built-in theme and layout - until the user turns them back on.
   The active notifications are gone through, in the system's order, only when the listener connects,
   when a navigation app's notification is removed, when another navigation notification posts while
   one is held, or when the held one no longer carries an instruction. `NotifText` picks the distance
-  out of that notification text as a pure rule.
+  out of that notification text, and shortens its trip text to what fits a card, never leaving out the
+  arrival time, as pure rules.
 - `Apps` loads the installed app list on a background thread, sorts it, categorises it and reloads it
   when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy made on that
   background thread, and pixels that are freed while Broady is hidden and decoded again, on a background
@@ -416,7 +434,8 @@ the process. The system properties detection needs are read once, on a backgroun
 or read again while the app is idle. The start thread picks the unit before Home is built, so the main
 thread never waits for the properties either. A debug build (`BROADY_DEBUG=1`) switches StrictMode on at the
 start of `HomeActivity.onCreate`, so disk and exec work on the main thread is logged and the
-screenshots job fails on it at start and resume.
+screenshots job fails on it at start and resume. The Home size check (`HomeSizeCheck`, in `debug/`) is
+in a debug build only too; a release build gets a class of that name that does nothing.
 
 - `GenericUnit` is what any Android head unit does: the media volume, the system brightness and
   Android's own Home app choice: from Android 10 Android's home app dialog; before Android 10, or
@@ -449,7 +468,8 @@ and nothing private. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) is the guide for a sec
 `test.sh` compiles and runs the pure rule classes only, because they hold the logic that is easiest to
 break and needs no device:
 
-- `NotifText` - picking the distance out of a navigation notification, and when two texts are the same.
+- `NotifText` - picking the distance out of a navigation notification, when two texts are the same, and that
+  a trip text too long for its box loses its other parts before its arrival time.
 - `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
   states show as playing.
@@ -463,8 +483,9 @@ break and needs no device:
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a press
   is a tap until it moves past the touch slop, and that a drag starts from the current level.
-- `ClockFormats` - the time in 12 and 24 hours, and that the one time and date formatter follows a
-  change of the locale or the 24-hour setting.
+- `ClockFormats` - the time in 12 and 24 hours, that the time formatter and the one date formatter for
+  each pattern follow a change of the locale or the 24-hour setting, and that two date patterns shown
+  together each keep their own formatter.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
@@ -479,8 +500,15 @@ break and needs no device:
   variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
   1024x600, with none of them overlapping at any size; and the built-in fallback on every screen from
   1024x600 to 2560x1600.
-- `SpeedPanelTextTest` - that every text the speed panel can show of its own, in every shipped
-  language, fits its three lines at the normal text size, measured with the widths of Roboto Medium.
+- `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
+  dimensions and text of 24 units, judged at the pixels Broady lays that many units out at, so a
+  76-unit target passes on a scale where 76 units rounds down to fewer pixels.
+- `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
+  destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
+  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium,
+  that both cards show the arrival time of a trip text that does not fit whole, that the turn instruction
+  has two lines on the lowest drive card a layout can ask for (`TurnBox`), and that at the large text size
+  (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
@@ -491,6 +519,10 @@ break and needs no device:
 The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
 right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
 checks that fail on a missing translation or a control without a spoken description, not by unit tests.
+Home, in each of those passes and under each curated layout below, must log that it passed the size
+check (`HomeSizeCheck`), which walks Home's view tree each time it is laid out and fails on a clickable
+under 76 units or text under 24. It must pass too under Solid and Column while `ci/simapp` navigates and
+plays music, with the turn instruction and the player's like button among what the check judged.
 The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
 theme and a broken layout, with which Home must still open with the built-in theme and the built-in
 fallback layout; and a damaged

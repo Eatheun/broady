@@ -34,7 +34,10 @@ public final class AppGrid extends FrameLayout {
     }
 
     public static final int COLS = 6, ROWS = 2, PER = COLS * ROWS;
-    private static final float CELL_W = 188, CELL_H = 160, TOP = 28, ROW_STEP = 168;
+    /** The rows at full size: the margin above them, the step from one to the next, and a cell's height. */
+    private static final float TOP = 28, ROW_STEP = 168, CELL_H = 160;
+    /** A cell and its icon, and the rows: a page's width in six columns, the rows shrunk to fit a shorter page. */
+    private final float cellW, cellH, top, rowStep, iconSize;
 
     private final float pageDesign;
     private final Host host;
@@ -49,10 +52,17 @@ public final class AppGrid extends FrameLayout {
     private float downX, downY, startTx;
     private boolean dragging;
 
-    public AppGrid(Context c, float pageWidth, Host host) {
+    /** A grid whose pages are {@code pageWidth} by {@code pageHeight} units. */
+    public AppGrid(Context c, float pageWidth, float pageHeight, Host host) {
         super(c);
         pageDesign = pageWidth;
         this.host = host;
+        float fit = Math.min(1f, pageHeight / (TOP + ROW_STEP + CELL_H));
+        cellW = pageWidth / COLS;
+        cellH = CELL_H * fit;
+        top = TOP * fit;
+        rowStep = ROW_STEP * fit;
+        iconSize = cellH - 48;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         strip = new FrameLayout(c);
         addView(strip, new LayoutParams(Env.px(pageWidth), LayoutParams.MATCH_PARENT));
@@ -79,7 +89,7 @@ public final class AppGrid extends FrameLayout {
             int p = i / PER, r = (i % PER) / COLS, col = i % COLS;
             View v = cell(a);
             keep.put(a.key(), v);
-            strip.addView(v, Ui.at(p * pageDesign + col * CELL_W, TOP + r * ROW_STEP, CELL_W, CELL_H));
+            strip.addView(v, Ui.at(p * pageDesign + col * cellW, top + r * rowStep, cellW, cellH));
         }
         cells.clear();
         cells.putAll(keep);
@@ -95,10 +105,10 @@ public final class AppGrid extends FrameLayout {
         Context c = getContext();
         FrameLayout f = new FrameLayout(c);
         f.setContentDescription(a.label);
-        ImageView iv = Ui.add(f, new ImageView(c), 38, 0, 112, 112);
+        ImageView iv = Ui.add(f, new ImageView(c), (cellW - iconSize) / 2f, 0, iconSize, iconSize);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (a.icon != null) iv.setImageDrawable(a.icon.drawable(getResources()));
-        TextView t = Ui.add(f, Ui.text(c, 18, Ui.medium, Ui.TEXT), 4, 124, 180, 26);
+        TextView t = Ui.add(f, Ui.text(c, 24, Ui.medium, Ui.TEXT), 4, cellH - 36, cellW - 8, 36);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setText(a.label);
         Ui.pressable(f, 24);

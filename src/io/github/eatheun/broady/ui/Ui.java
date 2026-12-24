@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.location.Location;
 import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
@@ -33,16 +34,16 @@ import io.github.eatheun.broady.core.Sun;
 
 /**
  * Shared units, colours and view builders. Every position is written in units: one unit is one density-independent
- * pixel, unless the screen would then be smaller than 1024x600 units ({@link LayoutFile#scale}). Home's format 2 layout
- * fills the whole screen in units ({@link #screenW} by {@link #screenH}); All Apps, Settings, the sidebar, the first-run
- * card and a format 1 Home are written for a 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the
- * screen ({@link #stageScale}).
+ * pixel, unless the screen would then be smaller than 1024x600 units ({@link LayoutFile#scale}). Home's format 2 layout,
+ * and the shell All Apps and Settings carry with it, fill the whole screen in units ({@link #screenW} by
+ * {@link #screenH}); All Apps, Settings, the first-run card and a format 1 Home, with its shell, are written for a
+ * 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the screen ({@link #stageScale}).
  *
  * Colours are theme tokens (Light/Dark, see {@link #theme}). Views read the tokens when they are created, so changing
  * the theme means rebuilding the interface (HomeActivity.applyTheme).
  */
 public final class Ui {
-    /** The stage All Apps, Settings, the sidebar, the first-run card and a format 1 Home are written for, in units. */
+    /** The stage All Apps, Settings, the first-run card and a format 1 Home are written for, in units. */
     public static final float W = 1280f, H = 720f;
     /** The whole screen in units, set by {@link #init}. */
     public static float screenW = W, screenH = H;
@@ -54,7 +55,7 @@ public final class Ui {
     /** The last Auto answer and what decided it, so the log has a line only when either changes. */
     private static String autoWhy;
     public static int TEXT, TEXT2, TEXT3, ACCENT, ACCENT_LIGHT, TRACK, OFF, LINE, STROKE, RIPPLE;
-    /** Top/bottom gradients: cards, inner panels, fields (search, tabs, chips), boxes over the map, the play button, the sidebar, active items. */
+    /** Top/bottom gradients: cards, inner panels, fields (search, tabs, chips), boxes over the map, the play button, the shell, active items. */
     public static int CARD_T, CARD_B, INNER_T, INNER_B, FIELD_T, FIELD_B, OVER_T, OVER_B, BUTTON_T, BUTTON_B;
     public static int SIDE_A, SIDE_B, SELECT_T, SELECT_B, SELECT_FG, CHIP, WINDOW, MAP;
     /** What the dark parts of map tiles are drawn in; its alpha is how strongly tiles are muted (MapRules.muted). */
@@ -64,7 +65,7 @@ public final class Ui {
     public static int DIALOG;
 
     /** The corners, spacing and fonts of the theme file, set by {@link #theme}. */
-    public static float cornerCard, cornerInner, sidebarWidth, contentEdge;
+    public static float cornerCard, cornerInner, contentEdge;
     /** The font families the theme file names, used by {@link #init}. */
     public static String familyRegular, familyMedium, familyBold;
 
@@ -122,7 +123,6 @@ public final class Ui {
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         cornerCard = f.numbers.get("corner-card");
         cornerInner = f.numbers.get("corner-inner");
-        sidebarWidth = f.numbers.get("sidebar-width");
         contentEdge = f.numbers.get("content-edge");
         familyRegular = f.fonts.get("font-regular");
         familyMedium = f.fonts.get("font-medium");
@@ -175,7 +175,7 @@ public final class Ui {
         prefs(c).edit().putString("theme", t).apply();
     }
 
-    /** The sidebar on the right of the screen (for cars whose head unit is closer to the driver's right hand). */
+    /** A start shell on the right of the screen (for cars whose head unit is closer to the driver's right hand). */
     public static boolean sidebarRight(Context c) {
         return prefs(c).getBoolean("sidebarRight", false);
     }
@@ -233,22 +233,19 @@ public final class Ui {
         prefs(c).edit().putBoolean("reducedMotion", on).apply();
     }
 
-    /** The multiplier for the chosen text size. */
+    /** The multiplier for the chosen text size: the car-size base, or larger. There is no smaller size. */
     public static float textScale(Context c) {
-        String v = textSizePref(c);
-        if ("small".equals(v)) return 0.9f;
-        if ("large".equals(v)) return 1.2f;
-        return 1f;
+        return "large".equals(textSizePref(c)) ? 1.2f : 1f;
     }
 
     public static void setTextScale(Context c, String size) {
         prefs(c).edit().putString("textSize", size).apply();
     }
 
-    /** The text size choice: "small", "normal" (the default) or "large". An unknown one is normal. */
+    /** The text size choice: "normal" (the default) or "large" only. An unknown one, including the old "small",
+     *  is normal. */
     public static String textSizePref(Context c) {
-        String v = Env.saved(c, "textSize", "normal");
-        return "small".equals(v) || "large".equals(v) ? v : "normal";
+        return "large".equals(Env.saved(c, "textSize", "normal")) ? "large" : "normal";
     }
 
     /** Read the display settings into the statics the view builders use. Call before building or theming. */
@@ -344,15 +341,17 @@ public final class Ui {
         if (fontScale > 1f && v instanceof TextView) {
             TextView t = (TextView) v;
             Paint.FontMetrics m = t.getPaint().getFontMetrics();
-            float need = (m.descent - m.ascent) * t.getMaxLines() / Env.s + 1;
-            if (need > h) {
-                float lift = (need - m.descent / Env.s) * (1 - 1 / fontScale);
-                y -= lift;
-                h = Math.max(h + lift, need);
-            }
+            float[] box = TextFit.grow(h, m.ascent / Env.s, m.descent / Env.s, t.getMaxLines(), fontScale);
+            y -= box[0];
+            h = box[1];
         }
         parent.addView(v, at(x, y, w, h));
         return v;
+    }
+
+    /** The height in design units of the box {@link #add} gave a view, with what it grew for a larger text size. */
+    public static float boxH(View v) {
+        return v.getLayoutParams().height / Env.s;
     }
 
     /** The width of a one-line text in design units. */
@@ -363,34 +362,37 @@ public final class Ui {
     /** Show a one-line text of the given size; a larger text size is held back as far as needed to fit in w. */
     public static void textIn(TextView t, String text, float size, float w) {
         t.setText(text);
-        float normal = pxf(size), px = normal * fontScale;
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        // The width does not shrink exactly with the size, so measure again after every step.
-        while (px > normal && width(t) > w) {
-            px = Math.max(normal, px - 0.25f);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, TextFit.size(pxf(size), fontScale, px -> {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        }
+            return width(t) <= w;
+        }));
     }
 
     /**
      * Show a text of the given size wrapped onto as many lines as fit in a box w by h; a larger text size is held back
      * as far as needed for all of it to fit. A text that does not fit even at the normal size ends in an ellipsis.
+     * For a text already placed, h is the room in the box it really has: {@link #boxH}.
      */
     public static void textIn(TextView t, String text, float size, float w, float h) {
+        int room = Env.px(h);
         t.setText(text);
-        float normal = pxf(size), px = normal * fontScale;
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        while (px > normal && height(t, w) > pxf(h)) {
-            px = Math.max(normal, px - 0.25f);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, TextFit.size(pxf(size), fontScale, px -> {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        }
-        t.setMaxLines(Math.max(1, (int) (pxf(h) / t.getLineHeight())));
+            return height(text, t.getPaint(), w) <= room;
+        }));
+        t.setMaxLines(Math.max(1, room / t.getLineHeight()));
     }
 
-    /** The height in pixels of the text of t wrapped at a width of w design units. */
-    private static int height(TextView t, float w) {
-        CharSequence s = t.getText();
-        return StaticLayout.Builder.obtain(s, 0, s.length(), t.getPaint(), Math.round(pxf(w)))
+    /** Whether a text of the given size, in the font of t, wraps into a box w by h at the normal text size. */
+    public static boolean fits(TextView t, String text, float size, float w, float h) {
+        TextPaint p = new TextPaint(t.getPaint());
+        p.setTextSize(pxf(size));
+        return height(text, p, w) <= pxf(h);
+    }
+
+    /** The height in pixels of a text wrapped at a width of w design units. */
+    private static int height(String s, TextPaint p, float w) {
+        return StaticLayout.Builder.obtain(s, 0, s.length(), p, Math.round(pxf(w)))
                 .setIncludePad(false).build().getHeight();
     }
 

@@ -2,16 +2,18 @@ package io.github.eatheun.broady.cards;
 
 import org.junit.Test;
 
+import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 
 /**
- * The expected texts are CLDR's names and patterns for 1970-01-01, a Thursday, at midnight UTC: English "Thu" and
- * "January", German "Do." and "Januar", "HH:mm" as 00:00 and "h:mm" as 12:00.
+ * The expected texts are CLDR's names and patterns for 1970-01-01, a Thursday, at midnight UTC: English "Thu",
+ * "Thursday", "Jan" and "January", German "Do." and "Januar", "HH:mm" as 00:00 and "h:mm" as 12:00.
  */
 public class ClockFormatsTest {
     private static final Date EPOCH = new Date(0L); // 1970-01-01T00:00:00Z, midnight UTC
@@ -31,7 +33,11 @@ public class ClockFormatsTest {
     }
 
     private static String date(Locale l) {
-        return inUtc(() -> ClockFormats.date("EEE, d MMMM", l, true, EPOCH));
+        return date("EEE, d MMMM", l);
+    }
+
+    private static String date(String pattern, Locale l) {
+        return inUtc(() -> ClockFormats.date(pattern, l, true, EPOCH));
     }
 
     @Test public void timeUses24HourPatternWhenSet() {
@@ -53,6 +59,18 @@ public class ClockFormatsTest {
         // Only the time is asked for in the new locale; the date formatter must follow it too.
         time(Locale.GERMANY, true);
         assertEquals("Do., 1 Januar", date(Locale.GERMANY));
+    }
+
+    @Test public void twoDatePatternsShownTogetherEachKeepTheirFormatter() {
+        // The clock card's long date and the shell clock's short date are both formatted on every tick.
+        SimpleDateFormat longDate = ClockFormats.dateFormat("EEEE, d MMMM", Locale.US, true);
+        SimpleDateFormat shortDate = ClockFormats.dateFormat("EEE, d MMM", Locale.US, true);
+        for (int tick = 0; tick < 3; tick++) {
+            assertEquals("Thursday, 1 January", date("EEEE, d MMMM", Locale.US));
+            assertEquals("Thu, 1 Jan", date("EEE, d MMM", Locale.US));
+        }
+        assertSame(longDate, ClockFormats.dateFormat("EEEE, d MMMM", Locale.US, true));
+        assertSame(shortDate, ClockFormats.dateFormat("EEE, d MMM", Locale.US, true));
     }
 
     @Test public void changingLocaleChangesTheDate() {

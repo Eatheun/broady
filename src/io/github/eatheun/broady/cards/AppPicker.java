@@ -75,12 +75,12 @@ public final class AppPicker {
         row.setGravity(Gravity.CENTER_VERTICAL);
         int pad = Env.px(18);
         row.setPadding(pad, Env.px(8), pad, Env.px(8));
-        row.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(68)));
+        row.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(76)));
         ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         row.addView(iv, new LinearLayout.LayoutParams(Env.px(48), Env.px(48)));
         TextView tv = new TextView(c);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(20) * Ui.fontScale);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(24) * Ui.fontScale);
         tv.setTextColor(Ui.TEXT);
         tv.setSingleLine(true);
         tv.setGravity(Ui.textStart());

@@ -7,9 +7,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Map tiles (from the owner's own tile source, if one is set) and weather (open-meteo.com) -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- WiFi icon in the sidebar, and downloading map tiles only when online -->
+    <!-- WiFi icon in the shell, and downloading map tiles only when online -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Bluetooth icon in the sidebar -->
+    <!-- Bluetooth icon in the shell -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <!-- Brightness slider for the whole system; granted through "Modify system settings" or ./build.sh install -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />

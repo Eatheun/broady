@@ -29,9 +29,9 @@ import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.Units;
 
 /**
- * The shell: Home's one bar, along the edge the layout names, with the items it lists in order from the start of that
- * edge. Each item takes the length {@link LayoutFile#length} gives it, the same length the layout check counted, so
- * the items never run past the shell. Buttons take the whole depth of the shell as their target.
+ * The shell: the one bar, on every screen, along the edge the layout names, with the items it lists in order from
+ * the start of that edge. Each item takes the length {@link LayoutFile#length} gives it, the same length the layout
+ * check counted, so the items never run past the shell. Buttons take the whole depth of the shell as their target.
  *
  * <p>The items are the menu (home, maps, music, apps, settings), the clock, the weather, the volume and brightness
  * levels, which open the step dialog, the WiFi and Bluetooth status, and favourites: the first shortcuts' apps. Every
@@ -40,12 +40,12 @@ import io.github.eatheun.broady.units.Units;
 public final class Shell extends FrameLayout implements Loc.Listener, Apps.Listener, Runnable, View.OnClickListener,
         DialogInterface.OnDismissListener, SharedPreferences.OnSharedPreferenceChangeListener {
 
-    /** The screens the menu can go to, matching what the side menu offers. */
+    /** The screens the menu can go to: Home, All Apps and Settings, which all carry this shell. */
     public interface Nav {
         void go(int screen);
     }
 
-    private static final int HOME = 0, APPS = 1, SETTINGS = 2;
+    public static final int HOME = 0, APPS = 1, SETTINGS = 2;
     /** What a tap on a box does, kept as its tag: a screen, an app, a level, or the favourite at FAVOURITE + n. */
     private static final int MAPS = 3, MUSIC = 4, VOLUME = 5, BRIGHTNESS = 6, FAVOURITE = 7;
     /** The menu buttons, in the order of {@link LayoutFile#ITEMS}: what each does, its icon and its label. */
@@ -66,6 +66,14 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private SliderCard.Source vol, bri;
     private LevelDialog dialog;
     private final List<FrameLayout> favourites = new ArrayList<FrameLayout>();
+    /** The menu buttons, in the order of {@link LayoutFile#ITEMS} among the menu items, with their marks and icons. */
+    private final List<FrameLayout> menuBox = new ArrayList<FrameLayout>();
+    private final List<ImageView> menuIcon = new ArrayList<ImageView>();
+    /** One current-screen mark, moved between the menu buttons by select() and kept behind the icon. */
+    private View mark;
+    private float menuW, menuH;
+    private final List<Integer> menuDoes = new ArrayList<Integer>();
+    private int current = HOME;
 
     private final BroadcastReceiver rx = new BroadcastReceiver() {
         @Override public void onReceive(Context ctx, Intent i) {
@@ -101,6 +109,11 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             if (n == 0) item(item, slot(at, len), len);
             at += len;
         }
+        if (!menuBox.isEmpty()) {
+            mark = new View(c);
+            mark.setBackground(Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B));
+            select(current);
+        }
         if (weather != null) Weather.load(c);
         refresh();
     }
@@ -114,28 +127,33 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         float w = wide ? len : depth, h = wide ? depth : len, mid = h / 2;
         int i = Arrays.asList(LayoutFile.ITEMS).indexOf(item);
         if (i >= 0 && i < DOES.length) {
-            // A menu button: the whole box is the target, with the icon in the middle; Home's shows as the current one.
-            boolean on = DOES[i] == HOME;
-            if (on) {
-                View mark = Ui.add(box, new View(c), (w - 56) / 2, (h - 56) / 2, 56, 56);
-                mark.setBackground(Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B));
+            // A menu button: the whole box is the target, with the icon in the middle; the current screen's shows as
+            // current. The mark and the icon tint move with select(), so one shell serves every screen.
+            boolean on = DOES[i] == current;
+            if (menuBox.isEmpty()) {
+                menuW = w;
+                menuH = h;
             }
-            Ui.add(box, Ui.icon(c, ICON[i], on ? Ui.SELECT_FG : Ui.TEXT2), (w - 28) / 2, (h - 28) / 2, 28, 28);
+            ImageView icon = Ui.add(box, Ui.icon(c, ICON[i], on ? Ui.SELECT_FG : Ui.TEXT2), (w - 28) / 2,
+                    (h - 28) / 2, 28, 28);
             box.setSelected(on);
+            menuBox.add(box);
+            menuDoes.add(DOES[i]);
+            menuIcon.add(icon);
             tappable(box, c.getString(LABEL[i]), DOES[i]);
         } else if ("clock".equals(item)) {
             // Along the top or bottom, the time over the date; down the side, the time alone.
-            time = Ui.add(box, Ui.text(c, wide ? 34 : 26, Ui.medium, Ui.TEXT), 0, wide ? mid - 30 : mid - 15, w, 36);
-            if (wide) date = Ui.add(box, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 2, mid + 10, w, 20);
+            time = Ui.add(box, Ui.text(c, wide ? 34 : 32, Ui.medium, Ui.TEXT), 0, wide ? mid - 30 : mid - 15, w, 36);
+            if (wide) date = Ui.add(box, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 2, mid + 10, w, 32);
             else time.setGravity(Gravity.CENTER_HORIZONTAL);
         } else if ("weather".equals(item)) {
             // Along the top or bottom, the icon beside the temperature over the conditions; down the side, the icon
             // over the temperature.
             weather = Ui.add(box, new WeatherIcon(c), wide ? 0 : (w - 44) / 2, mid - (wide ? 22 : 30), wide ? 58 : 44,
                     wide ? 44 : 34);
-            temp = Ui.add(box, ClockCard.tempView(c, wide ? 28 : 20), wide ? 66 : 0, wide ? mid - 32 : mid + 6,
+            temp = Ui.add(box, ClockCard.tempView(c, wide ? 28 : 24), wide ? 66 : 0, wide ? mid - 32 : mid + 6,
                     wide ? w - 66 : w, 32);
-            if (wide) cond = Ui.add(box, Ui.text(c, 14, Ui.regular, Ui.TEXT2), 66, mid + 4, w - 66, 20);
+            if (wide) cond = Ui.add(box, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 66, mid + 4, w - 66, 32);
             else temp.setGravity(Gravity.CENTER_HORIZONTAL);
         } else if ("links".equals(item)) {
             wifi = Ui.add(box, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), w / 2 - 28, mid - 12, 24, 24);
@@ -146,11 +164,25 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             else bri = Units.get(c).brightness((Activity) c);
             Ui.add(box, Ui.icon(c, volume ? R.drawable.ic_volume : R.drawable.ic_brightness, Ui.TEXT2), (w - 26) / 2,
                     mid - 26, 26, 26);
-            TextView value = Ui.add(box, Ui.text(c, 18, Ui.medium, Ui.TEXT), 0, mid + 4, w, 24);
+            TextView value = Ui.add(box, Ui.text(c, 24, Ui.medium, Ui.TEXT), 0, mid + 4, w, 32);
             value.setGravity(Gravity.CENTER_HORIZONTAL);
             if (volume) volValue = value;
             else briValue = value;
             tappable(box, c.getString(volume ? R.string.volume : R.string.brightness), volume ? VOLUME : BRIGHTNESS);
+        }
+    }
+
+    /** Mark {@code screen} as the current one, so its menu button shows as current on this screen too. */
+    public void select(int screen) {
+        current = screen;
+        for (int i = 0; i < menuBox.size(); i++) {
+            boolean on = menuDoes.get(i) == screen;
+            menuBox.get(i).setSelected(on);
+            menuIcon.get(i).setImageTintList(android.content.res.ColorStateList.valueOf(on ? Ui.SELECT_FG : Ui.TEXT2));
+            if (on && mark != null && mark.getParent() != menuBox.get(i)) {
+                if (mark.getParent() != null) ((ViewGroup) mark.getParent()).removeView(mark);
+                menuBox.get(i).addView(mark, 0, Ui.at((menuW - 56) / 2, (menuH - 56) / 2, 56, 56));
+            }
         }
     }
 
@@ -189,8 +221,8 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     private void showLevels() {
-        if (vol != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 18, LayoutFile.SLOT);
-        if (bri != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 18, LayoutFile.SLOT);
+        if (vol != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, LayoutFile.SLOT);
+        if (bri != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, LayoutFile.SLOT);
     }
 
     /** Show the favourites: the app in each of the first shortcut slots, or nothing for an empty one. */
@@ -211,7 +243,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private void refresh() {
         Date now = new Date();
         if (time != null) time.setText(Clock.time(c, now));
-        if (date != null) Ui.textIn(date, Clock.date(c, now), 14, LayoutFile.length("clock", true));
+        if (date != null) Ui.textIn(date, Clock.shortDate(c, now), 24, LayoutFile.length("clock", true));
         if (wifi != null) Menu.links(c, wifi, bt);
         showWeather();
     }
@@ -219,12 +251,12 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private void showWeather() {
         if (weather == null) return;
         temp.setText(ClockCard.tempText());
-        if (cond != null) Ui.textIn(cond, ClockCard.condText(c), 14, LayoutFile.length("weather", true) - 66);
+        if (cond != null) Ui.textIn(cond, ClockCard.condText(c), 24, LayoutFile.length("weather", true) - 66);
         weather.invalidate();
     }
 
     @Override public void onLocation(Location l) {
-        Weather.update(c, l, Env.locale(c), this);
+        if (isShown()) Weather.update(c, l, Env.locale(c), this);
     }
 
     @Override public void onAppsChanged() {
@@ -246,8 +278,15 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             Shortcuts.prefs(c).registerOnSharedPreferenceChangeListener(this);
             showFavourites();
         }
+    }
+
+    /** Home and the other screens each keep a shell of their own; the one that comes up shows things as they are now. */
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        if (!v) return;
         refresh();
         showLevels();
+        if (weather != null) Weather.update(c, Loc.get(c).last(), Env.locale(c), this);
     }
 
     @Override protected void onDetachedFromWindow() {
