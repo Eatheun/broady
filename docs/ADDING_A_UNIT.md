@@ -11,8 +11,7 @@ the "Any unit" principle in [VISION.md](VISION.md) is why generic comes first.
 ## Where a unit lives
 
 Everything about one unit goes in `src/io/github/eatheun/broady/units/`, in its own class.
-`NwdUnit` is the worked example: it holds the launcher property that firmware reads at boot, the MCU
-volume and its knob, and the volume stepping rules.
+`NwdUnit` is the worked example; [ARCHITECTURE.md](ARCHITECTURE.md#units) says what it holds.
 
 `GenericUnit` is what every Android head unit does, and a new unit extends it and overrides only what
 its firmware does differently.

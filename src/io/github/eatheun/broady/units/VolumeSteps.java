@@ -1,62 +1,69 @@
 package io.github.eatheun.broady.units;
 
 /**
- * Volume steps. On an NWD head unit the Android volume is locked at maximum and the real volume lives in the MCU, so
- * the slider imitates the knob: up or down one step at a time until it reaches the target value. Two methods are tried
- * (the volume keys, then adjustStreamVolume); the method proven to change the MCU volume is remembered, and the MCU
- * upper limit is learned when the volume stops rising. Pure rules with no Android so they can be tested; NwdUnit
- * runs their effects (AudioManager, SharedPreferences, Toast).
+ * Volume steps. On an NWD head unit the Android volume is locked at maximum and the firmware's setting service keeps
+ * the real one, so the slider asks that service for a level: always one up or one down from the stored level, until it
+ * reaches the target, so the sound can never jump. A change made elsewhere on the way, such as a turn of the knob,
+ * ends the target, and so does a request the firmware has not answered by the check; the next target tries again. Pure
+ * rules with no Android so they can be tested; NwdUnit runs their effects (the broadcast, SharedPreferences, Toast).
  */
 public final class VolumeSteps {
-    /** How to change the MCU volume: not known yet, the volume keys through AudioManager, or adjustStreamVolume. */
-    public static final int VIA_UNKNOWN = 0, VIA_KEY = 1, VIA_ADJUST = 2;
+    /**
+     * Whether the firmware's own volume request is known to work here. 1 and 2 were the volume keys and
+     * adjustStreamVolume, which this firmware ignores; a stored one counts as unknown.
+     */
+    public static final int VIA_UNKNOWN = 0, VIA_REQUEST = 3;
 
-    /** The default MCU upper limit before it has ever been learned. */
-    public static final int DEFAULT_MAX = 40;
-    /** The minimum MCU value while the upper limit may still be learned. */
-    public static final int LEARN_MIN = 10;
+    /** The highest level the firmware's volume request takes. */
+    public static final int MAX = 40;
+
+    /** The {@code key_bt_state} values that are a call, by the firmware's names, read from its volume slider code. */
+    public static final int CALL_INCOMING = 3, CALL_OUTGOING = 4, CALL_ACTIVE = 5;
 
     /** The decision for one step. */
     public enum Action {
-        /** No step: the target is finished, gone, or already reached. */
+        /** No step: the target is finished, gone, already reached, or its last request was not answered. */
         DONE,
-        /** A known method but the volume does not move: it is at the limit. */
-        AT_LIMIT,
-        /** No method worked at all. */
+        /** The last request was not answered, and none has ever worked here. */
         GIVE_UP,
-        /** Send one step towards the target. */
+        /** Ask for {@link #request}, one level towards the target. */
         SEND
     }
 
-    /** The MCU value the slider uses: the stored maximum, but never lower than the current MCU value. */
-    public static int mcuMax(int stored, int current) {
-        return Math.max(stored, Math.max(1, current));
+    /**
+     * The maximum the slider uses: the one the firmware names when it is 1 to {@link #MAX}, else {@link #MAX}, but
+     * never lower than the current level.
+     */
+    public static int mcuMax(int named, int current) {
+        return Math.max(named >= 1 && named <= MAX ? named : MAX, current);
     }
 
-    private int target = -1, before, sentVia, tryVia = VIA_KEY;
-    private boolean waiting;
+    /** Whether this {@code key_bt_state} is a call. A request then sets a separate call volume. */
+    public static boolean inCall(int btState) {
+        return btState == CALL_INCOMING || btState == CALL_OUTGOING || btState == CALL_ACTIVE;
+    }
+
+    private int target = -1, before, last;
+    private boolean waiting, arrived;
 
     // The result of the last step, only meaningful after step().
     public Action action;
-    public boolean up;
-    /** The method used to send the step (only when action == SEND). */
-    public int via;
-    /** The method proven to change the MCU and not recorded yet (VIA_UNKNOWN when there is none). */
+    /** The level to ask for (only when action == SEND). */
+    public int request;
+    /** VIA_REQUEST when the request has just been proven to work and that is not recorded yet, else VIA_UNKNOWN. */
     public int rememberVia = VIA_UNKNOWN;
-    /** The newly learned MCU upper limit (-1 when there is none). */
-    public int learnMax = -1;
 
     /** Waiting for the result of the previous step. */
     public boolean waiting() {
         return waiting;
     }
 
-    /** The MCU value to show and to step from: the target while there is one, else {@code cur}, the value read now. */
+    /** The level to show and to step from: the target while there is one, else {@code cur}, the level read now. */
     public int level(int cur) {
         return target >= 0 ? target : cur;
     }
 
-    /** Set the target MCU value. */
+    /** Set the target level. */
     public void setTarget(int t) {
         target = t;
     }
@@ -68,43 +75,43 @@ public final class VolumeSteps {
     }
 
     /**
-     * One step with the current MCU value {@code cur} and the recorded method {@code knownVia}. It checks the result of
-     * the previous step first, then decides the next step.
+     * The stored level is now {@code cur} (-1 when it is gone). The first arrival at the level asked for is the
+     * request's own work; any other change was made elsewhere, so the target ends and the real level stands.
      */
-    public void step(int cur, int knownVia) {
+    public void saw(int cur) {
+        if (!waiting || cur == last) return;
+        last = cur;
+        if (cur == request && !arrived) arrived = true;
+        else target = -1;
+    }
+
+    /**
+     * One step with the current level {@code cur}, the recorded method {@code knownVia} and the maximum {@code max}.
+     * It checks the result of the previous step first, then decides the next step.
+     */
+    public void step(int cur, int knownVia, int max) {
         rememberVia = VIA_UNKNOWN;
-        learnMax = -1;
         if (waiting) {
+            saw(cur);
             waiting = false;
-            if (cur != before) {
-                // The previous step worked: remember the method used.
-                if (knownVia == VIA_UNKNOWN) rememberVia = sentVia;
-            } else if (knownVia == VIA_UNKNOWN && sentVia == VIA_KEY) {
-                // The volume keys did not change the MCU: try adjustStreamVolume next.
-                tryVia = VIA_ADJUST;
-            } else if (knownVia == VIA_UNKNOWN) {
-                // Neither one changes the MCU: this head unit cannot be controlled from here yet.
+            if (arrived) {
+                if (knownVia != VIA_REQUEST) rememberVia = VIA_REQUEST;
+            } else if (last == before) {
+                // Nothing moved the volume: the request was not answered.
                 target = -1;
-                tryVia = VIA_KEY;
-                action = Action.GIVE_UP;
-                return;
-            } else {
-                // The method is known but the volume does not move: it is at the limit.
-                if (target > cur && cur >= LEARN_MIN) learnMax = cur;
-                target = -1;
-                action = Action.AT_LIMIT;
+                action = knownVia == VIA_REQUEST ? Action.DONE : Action.GIVE_UP;
                 return;
             }
         }
-        if (target < 0 || cur < 0 || cur == target) {
+        int goal = Math.min(target, max);
+        if (goal < 0 || cur < 0 || cur == goal) {
             target = -1;
             action = Action.DONE;
             return;
         }
-        up = target > cur;
-        sentVia = knownVia != VIA_UNKNOWN ? knownVia : tryVia;
-        via = sentVia;
-        before = cur;
+        request = goal > cur ? cur + 1 : cur - 1;
+        before = last = cur;
+        arrived = false;
         waiting = true;
         action = Action.SEND;
     }

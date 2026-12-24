@@ -43,7 +43,7 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 | Kartu | Fungsinya |
 |---|---|
 | Bilah | Satu-satunya bilah Home, di tepi yang disebut tata letaknya, di bagian atas pada tata letak bawaan: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon, jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Tata letak juga boleh memberinya favorit, aplikasi yang sama dengan urutan yang sama seperti kartu Pintasan, serta tombol minus dan plus untuk volume, seperti pada Dock. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
-| Volume dan kecerahan | Tombol Volume dan Kecerahan di bilah masing-masing menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Ketukan pada jalur menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Tombol minus dan plus di bilah menggeser volume selangkah yang sama untuk setiap ketukan. Di head unit NWD, volume asli tinggal di MCU, jadi Broady menaikkan atau menurunkan volume klik demi klik seperti knob. |
+| Volume dan kecerahan | Tombol Volume dan Kecerahan di bilah masing-masing menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Ketukan pada jalur menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Tombol minus dan plus di bilah menggeser volume selangkah yang sama untuk setiap ketukan. Di head unit NWD, Broady meminta volume asli ke firmware, seperti slider bawaan unit, satu level demi satu level, dan tidak mengubahnya selama panggilan. Ini belum diuji di unitnya. |
 | Peta | Peta memenuhi layar, tanpa bingkai kartu; panel-panel di bawah ini melayang di atasnya. Peta berpusat di posisi Anda, dengan penanda mobil, dan posisi terakhir disimpan, sehingga peta menampilkannya begitu unit menyala, bahkan saat GPS mati. Broady tidak membawa tile peta: tanpa sumber tile, peta berupa latar polos dengan warna peta dari tema dan penanda mobil. Dengan sumber yang Anda atur di `tiles.json` (lihat di bawah), peta menampilkan tile itu, diredam dengan warna tema. Peta hanya digambar ulang saat gambarnya berubah, jadi mobil yang parkir tidak memakan frame peta. |
 | Belokan | Petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd, tampil selama navigasi berjalan. Ketuk untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
 | Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi. |
@@ -150,18 +150,19 @@ untuk 1280x720 unit dan diskalakan oleh `Env.px()` agar muat.
 | Unit dengan firmware NWD K2401 | Firmware tempat kode khusus head unit ditulis. Satu-satunya yang punya penanganan khusus saat ini. |
 | Head unit Android lain | Tidak ada kode khusus unit yang berlaku, jadi ia mendapat jalur Android generik: pilihan Home app standar dan volume Android standar. Belum diuji. |
 
-Semua laporan ini dibuat untuk GoldenDash, sebelum fork. Broady sendiri belum diuji di unit-unit
-ini:
+Broady sendiri sejauh ini sudah dicoba di satu head unit, yaitu baris pertama di bawah. Laporan
+lainnya dibuat untuk GoldenDash, sebelum fork:
 
-| Unit | Laporan untuk GoldenDash |
-|---|---|
-| Audioteq AQ-A9 (NWD K2401) | Home, pemutar, petunjuk belokan, dan kecerahan diuji. Volume MCU belum diuji. |
-| Peerless AI Box (Cello Audio) | Dilaporkan berfungsi oleh pengguna. |
+| Unit | Dicoba dengan | Laporan |
+|---|---|---|
+| NWD K2401, 1280x720 | Broady 0.3.0, 2026-12-25 | Home, Semua Aplikasi, dan Pengaturan terbuka, kecerahan mengubah layar, dan Home membawa kembali Broady dari aplikasi lain. Permintaan volume yang baru belum diuji di unitnya. |
+| Audioteq AQ-A9 (NWD K2401) | GoldenDash | Home, pemutar, petunjuk belokan, dan kecerahan diuji. Volume belum diuji. |
+| Peerless AI Box (Cello Audio) | GoldenDash | Dilaporkan berfungsi oleh pengguna. |
 
-Penanganan NWD mencakup dua hal: memilih launcher saat boot dan volume MCU. Kode khusus head unit
-berada di satu paket, `units`, dan [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) menyebut di
-mana masing-masing bagian berada; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) adalah panduan untuk
-unit lain.
+Penanganan NWD mencakup dua hal: memilih launcher saat boot dan mengatur volume asli unit
+lewat permintaan volume milik firmware. Kode khusus head unit berada di satu paket, `units`, dan
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) menyebut di mana masing-masing bagian berada;
+[docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) adalah panduan untuk unit lain.
 
 Laporan dari head unit lain diterima. Pengaturan, Lanjutan punya tombol "Salin laporan unit" yang menaruh
 ringkasan headunit sebagai teks biasa di papan klip, tanpa lokasi, akun, atau detail jaringan di
@@ -273,6 +274,7 @@ mengatur volume atau kecerahan, atau menjalankan perintah sistem, bisa mengubah 
 | Izin ubah setelan sistem | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Modify system settings |
 | Akses notifikasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Notification access, Broady |
 | Kecerahan layar sistem | Saat Anda mengubah level kecerahan | Ubah lagi, atau atur di Pengaturan Android |
+| Volume | Saat Anda mengubah level volume | Ubah lagi, di Broady atau dengan knob atau tombol setir |
 
 **Kembalikan ke launcher bawaan sebelum Anda mencopot Broady**, dan sebelum Anda mencabut kunci ADB.
 Pada firmware NWD, properti itu akan terus menyebut aplikasi yang sudah tidak ada lagi.

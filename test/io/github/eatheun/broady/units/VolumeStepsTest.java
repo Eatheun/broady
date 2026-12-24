@@ -1,6 +1,7 @@
 package io.github.eatheun.broady.units;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -8,193 +9,183 @@ import org.junit.Test;
 import io.github.eatheun.broady.cards.LevelSteps;
 
 /**
- * The MCU volume steps. NwdUnit only runs their effects; the order and the decisions are tested here without Android.
+ * The volume steps. NwdUnit only runs their effects; the order and the decisions are tested here without Android.
  */
 public class VolumeStepsTest {
 
-    /** The "via" value stored in the user preferences, so its number must not change. */
-    private static final int UNKNOWN = 0, KEY = 1, ADJUST = 2;
+    /** The "via" values stored in the user preferences, so their numbers must not change. */
+    private static final int UNKNOWN = 0, OLD_KEY = 1, OLD_ADJUST = 2, REQUEST = 3;
 
-    /** Before the upper limit has ever been learned, the slider uses a maximum of 40. */
-    @Test public void defaultMaximumIsForty() {
-        assertEquals(40, VolumeSteps.mcuMax(VolumeSteps.DEFAULT_MAX, 0));
+    /** The firmware's request takes 0 to 40, so a maximum it names counts only from 1 to 40; otherwise it is 40. */
+    @Test public void theMaximumIsTheNamedOneInsideTheRangeElseForty() {
+        for (int named : new int[] {1, 30, 40}) assertEquals(named, VolumeSteps.mcuMax(named, 0));
+        for (int named : new int[] {-5, 0, 41, 100}) assertEquals("named " + named, 40, VolumeSteps.mcuMax(named, 0));
     }
 
-    /** mcuMax: the stored maximum, but never below the current MCU value (and at least 1). */
-    @Test public void maxNeverDropsBelowCurrentOrOne() {
-        assertEquals(40, VolumeSteps.mcuMax(40, 0));
-        assertEquals(55, VolumeSteps.mcuMax(40, 55));
-        assertEquals(10, VolumeSteps.mcuMax(10, 5));
-        assertEquals(1, VolumeSteps.mcuMax(0, 0));
-        assertEquals(1, VolumeSteps.mcuMax(-5, -5));
+    /** The slider never reads past its end: a level above the named maximum is the maximum while it lasts. */
+    @Test public void maxNeverDropsBelowTheCurrentLevel() {
+        assertEquals(35, VolumeSteps.mcuMax(30, 35));
+        assertEquals(30, VolumeSteps.mcuMax(30, 5));
+        assertEquals(40, VolumeSteps.mcuMax(0, -1));
+    }
+
+    /** The firmware's Bluetooth service stores these in key_bt_state; its volume slider takes 3, 4 and 5 as a call. */
+    @Test public void aCallIsIncomingOutgoingOrActive() {
+        assertTrue("CALL_INCOMING", VolumeSteps.inCall(3));
+        assertTrue("CALL_OUTGOING, dialling", VolumeSteps.inCall(4));
+        assertTrue("CALL_ACTIVE", VolumeSteps.inCall(5));
+        assertFalse("nothing stored", VolumeSteps.inCall(0));
+        assertFalse("CONNECTING", VolumeSteps.inCall(1));
+        assertFalse("CONNECTED, no call", VolumeSteps.inCall(2));
+    }
+
+    private static VolumeSteps to(int target) {
+        VolumeSteps s = new VolumeSteps();
+        s.setTarget(target);
+        return s;
+    }
+
+    /** One step on a unit with 40 levels. */
+    private static VolumeSteps.Action step(VolumeSteps s, int cur, int via) {
+        s.step(cur, via, 40);
+        return s.action;
     }
 
     /** With no target nothing is sent. */
     @Test public void noTargetSendsNothing() {
-        VolumeSteps s = new VolumeSteps();
-        s.step(0, UNKNOWN);
-        assertEquals(VolumeSteps.Action.DONE, s.action);
+        assertEquals(VolumeSteps.Action.DONE, step(new VolumeSteps(), 0, UNKNOWN));
     }
 
-    /** The target is reached or the MCU has not been read: stop. */
-    @Test public void stopsAtTargetAndWhenMcuIsUnreadable() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(20);
-        s.step(20, UNKNOWN);
-        assertEquals(VolumeSteps.Action.DONE, s.action);
-
-        VolumeSteps t = new VolumeSteps();
-        t.setTarget(20);
-        t.step(-1, UNKNOWN);
-        assertEquals(VolumeSteps.Action.DONE, t.action);
+    /** The target is reached or the level cannot be read: stop. */
+    @Test public void stopsAtTargetAndWhenTheLevelIsUnreadable() {
+        assertEquals(VolumeSteps.Action.DONE, step(to(20), 20, UNKNOWN));
+        assertEquals(VolumeSteps.Action.DONE, step(to(20), -1, UNKNOWN));
     }
 
-    /** The first step uses the volume keys and rises while the target is above the current value. */
-    @Test public void firstStepUsesTheVolumeKeys() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(20);
-        s.step(0, UNKNOWN);
-        assertEquals(VolumeSteps.Action.SEND, s.action);
-        assertEquals(KEY, s.via);
-        assertEquals(true, s.up);
-        assertEquals(true, s.waiting());
+    /** However far the target is, each request is one level from the stored one. */
+    @Test public void eachRequestIsOneLevelAway() {
+        VolumeSteps up = to(40);
+        assertEquals(VolumeSteps.Action.SEND, step(up, 10, UNKNOWN));
+        assertEquals(11, up.request);
+        assertTrue(up.waiting());
+        assertEquals(VolumeSteps.Action.SEND, step(up, 11, REQUEST));
+        assertEquals(12, up.request);
+
+        VolumeSteps down = to(0);
+        assertEquals(VolumeSteps.Action.SEND, step(down, 20, UNKNOWN));
+        assertEquals(19, down.request);
     }
 
-    /** It falls when the target is below the current value. */
-    @Test public void stepsDownTowardsALowerTarget() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(5);
-        s.step(20, UNKNOWN);
-        assertEquals(VolumeSteps.Action.SEND, s.action);
-        assertEquals(false, s.up);
+    /** A target past the maximum stops at the maximum, and one at 0 stops at 0. */
+    @Test public void neverAsksForALevelOutsideTheRange() {
+        VolumeSteps up = to(60);
+        assertEquals(VolumeSteps.Action.SEND, step(up, 39, REQUEST));
+        assertEquals(40, up.request);
+        assertEquals(VolumeSteps.Action.DONE, step(up, 40, REQUEST));
+
+        VolumeSteps down = to(0);
+        assertEquals(VolumeSteps.Action.SEND, step(down, 1, REQUEST));
+        assertEquals(0, down.request);
+        assertEquals(VolumeSteps.Action.DONE, step(down, 0, REQUEST));
     }
 
-    /** The method that worked is remembered so the next step uses it again. */
-    @Test public void remembersTheMethodThatWorked() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(20);
-        s.step(0, UNKNOWN);
+    /** The request that worked is recorded once. */
+    @Test public void remembersThatTheRequestWorked() {
+        VolumeSteps s = to(20);
+        step(s, 0, UNKNOWN);
         assertEquals(UNKNOWN, s.rememberVia);
-
-        // The MCU moved 0 -> 5 through the volume keys: that method is proven.
-        s.step(5, UNKNOWN);
-        assertEquals(KEY, s.rememberVia);
-        assertEquals(KEY, s.via);
-    }
-
-    /** A head unit that only obeys adjustStreamVolume: that method is remembered, not the volume keys. */
-    @Test public void remembersAdjustWhenOnlyAdjustWorked() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(20);
-        s.step(0, UNKNOWN);
-        s.step(0, UNKNOWN);
-
-        // The MCU only moved 0 -> 5 after adjustStreamVolume.
-        s.step(5, UNKNOWN);
-        assertEquals(ADJUST, s.rememberVia);
-        assertEquals(ADJUST, s.via);
-    }
-
-    /** After the app is reopened, the stored method is used straight away without trying the volume keys first. */
-    @Test public void usesTheSavedMethodFromTheFirstStep() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(20);
-        s.step(0, ADJUST);
-        assertEquals(VolumeSteps.Action.SEND, s.action);
-        assertEquals(ADJUST, s.via);
-    }
-
-    /** A stored adjustStreamVolume that then stops moving means it is at the limit, not that it failed. */
-    @Test public void savedAdjustThatStopsMovingIsAtTheLimit() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(30);
-        s.step(25, ADJUST);
-        s.step(25, ADJUST);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
-        assertEquals(25, s.learnMax);
-    }
-
-    /** A method already recorded does not need recording again. */
-    @Test public void doesNotRememberAKnownMethodAgain() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(20);
-        s.step(0, KEY);
-        assertEquals(KEY, s.via);
-        s.step(5, KEY);
+        step(s, 1, UNKNOWN);
+        assertEquals(REQUEST, s.rememberVia);
+        step(s, 2, REQUEST);
         assertEquals(UNKNOWN, s.rememberVia);
     }
 
-    /** The volume keys do not change the MCU: the second method (adjustStreamVolume) is tried. */
-    @Test public void fallsBackToAdjustWhenKeysDoNothing() {
-        VolumeSteps s = new VolumeSteps();
+    /** A stored method from an older version never worked here: it counts as unknown, and the request replaces it. */
+    @Test public void anOldStoredMethodCountsAsUnknown() {
+        for (int old : new int[] {OLD_KEY, OLD_ADJUST}) {
+            VolumeSteps s = to(12);
+            assertEquals(VolumeSteps.Action.SEND, step(s, 10, old));
+            step(s, 11, old);
+            assertEquals(REQUEST, s.rememberVia);
+
+            VolumeSteps ignored = to(12);
+            step(ignored, 10, old);
+            assertEquals(VolumeSteps.Action.GIVE_UP, step(ignored, 10, old));
+        }
+    }
+
+    /** The request is ignored and none has ever worked: give up at once, and try again for a new target. */
+    @Test public void givesUpWhenTheRequestIsIgnored() {
+        VolumeSteps s = to(20);
+        step(s, 10, UNKNOWN);
+        assertEquals(VolumeSteps.Action.GIVE_UP, step(s, 10, UNKNOWN));
+        assertEquals("the real level, not the one asked for", 10, s.level(10));
+        assertEquals(VolumeSteps.Action.DONE, step(s, 10, UNKNOWN));
+
         s.setTarget(20);
-        s.step(0, UNKNOWN);
-        assertEquals(KEY, s.via);
-
-        // The MCU does not move at all.
-        s.step(0, UNKNOWN);
-        assertEquals(VolumeSteps.Action.SEND, s.action);
-        assertEquals(ADJUST, s.via);
+        assertEquals(VolumeSteps.Action.SEND, step(s, 10, UNKNOWN));
     }
 
-    /** Both fail: give up and go back to the keys for the next attempt. */
-    @Test public void givesUpWhenNothingWorks() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(20);
-        s.step(0, UNKNOWN);
-        s.step(0, UNKNOWN);
-        assertEquals(ADJUST, s.via);
+    /** The answer comes after the check: the step stops at the real level, and the next target goes on from there. */
+    @Test public void aLateAnswerOnlyEndsThatTarget() {
+        for (int via : new int[] {UNKNOWN, REQUEST}) {
+            VolumeSteps s = to(40);
+            step(s, 20, via);
+            assertEquals(via == REQUEST ? VolumeSteps.Action.DONE : VolumeSteps.Action.GIVE_UP, step(s, 20, via));
+            assertEquals("the real level", 20, s.level(20));
+            assertFalse(s.waiting());
 
-        s.step(0, UNKNOWN);
-        assertEquals(VolumeSteps.Action.GIVE_UP, s.action);
-        // After giving up no more steps are sent.
-        s.step(0, UNKNOWN);
-        assertEquals(VolumeSteps.Action.DONE, s.action);
-
-        // A new target starts again from the volume keys.
-        s.setTarget(20);
-        s.step(0, UNKNOWN);
-        assertEquals(VolumeSteps.Action.SEND, s.action);
-        assertEquals(KEY, s.via);
+            s.saw(21);
+            assertEquals("the late answer", 21, s.level(21));
+            s.setTarget(40);
+            assertEquals(VolumeSteps.Action.SEND, step(s, 21, via));
+            assertEquals(22, s.request);
+            assertEquals(VolumeSteps.Action.SEND, step(s, 22, via));
+            assertEquals(23, s.request);
+        }
     }
 
-    /** A known method but the volume stops moving: the MCU upper limit is learned. */
-    @Test public void learnsTheMaximumWhenVolumeStopsRising() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(30);
-        s.step(25, KEY);
-        assertEquals(VolumeSteps.Action.SEND, s.action);
-
-        s.step(25, KEY);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
-        assertEquals(25, s.learnMax);
+    /** The knob is turned between two steps: the target ends, and nothing more is sent. */
+    @Test public void aTurnOfTheKnobEndsTheTarget() {
+        for (int knob : new int[] {5, 9, 12, 25}) {
+            VolumeSteps s = to(20);
+            step(s, 10, UNKNOWN);
+            assertEquals("to " + knob, VolumeSteps.Action.DONE, step(s, knob, UNKNOWN));
+            assertEquals("the real level", knob, s.level(knob));
+            assertEquals(UNKNOWN, s.rememberVia);
+            assertFalse(s.waiting());
+        }
     }
 
-    /** The learning floor: 10 is recorded as the maximum, 9 is not. */
-    @Test public void learnsAMaximumOnlyFromTenUp() {
-        VolumeSteps ten = new VolumeSteps();
-        ten.setTarget(30);
-        ten.step(10, KEY);
-        ten.step(10, KEY);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, ten.action);
-        assertEquals(10, ten.learnMax);
-
-        VolumeSteps nine = new VolumeSteps();
-        nine.setTarget(30);
-        nine.step(9, KEY);
-        nine.step(9, KEY);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, nine.action);
-        assertEquals(-1, nine.learnMax);
+    /** The request worked and the knob took it back before the check: that is the knob, not an ignored request. */
+    @Test public void aTurnBackToTheOldLevelIsNotAnIgnoredRequest() {
+        VolumeSteps s = to(20);
+        step(s, 10, UNKNOWN);
+        s.saw(11);
+        assertEquals("still on its way", 20, s.level(11));
+        s.saw(10);
+        assertEquals("the real level at once", 10, s.level(10));
+        assertEquals(VolumeSteps.Action.DONE, step(s, 10, UNKNOWN));
+        assertEquals(REQUEST, s.rememberVia);
     }
 
-    /** Falling to the floor: the current value is not the maximum, so it is not recorded. */
-    @Test public void doesNotLearnAMaximumWhenSteppingDown() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(5);
-        s.step(20, KEY);
-        s.step(20, KEY);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
-        assertEquals(-1, s.learnMax);
+    /** A level asked for in Broady after the knob was turned counts, from where the knob left it. */
+    @Test public void aNewTargetAfterTheKnobCounts() {
+        VolumeSteps s = to(20);
+        step(s, 10, REQUEST);
+        s.saw(7);
+        s.setTarget(9);
+        assertEquals(VolumeSteps.Action.SEND, step(s, 7, REQUEST));
+        assertEquals(8, s.request);
+    }
+
+    /** The stored level disappears between two steps: stop, and do not take that for a request that worked. */
+    @Test public void stopsWhenTheLevelDisappears() {
+        VolumeSteps s = to(20);
+        step(s, 10, UNKNOWN);
+        assertEquals(VolumeSteps.Action.DONE, step(s, -1, UNKNOWN));
+        assertEquals(UNKNOWN, s.rememberVia);
+        assertEquals("no target left when it is back", VolumeSteps.Action.DONE, step(s, 10, UNKNOWN));
     }
 
     /**
@@ -218,9 +209,9 @@ public class VolumeStepsTest {
 
         /** One pass of the loop; false once there is nothing left to send. */
         boolean pass() {
-            steps.step(mcu, KEY);
+            steps.step(mcu, REQUEST, max);
             if (steps.action != VolumeSteps.Action.SEND) return false;
-            mcu += steps.up ? 1 : -1;
+            mcu = steps.request;
             return true;
         }
 
@@ -280,7 +271,7 @@ public class VolumeStepsTest {
         }
     }
 
-    /** Once the unit is there, or stops short at its limit, the level is the one read, so a turn of the knob counts. */
+    /** Once the unit is there, or stops answering, the level is the one read, so a turn of the knob counts. */
     @Test public void aChangeMadeElsewhereIsTakenUpAgain() {
         Knob k = new Knob(40, 10);
         k.tap(true);
@@ -292,21 +283,18 @@ public class VolumeStepsTest {
         assertEquals(27, k.settle());
 
         k.tap(true);
-        k.steps.step(27, KEY);
-        k.steps.step(27, KEY);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, k.steps.action);
-        assertEquals("the limit, not the level asked for", 27, k.steps.level(27));
+        step(k.steps, 27, REQUEST);
+        assertEquals(VolumeSteps.Action.DONE, step(k.steps, 27, REQUEST));
+        assertEquals("the real level, not the one asked for", 27, k.steps.level(27));
     }
 
     /** Reset cancels the step that is waiting. */
     @Test public void resetCancelsAPendingStep() {
-        VolumeSteps s = new VolumeSteps();
-        s.setTarget(20);
-        s.step(0, UNKNOWN);
-        assertEquals(true, s.waiting());
+        VolumeSteps s = to(20);
+        step(s, 0, UNKNOWN);
+        assertTrue(s.waiting());
         s.reset();
-        assertEquals(false, s.waiting());
-        s.step(0, UNKNOWN);
-        assertEquals(VolumeSteps.Action.DONE, s.action);
+        assertFalse(s.waiting());
+        assertEquals(VolumeSteps.Action.DONE, step(s, 0, UNKNOWN));
     }
 }

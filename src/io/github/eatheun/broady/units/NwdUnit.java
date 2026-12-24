@@ -10,12 +10,9 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ResolveInfo;
 import android.database.ContentObserver;
-import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.provider.Settings;
-import android.view.KeyEvent;
 import android.widget.Toast;
 
 import io.github.eatheun.broady.HomeActivity;
@@ -27,16 +24,19 @@ import io.github.eatheun.broady.ui.Ui;
 
 /**
  * Everything specific to the NWD K2401 firmware. It picks the home screen from the {@link #NWD_PROP} property, which
- * only a shell can change, and it locks the Android volume at maximum while the real volume lives in the MCU, so the
- * slider imitates the knob. Everything else is what {@link GenericUnit} does.
+ * only a shell can change, and it locks the Android volume at maximum while its setting service keeps the real one, so
+ * the slider asks that service for a level. Everything else is what {@link GenericUnit} does.
  */
 public final class NwdUnit extends GenericUnit {
     /** The property the firmware reads to pick the launcher at boot; changing it needs the unit's own ADB. */
     public static final String NWD_PROP = "persist.nwd.launcher.default";
     /** The firmware's own property, "true" when it starts the launcher {@link #NWD_PROP} names. */
     public static final String START_BY_FW_PROP = "ro.nwd.start.launcher.by.fw";
-    /** The real volume on this unit: the knob value the MCU stores (an ordinary app can only read it). */
+    /** The real volume on this unit, as the firmware stores it: an ordinary app reads it here, and asks for another
+     *  with {@link #REQUEST_VOLUME}. */
     public static final String MCU_VOLUME = "mcu_system_volume";
+    /** Asks the firmware's setting service for a volume level, as the stock system bar slider does. */
+    private static final String REQUEST_VOLUME = "com.nwd.action.ACTION_REQUEST_SET_SYSTEM_VOLUME";
     private static final String GOLDENDASH = "com.goldendash.launcher";
     static final String STOCK_HOME = "com.android.launcher";
 
@@ -50,7 +50,7 @@ public final class NwdUnit extends GenericUnit {
     }
 
     /**
-     * The firmware property says so, or the MCU stores the volume: a unit can have the MCU value without the
+     * The firmware property says so, or the firmware stores the MCU volume: a unit can have the MCU value without the
      * property, and it works the same way. The properties are read once on a background thread and cached
      * ({@link HomeSwitch#preload}), so this forks nothing; {@link Units} keeps the unit it picks once they are in.
      */
@@ -69,17 +69,15 @@ public final class NwdUnit extends GenericUnit {
     }
 
     /**
-     * Volume. The Android volume is locked at maximum on this firmware and the real volume is in the MCU
-     * ({@link #MCU_VOLUME}), so the slider imitates the knob; its stepping rules are in {@link VolumeSteps}. While the
-     * MCU value is missing the slider uses the Android media volume.
+     * Volume. The Android volume is locked at maximum on this firmware and the real one is {@link #MCU_VOLUME}, so the
+     * slider asks the firmware for it one level at a time; the stepping rules are in {@link VolumeSteps}. While the
+     * stored value is missing the slider uses the Android media volume.
      */
     @Override public SliderCard.Source volume(final Context c) {
         final SliderCard.Source android = super.volume(c);
-        final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         final ContentResolver cr = c.getContentResolver();
         final SharedPreferences prefs = Prefs.get(c, "volume");
         final Handler h = new Handler(Looper.getMainLooper());
-        final int st = AudioManager.STREAM_MUSIC;
         return new SliderCard.Source() {
             private BroadcastReceiver rx;
             private ContentObserver obs;
@@ -94,7 +92,7 @@ public final class NwdUnit extends GenericUnit {
             }
 
             private int mcuMax() {
-                return VolumeSteps.mcuMax(prefs.getInt("max", VolumeSteps.DEFAULT_MAX), mcu());
+                return VolumeSteps.mcuMax(Settings.System.getInt(cr, "mcu_max_volume", 0), mcu());
             }
 
             @Override public float get() {
@@ -121,26 +119,23 @@ public final class NwdUnit extends GenericUnit {
 
             /** One step: check the result of the previous step, then send the next step towards the target. */
             private void step() {
-                int cur = mcu();
-                steps.step(cur, prefs.getInt("via", VolumeSteps.VIA_UNKNOWN));
+                if (VolumeSteps.inCall(Settings.System.getInt(cr, "key_bt_state", 0))) {
+                    // The same request would set the call volume: leave that to the knob.
+                    steps.reset();
+                    if (onChange != null) onChange.run();
+                    return;
+                }
+                steps.step(mcu(), prefs.getInt("via", VolumeSteps.VIA_UNKNOWN), mcuMax());
                 if (steps.rememberVia != VolumeSteps.VIA_UNKNOWN) {
                     prefs.edit().putInt("via", steps.rememberVia).apply();
                 }
-                if (steps.learnMax >= 0) prefs.edit().putInt("max", steps.learnMax).apply();
                 if (steps.action == VolumeSteps.Action.GIVE_UP) warn();
                 if (steps.action != VolumeSteps.Action.SEND) {
                     // No target any more: show the real volume, which may not be the one asked for.
                     if (onChange != null) onChange.run();
                 } else {
-                    if (steps.via == VolumeSteps.VIA_KEY) {
-                        int code = steps.up ? KeyEvent.KEYCODE_VOLUME_UP : KeyEvent.KEYCODE_VOLUME_DOWN;
-                        long now = SystemClock.uptimeMillis();
-                        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
-                        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
-                    } else {
-                        am.adjustStreamVolume(st, steps.up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
-                    }
-                    // The MCU needs a moment to update its value; wait before checking the result.
+                    c.sendBroadcast(new Intent(REQUEST_VOLUME).putExtra("extra_volume", steps.request));
+                    // The firmware needs a moment to store the new level; wait before checking the result.
                     h.postDelayed(step, 250);
                 }
             }
@@ -152,7 +147,10 @@ public final class NwdUnit extends GenericUnit {
                         Toast.LENGTH_LONG).show();
             }
 
-            @Override public void release() { }
+            /** A bar follows no outside change while it is dragged: show it the real level if the target ended then. */
+            @Override public void release() {
+                if (onChange != null) onChange.run();
+            }
 
             @Override public void watch(final Runnable changed) {
                 onChange = changed;
@@ -166,9 +164,10 @@ public final class NwdUnit extends GenericUnit {
                 IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
                 f.addAction("com.nwd.action.VOLUME_CHANGED");
                 c.registerReceiver(rx, f);
-                // The knob: the MCU value changes without an Android volume broadcast.
+                // The knob: the stored level changes without an Android volume broadcast.
                 obs = new ContentObserver(h) {
                     @Override public void onChange(boolean self) {
+                        steps.saw(mcu());
                         changed.run();
                     }
                 };
