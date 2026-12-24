@@ -47,6 +47,9 @@ public final class LayoutFile {
     /** A layout file is refused from this size up, in bytes. */
     public static final int MAX_BYTES = 16 * 1024;
 
+    /** Where a user's own layouts are in Broady's folder: the one that wins over any pick, and the folder to pick from. */
+    public static final String OWN = "layout.json", FOLDER = "layouts/";
+
     /** The cards a format 1 layout can name. An unknown name rejects the file. */
     public static final String[] CARDS = {"map", "clock", "drive", "turn", "speed", "shortcuts", "media", "volume", "brightness"};
 
@@ -107,6 +110,22 @@ public final class LayoutFile {
         if (id == null || !id.startsWith(CUSTOM_PREFIX)) return null;
         String rest = id.substring(CUSTOM_PREFIX.length());
         return CardFile.isId(rest) ? rest : null;
+    }
+
+    /**
+     * Whether a saved pick is a file in {@link #FOLDER}: the folder and a plain file name ending in .json, so never a
+     * path that leaves the folder, and never the bare name a curated layout is saved as.
+     */
+    public static boolean inFolder(String pick) {
+        return pick.matches(FOLDER + "[^/]+\\.json");
+    }
+
+    /**
+     * What this layout, read from {@code from}, is called where the driver picks one: its own name, or its file's when
+     * it gives none. A {@link #OWN} always goes by its file name.
+     */
+    public String title(String from) {
+        return name == null || name.trim().isEmpty() || OWN.equals(from) ? from.substring(from.indexOf('/') + 1) : name;
     }
 
     /** The room a format 2 card needs, {width, height} in units, or null for a custom card, which needs none. */

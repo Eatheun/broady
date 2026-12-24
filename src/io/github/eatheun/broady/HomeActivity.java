@@ -619,9 +619,12 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         return new LayoutPicker(this, builtW, builtH, atEnd);
     }
 
-    /** A curated layout picked on the first-run card or in Settings: every screen is laid out around its shell again. */
-    void changeLayout(int i) {
-        Look.pick(this, i);
+    /**
+     * A layout picked on the first-run card or in Settings, as {@link Look#pick} takes it: every screen is laid out
+     * around its shell again.
+     */
+    void changeLayout(String pick) {
+        Look.pick(this, pick);
         rebuild();
     }
 

@@ -25,9 +25,13 @@ import io.github.eatheun.broady.units.Units;
 public final class SliderCard extends FrameLayout {
     /** The 0..1 value source the slider controls. */
     public interface Source {
+        /** The level the unit is at, or the one asked for while it is still on its way there. */
         public float get();
 
         public void set(float v);
+
+        /** One step of this unit ({@link LevelSteps#step}). */
+        public float stepSize();
 
         public void release();
 
@@ -65,6 +69,10 @@ public final class SliderCard extends FrameLayout {
 
             @Override public void onRelease() {
                 src.release();
+            }
+
+            @Override public float stepSize() {
+                return src.stepSize();
             }
         };
         pull();
@@ -121,9 +129,9 @@ public final class SliderCard extends FrameLayout {
     }
 
     /** The level a screen reader action asks for, or NaN when the action does not move the level. */
-    static float levelFor(int action, Bundle args, float value) {
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + LevelSteps.STEP;
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - LevelSteps.STEP;
+    static float levelFor(int action, Bundle args, float value, float step) {
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + step;
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - step;
         if (action == android.R.id.accessibilityActionSetProgress && args != null) {
             return args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value * 100) / 100f;
         }
@@ -142,6 +150,8 @@ public final class SliderCard extends FrameLayout {
             public void onChange(float v);
 
             public void onRelease();
+
+            public float stepSize();
         }
 
         public Listener listener;
@@ -228,7 +238,7 @@ public final class SliderCard extends FrameLayout {
         }
 
         @Override public boolean performAccessibilityAction(int action, Bundle args) {
-            float v = levelFor(action, args, value);
+            float v = levelFor(action, args, value, listener.stepSize());
             if (Float.isNaN(v)) return super.performAccessibilityAction(action, args);
             if (!choose(v)) return false;
             if (listener != null) listener.onRelease();
@@ -260,7 +270,7 @@ public final class SliderCard extends FrameLayout {
                     return true;
                 }
                 case MotionEvent.ACTION_UP:
-                    if (!dragging) choose(LevelSteps.tap(value, dragStartFraction));
+                    if (!dragging) choose(LevelSteps.tap(value, dragStartFraction, listener.stepSize()));
                     dragging = false;
                     if (listener != null) listener.onRelease();
                     return true;

@@ -12,7 +12,9 @@
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 #
-# Last, the look files. A layout.json put in Broady's own folder must change Home; a
+# Last, the look files. A layout.json put in Broady's own folder must change Home; a layout in the
+# layouts folder there must be offered in Settings, go on Home as it is tapped and be saved as the pick,
+# and give way to Column once its file is gone; a
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the
 # built-in fallback layout, Column, and Home must still open; and a damaged setting that
 # makes the shortcuts card throw as it is attached must leave that card out, and Home must
@@ -337,13 +339,14 @@ check_rtl() { # check_rtl <left|right>
 LOOK="/sdcard/Android/data/$PKG/files"
 
 put_look() { # put_look <file name> <text>
+    mkdir -p "$(dirname "$TMP/$1")"
     printf '%s\n' "$2" > "$TMP/$1"
-    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+    adb shell mkdir -p "$(dirname "$LOOK/$1")" >/dev/null 2>&1 || true
     adb push "$TMP/$1" "$LOOK/$1" >/dev/null || fail "could not put $1 in Broady's folder"
 }
 
 clear_look() {
-    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
+    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/layouts" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
 }
 
 # ---------- StrictMode: no disk or exec work on the main thread ----------
@@ -456,6 +459,43 @@ open_app
 check_alive
 on_screen nav_hint || fail "Home does not show the speed panel the layout file names"
 ! on_screen shortcuts_title || fail "Home did not follow the layout file: the shortcuts are still there"
+
+log "a layout in the layouts folder, picked in Settings"
+clear_look
+apply_prefs lang=en
+put_look layouts/errands.json '{"format": 2, "name": "Errands", "shell": {"edge": "bottom", "items": ["home", "apps", "settings"]}, "home": [{"card": "speed", "col": 1, "row": 1, "cols": 3, "rows": 2}]}'
+put_look layouts/broken.json '{"format": 2'
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+on_screen shortcuts_title || fail "a layout in the layouts folder changed Home before it was picked"
+tap_key nav_settings --exact
+sleep 4
+tap_text "$(label settings_layout_title), Solid" --exact
+sleep 3
+logged "layouts/broken.json is not offered: it is not a JSON object" ||
+    fail "the broken file in the layouts folder was not reported in the log"
+tap_text "$(label settings_layout_title), Errands" --exact
+sleep 3
+logged "Home layout Errands, variant 0, at " || fail "a tap on a layout in the layouts folder did not put it on Home"
+check_pref layout layouts/errands.json
+shot settings-layout-folder settings_menu_pos_title
+tap_key nav_home --exact
+sleep 4
+shot home-layout-folder nav_hint
+check_home_sizes
+! on_screen shortcuts_title || fail "Home did not follow the layout picked from the layouts folder"
+adb shell am force-stop "$PKG"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+logged "units, from layouts/errands.json" || fail "the layout picked from the layouts folder did not outlive a restart"
+adb shell am force-stop "$PKG"
+adb shell rm "$LOOK/layouts/errands.json" || fail "could not remove the picked layout"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+logged "layouts/errands.json is not used at " || fail "the missing picked layout was not reported in the log"
+logged "Home layout Column, variant 0, at " || fail "Column did not come up for a picked layout whose file is gone"
+clear_look
 
 log "a broken theme and a broken layout"
 apply_prefs lang=en

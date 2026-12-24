@@ -20,6 +20,7 @@ import android.widget.Toast;
 
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.cards.LevelSteps;
 import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.ui.Ui;
@@ -98,7 +99,7 @@ public final class NwdUnit extends GenericUnit {
 
             @Override public float get() {
                 int v = mcu();
-                if (v >= 0) return v / (float) mcuMax();
+                if (v >= 0) return steps.level(v) / (float) mcuMax();
                 return android.get();
             }
 
@@ -114,6 +115,10 @@ public final class NwdUnit extends GenericUnit {
                 }
             }
 
+            @Override public float stepSize() {
+                return mcu() < 0 ? android.stepSize() : LevelSteps.step(mcuMax());
+            }
+
             /** One step: check the result of the previous step, then send the next step towards the target. */
             private void step() {
                 int cur = mcu();
@@ -122,11 +127,11 @@ public final class NwdUnit extends GenericUnit {
                     prefs.edit().putInt("via", steps.rememberVia).apply();
                 }
                 if (steps.learnMax >= 0) prefs.edit().putInt("max", steps.learnMax).apply();
-                if (steps.action == VolumeSteps.Action.GIVE_UP) {
-                    warn();
-                    // Put the slider back to the real volume.
+                if (steps.action == VolumeSteps.Action.GIVE_UP) warn();
+                if (steps.action != VolumeSteps.Action.SEND) {
+                    // No target any more: show the real volume, which may not be the one asked for.
                     if (onChange != null) onChange.run();
-                } else if (steps.action == VolumeSteps.Action.SEND) {
+                } else {
                     if (steps.via == VolumeSteps.VIA_KEY) {
                         int code = steps.up ? KeyEvent.KEYCODE_VOLUME_UP : KeyEvent.KEYCODE_VOLUME_DOWN;
                         long now = SystemClock.uptimeMillis();

@@ -75,7 +75,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
             buttons[i] = button(row, BTN_X, (ROW_H - BTN_H) / 2, i);
         }
 
-        Ui.add(card, a.layoutPicker(), PAD, TILE_Y, LayoutPicker.WIDTH, LayoutPicker.height());
+        Ui.add(card, a.layoutPicker(), PAD, TILE_Y, LayoutPicker.width(ROW_W - BTN_W), LayoutPicker.height());
 
         TextView done = button(card, W - PAD - BTN_W, H - PAD - BTN_H, -1);
         Ui.textIn(done, a.getString(R.string.action_done), 24, BTN_W - 16);

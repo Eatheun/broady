@@ -95,7 +95,7 @@ final class SettingsScreen extends ScrollView {
                 k -> act.changeTheme(THEMES[k]));
         LayoutFile used = act.layoutUsed();
         value(choices(everyday(i++, R.string.settings_layout_title, 1, LANG_W), LANG_W, new String[] {
-            Look.ownLayout() ? Look.LAYOUT_NAME : used == null ? "" : used.name}, k -> act.showPage(LAYOUT))[0]);
+            used == null ? "" : used.title(Look.used())}, k -> act.showPage(LAYOUT))[0]);
         speedBtns = choices(everyday(i++, R.string.settings_speedo_title, 3, SPEED_W), SPEED_W, new String[] {
             act.getString(R.string.unit_kmh), act.getString(R.string.unit_mph), act.getString(R.string.toggle_off)},
                 k -> act.changeSpeed(k < 2, k == 0));
@@ -181,11 +181,11 @@ final class SettingsScreen extends ScrollView {
         return y + ROW_H + 10;
     }
 
-    /** The Layout page: the curated layouts with previews, and the side of a shell down the side; returns its height. */
+    /** The Layout page: the layouts to pick from with previews, and the side of a shell down the side; returns its height. */
     private float layout() {
         page(R.string.settings_layout_title);
         float h = LayoutPicker.height(), y = TOP + h + 2 * GAP;
-        Ui.add(content, act.layoutPicker(), edge, TOP, LayoutPicker.WIDTH, h);
+        Ui.add(content, act.layoutPicker(), edge, TOP, LayoutPicker.width(rowW), h);
         sideBtns = choices(rowBox(y, R.string.settings_menu_pos_title, R.string.settings_menu_pos_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, new String[] {act.getString(R.string.side_left),
                     act.getString(R.string.side_right)}, k -> act.changeShellSide(k == 1));

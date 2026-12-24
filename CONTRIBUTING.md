@@ -69,7 +69,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   24 units, when Settings shows more than 8 rows before its Advanced switch or does not fit on one
   screen with it off, when the theme or Language buttons in Settings do not store and show the choice, or when
   the right-to-left layout is wrong. Fail too when Home does not follow a `layout.json` put in
-  Broady's folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
+  Broady's folder or a layout picked from its `layouts` folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
   throws, or does not stay up and usable with a custom card that is
   broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix,
   when Home does not come back the same after it was hidden behind another app, or when the map,

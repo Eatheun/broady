@@ -173,7 +173,7 @@ public final class LevelDialog extends Dialog {
         }
 
         @Override public boolean performAccessibilityAction(int action, Bundle args) {
-            float v = SliderCard.levelFor(action, args, level);
+            float v = SliderCard.levelFor(action, args, level, src.stepSize());
             if (Float.isNaN(v)) return super.performAccessibilityAction(action, args);
             if (LevelSteps.clamp(v) == level) return false;
             choose(v);
@@ -205,7 +205,7 @@ public final class LevelDialog extends Dialog {
                     return true;
                 }
                 case MotionEvent.ACTION_UP:
-                    if (!dragging) choose(LevelSteps.tapVertical(level, dragStartYFraction));
+                    if (!dragging) choose(LevelSteps.tapVertical(level, dragStartYFraction, src.stepSize()));
                     dragging = false;
                     src.release();
                     return true;

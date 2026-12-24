@@ -1,7 +1,7 @@
 # Custom cards and scripts
 
 Built-in cards stay native. A custom card is HTML, CSS and JavaScript in one folder, loaded only when a
-`layout.json` puts it on Home. This page is the format as it is built; the code that reads it is
+layout puts it on Home. This page is the format as it is built; the code that reads it is
 `cards/custom/CardFile.java` (the `card.json` reader), `cards/custom/CardCheck.java` (the first check of the
 files), `cards/custom/CardStore.java` (the checked snapshot a card is served from) and
 `cards/custom/CardRequests.java` (what a card's page may reach), all covered by unit tests.
@@ -10,7 +10,9 @@ files), `cards/custom/CardStore.java` (the checked snapshot a card is served fro
 
 ```
 Android/data/io.github.eatheun.broady/files/
-  layout.json            (optional: your own Home layout)
+  layouts/               your own Home layouts, to pick in Settings
+    errands.json
+  layout.json            (optional: one layout, used whatever is picked)
   cards/
     hello/               one folder per card, named by its id
       card.json
@@ -19,7 +21,7 @@ Android/data/io.github.eatheun.broady/files/
       app.js
 ```
 
-Put a card there from a USB stick or a computer, name it in a `layout.json` as `custom:<id>`, and switch on
+Put a card there from a USB stick or a computer, name it in a layout of your own as `custom:<id>`, and switch on
 Advanced in Settings, which is off by default and without which no card loads:
 
 ```json
@@ -90,7 +92,7 @@ still send them off the unit (see [What a card can reach](#what-a-card-can-reach
 on that warning approves the card without system commands: its other permissions work, and every system command
 is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Advanced,
 Developer mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css`,
-`layout.json` and `tiles.json`, so the built-in look is used and the map has no tiles - until a tap on the Custom
+layouts and `tiles.json`, so the built-in look is used and the map has no tiles - until a tap on the Custom
 cards row in Settings, which shows while recovery mode is on even with Advanced off, switches them back on. It
 comes on at the start after Broady crashed three times within ten minutes, or with a long press on the Custom cards
 row in Settings, Advanced. Two things count as a crash: an uncaught exception, and Broady ending while a custom card

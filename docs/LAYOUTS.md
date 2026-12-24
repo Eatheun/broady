@@ -13,25 +13,41 @@ blueprint. Format 1, with fixed positions, still works and is [at the end](#form
 | Column | [`res/raw/column.json`](../res/raw/column.json) | Down the driver's side | Drive and media in a solid panel, and a map nothing covers. The fallback. |
 
 Pick one on the first-run card, or later in Settings, Layout. Each is offered with a small drawing of it, and only when
-it fits the screen: at 1024x600 that is Column alone. The bar is the same on Home, All Apps and Settings.
+it fits the screen: at 1024x600 that is Column alone. Layouts of [your own](#use-your-own) come after them. The bar is
+the same on Home, All Apps and Settings.
 
 ## Use your own
 
 1. Write a file, or copy one of the three.
-2. Put it in `Android/data/io.github.eatheun.broady/files/layout.json` on the unit.
-3. Restart Broady.
+2. Put it in the folder `Android/data/io.github.eatheun.broady/files/layouts/` on the unit, under any name that ends in
+   `.json`. Make the folder if it is not there.
+3. Open Settings, Layout, and tap it. It comes after the three that ship; with more than fit, swipe the drawings
+   sideways.
 
-Your file is used instead of the layout picked in Settings for as long as it is there. Delete it to pick again. Look at
-the log while you work, with `adb logcat -s Broady`. It names the layout Home uses:
+The folder holds as many layouts as you like, and is read each time the page opens. After a change to the file Home
+uses, tap it there again, or restart Broady. If that file is gone or cannot be used, Home uses the built-in fallback,
+Column, until it is back or you pick another.
+
+To set up a unit without a tap, put the file in `Android/data/io.github.eatheun.broady/files/layout.json` instead, and
+restart Broady. It is used whatever is picked for as long as it is there, and the page shows it alone. Delete it to pick
+again.
+
+Look at the log while you work, with `adb logcat -s Broady`. It names the layout Home uses:
 
 ```
-Home layout Errands, variant 0, at 1280x720 units, from layout.json
+Home layout Errands, variant 0, at 1280x720 units, from layouts/errands.json
 ```
 
-or says why it does not, and then Home uses the built-in fallback, Column:
+or says why it does not:
 
 ```
-layout.json is not used at 1024x600 units: it gives turn 236x147, under its 264x100
+layouts/errands.json is not used at 1024x600 units: it gives turn 236x147, under its 264x100
+```
+
+The page leaves out a file that cannot be used on the screen, and the log says why in the same words:
+
+```
+layouts/errands.json is not offered: it is not a JSON object
 ```
 
 The smallest file that loads is a shell and nothing else. This one adds a single card:
@@ -69,7 +85,7 @@ The smallest file that loads is a shell and nothing else. This one adds a single
 | Field | Required | Value |
 |---|---|---|
 | `format` | yes | `2`. |
-| `name` | no | A name for the log. Settings and the first-run card show it for the three that ship; your own file shows as `layout.json`. |
+| `name` | no | A name for the log, for Settings and for the first-run card. Without one, a layout goes by its file name; a `layout.json` always does. |
 | `shell` | yes | The bar: [The shell](#the-shell). |
 | `backdrop` | no | `map`, or `plain`, the default: the theme's `window` colour. |
 | `panels` | no | A list of solid areas under the cards: [Panels](#panels). |
@@ -98,7 +114,7 @@ mirrored with it, so the shell stays beside the same cards.
 | `clock` | The time, and the date along the top or bottom. | 180 | 64 |
 | `weather` | The weather now. | 200 | 76 |
 | `volume` | The volume. A tap opens its bar. | 76 | 76 |
-| `volume-down` | A minus. Each tap moves the volume one step down, about a twentieth of its range. | 76 | 76 |
+| `volume-down` | A minus. Each tap moves the volume one step down: about a twentieth of its range, and at least one of the unit's own levels. | 76 | 76 |
 | `volume-up` | A plus. Each tap moves it one step up. | 76 | 76 |
 | `brightness` | The screen brightness. A tap opens its bar. | 76 | 76 |
 | `links` | Whether WiFi and Bluetooth are on. | 76 | 76 |
@@ -229,6 +245,7 @@ The log gives the reason after `it`:
 
 | Reason | What to do |
 |---|---|
+| `is missing` | The picked file is gone or cannot be read, or recovery mode is on. |
 | `is not a JSON object` | Look for a missing or extra comma, quote or bracket. JSON has no comments. |
 | `has no format this app knows` | Set `"format": 2`. |
 | `is 16 KB or more` | Shorten it. |
@@ -246,11 +263,12 @@ Settings; the log says that too.
 
 ## Add a layout to Broady
 
-A layout that should ship for everyone is a pull request, and still needs no drawing code:
+A layout for your own unit goes in [the folder](#use-your-own). One that should ship for everyone is a pull request, and
+still needs no drawing code:
 
 1. Add the file to `res/raw/`, with a `name`.
 2. Add it to `CURATED` and `CURATED_RAW` in `ui/Look.java`, which is the list the picker offers. The first is the default.
-   The picker is laid out for three tiles; a fourth needs a second row.
+   The picker shows three on the first-run card, and is swiped sideways for more.
 3. Add it to the sizes `BlueprintTest` checks, and to the curated layouts in `ci/screenshots.sh`, so every pull request
    has pictures of it by day and by night.
 4. Run `./test.sh`. The budgets in `ci/perf-budgets` hold for every layout.

@@ -1,7 +1,7 @@
 # Theming Broady
 
 The look of Broady is one small file, `theme.css`: every colour by day and by night, the corners, the fonts and
-one spacing. No colour is written in the code. Where things go is the other file, `layout.json`, in
+one spacing. No colour is written in the code. Where things go is the other file, the layout, in
 [LAYOUTS.md](LAYOUTS.md). For real CSS and scripts, see [Your own CSS and scripts](#your-own-css-and-scripts).
 
 ## Change the look
@@ -288,7 +288,7 @@ setInterval(refresh, 1000);
 Then:
 
 1. Put the folder in `Android/data/io.github.eatheun.broady/files/cards/clock/`.
-2. Give the card a place in your `layout.json`: `{ "card": "custom:clock", "col": 1, "row": 1, "cols": 4, "rows": 3 }`.
+2. Give the card a place in a layout of your own: `{ "card": "custom:clock", "col": 1, "row": 1, "cols": 4, "rows": 3 }`.
    [LAYOUTS.md](LAYOUTS.md#a-layout-with-a-custom-card) has the whole file.
 3. Switch on Advanced in Settings. It is off by default, and no custom card loads without it.
 4. Go to Home and approve the card. A change to any of its files asks again; Developer mode, under Advanced, skips that

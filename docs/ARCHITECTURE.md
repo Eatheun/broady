@@ -46,7 +46,7 @@ the top of the stage. Their content is laid out on the stage to clear it. Switch
 changes visibility, so there is no activity transition and no second activity to bring back.
 
 Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
-preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json` and
+preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json`, picked layout and
 `tiles.json`, and, with Advanced on, the custom cards that layout names, checked. Until they are in,
 the window shows a plain backdrop in the built-in light theme's window colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
 those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
@@ -70,7 +70,7 @@ Broady is already in front goes back to the Home screen.
 `onResume` also reads, off the UI thread, the three grants Home needs: being the home screen,
 location, and notification access. `FirstRunCard` comes up over the whole window, which it dims once and
 takes every touch in, after a fresh install, with
-one tap each for the three, the curated Home layouts with a preview of each (`LayoutPicker`), and Done; it is built
+one tap each for the three, the Home layouts to pick from with a preview of each (`LayoutPicker`), and Done; it is built
 only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
 as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
 a grant once it has seen it while the card is down, or when Done is tapped, so a grant the driver
@@ -152,14 +152,18 @@ can be changed without rebuilding, and so a head unit can be given its own witho
 [THEMING.md](THEMING.md) has every rule of `theme.css`, and [LAYOUTS.md](LAYOUTS.md) every rule and field of a
 layout, with worked examples; `DocsTest` holds both to the code.
 
-The driver picks a curated layout on the first-run card or on the Layout page in Settings. Both show
-`LayoutPicker`, which reads the three files while it is on screen and offers those that fit the window; the
-pick is saved as `layout` in the `ui` preferences and `Look.pick` drops the old one. A unit can override
-`theme.css`, or use a layout of its own, by putting a `theme.css` or a `layout.json` in Broady's own files directory,
-`Android/data/io.github.eatheun.broady/files` on its shared storage. Such a file wins over the one in the APK, and
-over the pick, unless recovery mode is on (see [Custom cards](#custom-cards)).
+The driver picks a layout on the first-run card or on the Layout page in Settings: a curated one, or a file in the
+`layouts` folder of Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on the unit's shared
+storage. Both show `LayoutPicker`, which offers those that fit the window and scrolls sideways when there are more than
+it has room for. It reads the three from the APK as it is built, and the folder then too, on a background thread
+(`Look.folder`); the rest of the time only the picked file is read. The pick is saved as `layout` in the `ui`
+preferences, `solid`, `dock` or `column`, or `layouts/` and the file name, which `LayoutFile.inFolder` holds to a plain
+name in that folder, and `Look.pick` drops the old one. A picked file that is gone or cannot be used gives Column. A
+unit can override `theme.css`, or use one layout whatever is picked, by putting a `theme.css` or a `layout.json` in
+the files directory itself. Such a file wins over the one in the APK, and over the pick. In recovery mode none of these
+files is read (see [Custom cards](#custom-cards)).
 
-All are read by `ui/Look.java`: the user's files once when the activity starts, on its background
+All are read by `ui/Look.java`: the user's files in use once when the activity starts, on its background
 thread, and again, also off the main thread, when the day or night theme changes; the theme is made from
 them once, and only the active layout, once for each window size, so nothing is read while the interface is
 idle.
@@ -232,7 +236,8 @@ bar, on the edge the layout names, and All Apps and Settings carry the same shel
   Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track.
 - `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`, and the step of the
-  shell's minus and plus.
+  shell's minus and plus. A step is whole levels of the unit, at least one, taken from the level last asked for
+  while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
 - `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache` - the map that fills
   Home.
 - `TurnCard`, `Nav` - the turn instruction.
@@ -431,8 +436,8 @@ break and needs no device:
   card with its size, and that their worked examples read.
 - `Blueprint` - the format 2 layout checker: the grid, the shell, the panels, the card minimums, the
   variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
-  1024x600, with none of them overlapping at any size; and the built-in fallback on every screen from
-  1024x600 to 2560x1600.
+  1024x600, with none of them overlapping at any size; the built-in fallback on every screen from
+  1024x600 to 2560x1600; and which saved picks are a file in the `layouts` folder.
 - `Advanced` - where the Advanced switch starts: off, but on after an update for a unit that already has a
   card folder or an approved card.
 - `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
@@ -462,7 +467,8 @@ under 76 units or text under 24. It must pass too under each curated layout whil
 plays music, with the turn instruction and the player's like button among what the check judged.
 The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
 theme and a broken layout, with which Home must still open with the built-in theme and the built-in
-fallback layout; and a damaged
+fallback layout; a layout in the `layouts` folder, which a tap in Settings must put on Home and save, and Column must
+take over from once the file is gone; and a damaged
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view

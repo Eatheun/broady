@@ -86,8 +86,9 @@ Android later takes back one of the three, the card comes back once, and Done le
 
 The look itself ships as small files rather than as numbers in the code: `res/raw/theme.css` for
 the colours, corners, spacing and fonts, and a layout file for Home's bar, backdrop and cards, placed on a
-grid that fills the screen. A head unit can be given its own `theme.css` and `layout.json` in
-`Android/data/io.github.eatheun.broady/files`. A theme that is missing or damaged falls back to the
+grid that fills the screen. A head unit can be given its own `theme.css` in
+`Android/data/io.github.eatheun.broady/files`, and layouts of its own in the `layouts` folder there, which
+Layout in Settings then offers beside the three. A theme that is missing or damaged falls back to the
 built-in one, and a layout that is damaged or does not fit the screen falls back to Column, instead of
 stopping the launcher. [docs/THEMING.md](docs/THEMING.md) and [docs/LAYOUTS.md](docs/LAYOUTS.md) have every rule
 and field, with examples to copy, and show how to add your own CSS and scripts.

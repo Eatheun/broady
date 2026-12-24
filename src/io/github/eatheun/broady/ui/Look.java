@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeMap;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.custom.CustomCards;
@@ -28,10 +29,12 @@ import io.github.eatheun.broady.core.TileSource;
  * used, and a line saying so is written to the log each time. The built-in theme is the only definition of the look, so
  * it must read; ThemeFileTest checks that it does, and {@link #theme(Context)} throws if it ever does not.
  *
- * <p>Three layouts ship in the app, {@link #CURATED}, and the driver picks one ({@link #pick}). Only the active layout is
- * read: the user's {@code layout.json} when there is one, otherwise the one picked. {@link LayoutFile} checks it on load
- * for the size of the screen; one that is damaged, too big, or that does not fit there is logged with the reason, and
- * the built-in fallback, Column ({@code res/raw/column.json}), is used instead. The fallback loads on every screen Broady supports, which BlueprintTest checks; if it ever does not, Home is left empty.
+ * <p>Three layouts ship in the app, {@link #CURATED}, others go in the {@code layouts} folder in Broady's folder, and
+ * the driver picks one ({@link #pick}). Only the active layout is read: the user's {@code layout.json} when there is one,
+ * otherwise the one picked; the rest of the folder is read only for a picker on screen ({@link #folder}).
+ * {@link LayoutFile} checks a layout on load for the size of the screen; one that is gone, damaged, too big, or that does
+ * not fit there is logged with the reason, and the built-in fallback, Column ({@code res/raw/column.json}), is used
+ * instead. The fallback loads on every screen Broady supports, which BlueprintTest checks; if it ever does not, Home is left empty.
  * Each layout used is logged with its name, its variant (0 for none) and the size it was laid out for.
  *
  * <p>The map's tile source is a third file, {@code tiles.json}, with no copy in the app: Broady ships no tile
@@ -47,16 +50,18 @@ import io.github.eatheun.broady.core.TileSource;
 public final class Look {
     private static final String TAG = "Broady";
     /** The names a user's own files have in Broady's folder. */
-    public static final String THEME_NAME = "theme.css", LAYOUT_NAME = "layout.json", TILES_NAME = "tiles.json";
+    public static final String THEME_NAME = "theme.css", TILES_NAME = "tiles.json";
     /** The layouts that ship in the app, as the pick is saved, in the order they are offered. The first is the default. */
     public static final String[] CURATED = {"solid", "dock", "column"};
     private static final int[] CURATED_RAW = {R.raw.solid, R.raw.dock, R.raw.column};
+    private static final String FALLBACK = "column";
 
     private static ThemeFile theme;
     private static LayoutFile layout;
     private static int layoutW = -1, layoutH = -1;
     private static float layoutS;
-    private static boolean layoutOwn, tilesRead;
+    private static String used = FALLBACK;
+    private static boolean tilesRead;
     private static TileSource tiles;
     /** The user's files as read from Broady's folder, by name; a name with no entry is read when it is next needed. */
     private static final Map<String, UserFile> files = new HashMap<>();
@@ -99,27 +104,71 @@ public final class Look {
     }
 
     /**
-     * The {@code i}-th of the {@link #CURATED} layouts for a window of this size, read now, for the picker to draw. Its
-     * {@link LayoutFile#error} is not null when it does not fit there.
+     * One layout for a window of this size, made now: one of the {@link #CURATED}, or a user's file by its name in
+     * Broady's folder. Its {@link LayoutFile#error} is not null when it cannot be used there.
      */
-    public static LayoutFile curated(Context c, int i, int width, int height) {
-        return LayoutFile.read(builtIn(c, CURATED_RAW[i]), width, height, Env.s, LayoutFile.CARDS);
+    public static synchronized LayoutFile read(Context c, String pick, int width, int height, float scale) {
+        int k = curated(pick);
+        return LayoutFile.read(k < 0 ? user(c, pick) : builtIn(c, CURATED_RAW[k]), width, height, scale, LayoutFile.CARDS);
     }
 
-    /** Use the {@code i}-th of the {@link #CURATED} layouts from now on. The user's own layout.json still wins over it. */
-    public static synchronized void pick(Context c, int i) {
-        Ui.prefs(c).edit().putString("layout", CURATED[i]).apply();
+    /**
+     * The layouts in the {@code layouts} folder that can be used in a window of this size, by what {@link #pick} takes,
+     * read now on the calling thread, off the main one, for a picker on screen. One that cannot is logged with the
+     * reason. The texts are kept, so a pick of one reads no file.
+     */
+    public static Map<String, LayoutFile> folder(Context c, int width, int height, float scale) {
+        int from;
+        synchronized (Look.class) { from = generation; }
+        Map<String, LayoutFile> fit = new TreeMap<>();
+        File d = dir(c);
+        String[] names = d == null ? null : new File(d, LayoutFile.FOLDER).list();
+        if (names == null) return fit;
+        for (String name : names) {
+            String pick = LayoutFile.FOLDER + name;
+            if (!LayoutFile.inFolder(pick)) continue;
+            UserFile file = readUser(c, pick);
+            LayoutFile f = LayoutFile.read(file.text, width, height, scale, LayoutFile.CARDS);
+            if (f.error != null) {
+                Log.w(TAG, pick + " is not offered: it " + f.error);
+                continue;
+            }
+            fit.put(pick, f);
+            synchronized (Look.class) {
+                if (from == generation) files.put(pick, file);
+            }
+        }
+        return fit;
+    }
+
+    /**
+     * Use this layout from now on: one of the {@link #CURATED}, or a file in the {@code layouts} folder as
+     * {@link LayoutFile#inFolder} has it. The user's own layout.json still wins over it.
+     */
+    public static synchronized void pick(Context c, String pick) {
+        Ui.prefs(c).edit().putString("layout", pick).apply();
         layout = null;
+    }
+
+    /** The layout picked, as {@link #pick} saved it; the default when nothing it could have saved is there. */
+    private static String picked(Context c) {
+        String pick = Env.saved(c, "layout", CURATED[0]);
+        return curated(pick) >= 0 || LayoutFile.inFolder(pick) ? pick : CURATED[0];
+    }
+
+    /** Which of the {@link #CURATED} layouts this is, or -1 for a user's file. */
+    private static int curated(String pick) {
+        return Arrays.asList(CURATED).indexOf(pick);
     }
 
     /** Whether there is a layout.json in Broady's folder, which Home uses, when it can, whatever is picked. */
     public static synchronized boolean hasOwnLayout(Context c) {
-        return userExists(c, LAYOUT_NAME);
+        return userExists(c, LayoutFile.OWN);
     }
 
-    /** Whether the Home layout last read is the user's own layout.json; when false it is a built-in one. */
-    public static synchronized boolean ownLayout() {
-        return layoutOwn;
+    /** Which layout Home uses, the one last read: layout.json, or as {@link #pick} takes it; Column as the fallback. */
+    public static synchronized String used() {
+        return used;
     }
 
     /** The owner's map tile source from tiles.json in Broady's folder, or null when there is none or it does not read. */
@@ -142,7 +191,9 @@ public final class Look {
         int from;
         synchronized (Look.class) { from = generation; }
         Map<String, UserFile> read = new HashMap<>();
-        for (String name : new String[] {THEME_NAME, LAYOUT_NAME, TILES_NAME}) read.put(name, readUser(c, name));
+        for (String name : new String[] {THEME_NAME, LayoutFile.OWN, TILES_NAME, picked(c)}) {
+            if (curated(name) < 0) read.put(name, readUser(c, name));
+        }
         synchronized (Look.class) {
             if (from != generation) return;
             reload();
@@ -171,19 +222,17 @@ public final class Look {
     }
 
     private static LayoutFile readLayout(Context c, int width, int height, float scale) {
-        if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + LAYOUT_NAME + " is not read");
-        boolean own = userExists(c, LAYOUT_NAME);
-        int picked = Math.max(0, Arrays.asList(CURATED).indexOf(Env.saved(c, "layout", CURATED[0])));
+        if (CustomCards.recoveryOn(c)) {
+            Log.w(TAG, "recovery mode is on: " + LayoutFile.OWN + " is not read, nor is " + LayoutFile.FOLDER);
+        }
+        String active = userExists(c, LayoutFile.OWN) ? LayoutFile.OWN : picked(c);
         String size = Math.round(width / scale) + "x" + Math.round(height / scale) + " units";
-        layoutOwn = false;
         // The active layout, then the built-in fallback when the active one cannot be used on this screen.
         for (int i = 0; i < 2; i++) {
-            String from = i > 0 ? "the built-in fallback" : own ? LAYOUT_NAME
-                    : "the built-in " + CURATED[picked] + ".json";
-            LayoutFile f = LayoutFile.read(i > 0 ? builtIn(c, R.raw.column) : own ? user(c, LAYOUT_NAME)
-                    : builtIn(c, CURATED_RAW[picked]), width, height, scale, LayoutFile.CARDS);
+            used = i > 0 ? FALLBACK : active;
+            String from = i > 0 ? "the built-in fallback" : curated(used) < 0 ? used : "the built-in " + used + ".json";
+            LayoutFile f = read(c, used, width, height, scale);
             if (f.error == null) {
-                layoutOwn = own && i == 0;
                 Log.i(TAG, "Home layout " + (f.name != null ? f.name : "of format " + f.format) + ", variant "
                         + f.variant + ", at " + size + ", from " + from);
                 return f;
@@ -235,7 +284,8 @@ public final class Look {
         try {
             in = new FileInputStream(f);
             // A layout of 16 KB or more is refused unread: one byte past the limit is enough for LayoutFile to say so.
-            return new UserFile(true, read(in, LAYOUT_NAME.equals(name) ? LayoutFile.MAX_BYTES + 1 : Integer.MAX_VALUE));
+            return new UserFile(true, read(in, LayoutFile.OWN.equals(name) || LayoutFile.inFolder(name)
+                    ? LayoutFile.MAX_BYTES + 1 : Integer.MAX_VALUE));
         } catch (IOException | RuntimeException e) {
             return new UserFile(true, null);
         } finally {

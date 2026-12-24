@@ -1,8 +1,11 @@
 package io.github.eatheun.broady.units;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+
+import io.github.eatheun.broady.cards.LevelSteps;
 
 /**
  * The MCU volume steps. NwdUnit only runs their effects; the order and the decisions are tested here without Android.
@@ -192,6 +195,107 @@ public class VolumeStepsTest {
         s.step(20, KEY);
         assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
         assertEquals(-1, s.learnMax);
+    }
+
+    /**
+     * A NWD unit under the shell's minus and plus, as NwdUnit runs it: the knob moves one click for each pass of the
+     * step loop, so the level it reports lags behind the taps.
+     */
+    private static final class Knob {
+        final VolumeSteps steps = new VolumeSteps();
+        final int max;
+        int mcu;
+
+        Knob(int max, int mcu) {
+            this.max = max;
+            this.mcu = mcu;
+        }
+
+        void tap(boolean up) {
+            float level = steps.level(mcu) / (float) max;
+            steps.setTarget(Math.round(LevelSteps.tap(level, up ? 1 : 0, LevelSteps.step(max)) * max));
+        }
+
+        /** One pass of the loop; false once there is nothing left to send. */
+        boolean pass() {
+            steps.step(mcu, KEY);
+            if (steps.action != VolumeSteps.Action.SEND) return false;
+            mcu += steps.up ? 1 : -1;
+            return true;
+        }
+
+        int settle() {
+            while (pass()) { }
+            return mcu;
+        }
+    }
+
+    /** Quick taps add up: four on plus from 10 of 40 are eight clicks, however far the knob is behind them. */
+    @Test public void quickTapsAddUpWhileTheReportedLevelLags() {
+        for (int passes = 0; passes <= 3; passes++) {
+            Knob k = new Knob(40, 10);
+            for (int tap = 0; tap < 4; tap++) {
+                k.tap(true);
+                for (int i = 0; i < passes; i++) k.pass();
+            }
+            assertEquals("plus, " + passes + " passes between taps", 18, k.settle());
+            for (int tap = 0; tap < 4; tap++) {
+                k.tap(false);
+                for (int i = 0; i < passes; i++) k.pass();
+            }
+            assertEquals("minus, " + passes + " passes between taps", 10, k.settle());
+        }
+        Knob k = new Knob(40, 10);
+        k.tap(true);
+        k.tap(true);
+        k.tap(false);
+        assertEquals("plus, plus, minus", 12, k.settle());
+    }
+
+    /** On any range, every tap moves the knob until it is at that end, and a tap the other way undoes it. */
+    @Test public void everyTapMovesTheKnobOnAnyRange() {
+        for (int max : new int[] {1, 5, 7, 9, 10, 15, 25, 30, 40, 55}) {
+            Knob k = new Knob(max, 0);
+            while (k.mcu < max) {
+                int from = k.mcu;
+                k.tap(true);
+                int up = k.settle();
+                assertTrue("plus from " + from + " of " + max, up > from);
+                if (up == max) break;
+                k.tap(false);
+                assertEquals("plus then minus from " + from + " of " + max, from, k.settle());
+                k.tap(true);
+                k.settle();
+            }
+            assertEquals(max, k.mcu);
+            k.tap(true);
+            assertEquals("plus at the top of " + max, max, k.settle());
+            while (k.mcu > 0) {
+                int from = k.mcu;
+                k.tap(false);
+                assertTrue("minus from " + from + " of " + max, k.settle() < from);
+            }
+            k.tap(false);
+            assertEquals("minus at the bottom of " + max, 0, k.settle());
+        }
+    }
+
+    /** Once the unit is there, or stops short at its limit, the level is the one read, so a turn of the knob counts. */
+    @Test public void aChangeMadeElsewhereIsTakenUpAgain() {
+        Knob k = new Knob(40, 10);
+        k.tap(true);
+        assertEquals("the level asked for, on the way", 12, k.steps.level(k.mcu));
+        k.settle();
+        k.mcu = 25;
+        assertEquals(25, k.steps.level(k.mcu));
+        k.tap(true);
+        assertEquals(27, k.settle());
+
+        k.tap(true);
+        k.steps.step(27, KEY);
+        k.steps.step(27, KEY);
+        assertEquals(VolumeSteps.Action.AT_LIMIT, k.steps.action);
+        assertEquals("the limit, not the level asked for", 27, k.steps.level(27));
     }
 
     /** Reset cancels the step that is waiting. */

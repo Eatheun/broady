@@ -213,10 +213,11 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         else nav.go(does);
     }
 
-    /** Move the volume as a tap at that end of its slider does: one step from where it is now. */
+    /** Move the volume as a tap at that end of its slider does: one step from where it is, or is on its way to. */
     private void step(boolean up) {
-        vol.set(LevelSteps.tap(vol.get(), up ? 1 : 0));
+        vol.set(LevelSteps.tap(vol.get(), up ? 1 : 0, vol.stepSize()));
         vol.release();
+        showLevels();
     }
 
     private void open(boolean volume) {

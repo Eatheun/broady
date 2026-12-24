@@ -3,29 +3,50 @@ package io.github.eatheun.broady;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.TextView;
 
+import java.util.Map;
+
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * The pick of a Home layout, on the first-run card and in Settings: a tile for each curated layout that fits this
- * window, with its name and a small drawing of it, and the one Home uses marked. While there is a layout.json in Broady's
- * folder, that file decides, so there is one tile, for the layout Home uses, and nothing to tap. The files are read
- * when the picker is built, and it is built only while it is on screen.
+ * The pick of a Home layout, on the first-run card and in Settings: a tile for each curated layout, then for each in the
+ * layouts folder in Broady's folder, that fits this window, with its name and a small drawing of it, and the one Home
+ * uses marked. Tiles past the picker's width are scrolled to, and a bar under them shows there are more. While there is
+ * a layout.json in Broady's folder, that file decides, so there is one tile, for the layout Home uses, and nothing to
+ * tap. The files are read when the picker is built, the folder's off the main thread, and it is built only while it is
+ * on screen.
  */
-final class LayoutPicker extends FrameLayout {
-    private static final float PREVIEW_W = 208, TILE_W = PREVIEW_W + 16, GAP = 12;
-    /** The width of the three tiles, in units. */
-    static final float WIDTH = 3 * TILE_W + 2 * GAP;
+final class LayoutPicker extends HorizontalScrollView implements Runnable {
+    private static final float PREVIEW_W = 208, TILE_W = PREVIEW_W + 16, GAP = 12, BAR = 8;
 
     private final HomeActivity act;
     private final boolean menuAtEnd;
+    private final FrameLayout tiles;
+    /** The tile of the layout Home uses, or the first one: in sight when tiles are added. */
+    private View mark;
+    private float next, scale;
+    private int laidOut, w, h;
+    /** The folder's layouts, by what a pick of one takes; null until they are read. */
+    private Map<String, LayoutFile> more;
 
-    /** The height of a tile in units, for a window as wide and high as this one. */
+    /** The width in units of the whole tiles that fit in {@code room} units. */
+    static float width(float room) {
+        return (float) Math.floor((room + GAP) / (TILE_W + GAP)) * (TILE_W + GAP) - GAP;
+    }
+
+    /** The height of a drawing in units, for a window as wide and high as this one. */
+    private static float previewH() {
+        return PREVIEW_W * Ui.screenH / Ui.screenW;
+    }
+
+    /** The height in units of the tiles and the scroll bar under them. */
     static float height() {
-        return PREVIEW_W * Ui.screenH / Ui.screenW + 56;
+        return previewH() + 56 + BAR;
     }
 
     /**
@@ -36,33 +57,61 @@ final class LayoutPicker extends FrameLayout {
         super(a);
         act = a;
         this.menuAtEnd = menuAtEnd;
+        tiles = new FrameLayout(a);
+        addView(tiles);
+        setPadding(0, 0, 0, Env.px(BAR));
+        setScrollBarStyle(SCROLLBARS_OUTSIDE_OVERLAY);
+        setScrollbarFadingEnabled(false);
         LayoutFile used = Look.layout(a, w, h);
         if (used == null) return;
         if (Look.hasOwnLayout(a)) {
-            tile(0, used, Look.ownLayout() ? Look.LAYOUT_NAME : used.name, true);
+            tile(used, Look.used());
             return;
         }
-        float x = 0;
-        for (int i = 0; i < Look.CURATED.length; i++) {
-            LayoutFile f = Look.curated(a, i, w, h);
-            if (f.error != null) continue;
-            final int k = i;
-            View tile = tile(x, f, f.name, f.name.equals(used.name));
-            Ui.pressable(tile, 16);
-            tile.setOnClickListener(v -> act.changeLayout(k));
-            x += TILE_W + GAP;
+        this.w = w;
+        this.h = h;
+        scale = Env.s;
+        for (String pick : Look.CURATED) offer(Look.read(a, pick, w, h, scale), pick);
+        new Thread(this, "layouts").start();
+    }
+
+    /** Read the folder's layouts, off the main thread, and then offer them, on it. */
+    @Override public void run() {
+        if (more == null) {
+            more = Look.folder(act, w, h, scale);
+            act.runOnUiThread(this);
+        } else {
+            for (String pick : more.keySet()) offer(more.get(pick), pick);
         }
     }
 
+    /** A tile that puts this layout on Home, when it fits this window. */
+    private void offer(LayoutFile f, String pick) {
+        if (f.error != null) return;
+        View tile = tile(f, pick);
+        Ui.pressable(tile, 16);
+        tile.setOnClickListener(v -> act.changeLayout(pick));
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (tiles.getWidth() == laidOut) return;
+        laidOut = tiles.getWidth();
+        scrollTo(mark.getRight() - getWidth(), 0);
+    }
+
     /**
-     * A layout drawn to scale and in Home's order: the map in the map colour, the panels and shell in their colours, every
-     * other card as a card, mirrored when Home is. A format 2 layout fills the screen; a format 1 layout, the stage,
-     * under the shell Home puts across its top.
+     * The next tile, a layout drawn to scale and in Home's order: the map in the map colour, the panels and shell in
+     * their colours, every other card as a card, mirrored when Home is. A format 2 layout fills the screen; a format 1
+     * layout, the stage, under the shell Home puts across its top.
      */
-    private View tile(float x, LayoutFile f, String name, boolean used) {
-        boolean grid = f.format == LayoutFile.GRID;
-        float ph = height() - 56, k = grid ? PREVIEW_W / Ui.screenW : Math.min(PREVIEW_W / Ui.W, ph / Ui.H);
-        FrameLayout tile = Ui.add(this, new FrameLayout(act), x, 0, TILE_W, ph + 56);
+    private View tile(LayoutFile f, String pick) {
+        boolean grid = f.format == LayoutFile.GRID, used = pick.equals(Look.used());
+        String name = f.title(pick);
+        float ph = previewH(), k = grid ? PREVIEW_W / Ui.screenW : Math.min(PREVIEW_W / Ui.W, ph / Ui.H);
+        FrameLayout tile = Ui.add(tiles, new FrameLayout(act), next, 0, TILE_W, ph + 56);
+        next += TILE_W + GAP;
+        if (used || mark == null) mark = tile;
         tile.setBackground(used ? Ui.accent(16) : Ui.field(16));
         tile.setSelected(used);
         tile.setContentDescription(Ui.spoken(act.getString(R.string.settings_layout_title), name));
