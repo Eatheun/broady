@@ -66,9 +66,15 @@
 # The memory numbers above were read before ci/perf.sh fixed the state it
 # reads memory in: huge pages, swapping and garbage not yet collected moved
 # them by several MB from run to run. With the state fixed they read lower
-# and steady, so they do not compare with the ones above. The two memory
+# and steady, so they do not compare with the ones above: five runs of one
+# build, 9e70e7c's, in
+# https://github.com/Eatheun/broady/actions/runs/51609304677 read
+# mem_home_mb 23.7 to 24.1 and mem_hidden_mb 19.7 to 20.2. The two memory
 # budgets stay as they are until they are tightened from runs of the new
-# reading.
+# reading. Until then the check lets a good deal through: the same build
+# holding 10 MB more passed there, at 30.1 and 26.0, and failed holding
+# 12, 16 or 24 MB more, in
+# https://github.com/Eatheun/broady/actions/runs/51611580137.
 #
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
 mem_home_mb=37
