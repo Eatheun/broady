@@ -386,7 +386,10 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /** Make home screen on the first-run card. */
     void setupHome() {
-        Units.get(this).makeDefaultHome(this, this::checkSetup);
+        Units.get(this).makeDefaultHome(this, () -> {
+            refreshSettings();
+            checkSetup();
+        });
     }
 
     /** Done on the first-run card: remember the grants as they are now, and take the card down. */
@@ -562,6 +565,11 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private void dropSettings() {
         if (settings != null) stage.removeView(settings);
         settings = null;
+    }
+
+    /** Show every choice and status as it is now on whichever Settings is built. */
+    void refreshSettings() {
+        if (settings != null) settings.refresh();
     }
 
     /** Build Settings again while it is up, at the same scroll position, for a change to its own rows. */

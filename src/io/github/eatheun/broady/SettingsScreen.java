@@ -166,8 +166,8 @@ final class SettingsScreen extends ScrollView {
                     Unit u = Units.get(act);
                     if (u.isDefaultHome(act)) {
                         FirstRunCard.givenUp(act, FirstRun.HOME);
-                        u.restoreHome(act, this::refresh);
-                    } else u.makeDefaultHome(act, this::refresh);
+                        u.restoreHome(act, act::refreshSettings);
+                    } else u.makeDefaultHome(act, act::refreshSettings);
                 });
         locBtn = row(y += STEP, R.string.settings_location_title, R.string.settings_location_desc,
                 v -> act.askLocation());
