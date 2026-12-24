@@ -505,8 +505,8 @@ break and needs no device:
 - `Session` - that a game that is left saves and exits once and is let go, also when it throws; that a game waits only
   where the field can read it, and is kept until the first move in another; and that a record is written when a game is
   let go or started again.
-- `TurnRow` - that the distance to the next turn shows whole, with its unit, beside a game on a narrow screen,
-  measured with the widths of Roboto Bold.
+- `TurnRow` - that the distance to the next turn shows whole, with its unit, beside a game on a narrow screen and on a
+  wide one, measured with the widths of Roboto Bold.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `UnlockWait` - that a start with the user unlocked goes on at once and listens for nothing, that one before the unlock
@@ -572,8 +572,9 @@ cannot: they print whether Android kept the default, choose Broady and Always wh
 when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells.
 `ci/arcade.sh`, on an emulator of its own, switches the arcade on in Settings and takes its list and every game in the
 middle of play, in the same languages and looks as the other screens and at 1024x600. It fails when the arcade is
-there before it is switched on, when a game that is left for its list, Home, All Apps, Settings or another app is not
-let go or leaves a view in the window, when anything draws while nothing moves, or when StrictMode reports disk work.
+there before it is switched on, when a move in Gem Swap that lines up three does not score, when a game that is left
+for its list, Home, All Apps, Settings or another app is not let go or leaves a view in the window, when anything draws
+while nothing moves, or when StrictMode reports disk work.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape
