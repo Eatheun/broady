@@ -70,6 +70,9 @@ public abstract class GameView extends FrameLayout implements Choreographer.Fram
     /** A finger is on the field, in units; {@code down} when it was just put there. */
     protected abstract void touch(float x, float y, boolean down);
 
+    /** The finger left the field, or the system took the touch away, which is {@code cancelled}. */
+    protected void lift(boolean cancelled) { }
+
     @Override protected final void onDraw(Canvas c) {
         c.save();
         c.scale(Env.s, Env.s);
@@ -81,6 +84,8 @@ public abstract class GameView extends FrameLayout implements Choreographer.Fram
         int what = e.getActionMasked();
         if (what == MotionEvent.ACTION_DOWN || what == MotionEvent.ACTION_MOVE) {
             touch(e.getX() / Env.s, e.getY() / Env.s, what == MotionEvent.ACTION_DOWN);
+        } else if (what == MotionEvent.ACTION_UP || what == MotionEvent.ACTION_CANCEL) {
+            lift(what == MotionEvent.ACTION_CANCEL);
         }
         return true;
     }

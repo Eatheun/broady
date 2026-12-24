@@ -35,6 +35,7 @@ src/io/github/eatheun/broady/arcade/
     ArcadeHost.java      the arcade's screen: the list, or a game with its panel
     GameList.java        the cards to pick from
     GamePanel.java       the name, the numbers, the buttons and the next turn
+    TurnRow.java         where the next turn stands in the panel (tested)
     Session.java         the open game, its record and what is kept of it (tested)
     Scores.java          records, and games left half way
     common/              what at least two games share

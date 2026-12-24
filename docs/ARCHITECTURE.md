@@ -505,6 +505,8 @@ break and needs no device:
 - `Session` - that a game that is left saves and exits once and is let go, also when it throws; that a game waits only
   where the field can read it, and is kept until the first move in another; and that a record is written when a game is
   let go or started again.
+- `TurnRow` - that the distance to the next turn shows whole, with its unit, beside a game on a narrow screen,
+  measured with the widths of Roboto Bold.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `UnlockWait` - that a start with the user unlocked goes on at once and listens for nothing, that one before the unlock

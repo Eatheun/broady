@@ -36,6 +36,8 @@ final class Match3View extends GameView {
     private Match3Board board;
     /** The cell picked, or -1; the two cells of the move under way; which round of lined-up pieces it is on. */
     private int picked, from, to, round;
+    /** The finger was put on the piece that was picked already: it slides that piece, or lets go of it when it lifts. */
+    private boolean again;
     private int moving;
     /** How far that has come, from 0 to 1. */
     private float t;
@@ -131,7 +133,8 @@ final class Match3View extends GameView {
         if (moving != REST) return;
         int col = (int) Math.floor((x - left) / cell), row = (int) Math.floor((y - top) / cell);
         int i = col < 0 || col >= cols || row < 0 || row >= rows ? -1 : row * cols + col;
-        if (i == picked && down || i < 0) {
+        if (down) again = i == picked;
+        if (i < 0) {
             picked = -1;
         } else if (picked >= 0 && board.neighbours(picked, i)) {
             move(picked, i);
@@ -139,6 +142,14 @@ final class Match3View extends GameView {
             picked = i;
         }
         invalidate();
+    }
+
+    @Override protected void lift(boolean cancelled) {
+        if (picked >= 0 && (again || cancelled)) {
+            picked = -1;
+            invalidate();
+        }
+        again = false;
     }
 
     @Override protected void draw(Canvas c, Pen pen) {

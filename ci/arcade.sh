@@ -11,8 +11,9 @@
 #     the passes      in English by day and by night, Indonesian, the right-to-left test
 #                     language, at the largest text size and in high contrast: the button on
 #                     Home, the list, and each game in the middle of a saved game, played on
-#                     by a tap, with a picture of each. Every clickable must have a spoken
-#                     description, and no two may partly overlap or leave the screen
+#                     by a tap, with a picture of each. A move in Gem Swap must score. Every
+#                     clickable must have a spoken description, and no two may partly overlap
+#                     or leave the screen
 #     letting go      leaving a game for its list, for Home, for All Apps and for another app
 #                     must each log that the game was let go and leave no view of the arcade in
 #                     the window; the game must wait in the list, and come back up with Broady
@@ -20,7 +21,8 @@
 #                     ball was left flying
 #     next turn       with ci/simapp navigating, a picture of a game with the turn beside it
 #     1024x600        Column's bar has no room for the button: All Apps has a tile for the
-#                     arcade and is marked while it is up
+#                     arcade and is marked while it is up. Here the move in Gem Swap is a
+#                     slide of the piece that is picked
 #     StrictMode      no disk or exec work on the main thread in any of this
 #   Pictures and raw output are kept in $PERF_OUT (perf-out/ by default). The script exits
 #   non-zero when a check fails.
@@ -89,11 +91,16 @@ adb logcat -c || fail "could not clear the log"
 # ---------- what is on screen ----------
 logged() { grep -qF "$1" <<<"$(adb logcat -d -s Broady:I)"; }
 on_screen() { python3 "$HERE/expecttext.py" "$@" 2>/dev/null; }
+off_screen() { python3 "$HERE/expecttext.py" "$@" --gone; } # fails too when the screen cannot be read
 tap() { python3 "$HERE/tapbytext.py" "$1" --exact || fail "could not tap: $1"; }
 in_front() { grep -qE "mCurrentFocus=.* $PKG/" <<<"$(adb shell dumpsys window)"; }
 
-# Broady's window holds a view of the arcade's, shown or not.
-arcade_views() { grep -qF "$PKG.arcade." <<<"$(adb shell dumpsys activity "$ACT")"; }
+# Broady's window, whose bar shows that it was read, holds no view of the arcade's, shown or not.
+no_arcade_views() {
+    local window
+    window=$(adb shell dumpsys activity "$ACT") && grep -qF "$PKG.cards.Shell{" <<<"$window" &&
+        ! grep -qF "$PKG.arcade." <<<"$window"
+}
 
 open_app() {
     adb logcat -c || fail "could not clear the log"
@@ -196,7 +203,22 @@ play() { # play <game> <Gem Swap's columns>
     sleep 0.3
 }
 
+# The score Gem Swap was saved with, as the language of the pass writes it on screen. Whether ar-XB has the digits of
+# Arabic or of English depends on the locale data of the image.
+saved_score() { # saved_score <pass>
+    local n written=(1,240)
+    case $1 in
+        in) written=(1.240) ;;
+        arxb) written=(1,240 ١٬٢٤٠) ;;
+    esac
+    for n in "${written[@]}"; do
+        if on_screen "$n"; then echo "$n"; return 0; fi
+    done
+    return 1
+}
+
 arcade_shots() { # arcade_shots <pass> <Gem Swap's columns>: the list, and each game in play
+    local game score from to
     on_screen "$(label match3_line)" || fail "$1: the list of games did not come up"
     shot "$1-list"
     for game in "${GAMES[@]}"; do
@@ -205,9 +227,12 @@ arcade_shots() { # arcade_shots <pass> <Gem Swap's columns>: the list, and each 
         play "$game" "$2"
         shot "$1-$game"
         if [ "$game" = match3 ]; then
-            tap_field match3 $((5500 / $2 + 1)) 500
+            score=$(saved_score "$1") || fail "$1: Gem Swap does not show the score it was saved with"
+            from=$(field_at match3 $((4500 / $2 + 1)) 500) || fail "could not find the field of match3"
+            to=$(field_at match3 $((5500 / $2 + 1)) 500) || fail "could not find the field of match3"
+            if [ "$1" = small ]; then adb shell input swipe $from $to 300; else adb shell input tap $to; fi
             sleep 2
-            ! on_screen "$(python3 -c "print('{:,}'.format(1240))")" || fail "$1: a swap that lines up three did not score"
+            off_screen "$score" || fail "$1: a swap that lines up three did not score"
         fi
         tap "$(label arcade_all)"
         wait_for logged "arcade: let go of $game" || fail "$1: $game was not let go for the list"
@@ -228,8 +253,8 @@ take_pass() { # take_pass <name> <strings file> [name=value ...]
 log "off by default"
 open_app
 if on_screen "$(label firstrun_title)"; then tap "$(label action_done)"; sleep 2; fi
-! on_screen "$(label nav_arcade)" --desc || fail "Home has an Arcade button before the arcade was switched on"
-! arcade_views || fail "the window holds a view of the arcade before it was opened"
+off_screen "$(label nav_arcade)" --desc || fail "Home has an Arcade button before the arcade was switched on"
+no_arcade_views || fail "the window holds a view of the arcade before it was opened"
 
 log "the switch in Settings"
 tap "$(label nav_settings)"
@@ -248,7 +273,7 @@ on_screen "$(label nav_arcade)" --desc || fail "the bar has no Arcade button onc
 tap "$(label nav_home)"
 sleep 2
 on_screen "$(label nav_arcade)" --desc || fail "Home has no Arcade button once the arcade is on"
-! arcade_views || fail "the window holds a view of the arcade before it was opened"
+no_arcade_views || fail "the window holds a view of the arcade before it was opened"
 
 # ---------- the passes ----------
 take_pass day "$EN" lang=en
@@ -263,7 +288,7 @@ STRINGS=$EN
 gone() { # gone <after what>
     wait_for logged "arcade: let go of breakout" || fail "Brick Break was not let go after $1"
     sleep 1
-    ! arcade_views || fail "the window still holds a view of the arcade after $1"
+    no_arcade_views || fail "the window still holds a view of the arcade after $1"
 }
 frames() { # frames: how many Broady draws in 5 s
     adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
@@ -355,7 +380,7 @@ W=1024 H=600
 adb shell wm size "${W}x${H}"
 adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG"
 start_with "$SMALL_BOARD" lang=en layout=column
-! on_screen "$(label nav_arcade)" --desc || fail "the bar has an Arcade button it has no room for"
+off_screen "$(label nav_arcade)" --desc || fail "the bar has an Arcade button it has no room for"
 tap "$(label nav_apps)"
 sleep 2
 picture small-apps
@@ -386,5 +411,6 @@ if grep -qF 'StrictMode policy violation' <<<"$strict"; then
     fail "StrictMode reported a disk or exec violation on the main thread in the arcade"
 fi
 
-! grep -qF "Process: $PKG," <<<"$(adb logcat -d -b crash)" || fail "Broady crashed"
+crashes=$(adb logcat -d -b crash) || fail "could not read the crash log"
+! grep -qF "Process: $PKG," <<<"$crashes" || fail "Broady crashed"
 echo "arcade: PASS"

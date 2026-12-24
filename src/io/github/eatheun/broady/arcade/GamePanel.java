@@ -29,8 +29,9 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
     private final ArcadeRegistry.Entry entry;
     private final Session session;
     private final Scores scores;
-    /** The margin inside, the room between the margins, the top of the upper row of buttons, and the turn's text width. */
-    private final float pad, room, buttons, words;
+    /** The margin inside, the room between the margins, and the top of the upper row of buttons. */
+    private final float pad, room, buttons;
+    private final TurnRow row;
     private final boolean thin, low;
     private final TextView name, how, value, best;
     /** The line and all numbers under it, which move down for the next turn. */
@@ -56,7 +57,7 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         low = h < LOW;
         pad = thin ? 16 : 24;
         room = w - 2 * pad;
-        words = room - (thin ? 86 : 94);
+        row = new TurnRow(thin, room);
         buttons = h - pad - 2 * BUTTON - GAP;
         setBackground(Ui.card());
 
@@ -77,11 +78,11 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         turnAt = low ? y : under + 8;
         turn = Ui.add(this, new FrameLayout(c), pad, turnAt, room, TURN_H);
         turn.setBackground(Ui.inner());
-        arrow = Ui.add(turn, new ImageView(c), 14, 24, 52, 52);
+        arrow = Ui.add(turn, new ImageView(c), row.arrowX, (TURN_H - row.arrow) / 2, row.arrow, row.arrow);
         arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);
         arrow.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
-        far = Ui.add(turn, Ui.text(c, thin ? 34 : 36, Ui.bold, Ui.TEXT), thin ? 78 : 82, thin ? 28 : 8, words, 44);
-        road = Ui.add(turn, Ui.text(c, 32, Ui.regular, Ui.TEXT2), 82, 52, words, 40);
+        far = Ui.add(turn, Ui.text(c, row.size, Ui.bold, Ui.TEXT), row.wordsX, thin ? 28 : 8, row.words, 44);
+        road = Ui.add(turn, Ui.text(c, 32, Ui.regular, Ui.TEXT2), row.wordsX, 52, row.words, 40);
         road.setVisibility(thin ? GONE : VISIBLE);
 
         numbersAt = under + howH;
@@ -179,8 +180,8 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         if (!on) return;
         if (Nav.icon != null) arrow.setImageBitmap(Nav.icon);
         else arrow.setImageResource(R.drawable.ic_turn);
-        Ui.textIn(far, Nav.primary, thin ? 34 : 36, words);
-        Ui.textIn(road, Nav.secondary == null ? "" : Nav.secondary, 32, words);
+        Ui.textIn(far, Nav.primary, row.size, row.words);
+        Ui.textIn(road, Nav.secondary == null ? "" : Nav.secondary, 32, row.words);
         turn.setContentDescription(Ui.spoken(Nav.primary, Nav.secondary, Nav.footer));
     }
 
