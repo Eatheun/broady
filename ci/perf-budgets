@@ -2,9 +2,10 @@
 # line; the script that measures a value fails when it is over its budget.
 #
 # Only the metrics that hold steady on GitHub's runners have a budget:
-# memory on Home and hidden, the view count, the map's frames while parked
-# and APK size. The timing metrics, cold_start_ms, hot_start_ms,
-# janky_drive_pct and janky_drive_music_nav_pct, are report-only, and so
+# memory on Home and hidden, the view counts on Home and in All Apps, the
+# map's frames while parked and APK size. The timing metrics,
+# cold_start_ms, hot_start_ms, janky_drive_pct and
+# janky_drive_music_nav_pct, are report-only, and so
 # are parked_frames_per_min, all of Broady's frames while parked, and the
 # CPU ticks, cpu_app_ticks_per_min and cpu_system_server_ticks_per_min,
 # over the drive with music and navigation: ci/perf.sh measures and prints
@@ -18,9 +19,9 @@
 # window's first frame; from F5 on it is the time to the first frame that
 # draws Home, so it does not compare with cold starts measured before it.
 #
-# Each budget is set from full runs of ci/perf.sh in CI's "Performance
-# budgets" job on a GitHub runner (the API 29 emulator at 1280x720,
-# 160 dpi, with CPU drawing).
+# Each budget of ci/perf.sh is set from full runs of it in CI's
+# "Performance budgets" job on a GitHub runner (the API 29 emulator at
+# 1280x720, 160 dpi, with CPU drawing).
 #
 # Memory, the view count and APK size are set from three readings with F5,
 # F6 and the fixed memory state in. Two are of the build at 31f462b, the

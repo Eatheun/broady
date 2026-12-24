@@ -29,8 +29,8 @@
 # asks again on a tap, "Not now" on the system command warning must still approve the rest
 # of a card, a card's web view must live only while the card is on screen, three kills while a
 # card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and recovery
-# mode must use the built-in look whatever files are in Broady's folder, with the row that ends it in
-# Settings while Advanced is off. With Advanced off, an
+# mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
+# that ends it in Settings while Advanced is off. With Advanced off, an
 # approved card must not load, and an update from a Broady without that switch must start with it on
 # for a unit that has a card, with the card still approved.
 #
