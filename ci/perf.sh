@@ -43,7 +43,8 @@
 #   start, all frames while parked, janky frames and the CPU ticks are
 #   printed as report-only, with no budget. The script exits non-zero when a
 #   checked value is over budget, when a measurement cannot be taken at
-#   all, or when Broady lets go of no map tiles as it is hidden.
+#   all, when memory does not settle, or when Broady lets go of no map
+#   tiles as it is hidden.
 #
 # Every run starts from the same state: Broady's data is cleared after
 # install, so no saved fix, weather or settings carry over from an
@@ -74,7 +75,8 @@
 #
 # The harness runs only on the emulator and checks that it is one before
 # it changes anything: the drive needs `adb emu geo fix`, and the screen
-# size, density and animation settings it sets are left as they are.
+# size, density, animation and huge page settings it sets are left as
+# they are.
 # Numbers for the K2401 head unit need a different setup, not this script.
 #
 # The emulator must already be running, on an image that allows
