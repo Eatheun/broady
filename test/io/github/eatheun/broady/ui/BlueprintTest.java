@@ -23,8 +23,8 @@ import org.junit.Test;
  * Broady supports.
  */
 public class BlueprintTest {
-    private static final String SOLID = "res/raw/layout.json", COLUMN = "res/raw/fallback.json",
-            DOCK = "examples/layouts/dock.json";
+    private static final String SOLID = "res/raw/solid.json", COLUMN = "res/raw/column.json",
+            DOCK = "res/raw/dock.json";
 
     private static String file(String shell, String home, String extra) {
         return "{\"format\": 2, \"name\": \"Test\", \"shell\": " + shell + ", \"home\": [" + home + "]" + extra + "}";

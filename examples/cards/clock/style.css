@@ -1,0 +1,19 @@
+html, body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  font-family: sans-serif;
+}
+body.night {
+  background: #171a20;
+}
+#time {
+  font-size: 96px;
+  font-weight: bold;
+  color: var(--accent);
+}

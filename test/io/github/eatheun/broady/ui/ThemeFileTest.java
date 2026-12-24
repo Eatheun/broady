@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.junit.Test;
 
@@ -162,23 +164,78 @@ public class ThemeFileTest {
     }
 
     /**
-     * The theme.css shipped in the app is the built-in look, so it must read, and it must keep the screens where they
-     * were drawn before the look moved into a file: the window colours of the light and dark themes, the 108-unit menu
-     * bar and the content starting at 128.
+     * on-accent came with the flat look, so a theme.css written before it reads too and takes the built-in one.
      */
-    @Test public void theShippedThemeIsTheBuiltInLook() throws IOException {
+    @Test public void aUserThemeWrittenBeforeOnAccentTakesTheBuiltInOne() {
+        ThemeFile builtIn = ThemeFile.parse(complete() + "day { on-accent: #FFFFFF; }\nnight { on-accent: #0D0F13; }\n");
+        String older = drop(drop(complete(), "  on-accent: #102030;\n"), "  on-accent: #102030;\n");
+        ThemeFile t = ThemeFile.parse(older, builtIn);
+        assertNotNull(t);
+        assertEquals(Integer.valueOf(0xFFFFFFFF), t.day.get("on-accent"));
+        assertEquals(Integer.valueOf(0xFF0D0F13), t.night.get("on-accent"));
+        assertNull(ThemeFile.parse(older));
+    }
+
+    /**
+     * The contrast blocks hold only what high contrast changes. A user's file may set some of it, any of the colours, or
+     * leave the blocks out, as every file written before them does, and takes the rest from the built-in look.
+     */
+    @Test public void theContrastBlocksGoOnTopOfTheBuiltInOnes() {
+        ThemeFile builtIn = ThemeFile.parse(complete() + "day-contrast { text: #000; window: #FFF; }\n"
+                + "night-contrast { text: #FFF; }\n");
+        assertEquals(2, builtIn.dayContrast.size());
+        assertEquals(Integer.valueOf(0xFFFFFFFF), builtIn.nightContrast.get("text"));
+        assertEquals("the look itself does not change", Integer.valueOf(0xFF102030), builtIn.day.get("text"));
+
+        ThemeFile t = ThemeFile.parse(complete() + "day-contrast { text: #111; chip: #222; }\n", builtIn);
+        assertEquals(Integer.valueOf(0xFF111111), t.dayContrast.get("text"));
+        assertEquals(Integer.valueOf(0xFF222222), t.dayContrast.get("chip"));
+        assertEquals(Integer.valueOf(0xFFFFFFFF), t.dayContrast.get("window"));
+        assertEquals(builtIn.nightContrast, t.nightContrast);
+        assertNull(ThemeFile.parse(complete() + "day-contrast { corner-card: 4; }\n"));
+        assertNull(ThemeFile.parse(complete() + "day-contrast { nope: #111; }\n"));
+    }
+
+    /**
+     * The theme.css shipped in the app is the built-in look, so it must read. It is flat and solid: every surface is one
+     * opaque colour, by day and by night and with high contrast, so nothing under a card is drawn through it. And what
+     * is written on the accent and in the first two text colours can be read, at 4.5 to 1 or more.
+     */
+    @Test public void theShippedThemeIsFlatSolidAndReadable() throws IOException {
         String text = new String(Files.readAllBytes(Paths.get("res/raw/theme.css")), StandardCharsets.UTF_8);
         ThemeFile t = ThemeFile.parse(text);
         assertNotNull(t);
-        assertEquals(Integer.valueOf(0xFFE9DCCB), t.day.get("window"));
-        assertEquals(Integer.valueOf(0xFF15151F), t.night.get("window"));
-        assertEquals(Integer.valueOf(0xFFF2EFE9), t.day.get("map"));
-        assertEquals(Integer.valueOf(0xFF262A33), t.night.get("map"));
-        assertEquals(Integer.valueOf(0xD95E5850), t.day.get("map-ink"));
-        assertEquals(Integer.valueOf(0xE6A7ACB8), t.night.get("map-ink"));
-        assertEquals(Integer.valueOf(0xFF16161A), t.day.get("text"));
-        assertEquals(Integer.valueOf(0xFFF1F0F8), t.night.get("text"));
+        for (int look = 0; look < 4; look++) {
+            Map<String, Integer> c = new HashMap<String, Integer>(look % 2 == 0 ? t.day : t.night);
+            if (look > 1) c.putAll(look == 2 ? t.dayContrast : t.nightContrast);
+            for (String s : new String[] {"fill", "card", "inner", "field", "over", "button", "side", "select"}) {
+                assertEquals(s + " is flat in look " + look, c.get(s + "-top"), c.get(s + "-bottom"));
+                assertEquals(s + " is solid in look " + look, 0xFF, c.get(s + "-top") >>> 24);
+                if ("fill".equals(s)) continue;
+                assertTrue("text on " + s + " in look " + look, contrast(c.get("text"), c.get(s + "-top")) >= 4.5);
+                assertTrue("text-2 on " + s + " in look " + look, contrast(c.get("text-2"), c.get(s + "-top")) >= 4.5);
+            }
+            assertEquals(0xFF, c.get("window") >>> 24);
+            assertEquals(0xFF, c.get("map") >>> 24);
+            assertTrue("on-accent in look " + look, contrast(c.get("on-accent"), c.get("fill-top")) >= 4.5);
+        }
+        assertEquals(Integer.valueOf(0xFF1A6DEB), t.day.get("accent"));
         assertEquals(Float.valueOf(108f), t.numbers.get("sidebar-width"));
         assertEquals(Float.valueOf(128f), t.numbers.get("content-edge"));
+    }
+
+    /** The WCAG contrast ratio of two opaque colours. */
+    private static double contrast(int a, int b) {
+        double x = luminance(a), y = luminance(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }
+
+    private static double luminance(int c) {
+        double[] part = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double v = (c >> (16 - 8 * i) & 0xFF) / 255.0;
+            part[i] = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * part[0] + 0.7152 * part[1] + 0.0722 * part[2];
     }
 }

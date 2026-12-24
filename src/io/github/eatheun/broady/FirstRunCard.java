@@ -20,9 +20,9 @@ import io.github.eatheun.broady.units.Units;
 
 /**
  * The first-run card, over the whole window on a 1280x720 stage of its own: one tap each to make Broady the home
- * screen, allow location and allow notification access, the pick of a Home layout ({@link LayoutPicker}), and Done. It is up after a
- * fresh install and again when a grant Broady had is taken back ({@link FirstRun}). It is built only while it is up,
- * and so are the layouts it offers read only then.
+ * screen, allow location and allow notification access, the pick of a Home layout ({@link LayoutPicker}), and Done. It
+ * is up after a fresh install and again when a grant Broady had is taken back ({@link FirstRun}). It is built only while
+ * it is up, and the layouts it offers are read only then.
  */
 final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     /** The card on the 1280x720 stage, its grant rows, buttons and layout pick, in design units. */

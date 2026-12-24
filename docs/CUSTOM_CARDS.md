@@ -31,10 +31,10 @@ Advanced in Settings, which is off by default and without which no card loads:
 
 In a format 2 layout, the blueprint, the card takes a grid area like any other and fills it:
 `{ "card": "custom:hello", "col": 1, "row": 1, "cols": 4, "rows": 3 }` in the `home` list. The layout formats
-are in [ARCHITECTURE.md](ARCHITECTURE.md#the-theme-and-layout-files).
+are in [LAYOUTS.md](LAYOUTS.md).
 
 The folder name must match the `id` in `card.json`; a `card.json` whose `id` is another name is refused, and the
-dash names its line. A card may keep files in subfolders. The built-in layout in `res/raw/layout.json` names no custom
+dash names its line. A card may keep files in subfolders. No layout that ships with Broady names a custom
 card, so a fresh install never loads the web engine.
 
 ## card.json
@@ -202,7 +202,8 @@ storage, the database, and file and content access are off.
 
 ## Examples
 
-`examples/cards/hello` reads the speed and the theme and needs no special permission. `examples/cards/crashy`
+`examples/cards/hello` reads the speed and the theme and needs no special permission. `examples/cards/clock` is a
+clock in the theme's accent, which [THEMING.md](THEMING.md#your-own-css-and-scripts) walks through. `examples/cards/crashy`
 asks for a permission it did not list and then throws; it stays on Home, because one error does not drop a
 card. `examples/cards/loop` loops forever once its page has loaded, so the watchdog finds it stopped responding
 and takes it off Home. Both are test cards: Broady must stay up, and Home usable, with either on Home. The

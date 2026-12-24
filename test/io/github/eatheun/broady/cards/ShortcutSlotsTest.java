@@ -86,7 +86,7 @@ public class ShortcutSlotsTest {
 
     /** The shortcuts card's place in Solid, the built-in layout, on a screen 1280 units wide. */
     private static LayoutFile.Card solid(int height) throws IOException {
-        String text = new String(Files.readAllBytes(Paths.get("res/raw/layout.json")), StandardCharsets.UTF_8);
+        String text = new String(Files.readAllBytes(Paths.get("res/raw/solid.json")), StandardCharsets.UTF_8);
         LayoutFile f = LayoutFile.read(text, 1280, height, 1, LayoutFile.CARDS);
         assertNull(f.error);
         for (LayoutFile.Card card : f.cards()) if ("shortcuts".equals(card.id)) return card;

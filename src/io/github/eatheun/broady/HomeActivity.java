@@ -317,8 +317,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     /**
      * The day look has a light navigation bar, and the back, home and recents icons are white too, so they would vanish
      * into it. Android 8.0 and up can draw dark icons on a light bar, which keeps the bar colour; older versions
-     * cannot, so there the bar takes the look's dark text colour, which keeps the white icons readable. The dark themes keep the bar and icons they have, and the other system UI
-     * flags are left alone.
+     * cannot, so there the bar takes the look's dark text colour, which keeps the white icons readable. The dark themes
+     * keep the bar and icons they have, and the other system UI flags are left alone.
      */
     private void windowColors() {
         boolean light = !Ui.dark;

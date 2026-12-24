@@ -59,7 +59,8 @@ while the speed is unknown, as in a tunnel or with location off.
 Settings holds the theme: Light, Dark, or Auto, which is dark from sunset to sunrise at the last GPS
 position, worked out on the unit with no network, and from 18:00 to 06:00 until there is a position.
 Auto is also dark whenever Android's night mode is on, which some head units switch on with the
-headlights; no unit has been checked to do so yet. It also holds the menu position (left or right),
+headlights; no unit has been checked to do so yet. It also holds the Home layout, on a
+page with a preview of each and the side its bar is on (left or right) for one with the bar down the side,
 the speedometer (km/h, mph or off), the text size, high contrast, reduced motion and language choices
 described under [Languages and accessibility](#languages-and-accessibility), and Permissions, which
 opens a page with a row for each permission you grant yourself, its current status and a button to
@@ -77,18 +78,19 @@ on that row turns them back on.
 
 After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
-confirmation, and Done closes the card, so Home works after four taps in Broady. The card also shows
-the Home layout with a preview; there is nothing to choose there yet. If
+confirmation, and Done closes the card, so Home works after four taps in Broady. The card also offers
+three Home layouts, each with a preview: Solid, with one bar across the top; Dock, with a bar along the
+bottom and your favourite apps in it; and Column, with everything on the driver's side beside an open map. A
+tap puts one on Home, and Layout in Settings changes it later. If
 Android later takes back one of the three, the card comes back once, and Done lets it be.
 
 The look itself ships as small files rather than as numbers in the code: `res/raw/theme.css` for
-the colours, corners, spacing and fonts, and `res/raw/layout.json` for Home's bar, backdrop and
-cards, placed on a grid that fills the screen. A head unit can be given its own `theme.css` and
-`layout.json` in `Android/data/io.github.eatheun.broady/files`. A theme that is missing or damaged
-falls back to the built-in one, and a layout that is damaged or does not fit the screen falls back to
-the built-in fallback layout, `res/raw/fallback.json`, instead of stopping the launcher.
-`examples/layouts` holds one more layout to copy there. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) for what the files may hold.
+the colours, corners, spacing and fonts, and a layout file for Home's bar, backdrop and cards, placed on a
+grid that fills the screen. A head unit can be given its own `theme.css` and `layout.json` in
+`Android/data/io.github.eatheun.broady/files`. A theme that is missing or damaged falls back to the
+built-in one, and a layout that is damaged or does not fit the screen falls back to Column, instead of
+stopping the launcher. [docs/THEMING.md](docs/THEMING.md) and [docs/LAYOUTS.md](docs/LAYOUTS.md) have every rule
+and field, with examples to copy, and show how to add your own CSS and scripts.
 
 The map's tiles come from a third file in that folder, `tiles.json`, which names a tile provider you
 choose, with your own key if it needs one, or tiles you keep on the unit. Broady ships no tile source
