@@ -177,9 +177,9 @@ the only definition of the look, so it has to read; `ThemeFileTest` checks that 
 `night`, `day-contrast` and `night-contrast`, with `name: value;` rules in them. Unknown rule names, a rule in the
 wrong block, a missing rule or a broken value all mean the built-in look, not a half-applied file. The exceptions are
 a colour added after files were first written, listed in `ThemeFile.ADDED` (today `map`, `map-ink` and `on-accent`),
-and the contrast blocks: a user's file may leave them out and takes the built-in values, so it still reads; an
-`on-accent` left out beside a fill of the file's own is white, as it was before the rule came. The set of
-numbers is deliberately small, so a later change can widen it without breaking files written now.
+and the contrast blocks: a user's file may leave them out and takes the built-in values, so it still reads; outside
+the contrast blocks, an `on-accent` left out beside a fill of the file's own is white, as it was before the rule came.
+The set of numbers is deliberately small, so a later change can widen it without breaking files written now.
 
 `LayoutFile` reads a layout and checks it for the size of the window. Anything wrong, in any variant, refuses the whole
 file, and so does, for the variant the window uses, a card given less room than it needs (`LayoutFile.min`) or shell

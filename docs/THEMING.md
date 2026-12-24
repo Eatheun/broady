@@ -35,7 +35,8 @@ It looks like CSS, but it is not CSS: there are no selectors, no units and no `v
 - **All or nothing.** A name Broady does not know, a value that does not read, a corner or font outside `both`, or a
   missing rule, and the whole file is left unread. The rules marked *may be left out* came later, so an older file
   without them still reads and takes the built-in value; the same goes for anything in the two contrast blocks. The
-  exception is `on-accent`: beside a `fill-top` or `fill-bottom` of your own it is white, as it was before the rule came.
+  exception is `on-accent` outside the contrast blocks: beside a `fill-top` or `fill-bottom` of your own it is white, as
+  it was before the rule came.
 
 ## Every rule
 
@@ -58,7 +59,7 @@ is also the cheapest to draw; make them differ and it is a gradient.
 | `accent-light` | `#1A6DEB` | `#7C82FF` | The start of a volume or brightness bar's fill, which runs to `accent`. The same as `accent` is flat. |
 | `fill-top` | `#1A6DEB` | `#7C82FF` | The top of the accent where it is a fill: the active button or tab, Done. |
 | `fill-bottom` | `#1A6DEB` | `#7C82FF` | The bottom of that fill, and the dot at the car's position. |
-| `on-accent` | `#FFFFFF` | `#0D0F13` | Text and icons on that fill, and the ring and the arrow of the car's dot. *May be left out*, and is then white on a fill of your own. |
+| `on-accent` | `#FFFFFF` | `#0D0F13` | Text and icons on that fill, and the ring and the arrow of the car's dot. *May be left out*, and is then white on a fill of your own in `both`, `day` or `night`. |
 
 ### Lines and effects
 

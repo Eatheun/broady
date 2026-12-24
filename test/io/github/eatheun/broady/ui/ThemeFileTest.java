@@ -165,8 +165,9 @@ public class ThemeFileTest {
 
     /**
      * on-accent came with the flat look; until then what is written on the accent fill was always white. A theme.css
-     * without it reads too: it keeps white on a fill of its own, in the night's contrast block too, and takes the
-     * built-in on-accent on the built-in fill. A file that sets on-accent keeps its own.
+     * without it reads too: it keeps white on a fill of its own, and takes the built-in on-accent on the built-in fill.
+     * A file that sets on-accent keeps its own. The contrast blocks came with on-accent, so no older file has white to
+     * keep there: a contrast block without it takes the built-in contrast value, whatever fill the block sets.
      */
     @Test public void aUserThemeWrittenBeforeOnAccentKeepsWhiteOnItsOwnFill() {
         ThemeFile builtIn = ThemeFile.parse(complete() + "day { on-accent: #FFFFFF; }\nnight { on-accent: #0D0F13; }\n"
@@ -183,8 +184,11 @@ public class ThemeFileTest {
             assertEquals(fill, Integer.valueOf(0xFFFFFFFF), t.day.get("on-accent"));
             assertEquals(fill, Integer.valueOf(0xFFFFFFFF), t.night.get("on-accent"));
             assertEquals("the built-in contrast fill", Integer.valueOf(0xFF000000), t.nightContrast.get("on-accent"));
-            t = ThemeFile.parse(older + "night-contrast { " + fill + ": #8B0000; }\n", builtIn);
-            assertEquals(fill, Integer.valueOf(0xFFFFFFFF), t.nightContrast.get("on-accent"));
+            for (String file : new String[] {older, own, complete()}) {
+                t = ThemeFile.parse(file + "night-contrast { " + fill + ": #7CF0B5; }\n", builtIn);
+                assertEquals(fill, Integer.valueOf(0xFF7CF0B5), t.nightContrast.get(fill));
+                assertEquals(fill, Integer.valueOf(0xFF000000), t.nightContrast.get("on-accent"));
+            }
             t = ThemeFile.parse(own + "night { on-accent: #FFEEDD; }\n", builtIn);
             assertEquals(fill, Integer.valueOf(0xFFFFEEDD), t.night.get("on-accent"));
         }
