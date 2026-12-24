@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FFE9DCCB</color>
+    <color name="bg">#FFEEF0F3</color>
 
     <style name="Broady" parent="android:Theme.Material.Light.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/bg</item>

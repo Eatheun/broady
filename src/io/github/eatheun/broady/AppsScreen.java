@@ -112,7 +112,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
         FrameLayout atur = Ui.add(this, new FrameLayout(c), 1148 - more, rowY, 108 + more, 76);
         atur.setBackground(Ui.field(22));
-        Ui.add(atur, Ui.icon(c, R.drawable.ic_tune, Ui.TEXT), 16, 24, 28, 28);
+        Ui.add(atur, Ui.icon(c, R.drawable.ic_sort, Ui.TEXT), 16, 24, 28, 28);
         Ui.add(atur, aturText, 52, 0, 54 + more, 76);
         aturText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
         atur.setContentDescription(c.getString(R.string.apps_manage));
@@ -156,7 +156,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             boolean on = k == i;
             tabs[k].setSelected(on);
             tabs[k].setBackground(on ? Ui.accent(24) : null);
-            tabs[k].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
+            tabs[k].setTextColor(on ? Ui.ON_ACCENT : Ui.TEXT2);
         }
         for (int k = 0; k < seps.length; k++) seps[k].setVisibility(k == i || k + 1 == i ? View.INVISIBLE : View.VISIBLE);
         refilter(true);

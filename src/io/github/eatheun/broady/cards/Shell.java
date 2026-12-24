@@ -51,7 +51,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     /** The menu buttons, in the order of {@link LayoutFile#ITEMS}: what each does, its icon and its label. */
     private static final int[] DOES = {HOME, MAPS, MUSIC, APPS, SETTINGS};
     private static final int[] ICON = {R.drawable.ic_home, R.drawable.ic_pin, R.drawable.ic_music, R.drawable.ic_grid,
-        R.drawable.ic_gear};
+        R.drawable.ic_tune};
     private static final int[] LABEL = {R.string.nav_home, R.string.nav_maps, R.string.nav_music, R.string.nav_apps,
         R.string.nav_settings};
 
@@ -111,7 +111,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         }
         if (!menuBox.isEmpty()) {
             mark = new View(c);
-            mark.setBackground(Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B));
+            mark.setBackground(Ui.surface(22, Ui.SELECT_T, Ui.SELECT_B));
             select(current);
         }
         if (weather != null) Weather.load(c);

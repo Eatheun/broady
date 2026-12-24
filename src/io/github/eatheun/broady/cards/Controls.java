@@ -1,7 +1,6 @@
 package io.github.eatheun.broady.cards;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.Toast;
@@ -50,8 +49,7 @@ public final class Controls extends FrameLayout {
         prev.setOnClickListener(v -> Media.get(c).prev());
 
         pb = Ui.add(this, new FrameLayout(c), playX, 0, playSize, playSize);
-        GradientDrawable bg = Ui.glass(-1, Ui.BUTTON_T, Ui.BUTTON_B);
-        pb.setBackground(bg);
+        pb.setBackground(Ui.surface(-1, Ui.BUTTON_T, Ui.BUTTON_B));
         float is = playSize * 0.46f;
         play = Ui.add(pb, Ui.icon(c, R.drawable.ic_play, Ui.TEXT), (playSize - is) / 2f, (playSize - is) / 2f, is, is);
         pb.setContentDescription(c.getString(R.string.cd_play));

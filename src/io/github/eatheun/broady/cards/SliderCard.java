@@ -136,7 +136,7 @@ public final class SliderCard extends FrameLayout {
                 Units.get(a).brightness(a));
     }
 
-    /** The slider: a grey track, a gradient blue fill, a white knob. */
+    /** The slider: a track, a fill in the accent, and a knob with a gap around it. */
     public static final class Slider extends View {
         public interface Listener {
             public void onChange(float v);
@@ -163,8 +163,8 @@ public final class SliderCard extends FrameLayout {
             super(c);
             slop = ViewConfiguration.get(c).getScaledTouchSlop();
             track.setColor(Ui.TRACK);
-            knob.setColor(Ui.WHITE);
-            ring.setColor(Ui.contrast ? 0xFF000000 : 0x24000000);
+            knob.setColor(Ui.ACCENT);
+            ring.setColor(Ui.CARD_B);
         }
 
         public void set(float v) {
@@ -207,7 +207,7 @@ public final class SliderCard extends FrameLayout {
             if (Ui.layoutRtl) c.scale(-1, 1, w / 2f, 0);
             c.drawRoundRect(x0, cy - th / 2, x1, cy + th / 2, th / 2, th / 2, track);
             c.drawRoundRect(x0, cy - th / 2, Math.max(x0 + th, x), cy + th / 2, th / 2, th / 2, fill);
-            c.drawCircle(x, cy + Ui.pxf(1), r + Ui.pxf(1.5f), ring);
+            c.drawCircle(x, cy, r + Ui.pxf(3), ring);
             c.drawCircle(x, cy, r, knob);
         }
 

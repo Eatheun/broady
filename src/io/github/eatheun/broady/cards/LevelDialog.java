@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -155,7 +154,6 @@ public final class LevelDialog extends Dialog {
             p.setColor(Ui.ACCENT);
             float top = h - level * h;
             canvas.drawRoundRect(mid - rail / 2, top, mid + rail / 2, h, rail / 2, rail / 2, p);
-            p.setColor(Color.WHITE);
             float cy = Math.max(knob / 2, Math.min(h - knob / 2, top));
             canvas.drawCircle(mid, cy, knob / 2, p);
         }

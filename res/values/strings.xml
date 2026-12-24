@@ -123,11 +123,12 @@
     <string name="side_left">Left</string>
     <string name="side_right">Right</string>
     <string name="settings_theme_title">Theme</string>
+    <string name="settings_layout_title">Layout</string>
     <string name="settings_menu_pos_title">Menu position</string>
+    <string name="settings_menu_pos_desc">For a layout with its bar down the side</string>
     <string name="settings_speedo_title">Speedometer</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
     <string name="firstrun_title">Set up Broady</string>
-    <string name="layout_standard">Standard</string>
     <string name="settings_make_home_title">Make home screen</string>
     <string name="settings_make_home_desc">Shows at every start. NWD needs USB debugging on (no computer).</string>
     <string name="settings_location_title">Location (GPS)</string>

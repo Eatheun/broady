@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -27,10 +28,10 @@ import io.github.eatheun.broady.core.TileSource;
  * used, and a line saying so is written to the log each time. The built-in theme is the only definition of the look, so
  * it must read; ThemeFileTest checks that it does, and {@link #theme(Context)} throws if it ever does not.
  *
- * <p>Only the active layout is read: the user's {@code layout.json} when there is one, otherwise the built-in one.
- * {@link LayoutFile} checks it on load for the size of the screen; one that is damaged, too big, or that does not fit
- * there is logged with the reason, and the built-in fallback, {@code res/raw/fallback.json}, is used instead. The
- * fallback loads on every screen Broady supports, which BlueprintTest checks; if it ever does not, Home is left empty.
+ * <p>Three layouts ship in the app, {@link #CURATED}, and the driver picks one ({@link #pick}). Only the active layout is
+ * read: the user's {@code layout.json} when there is one, otherwise the one picked. {@link LayoutFile} checks it on load
+ * for the size of the screen; one that is damaged, too big, or that does not fit there is logged with the reason, and
+ * the built-in fallback, Column ({@code res/raw/column.json}), is used instead. The fallback loads on every screen Broady supports, which BlueprintTest checks; if it ever does not, Home is left empty.
  * Each layout used is logged with its name, its variant (0 for none) and the size it was laid out for.
  *
  * <p>The map's tile source is a third file, {@code tiles.json}, with no copy in the app: Broady ships no tile
@@ -47,6 +48,9 @@ public final class Look {
     private static final String TAG = "Broady";
     /** The names a user's own files have in Broady's folder. */
     public static final String THEME_NAME = "theme.css", LAYOUT_NAME = "layout.json", TILES_NAME = "tiles.json";
+    /** The layouts that ship in the app, as the pick is saved, in the order they are offered. The first is the default. */
+    public static final String[] CURATED = {"solid", "dock", "column"};
+    private static final int[] CURATED_RAW = {R.raw.solid, R.raw.dock, R.raw.column};
 
     private static ThemeFile theme;
     private static LayoutFile layout;
@@ -92,6 +96,25 @@ public final class Look {
             layoutS = scale;
         }
         return layout;
+    }
+
+    /**
+     * The {@code i}-th of the {@link #CURATED} layouts for a window of this size, read now, for the picker to draw. Its
+     * {@link LayoutFile#error} is not null when it does not fit there.
+     */
+    public static LayoutFile curated(Context c, int i, int width, int height) {
+        return LayoutFile.read(builtIn(c, CURATED_RAW[i]), width, height, Env.s, LayoutFile.CARDS);
+    }
+
+    /** Use the {@code i}-th of the {@link #CURATED} layouts from now on. The user's own layout.json still wins over it. */
+    public static synchronized void pick(Context c, int i) {
+        Ui.prefs(c).edit().putString("layout", CURATED[i]).apply();
+        layout = null;
+    }
+
+    /** Whether there is a layout.json in Broady's folder, which Home uses, when it can, whatever is picked. */
+    public static synchronized boolean hasOwnLayout(Context c) {
+        return userExists(c, LAYOUT_NAME);
     }
 
     /** Whether the Home layout last read is the user's own layout.json; when false it is a built-in one. */
@@ -150,13 +173,15 @@ public final class Look {
     private static LayoutFile readLayout(Context c, int width, int height, float scale) {
         if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + LAYOUT_NAME + " is not read");
         boolean own = userExists(c, LAYOUT_NAME);
+        int picked = Math.max(0, Arrays.asList(CURATED).indexOf(Env.saved(c, "layout", CURATED[0])));
         String size = Math.round(width / scale) + "x" + Math.round(height / scale) + " units";
         layoutOwn = false;
         // The active layout, then the built-in fallback when the active one cannot be used on this screen.
         for (int i = 0; i < 2; i++) {
-            String from = i > 0 ? "the built-in fallback" : own ? LAYOUT_NAME : "the built-in " + LAYOUT_NAME;
-            LayoutFile f = LayoutFile.read(i > 0 ? builtIn(c, R.raw.fallback) : own ? user(c, LAYOUT_NAME)
-                    : builtIn(c, R.raw.layout), width, height, scale, LayoutFile.CARDS);
+            String from = i > 0 ? "the built-in fallback" : own ? LAYOUT_NAME
+                    : "the built-in " + CURATED[picked] + ".json";
+            LayoutFile f = LayoutFile.read(i > 0 ? builtIn(c, R.raw.column) : own ? user(c, LAYOUT_NAME)
+                    : builtIn(c, CURATED_RAW[picked]), width, height, scale, LayoutFile.CARDS);
             if (f.error == null) {
                 layoutOwn = own && i == 0;
                 Log.i(TAG, "Home layout " + (f.name != null ? f.name : "of format " + f.format) + ", variant "
