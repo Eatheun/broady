@@ -16,6 +16,8 @@ import java.util.List;
 
 import org.junit.Test;
 
+import io.github.eatheun.broady.core.MapRules;
+
 /**
  * Layout format 2, the blueprint: the grid that fills the screen, the shell, panels, card minimums, small-screen
  * variants and the checks a file must pass on load. The three curated layouts are checked at the sizes the plan names
@@ -309,11 +311,11 @@ public class BlueprintTest {
         }
     }
 
-    /** Neither Solid nor Dock covers the car on the map at 1024x600: it is drawn at 62% and 56% of the map's area. */
+    /** Neither Solid nor Dock covers the car on the map at 1024x600. */
     @Test public void theCarOnTheMapIsInSightOnASmallScreen() throws IOException {
         for (String path : new String[] {SOLID, DOCK}) {
             LayoutFile f = at(read(path), 1024, 600);
-            float x = f.area.x + f.area.w * 0.62f, y = f.area.y + f.area.h * 0.56f, r = 14;
+            float x = f.area.x + f.area.w * MapRules.CAR_X, y = f.area.y + f.area.h * MapRules.CAR_Y, r = MapRules.CAR_RADIUS;
             for (LayoutFile.Card c : f.cards()) {
                 assertTrue(path + ": " + c.id + " covers the car",
                         x + r <= c.x || x - r >= c.x + c.w || y + r <= c.y || y - r >= c.y + c.h);
@@ -353,15 +355,15 @@ public class BlueprintTest {
     }
 
     /**
-     * Dock has favourites, and a minus and a plus for the volume on either side of its level, each a whole target, at
-     * 1024x600 too, where its shell has no room for the brightness.
+     * Dock has favourites, the brightness, and a minus and a plus for the volume on either side of its level, each a
+     * whole target, at 1024x600 too, where it has three favourites and not four.
      */
     @Test public void dockHasFavouritesAndAMinusAndAPlusForTheVolume() throws IOException {
         for (int[] size : new int[][] {{1280, 720}, {1280, 672}, {1024, 600}}) {
             LayoutFile d = at(read(DOCK), size[0], size[1]);
             assertNull(d.error);
-            assertEquals(size[0] == 1280, d.items.contains("brightness"));
-            assertTrue(d.items.contains("favourites:4"));
+            assertTrue(d.items.contains("brightness"));
+            assertTrue(d.items.contains(size[0] == 1280 ? "favourites:4" : "favourites:3"));
             int minus = d.items.indexOf("volume-down");
             assertTrue("no minus", minus >= 0);
             assertEquals(Arrays.asList("volume-down", "volume", "volume-up"), d.items.subList(minus, minus + 3));
