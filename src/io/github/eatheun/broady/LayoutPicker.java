@@ -102,9 +102,10 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
 
     /**
      * The next tile, a layout drawn to scale and in Home's order: the map and the panels in their colours, and the shell
-     * and every other card in theirs by day. By night those are nearly the map's, so both are drawn in the faintest text
-     * colour, which stands out from it. The drawing is mirrored when Home is. A format 2 layout fills the screen; a
-     * format 1 layout, the stage, under the shell Home puts across its top.
+     * and every other card in theirs by day. By night those are nearly the map's, and in high contrast by day they are
+     * the panels', so both are then drawn in the faintest text colour, which stands out from the map and the panels. The
+     * drawing is mirrored when Home is. A format 2 layout fills the screen; a format 1 layout, the stage, under the
+     * shell Home puts across its top.
      */
     private View tile(LayoutFile f, String pick) {
         boolean grid = f.format == LayoutFile.GRID, used = pick.equals(Look.used());
@@ -120,7 +121,8 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
         preview.setBackground(Ui.round(Ui.WINDOW, 8));
         Ui.clip(preview, 8);
         float mirror = f.mirrored(menuAtEnd) ? Ui.screenW : 0;
-        int card = Ui.dark ? Ui.TEXT3 : Ui.CARD_T, shell = Ui.dark ? Ui.TEXT3 : Ui.SIDE_A;
+        boolean strong = Ui.dark || Ui.contrast;
+        int card = strong ? Ui.TEXT3 : Ui.CARD_T, shell = strong ? Ui.TEXT3 : Ui.SIDE_A;
         if (grid) {
             if (f.map) box(preview, f.area, k, mirror, Ui.MAP);
             for (LayoutFile.Card c : f.panels) box(preview, c, k, mirror, Ui.WINDOW);
