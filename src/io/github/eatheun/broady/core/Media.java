@@ -37,10 +37,11 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     private MediaController cur;
     private boolean watching;
     private String last;
-    // The last metadata and state the session reported, fetched once when the session is picked and
-    // refreshed only by its callbacks. Cards read these instead of calling the session for every
-    // title, artist, art, duration and position, which was a binder round trip into system_server
-    // for each one, several times per second while the progress tick ran.
+    // The last metadata and state the session reported, fetched each time a session is picked (on
+    // start() and on a session list change) and kept up by its callbacks. Cards read these instead
+    // of calling the session for every title, artist, art, duration and position, which was a
+    // binder round trip into system_server for each one, several times per second while the
+    // progress tick ran.
     private volatile MediaMetadata cachedMeta;
     private volatile PlaybackState cachedState;
 
@@ -253,7 +254,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
         return s != null && MediaProgress.isPlaying(s.getState());
     }
 
-    /** For picking among the sessions on a list change only; the current session is read from the cache. */
+    /** For picking among the listed sessions only; the current session is read from the cache. */
     private static boolean isPlaying(MediaController m) {
         return m != null && isPlaying(m.getPlaybackState());
     }
