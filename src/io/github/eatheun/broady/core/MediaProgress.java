@@ -5,14 +5,19 @@ package io.github.eatheun.broady.core;
  * Android so they can be tested; {@link Media} keeps the last state and metadata from the session
  * callbacks and calls these instead of fetching them again for every card.
  *
- * <p>While playing, the position is the position the state last reported plus the time since that
- * report at the state's playback speed, so a 1 s progress tick needs no session call. Paused,
- * buffering and every other state keep the reported position: the player has not moved it, and
- * buffering has no speed to extrapolate at.</p>
+ * <p>While playing, fast-forwarding or rewinding, the position is the position the state last
+ * reported plus the time since that report at the state's playback speed, which is negative when
+ * rewinding, so a 1 s progress tick needs no session call. Android applies the same rule when a
+ * session is asked for its state, but not to the state it hands the callbacks. Paused, buffering
+ * and every other state keep the reported position.</p>
  */
 public final class MediaProgress {
     /** {@code PlaybackState.STATE_PLAYING}. */
     public static final int STATE_PLAYING = 3;
+    /** {@code PlaybackState.STATE_FAST_FORWARDING}. */
+    public static final int STATE_FAST_FORWARDING = 4;
+    /** {@code PlaybackState.STATE_REWINDING}. */
+    public static final int STATE_REWINDING = 5;
     /** {@code PlaybackState.STATE_BUFFERING}. */
     public static final int STATE_BUFFERING = 6;
 
@@ -25,14 +30,15 @@ public final class MediaProgress {
 
     /**
      * The position at {@code nowMs}, from the position {@code basePosition} the state reported at
-     * {@code lastUpdateTime}. Only a playing state with a usable report time and a positive speed
-     * moves forward; the result never goes below 0 and never past {@code durationMs} when a
-     * duration is known.
+     * {@code lastUpdateTime}. Only a playing, fast-forwarding or rewinding state with a usable
+     * report time moves, at its speed and in its direction; the result never goes below 0 and never
+     * past {@code durationMs} when a duration is known.
      */
     public static long positionAt(long basePosition, long lastUpdateTime, float speed, long nowMs,
             int state, long durationMs) {
         long pos = basePosition;
-        if (state == STATE_PLAYING && lastUpdateTime > 0 && speed > 0 && !Float.isNaN(speed)) {
+        boolean moving = state == STATE_PLAYING || state == STATE_FAST_FORWARDING || state == STATE_REWINDING;
+        if (moving && lastUpdateTime > 0) {
             long elapsed = nowMs - lastUpdateTime;
             if (elapsed > 0) pos += (long) (elapsed * speed);
         }

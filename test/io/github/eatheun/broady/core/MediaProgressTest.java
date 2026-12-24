@@ -8,8 +8,9 @@ import org.junit.Test;
 
 /** Progress computed from a cached PlaybackState: position plus elapsed time at the playback speed. */
 public class MediaProgressTest {
-    // The values Android publishes for PlaybackState: STATE_NONE, STATE_PAUSED, STATE_PLAYING and STATE_BUFFERING.
-    private static final int NONE = 0, PAUSED = 2, PLAYING = 3, BUFFERING = 6;
+    // The values Android publishes for PlaybackState: STATE_NONE, STATE_PAUSED, STATE_PLAYING, STATE_FAST_FORWARDING,
+    // STATE_REWINDING and STATE_BUFFERING.
+    private static final int NONE = 0, PAUSED = 2, PLAYING = 3, FAST_FORWARDING = 4, REWINDING = 5, BUFFERING = 6;
 
     @Test public void advancesAtOneTimesWhilePlaying() {
         assertEquals(70_000, MediaProgress.positionAt(60_000, 1_000, 1f, 11_000, PLAYING, 240_000));
@@ -18,6 +19,12 @@ public class MediaProgressTest {
     @Test public void advancesAtThePlaybackSpeed() {
         assertEquals(80_000, MediaProgress.positionAt(60_000, 1_000, 2f, 11_000, PLAYING, 240_000));
         assertEquals(65_000, MediaProgress.positionAt(60_000, 1_000, 0.5f, 11_000, PLAYING, 240_000));
+    }
+
+    @Test public void movesWithTheSpeedWhileFastForwardingAndRewinding() {
+        // Android 10 reports a phone's fast-forward over Bluetooth at speed 3 and its rewind at speed -3.
+        assertEquals(90_000, MediaProgress.positionAt(60_000, 1_000, 3f, 11_000, FAST_FORWARDING, 240_000));
+        assertEquals(30_000, MediaProgress.positionAt(60_000, 1_000, -3f, 11_000, REWINDING, 240_000));
     }
 
     @Test public void holdsTheReportedPositionWhenPaused() {
@@ -47,12 +54,13 @@ public class MediaProgressTest {
     @Test public void noReportTimeOrNoSpeedMeansNoExtrapolation() {
         assertEquals(60_000, MediaProgress.positionAt(60_000, 0, 1f, 11_000, PLAYING, 240_000));
         assertEquals(60_000, MediaProgress.positionAt(60_000, 1_000, 0f, 11_000, PLAYING, 240_000));
-        assertEquals(60_000, MediaProgress.positionAt(60_000, 1_000, -1f, 11_000, PLAYING, 240_000));
         assertEquals(60_000, MediaProgress.positionAt(60_000, 1_000, Float.NaN, 11_000, PLAYING, 240_000));
     }
 
     @Test public void clampsToTheDurationAndToZero() {
         assertEquals(240_000, MediaProgress.positionAt(230_000, 1_000, 1f, 11_000, PLAYING, 240_000));
+        assertEquals(240_000, MediaProgress.positionAt(230_000, 1_000, 3f, 11_000, FAST_FORWARDING, 240_000));
+        assertEquals(0, MediaProgress.positionAt(20_000, 1_000, -3f, 11_000, REWINDING, 240_000));
         assertEquals(0, MediaProgress.positionAt(-5_000, 11_000, 1f, 1_000, PLAYING, 240_000));
         // No duration known: no upper clamp.
         assertEquals(250_000, MediaProgress.positionAt(230_000, 1_000, 1f, 21_000, PLAYING, 0));
