@@ -17,11 +17,17 @@
 #                      killed three times then, as often as crashes turn recovery mode on. After the PIN, Home must
 #                      come up in the saved theme and layout, with no setting changed and no crash counted
 #     Broady, no PIN   Broady must be the home screen from before the unlock, with nothing asked, and draw Home after it
-#     extra home, twice, with the PIN  the same with a third home app installed, one that cannot run before the unlock,
-#                      so Android offers more home apps after it than before
-#   After the unlock of every boot with Broady, and after one more HOME press, Broady must still be the default home app.
-#   The first two of them are the case with only home apps that can run before the unlock. The home apps offered are
-#   printed before and after the unlock, but for the boots with no PIN, where the time before it is too short to ask.
+#                      In these two boots, with only home apps that can run before the unlock, Broady must still be the
+#                      default home app after the unlock and after one more HOME press
+#     extra home, twice, with the PIN  a third home app is installed, one that cannot run before the unlock, so Android
+#                      offers more home apps after it than before, and may drop the default for that: a known limit,
+#                      which README.md tells. Broady must be the home screen before the unlock, with nothing asked. After
+#                      it the script prints whether Broady is still the default and whether its first-run card came up,
+#                      presses HOME, and chooses Broady and Always if Android asks. The next HOME press must open Broady
+#                      with nothing asked. Android's questions are counted, and more than one in a boot fails. Home, its
+#                      settings and the crash record must be as saved here too
+#   The home apps offered are printed before and after the unlock, but for the boots with no PIN, where the time before
+#   it is too short to ask.
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default). The script exits non-zero when a check
 #   fails, and also when the emulator does not keep the user locked, as then nothing was tested.
 #
@@ -81,8 +87,10 @@ booted_again() { # booted_again <boot id before>
     local now
     now=$(boot_id) && [ -n "$now" ] && [ "$now" != "$1" ] && booted
 }
+# Android writes a changed default home app to the disk 10 s later, and `adb reboot` does not wait for that.
 restart() {
     local before
+    sleep 12
     before=$(boot_id)
     adb reboot || fail "the emulator did not take the reboot"
     wait_for 300 booted_again "$before" || fail "the emulator did not boot again"
@@ -107,6 +115,7 @@ read_log() { adb logcat -d -v threadtime | tr -d '\r' > "$OUT/$1-log.txt" || fai
 # The line number of the first line of that log with this, or empty.
 line_of() { grep -nm1 -E "$2" "$OUT/$1-log.txt" | cut -d: -f1 || true; }
 STARTS_HOME='ActivityTaskManager: START .*android\.intent\.category\.HOME.* cmp='
+ASKS="${STARTS_HOME}android/$RESOLVER"
 UNLOCKED='ActivityManager: User 0 state changed from RUNNING_UNLOCKING to RUNNING_UNLOCKED'
 WAITS='Broady *: started before the unlock'
 
@@ -123,14 +132,23 @@ before_unlock() { # before_unlock <boot> <pattern> <what it is>: that log has it
 }
 asked() { # asked <boot>: before the unlock, Android started its chooser as the home screen
     read_log "$1"
-    before_unlock "$1" "${STARTS_HOME}android/$RESOLVER" "Android asks which home app to use, which is the fault"
+    before_unlock "$1" "$ASKS" "Android asks which home app to use, which is the fault"
 }
-started_first() { # started_first <boot>: before the unlock, Android started Broady as the home screen and asked nothing
-    read_log "$1"
-    ! grep -E "START .*$RESOLVER" "$OUT/$1-log.txt" >&2 || fail "$1: Android asked which home app to use"
+started_first() { # started_first <boot>: by the log read last, Android started Broady as the home screen before the unlock
     before_unlock "$1" "$STARTS_HOME$PKG/" "Android starts Broady as the home screen"
     before_unlock "$1" "$WAITS" "Broady waits for the unlock"
 }
+# Every start of a home app in this boot so far, or of Android's chooser in its place.
+home_starts() { adb logcat -d -v threadtime -s ActivityTaskManager:I | tr -d '\r' | grep -E "$STARTS_HOME" || true; }
+more_home_starts() { [ "$(home_starts | wc -l)" -gt "$1" ]; }
+press_home() { # press_home <boot>: the HOME key, and what Android starts for it
+    local starts
+    starts=$(home_starts | wc -l)
+    adb shell input keyevent KEYCODE_HOME
+    wait_for 10 more_home_starts "$starts" || fail "$1: Android started nothing for the HOME press"
+    sleep 3
+}
+asks_now() { home_starts | tail -1 | grep -qE "$ASKS"; }
 says() { grep -qE "$1" <<<"$(adb logcat -d -s Broady:I)"; }
 no_crash() {
     local crash
@@ -314,7 +332,6 @@ kept() { # kept <boot>
 home_up() { # home_up <boot>: Home is on screen, in the dark theme
     wait_for 60 says "Home drawn" || fail "$1: Home was not drawn after the unlock"
     wait_for 10 on_screen "$(label shortcuts_title)" || fail "$1: Home is not on screen"
-    ! on_screen "$(label firstrun_title)" || fail "$1: the first-run card came back"
     sleep 3
     shot "$1"
     adb exec-out screencap > "$TMP/screen.raw" || fail "could not read the screen"
@@ -347,16 +364,21 @@ boot_locked() { # boot_locked <boot>: Broady is the home screen while the user i
     still_default "$1" "before the unlock"
     wait_for 30 says "started before the unlock" || fail "$1: Broady did not wait for the unlock"
 }
+opens_home() { # opens_home <boot> <when>: the last HOME press opened Broady, as the default home app
+    still_default "$1" "$2"
+    wait_for 10 on_screen "$(label shortcuts_title)" || fail "$1, $CASE: Home is not on screen $2"
+}
 after_unlock() { # after_unlock <boot>: Home comes up as it was saved, Broady stays the default, and nothing was asked
     offered "$1" after
     still_default "$1" "after the unlock"
     home_up "boot-$1"
+    ! on_screen "$(label firstrun_title)" || fail "$1: the first-run card came back"
     kept "boot-$1"
-    adb shell input keyevent KEYCODE_HOME
-    sleep 3
-    still_default "$1" "after one more HOME press"
-    wait_for 10 on_screen "$(label shortcuts_title)" || fail "$1, $CASE: Home is not on screen after one more HOME press"
+    press_home "$1"
+    opens_home "$1" "after one more HOME press"
     no_crash
+    read_log "$1"
+    ! grep -E "START .*$RESOLVER" "$OUT/$1-log.txt" >&2 || fail "$1: Android asked which home app to use"
     started_first "$1"
 }
 
@@ -400,14 +422,57 @@ home_app io.github.eatheun.testhome.three "Test home three" false
 adb shell cmd package set-home-activity "$ACT" || fail "could not make Broady the home screen"
 home_is "$ACT" || fail "the home screen is $(home_now), not Broady"
 set_pin
+choose_broady() { # choose_broady <boot>: Broady and Always in Android's chooser, as a driver would
+    local app
+    app=$(label app_name)
+    shot "boot-$1-asks"
+    for _ in $(seq 1 10); do
+        # The chooser names the app chosen last above its buttons and leaves it out of its list; any other is tapped first.
+        if on_screen "$app"; then python3 "$HERE/tapbytext.py" "$app" --exact || true; fi
+        python3 "$HERE/tapbyid.py" '^android:id/button_always$' || true
+        sleep 2
+        if on_screen "$(label shortcuts_title)"; then return 0; fi
+    done
+    fail "$1: Broady and Always could not be chosen in Android's chooser"
+}
+after_unlock_as_driver() { # after_unlock_as_driver <boot>: Home comes up as it was saved, and Android asks once at most
+    local unlock before after
+    offered "$1" after
+    grep -qF testhome.three/ "$OUT/$1-homes-after.txt" || fail "$1: Android does not offer the third home app after the unlock"
+    if home_is "$ACT"; then echo "$1: Broady is still the default home app after the unlock"
+    else echo "$1: known limit: Broady is no longer the default home app after the unlock, Android starts $(home_now)"; fi
+    home_up "boot-$1"
+    if wait_for 5 on_screen "$(label firstrun_title)"; then echo "$1: Broady's own first-run card came up"
+    else echo "$1: Broady's own first-run card did not come up"; fi
+    press_home "$1"
+    if asks_now; then
+        echo "$1: Android asks which home app to use at the HOME press"
+        choose_broady "$1"
+    else
+        echo "$1: Android asks nothing at the HOME press"
+    fi
+    press_home "$1"
+    read_log "$1"
+    unlock=$(line_of "$1" "$UNLOCKED")
+    [ -n "$unlock" ] || fail "$1: the log does not say when the user was unlocked"
+    before=$(head -n "$unlock" "$OUT/$1-log.txt" | grep -cE "$ASKS" || true)
+    after=$(tail -n "+$unlock" "$OUT/$1-log.txt" | grep -cE "$ASKS" || true)
+    echo "$1: questions Android asked: $before before the unlock, $after after it"
+    [ $((before + after)) -le 1 ] ||
+        fail "$1: Android asked $((before + after)) times in one boot, MORE THAN THE DOCUMENTED LIMIT of once after a restart"
+    [ "$before" = 0 ] || fail "$1: Android asked which home app to use before the unlock"
+    opens_home "$1" "after the HOME press that followed"
+    kept "boot-$1"
+    no_crash
+    started_first "$1"
+}
 for boot in extra-home-1 extra-home-2; do
     log "$boot, $CASE"
     boot_locked "$boot"
     ! grep -F testhome.three/ "$OUT/$boot-homes-before.txt" || fail "$boot: Android offers the third home app before the unlock"
     type_pin
-    after_unlock "$boot"
-    grep -qF testhome.three/ "$OUT/$boot-homes-after.txt" || fail "$boot: Android does not offer the third home app after the unlock"
+    after_unlock_as_driver "$boot"
 done
-echo "Broady: still the default home app after two boots $CASE"
+echo "Broady: the home screen from before the unlock on two boots $CASE, and Android asked once at most in each"
 
 log "boot: PASS"

@@ -99,8 +99,10 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   that keeps the user locked and with no lock at all, and fail when Android asks which home app to use, when
   Broady is not started before the unlock, or when Home does not come up after it with its settings, a file in
   its folder and its crash record as they were. Fail too when Broady is no longer the default home app after the
-  unlock or after one more HOME press, over two boots with only home apps that can run before the unlock, and
-  over two more with one that cannot. The same build without `directBootAware` must fail to be
+  unlock or after one more HOME press, with only home apps that can run before the unlock. Two more boots have
+  one that cannot, for which Android may drop the default after the unlock, a known limit: they print whether it
+  did, choose Broady and Always when Android asks, and fail when it asks more than once in a boot or before the
+  unlock. The same build without `directBootAware` must fail to be
   offered, so the check is known to see the fault.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),

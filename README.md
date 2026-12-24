@@ -205,6 +205,9 @@ From a USB stick, without a computer:
    control covers the whole system. That page also has a row for each grant you skipped on the card.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
 
+With another home app installed that cannot run before Android unlocks the unit, Android may ask for the
+home app once after each restart: choose Broady and Always. Removing that app avoids the question.
+
 On NWD firmware the unit picks its launcher from the `persist.nwd.launcher.default` property at boot,
 not from Android's Home choice, so until you make Broady the home screen it goes back to the stock
 launcher every time the car starts. The "Make default" button on the "Make home screen" row changes

@@ -62,6 +62,11 @@ until `ACTION_USER_UNLOCKED`. Nothing is read, saved or counted as a crash befor
 storage the unlock opens. Started when the user is unlocked already, as at every start but the one at boot, it goes on
 at once and listens for nothing.
 
+One limit is left. Beside a home app that is not `directBootAware`, Android offers more home apps after the unlock than
+before it, and may drop Broady as the default for that. It may then ask for the home app once after each restart, and the
+first-run card can come up too, as being the home screen is one of its grants. Broady does not set the default again;
+removing that app avoids it.
+
 The user's own files are on shared storage, which Android mounts on its own, some time after the unlock, and not every
 unit tells when. So `StorageWait` looks, off the main thread, whether it is mounted before the start files are read. When
 it is, as at every start but the one at boot, they are read at once. When it is not, it looks again every 100 ms, and Home
@@ -531,9 +536,10 @@ again: the Home it comes up on must start from the saved fix and draw the map at
 `ci/perf.sh`, with made-up tiles in Broady's folder, counts the map's frames over 60 s parked on Home,
 which must be 0, and fails when Broady, hidden behind Settings, lets go of no map tiles.
 `ci/boot.sh` boots with Broady as the home screen: Android must start it before the unlock and ask nothing, Home
-must come up after it as it was saved, and Broady must still be the default home app after the unlock, after one more
-HOME press and after a second boot. It does so first with only home apps that can run before the unlock, and then with
-one that cannot, so that Android offers more home apps after the unlock than before.
+must come up after it as it was saved. With only home apps that can run before the unlock, Broady must still be the
+default home app after the unlock, after one more HOME press and after a second boot. Then come two boots with one that
+cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
+when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

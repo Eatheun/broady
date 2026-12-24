@@ -219,6 +219,10 @@ Dari USB stick, tanpa komputer:
    kartu.
 5. Dengan mobil terparkir, jalankan pemeriksaan di [Sebelum menyetir](#sebelum-menyetir) di bawah.
 
+Bila terpasang aplikasi home lain yang tidak bisa berjalan sebelum Android membuka kunci unit, Android
+mungkin menanyakan aplikasi home sekali setiap kali unit dinyalakan ulang: pilih Broady dan "Always".
+Menghapus aplikasi itu menghindari pertanyaan tersebut.
+
 Pada firmware NWD, unit memilih launcher-nya dari properti `persist.nwd.launcher.default` saat
 boot, bukan dari pilihan Home Android, jadi sampai Anda menjadikan Broady tampilan utama, ia kembali
 ke launcher bawaan setiap kali mobil menyala. Tombol di baris "jadikan tampilan utama" mengubah
