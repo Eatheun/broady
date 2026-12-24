@@ -277,7 +277,8 @@ public final class CustomCards {
      * recovery mode is on, the files are broken and there is no last working version to fall back to, or the version
      * to show stopped responding. When a new version is broken, the last working one is returned and a message says
      * which file and line is wrong. A card that loads here is not yet approved: {@link CustomCard} asks, and
-     * {@link #state} decides every call from then on.
+     * {@link #state} decides every call from then on. It reads and copies the card's files, so it runs off the main
+     * thread, before Home is built.
      */
     public static synchronized CardStore.Loaded load(Context c, String id) {
         if (!Ui.advanced(c)) {

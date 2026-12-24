@@ -14,7 +14,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -59,7 +58,8 @@ import io.github.eatheun.broady.units.Units;
  * Home is built from, and checks the custom cards its layout names; until they are in, the window shows its plain
  * backdrop, and then Home, with its shell, is built once, in the theme and layout they give, at the window's size. All
  * Apps, Settings and the side shell are built on first visit. A setting change drops what it touches and builds again
- * only the part of it that is up; a hidden screen it drops is built fresh when next shown.
+ * only the part of it that is up; a hidden screen it drops is built fresh when next shown. Every Home goes up through
+ * {@link #showHome}, which has the custom cards its layout names checked off the main thread first.
  *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
@@ -91,8 +91,10 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private boolean right, atEnd;
     /** What Settings shows: its rows, or its Permissions or Layout page ({@link SettingsScreen}). */
     int page = SettingsScreen.ROWS;
-    /** A custom card file changed while another screen was up; rebuild Home when it comes back. */
-    private boolean customDirty;
+    /** Home, if there is one, is out of date: it is built again before it is next shown. */
+    private boolean homeDirty;
+    /** The whole stage is out of date, Home with it: it is laid out again before anything else is shown. */
+    private boolean stale;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
     private Locale shown, unit;
     /** The first-run card while it is over the window, and whether it is up. */
@@ -108,8 +110,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private boolean resumed;
     /** The start files are loaded, so Home can be built: from here on the lifecycle does its work. */
     private boolean ready;
-    /** The custom cards checked off the main thread for the Home the build under way puts up; null outside it. */
-    private Map<String, CardStore.Loaded> checkedCards;
+    /** Which check of its custom cards the next Home is built from, and whether it waits for one. */
+    private final HomeCards homeCards = new HomeCards();
 
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -141,7 +143,9 @@ public final class HomeActivity extends Activity implements Shell.Nav {
                 super.onSizeChanged(w, h, ow, oh);
                 // Fallback only: Home is normally built at the window's size once the start files are loaded. This
                 // catches a window that had no size yet then, and a later size change.
-                if (w > 0 && h > 0) post(() -> build(w, h));
+                if (w > 0 && h > 0) post(() -> {
+                    if (!fits()) build(screen, null);
+                });
             }
         };
         setContentView(root);
@@ -158,9 +162,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         // Until the start files are loaded, off this thread, the window shows its plain backdrop: the built-in light
         // theme's window colour, which the manifest theme sets. Then Home is built once, in the theme the files give.
         final Context app = getApplicationContext();
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        final int w = dm.widthPixels, h = dm.heightPixels;
-        final float s = LayoutFile.scale(w, h, dm.density);
+        final int w = windowW(), h = windowH();
+        final float s = scale();
         new Thread(() -> {
             Map<String, CardStore.Loaded> cards = load(app, w, h, s);
             runOnUiThread(() -> loaded(cards));
@@ -190,19 +193,15 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private void loaded(Map<String, CardStore.Loaded> cards) {
         if (isDestroyed()) return;
         ready = true;
-        CustomCards.hotReload = this::refreshCustomCards;
+        // A custom card file changed: rebuild Home so the new version is checked and shown.
+        CustomCards.hotReload = this::rebuildHome;
         applyLocale();
         Ui.loadDisplay(this);
         // The theme and the Home layout come from files the user may have replaced, read again only when the day or
         // night theme changes: nothing looks at a file while a screen is drawn.
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
-        // At the window's size, or the display's while the window has none yet.
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        boolean sized = root.getWidth() > 0 && root.getHeight() > 0;
-        checkedCards = cards;
-        build(sized ? root.getWidth() : dm.widthPixels, sized ? root.getHeight() : dm.heightPixels);
-        checkedCards = null;
+        build(screen, cards);
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
         Tiles.dropOld(this);
@@ -215,24 +214,14 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             Loc.get(this).remove(firstFix);
         }
         CustomCards.hotReload = null;
+        homeCards.end();
         super.onDestroy();
-    }
-
-    /** A custom card file changed: rebuild Home so the new version is checked and shown. */
-    void refreshCustomCards() {
-        if (stage == null) return;
-        if (screen != Shell.HOME) {
-            customDirty = true;
-            return;
-        }
-        rebuildHome();
     }
 
     /** Custom files were switched on or off in Settings: read the look again and rebuild what is shown. */
     void customFilesSwitched() {
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
-        customDirty = false;
         rebuild();
     }
 
@@ -286,32 +275,42 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /**
      * Switch to the theme that should be active, if it differs. The user's files are read again, so a replaced one is
-     * picked up, and, when Home is up, the custom cards its layout names are checked, both off the main thread; then
-     * the background is redrawn and what is shown rebuilt.
+     * picked up, and, when Home is up or waited for, the custom cards its layout names are checked, both off the main
+     * thread; then the background is redrawn and what is shown rebuilt.
      */
     void applyTheme() {
         if (Ui.wantDark(this) == Ui.dark) return;
+        checkCards(homeCards.mark, true);
+    }
+
+    /**
+     * Off the main thread, check the custom cards Home's layout names, when Home is up or waited for, having first read
+     * the user's files again for a theme switch, {@code look}. Then Home is shown with them, or the theme switched. When
+     * {@code mark} is no longer the newest they are dropped: only the theme is still switched, and Home checks them again.
+     */
+    private void checkCards(final int mark, final boolean look) {
         final Context app = getApplicationContext();
-        final int w = root.getWidth(), h = root.getHeight();
-        final boolean onHome = screen == Shell.HOME && w > 0 && h > 0;
-        final float s = Env.s;
+        final int w = windowW(), h = windowH();
+        final boolean forHome = screen == Shell.HOME || homeCards.waiting;
+        final float s = scale();
         new Thread(() -> {
-            Look.preload(app);
-            LayoutFile f = onHome ? Look.layout(app, w, h, s) : null;
-            Map<String, CardStore.Loaded> cards = HomeScreen.check(app, f);
-            runOnUiThread(() -> themeLoaded(cards));
+            if (look) Look.preload(app);
+            Map<String, CardStore.Loaded> cards = HomeScreen.check(app, forHome ? Look.layout(app, w, h, s) : null);
+            runOnUiThread(() -> {
+                boolean newest = mark == homeCards.mark;
+                if (look) themeLoaded(newest ? cards : null);
+                else if (newest) showHome(cards);
+            });
         }, "look").start();
     }
 
-    /** The files for a theme switch are read and {@code cards} checked: switch, if the theme still differs. */
+    /** The files for a theme switch are read and {@code cards} checked, or null: switch, if the theme still differs. */
     private void themeLoaded(Map<String, CardStore.Loaded> cards) {
         boolean d = Ui.wantDark(this);
         if (isDestroyed() || d == Ui.dark) return;
         Ui.theme(Look.theme(this), d);
         windowColors();
-        checkedCards = cards;
-        rebuild();
-        checkedCards = null;
+        rebuild(cards);
     }
 
     /**
@@ -401,17 +400,49 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         setup = null;
     }
 
+    /** The window's size in pixels, or the display's while the window has none yet. */
+    private int windowW() {
+        return root.getWidth() > 0 ? root.getWidth() : getResources().getDisplayMetrics().widthPixels;
+    }
+
+    private int windowH() {
+        return root.getHeight() > 0 ? root.getHeight() : getResources().getDisplayMetrics().heightPixels;
+    }
+
+    /** Pixels per unit in the window as it is now. */
+    private float scale() {
+        return LayoutFile.scale(windowW(), windowH(), getResources().getDisplayMetrics().density);
+    }
+
+    /** Whether the stage is laid out, for the window as it is now, and up to date. */
+    private boolean fits() {
+        return stage != null && !stale && builtW == windowW() && builtH == windowH() && Env.s == scale();
+    }
+
     /**
-     * Rebuild the stage for this screen size, building only the screen that is up (plus its menu): once at start,
-     * again only if the size changes, or when a setting changes how the views are built. The other screens are
-     * built on first visit, in {@link #go}.
+     * Lay the stage out again and show screen {@code s} on it, building only that: once at start, again only if the
+     * size or scale changes, or when a setting changes how the views are built. The other screens are built on first
+     * visit. {@code cards} are the custom cards just checked, or null. While Home waits for a check behind another
+     * screen, that screen is laid out again now, and the cards are checked again for the Home to come.
      */
-    private void build(int w, int h) {
-        if (!ready || w <= 0 || h <= 0 || (w == builtW && h == builtH)) return;
-        builtW = w;
-        builtH = h;
+    private void build(int s, Map<String, CardStore.Loaded> cards) {
+        if (!ready || isDestroyed()) return;
+        if (s == Shell.HOME) {
+            showHome(cards);
+            return;
+        }
+        layStage(s);
+        show(s);
+        if (homeCards.waiting) showHome(null);
+    }
+
+    /** A new, empty stage for the window as it is now; Settings keeps its scroll position when it stays up. */
+    private void layStage(int s) {
         float scrolled = stage != null && screen == Shell.SETTINGS && settings != null ? settings.position() : 0;
-        Ui.init(w, h, getResources().getDisplayMetrics().density);
+        builtW = windowW();
+        builtH = windowH();
+        stale = false;
+        Ui.init(builtW, builtH, getResources().getDisplayMetrics().density);
         Ui.layoutRtl = Ui.rtl(this);
         dropHome();
         if (stage != null) root.removeView(stage);
@@ -421,9 +452,31 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         settings = null;
         stage = Ui.stage(root);
         placeShell();
-        if (screen == Shell.SETTINGS) ensureSettings(scrolled);
-        go(screen);
+        if (s == Shell.SETTINGS) ensureSettings(scrolled);
         if (setupUp) showSetup();
+    }
+
+    /**
+     * Show Home, the only way to it. One that is built and up to date is shown at once. Otherwise it is built, with
+     * {@code cards}, which may be null, when they cover the custom cards its layout names: at once for a layout that
+     * names none. When they do not, those cards are checked off the main thread first, and this is run again with them;
+     * until then what is up stays up, the plain backdrop at start. Asked again meanwhile, only the newest check counts.
+     */
+    private void showHome(Map<String, CardStore.Loaded> cards) {
+        boolean fits = fits();
+        if (!fits || home == null || homeDirty) {
+            LayoutFile f = Look.layout(this, windowW(), windowH(), scale());
+            if (!HomeCards.covers(f, cards)) {
+                checkCards(homeCards.ask(), false);
+                return;
+            }
+            if (fits) dropHome();
+            else layStage(Shell.HOME);
+            buildHome(f, cards);
+            Log.i(TAG, "Home built");
+        }
+        homeCards.end();
+        show(Shell.HOME);
     }
 
     /**
@@ -451,15 +504,13 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     /**
-     * Build Home, if it is not built yet, from the layout for the window's size: a format 2 Home fills the window under
-     * the stage, and a format 1 Home goes on the stage. Its cards go up once the window is attached: at once when it
-     * already is, as it usually is by the time the start files are loaded, or else right after it attaches and still
-     * before it is drawn, so each card is attached as it is added and one that throws is left out.
+     * Build Home from layout {@code f}, with {@code cards} checked: a format 2 Home fills the window under the stage,
+     * and a format 1 Home goes on the stage. Its cards go up once the window is attached: at once when it already is,
+     * as it usually is by the time the start files are loaded, or else right after it attaches and still before it is
+     * drawn, so each card is attached as it is added and one that throws is left out.
      */
-    private void ensureHome() {
-        if (home != null) return;
-        LayoutFile f = Look.layout(this, builtW, builtH);
-        final HomeScreen built = new HomeScreen(this, f, this, atEnd, Ui.screenW, checkedCards);
+    private void buildHome(LayoutFile f, Map<String, CardStore.Loaded> cards) {
+        final HomeScreen built = new HomeScreen(this, f, this, atEnd, Ui.screenW, cards);
         if (f != null && f.format == LayoutFile.GRID) {
             built.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
             root.addView(built, 0, new FrameLayout.LayoutParams(Env.px(Ui.screenW), Env.px(Ui.screenH)));
@@ -487,6 +538,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private void dropHome() {
         if (home != null) ((ViewGroup) home.getParent()).removeView(home);
         home = null;
+        homeDirty = false;
     }
 
     /**
@@ -578,7 +630,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         float scrolled = settings.position();
         dropSettings();
         ensureSettings(scrolled);
-        go(screen);
+        show(screen);
     }
 
     /**
@@ -599,8 +651,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         if (on == Ui.advanced(this)) return;
         Ui.setAdvanced(this, on);
         if (!on) CustomCards.setDeveloperMode(false);
-        dropHome();
         rebuildSettings();
+        rebuildHome();
     }
 
     /** Settings goes to one of its pages, or back to its rows. */
@@ -628,10 +680,14 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         rebuild();
     }
 
-    /** Drop Home for a setting only Home shows: it is built again now if it is up, else on the next visit. */
+    /**
+     * Something only Home shows changed: it is built again now if it is up or about to be, else on the next visit. One
+     * that is up stays up until the new one is built.
+     */
     private void rebuildHome() {
-        dropHome();
-        go(screen);
+        homeDirty = true;
+        if (screen == Shell.HOME || homeCards.waiting) showHome(null);
+        else dropHome();
     }
 
     /** The text size choice from Settings. */
@@ -660,18 +716,34 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /** Rebuild the screen that is up, and refresh Settings when it is built; hidden screens build fresh on visit. */
     private void rebuild() {
-        if (stage != null) {
-            builtW = builtH = 0;
-            build(root.getWidth(), root.getHeight());
-        }
+        rebuild(null);
+    }
+
+    /** The same, with the custom cards already checked for Home, or null. */
+    private void rebuild(Map<String, CardStore.Loaded> cards) {
+        stale = true;
+        build(screen, cards);
         if (settings != null) settings.refresh();
     }
 
+    /**
+     * Show a screen, building it first when it is not built or not up to date. Going anywhere else ends a wait for
+     * Home; asking for Home again while it waits changes nothing.
+     */
     @Override public void go(int s) {
-        if (stage == null) {
+        if (!ready) {
             screen = s;
-            return;
+        } else if (s == Shell.HOME) {
+            if (!homeCards.waiting) showHome(null);
+        } else {
+            homeCards.end();
+            if (fits()) show(s);
+            else build(s, null);
         }
+    }
+
+    /** Put screen {@code s} up on the stage as it is, building it on its first visit; Home is built already. */
+    private void show(int s) {
         long began = SystemClock.uptimeMillis();
         boolean opened = s == Shell.APPS && screen != s;
         if (s != Shell.APPS && apps != null) apps.hideKeyboard();
@@ -681,10 +753,6 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             dropSettings();
         }
         // Home carries its shell in its layout; the other screens carry the side shell.
-        if (s == Shell.HOME) {
-            if (home == null) customDirty = false;
-            ensureHome();
-        }
         if (s == Shell.APPS) ensureApps();
         if (s == Shell.SETTINGS) ensureSettings(0);
         if (s != Shell.HOME) ensureSideShell();
@@ -698,7 +766,6 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             sideShell.select(s);
         }
         if (s == Shell.SETTINGS) settings.refresh();
-        if (s == Shell.HOME && customDirty) refreshCustomCards();
         if (opened) apps.began = began;
     }
 
@@ -743,7 +810,10 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         if (ready) resume();
     }
 
-    /** In front with Home built: follow what changed meanwhile, start the GPS and the media watch, check the grants. */
+    /**
+     * In front with the start files loaded: follow what changed meanwhile, start the GPS and the media watch, check the
+     * grants.
+     */
     private void resume() {
         syncLocale();
         applyThemeIfAuto();

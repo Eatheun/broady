@@ -71,7 +71,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   the right-to-left layout is wrong. Fail too when Home does not follow a `layout.json` put in
   Broady's folder or a layout picked from its `layouts` folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
   throws, or does not stay up and usable with a custom card that is
-  broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix,
+  broken, throws or loops forever, or checks a custom card on the main thread when it is built again. Fail too when the Auto theme does not follow the sun at a geo fix,
   when Home does not come back the same after it was hidden behind another app, or when the map,
   given made-up tiles in Broady's folder through a `tiles.json`, draws a frame for a parked car's
   fixes that move it by under a pixel, or none for a move of a few pixels; the tiles are taken by day
