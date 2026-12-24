@@ -21,6 +21,11 @@ import io.github.eatheun.broady.core.NotifText;
  */
 public final class NotifListener extends NotificationListenerService {
     static final String[] NAV_PKGS = {"com.google.android.apps.maps", "com.waze", "com.sygic.aura", "net.osmand"};
+    // The one bitmap a drawn (non-bitmap) large icon is drawn into, reused for every post instead
+    // of allocating a fresh 128x128 bitmap each time.
+    private Bitmap iconReuse;
+    // The key of the notification the held instruction came from, or null when none is held.
+    private String currentKey;
 
     @Override public void onListenerConnected() {
         Media.get(this).start();
@@ -28,15 +33,25 @@ public final class NotifListener extends NotificationListenerService {
     }
 
     @Override public void onListenerDisconnected() {
-        Nav.clear();
+        clear();
     }
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
-        if (isNav(sbn.getPackageName())) scan();
+        // Only the notification that was posted: a drive reposts it every second, and scanning
+        // every active notification for each post cost a binder round trip and a redraw of the
+        // same text. A scan is left for when the system's ranking has to pick the instruction:
+        // another notification posts, or the held one no longer carries an instruction.
+        if (!isNav(sbn.getPackageName())) return;
+        String[] text = instruction(sbn);
+        if (text != null && (currentKey == null || sbn.getKey().equals(currentKey))) hold(sbn, text);
+        else if (currentKey != null) scan();
     }
 
     @Override public void onNotificationRemoved(StatusBarNotification sbn) {
-        if (isNav(sbn.getPackageName())) scan();
+        if (!isNav(sbn.getPackageName())) return;
+        // Removals are rare, so a scan is affordable here: it drops the held instruction when no
+        // navigation notification is left, and falls back to another one still posted.
+        scan();
     }
 
     private static boolean isNav(String pkg) {
@@ -54,26 +69,44 @@ public final class NotifListener extends NotificationListenerService {
         if (all != null) {
             for (StatusBarNotification sbn : all) {
                 if (!isNav(sbn.getPackageName())) continue;
-                Notification n = sbn.getNotification();
-                boolean ongoing = (n.flags & Notification.FLAG_ONGOING_EVENT) != 0;
-                if (!ongoing && !"navigation".equals(n.category)) continue;
-                Bundle e = n.extras;
-                if (e == null || e.containsKey(Notification.EXTRA_MEDIA_SESSION)) continue;
-                String title = str(e.getCharSequence(Notification.EXTRA_TITLE));
-                String text = str(e.getCharSequence(Notification.EXTRA_TEXT));
-                if (title == null && text == null) continue;
-                // The distance ("300 m") is shown large and the instruction below it, whatever order the app sends them in.
-                if (text != null && NotifText.isDistance(text) && (title == null || !NotifText.isDistance(title))) {
-                    String t = title;
-                    title = text;
-                    text = t;
-                }
-                String footer = str(e.getCharSequence(Notification.EXTRA_SUB_TEXT));
-                Nav.set(title != null ? title : text, title != null ? text : null, footer, largeIcon(n), n.contentIntent);
+                String[] text = instruction(sbn);
+                if (text == null) continue;
+                hold(sbn, text);
                 return;
             }
         }
+        clear();
+    }
+
+    private void hold(StatusBarNotification sbn, String[] text) {
+        Notification n = sbn.getNotification();
+        currentKey = sbn.getKey();
+        if (Nav.unchanged(text[0], text[1], text[2])) Nav.open = n.contentIntent;
+        else Nav.set(text[0], text[1], text[2], largeIcon(n), n.contentIntent);
+    }
+
+    private void clear() {
+        currentKey = null;
         Nav.clear();
+    }
+
+    /** The {primary, secondary, footer} of a navigation notification, or null when it carries no instruction. */
+    private static String[] instruction(StatusBarNotification sbn) {
+        Notification n = sbn.getNotification();
+        boolean ongoing = (n.flags & Notification.FLAG_ONGOING_EVENT) != 0;
+        if (!ongoing && !"navigation".equals(n.category)) return null;
+        Bundle e = n.extras;
+        if (e == null || e.containsKey(Notification.EXTRA_MEDIA_SESSION)) return null;
+        String title = str(e.getCharSequence(Notification.EXTRA_TITLE));
+        String text = str(e.getCharSequence(Notification.EXTRA_TEXT));
+        if (title == null && text == null) return null;
+        // The distance ("300 m") is shown large and the instruction below it, whatever order the app sends them in.
+        if (text != null && NotifText.isDistance(text) && (title == null || !NotifText.isDistance(title))) {
+            String t = title;
+            title = text;
+            text = t;
+        }
+        return new String[] {title != null ? title : text, title != null ? text : null, str(e.getCharSequence(Notification.EXTRA_SUB_TEXT))};
     }
 
     private static String str(CharSequence s) {
@@ -87,10 +120,11 @@ public final class NotifListener extends NotificationListenerService {
                 Drawable d = ic.loadDrawable(this);
                 if (d instanceof BitmapDrawable) return ((BitmapDrawable) d).getBitmap();
                 if (d != null) {
-                    Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+                    if (iconReuse == null) iconReuse = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+                    else iconReuse.eraseColor(0);
                     d.setBounds(0, 0, 128, 128);
-                    d.draw(new Canvas(b));
-                    return b;
+                    d.draw(new Canvas(iconReuse));
+                    return iconReuse;
                 }
             }
             Object o = n.extras.get(Notification.EXTRA_LARGE_ICON);

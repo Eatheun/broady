@@ -54,11 +54,12 @@ fi
 [ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms (set ANDROID_HOME)." >&2; exit 1; }
 
 SRC=src/io/github/eatheun/broady
-# Pure rule classes (no Android) plus Weather, whose kind()/descKey() are pure even though the class is not, Loc,
-# which Weather names, and Prefs, which both open their preference files through.
+# Pure rule classes (no Android) plus Nav, whose icon and opener are Android types the tests leave null, Weather, whose
+# kind()/descKey() are pure even though the class is not, Loc, which Weather names, and Prefs, which both open their
+# preference files through.
 rm -rf "$OUT"; mkdir -p "$OUT"
 javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
-    -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/GpsSpeed.java" "$SRC/core/TilesCache.java" "$SRC/core/Sun.java" \
+    -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/Nav.java" "$SRC/core/MediaProgress.java" "$SRC/core/GpsSpeed.java" "$SRC/core/TilesCache.java" "$SRC/core/Sun.java" \
     "$SRC/core/FirstRun.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" \
     "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
     "$SRC/ui/Json.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/LayoutFile.java" \

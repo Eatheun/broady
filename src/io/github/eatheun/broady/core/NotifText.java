@@ -10,4 +10,9 @@ public final class NotifText {
     public static boolean isDistance(String s) {
         return s.matches("^\\s*[\\d.,]+\\s?(m|km|mi|ft|yd)\\b.*");
     }
+
+    /** True when two texts are the same, treating two missing texts as the same. */
+    public static boolean same(String a, String b) {
+        return a == null ? b == null : a.equals(b);
+    }
 }

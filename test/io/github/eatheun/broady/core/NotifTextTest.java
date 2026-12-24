@@ -29,6 +29,17 @@ public class NotifTextTest {
         assertTrue(NotifText.isDistance("300 m then turn right"));
     }
 
+    @Test public void sameTextOrBothMissingIsTheSame() {
+        assertTrue(NotifText.same("300 m", "300 m"));
+        assertTrue(NotifText.same(null, null));
+    }
+
+    @Test public void differentOrOneMissingTextIsNotTheSame() {
+        assertFalse(NotifText.same(null, ""));
+        assertFalse(NotifText.same("", null));
+        assertFalse(NotifText.same("300 m", "300  m"));
+    }
+
     @Test public void rejectsNonDistance() {
         assertFalse(NotifText.isDistance("Turn left"));
         assertFalse(NotifText.isDistance(""));

@@ -32,14 +32,15 @@
 #                     (`adb emu geo fix` once a second), after 20 s on Home
 #     drive + music   the same drive with ci/simapp running: a playing
 #                     media session with large album art and a navigation
-#                     notification every second
+#                     notification every second; CPU ticks per minute of
+#                     Broady and of system_server over that drive
 #     APK size        build/broady.apk
 #   Raw dumpsys output is kept in $PERF_OUT (perf-out/ by default).
 #   One line per metric is printed at the end. Memory on Home and
 #   hidden, the view count, the map's frames while parked and APK size
 #   are checked against their budgets in ci/perf-budgets; cold and hot
-#   start, all frames while parked and janky frames are printed as
-#   report-only, with no budget. The script exits non-zero when a
+#   start, all frames while parked, janky frames and the CPU ticks are
+#   printed as report-only, with no budget. The script exits non-zero when a
 #   checked value is over budget, when a measurement cannot be taken at
 #   all, or when Broady lets go of no map tiles as it is hidden.
 #
@@ -109,7 +110,7 @@ done < "$BUDGETS_FILE"
 # report-only: on GitHub's runners the emulator is too slow and noisy for
 # a timing budget to hold.
 ENFORCED=(mem_home_mb mem_hidden_mb views map_frames_parked apk_kb)
-REPORT_ONLY=(cold_start_ms hot_start_ms parked_frames_per_min janky_drive_pct janky_drive_music_nav_pct)
+REPORT_ONLY=(cold_start_ms hot_start_ms parked_frames_per_min janky_drive_pct janky_drive_music_nav_pct cpu_app_ticks_per_min cpu_system_server_ticks_per_min)
 for metric in "${ENFORCED[@]}"; do
     [ -n "${BUDGETS[$metric]:-}" ] || fail "no budget for $metric in $BUDGETS_FILE"
 done
@@ -157,6 +158,22 @@ janky_pct() {
     [ -n "${total:-}" ] && [ -n "${janky:-}" ] || fail "no frame counts in $1"
     [ "$total" -gt 0 ] || fail "no frames rendered in $1"
     awk -v j="$janky" -v t="$total" 'BEGIN { printf "%.1f", 100 * j / t }'
+}
+
+# CPU ticks (utime + stime, in clock ticks) of one process, from /proc/<pid>/stat, or empty when
+# it is not running: after the comm in parentheses, utime is the 12th field and stime the 13th.
+cpu_ticks() { # cpu_ticks <pid>
+    adb shell cat "/proc/$1/stat" 2>/dev/null | tr -d '\r' | awk -F') ' '{split($2, a, " "); print a[12] + a[13]}' || true
+}
+
+# First pid of a process name, or empty when it is not running.
+pid_of() {
+    adb shell pidof "$1" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true
+}
+
+# Ticks per minute from two samples taken <seconds> apart.
+cpu_ticks_per_min() { # cpu_ticks_per_min <ticks before> <ticks after> <seconds>
+    awk -v b="$1" -v a="$2" -v s="$3" 'BEGIN { printf "%d", (a - b) * 60 / s + 0.5 }'
 }
 
 # Decimal MB or KB from a KB or byte count, as in the measured numbers.
@@ -461,7 +478,25 @@ adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
     fail "could not start the music and navigation simulator"
 sleep 5
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
+app_pid=$(pid_of "$PKG")
+sys_pid=$(pid_of system_server)
+[ -n "$app_pid" ] || fail "Broady's process was not found for the CPU measurement"
+[ -n "$sys_pid" ] || fail "system_server's process was not found for the CPU measurement"
+app_ticks_before=$(cpu_ticks "$app_pid")
+sys_ticks_before=$(cpu_ticks "$sys_pid")
+case "$app_ticks_before" in ''|*[!0-9]*) fail "could not read Broady's CPU ticks before the drive: '$app_ticks_before'" ;; esac
+case "$sys_ticks_before" in ''|*[!0-9]*) fail "could not read system_server's CPU ticks before the drive: '$sys_ticks_before'" ;; esac
+start_s=$(date +%s)
 drive
+end_s=$(date +%s)
+app_ticks_after=$(cpu_ticks "$app_pid")
+sys_ticks_after=$(cpu_ticks "$sys_pid")
+case "$app_ticks_after" in ''|*[!0-9]*) fail "could not read Broady's CPU ticks after the drive: '$app_ticks_after'" ;; esac
+case "$sys_ticks_after" in ''|*[!0-9]*) fail "could not read system_server's CPU ticks after the drive: '$sys_ticks_after'" ;; esac
+elapsed=$((end_s - start_s))
+[ "$elapsed" -gt 0 ] || fail "the music and navigation drive took ${elapsed} s"
+record cpu_app_ticks_per_min "$(cpu_ticks_per_min "$app_ticks_before" "$app_ticks_after" "$elapsed")"
+record cpu_system_server_ticks_per_min "$(cpu_ticks_per_min "$sys_ticks_before" "$sys_ticks_after" "$elapsed")"
 adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive-music-nav.txt" ||
     fail "dumpsys gfxinfo failed on the drive with music and navigation"
 janky_music_nav=$(janky_pct "$OUT/gfx-drive-music-nav.txt")

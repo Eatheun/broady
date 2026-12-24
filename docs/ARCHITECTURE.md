@@ -307,7 +307,7 @@ bar, on the edge the layout names, and All Apps and Settings keep the sidebar.
 - `TurnCard`, `Nav` - the turn instruction.
 - `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `AppPicker` - the six shortcuts, which fold away.
-- `MediaCard`, `MiniPlayer`, `Controls`, `Media` - the player.
+- `MediaCard`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player.
 - `ClockCard`, `DriveCard`, `SliderCard` - the clock card, the drive card (the gauge, the map and the
   navigation, laid out for whatever area it is given) and the sliders. A layout names them as `clock`,
   `drive`, `volume` and `brightness`; `SliderCard.Source` is also what the level dialog moves.
@@ -379,9 +379,15 @@ only the built-in theme and layout - until the user turns them back on.
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The city
   name comes from Android's own Geocoder.
 - `Media` follows the active media session for the player card and the mini player, and remembers the
-  app that played music last so the play button has somewhere to go when nothing is playing.
+  app that played music last so the play button has somewhere to go when nothing is playing. The cards
+  read the metadata and state it holds from the session's callbacks, not the session itself, and
+  `MediaProgress` works out the position from the last reported position and speed as a pure rule.
 - `NotifListener` is a notification listener service used for exactly two things: media sessions and
-  the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. `NotifText` picks the distance
+  the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. A repost of the notification
+  whose instruction `Nav` holds is read on its own, and redraws the cards only when its text changed.
+  The active notifications are gone through, in the system's order, only when the listener connects,
+  when a navigation app's notification is removed, when another navigation notification posts while
+  one is held, or when the held one no longer carries an instruction. `NotifText` picks the distance
   out of that notification text as a pure rule.
 - `Apps` loads the installed app list on a background thread, sorts it, categorises it and reloads it
   when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy made on that
@@ -443,7 +449,10 @@ and nothing private. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) is the guide for a sec
 `test.sh` compiles and runs the pure rule classes only, because they hold the logic that is easiest to
 break and needs no device:
 
-- `NotifText` - picking the distance out of a navigation notification.
+- `NotifText` - picking the distance out of a navigation notification, and when two texts are the same.
+- `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
+- `MediaProgress` - the playback position from the last reported position, speed and state, and which
+  states show as playing.
 - `GpsSpeed` - when a fix counts as a speed.
 - `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
   when a network comes up, age and disk trimming.

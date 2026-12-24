@@ -29,6 +29,11 @@ public final class Nav {
         listeners.remove(l);
     }
 
+    /** True when the instruction now held is already this one, so a repost needs no redraw. */
+    public static boolean unchanged(String p, String s, String f) {
+        return active && NotifText.same(primary, p) && NotifText.same(secondary, s) && NotifText.same(footer, f);
+    }
+
     public static void set(String p, String s, String f, Bitmap i, PendingIntent o) {
         active = true;
         primary = p;
