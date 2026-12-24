@@ -468,7 +468,8 @@ and nothing private. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) is the guide for a sec
 `test.sh` compiles and runs the pure rule classes only, because they hold the logic that is easiest to
 break and needs no device:
 
-- `NotifText` - picking the distance out of a navigation notification, and when two texts are the same.
+- `NotifText` - picking the distance out of a navigation notification, when two texts are the same, and that
+  a trip text too long for its box loses its other parts before its arrival time.
 - `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
   states show as playing.

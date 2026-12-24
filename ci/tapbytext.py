@@ -4,10 +4,9 @@
 The app draws its whole interface itself with no resource-ids, so the only stable
 handle is the visible text. Some controls are icons with no visible label and are
 carried by a content description instead, so a description counts as a match too;
-that is how the menu on Home is tapped, since design A puts it across the top as
-icons. The tap point comes from the hierarchy that is actually
-on screen, so this script does not care about the 1280x720 stage scale or about
-whether the system bars are present.
+that is how the menu is tapped, since the shell's buttons are icons. The tap point
+comes from the hierarchy that is actually on screen, so this script does not care
+about the 1280x720 stage scale or about whether the system bars are present.
 
 The other screen checks import dump, nodes and norm from here.
 

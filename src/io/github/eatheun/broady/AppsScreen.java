@@ -29,7 +29,6 @@ import io.github.eatheun.broady.cards.MiniPlayer;
 import io.github.eatheun.broady.cards.Shortcuts;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Ui;
 
 /** The All Apps screen: search, category tabs, a paged grid and the mini player, under the shell the layout places.
