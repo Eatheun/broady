@@ -49,7 +49,7 @@ is also the cheapest to draw; make them differ and it is a gradient.
 |---|---|---|---|
 | `text` | `#14161A` | `#F2F3F6` | Titles, values and icons that matter now: the speed, the time, the turn, the player buttons. |
 | `text-2` | `#4A5160` | `#B5BAC5` | Second lines and quiet icons: the artist, the date, the shell's icons, the weather icon. |
-| `text-3` | `#6B7280` | `#8C929E` | The faintest text and icons: the version in Settings, hints, a track without a cover. By night also the bar and the cards in the layout previews. |
+| `text-3` | `#6B7280` | `#8C929E` | The faintest text and icons: the version in Settings, hints, a track without a cover. By night, and in high contrast, also the bar and the cards in the layout previews. |
 
 ### Accent
 
