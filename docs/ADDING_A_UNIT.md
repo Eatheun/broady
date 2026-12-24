@@ -46,9 +46,8 @@ A unit that keeps a preference file of its own, as `NwdUnit` keeps `volume`, ope
 `Prefs.get`, and adds its name to `HomeActivity.START_PREFS` when Home reads it while it is built, so
 it is loaded off the main thread at start.
 `LocalAdb` runs a command over the unit's own ADB on 127.0.0.1:5555, which needs no computer. Broady
-runs one to switch the home screen, and an approved custom card can run one through its `broady`
-bridge, only with its own system-command approval or while developer mode is on, with USB
-debugging on, and at most 256 characters long. No other app can start one.
+runs one to switch the home screen, and a custom card can run one under the conditions in
+[ARCHITECTURE.md](ARCHITECTURE.md#units). No other app can start one.
 
 `Repair` is the interface for a fix offered in Settings, such as a GPS repair.
 Both units return an empty list today, and Settings does not read `repairs()` yet: the first repair must

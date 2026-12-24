@@ -47,8 +47,8 @@ changes visibility, so there is no activity transition and no second activity to
 
 Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
 preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json` and
-`tiles.json`, and the custom cards that layout names, checked. Until they are in, the window shows a plain backdrop in the built-in light theme's window
-colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
+`tiles.json`, and, with Advanced on, the custom cards that layout names, checked. Until they are in,
+the window shows a plain backdrop in the built-in light theme's window colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
 those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
 that draws Home, and Broady reports that frame to Android with `reportFullyDrawn`, which logs it as
 `Fully drawn`; `ci/perf.sh` times cold starts to it. All Apps, Settings and their shell are built on
@@ -60,7 +60,8 @@ unit's own locale changes, the stage is rebuilt from scratch with only the scree
 others are built on their next visit. Showing or hiding the speedometer, changing the speed unit and
 saving a custom card's file rebuild only Home, now if it is up or else on its next visit; changing
 the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
-is on the start edge. That is cheap because building a
+is on the start edge. The Advanced switch rebuilds Settings, and Home on its next visit; opening or
+closing the Permissions page rebuilds only Settings. That is cheap because building a
 screen is only adding views, and it keeps the code free of incremental-update bugs.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
@@ -462,10 +463,10 @@ in a debug build only too; a release build gets a class of that name that does n
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
   computer; it speaks the ADB wire protocol and its authentication is adapted from KlikDash's
-  `Tweaks.java`. Broady runs a system command to switch the home screen, and an approved custom card
-  can run one through its `broady` bridge, only with its own system-command approval or while
-  developer mode is on, with USB debugging on, and at most 256 characters long. No other app can
-  start one.
+  `Tweaks.java`. Broady runs a system command to switch the home screen, and, with Advanced on, an
+  approved custom card can run one through its `broady` bridge, only with its own system-command
+  approval or while developer mode is on, with USB debugging on, and at most 256 characters long. No
+  other app can start one.
 - `HomeSwitch` keeps the parts every unit shares: reading a property, Android's home app dialog, the
   dialogs around a failed attempt, and the Android home settings.
 

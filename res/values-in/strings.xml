@@ -140,7 +140,7 @@
     <string name="action_copy_unit_report">Salin laporan unit</string>
     <string name="toast_report_copied">Laporan unit disalin</string>
 
-    <!-- Settings screen: language, units, accessibility -->
+    <!-- Settings screen: language, accessibility, Permissions, Advanced -->
     <string name="settings_lang_title">Bahasa</string>
     <string name="lang_follow">Ikuti headunit</string>
     <string name="settings_textsize_title">Ukuran teks</string>

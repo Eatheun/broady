@@ -110,10 +110,10 @@ public final class CustomCards {
     private static boolean markingCrashes;
 
     /**
-     * Start marking crashes, and enter recovery mode when Broady has crashed again and again. Called once, before the
-     * first build, so a crashing custom file cannot lock the user out of the dash. Only a crash counts: a run that
-     * ends without one, however short, leaves nothing behind, so short trips and Android closing Broady for memory
-     * never turn the custom files off.
+     * Start marking crashes, settle where the Advanced switch starts the first time there is one, and enter recovery
+     * mode when Broady has crashed again and again. Called once, before the first build, so a crashing custom file
+     * cannot lock the user out of the dash. Only a crash counts: a run that ends without one, however short, leaves
+     * nothing behind, so short trips and Android closing Broady for memory never turn the custom files off.
      */
     public static void startup(Context c) {
         markCrashes(c);
@@ -201,11 +201,10 @@ public final class CustomCards {
 
     /**
      * The checked card for {@code id}, or null when Advanced is off, which reads no file, there is no such folder,
-     * recovery mode is on, the files are
-     * broken and there is no last working version to fall back to, or the version to show stopped responding. When a
-     * new version is broken, the last working one is returned and a message says which file and line is wrong. A
-     * card that loads here is not yet approved: {@link CustomCard} asks, and {@link #state} decides every call from
-     * then on.
+     * recovery mode is on, the files are broken and there is no last working version to fall back to, or the version
+     * to show stopped responding. When a new version is broken, the last working one is returned and a message says
+     * which file and line is wrong. A card that loads here is not yet approved: {@link CustomCard} asks, and
+     * {@link #state} decides every call from then on.
      */
     public static synchronized CardStore.Loaded load(Context c, String id) {
         if (!Ui.advanced(c)) {

@@ -142,7 +142,7 @@
     <string name="action_copy_unit_report">Copy unit report</string>
     <string name="toast_report_copied">Unit report copied</string>
 
-    <!-- Settings screen: language, units, accessibility -->
+    <!-- Settings screen: language, accessibility, Permissions, Advanced -->
     <string name="settings_lang_title">Language</string>
     <string name="lang_follow">Follow unit</string>
     <string name="settings_textsize_title">Text size</string>

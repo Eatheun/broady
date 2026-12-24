@@ -89,12 +89,12 @@ still send them off the unit (see [What a card can reach](#what-a-card-can-reach
 `system-commands` is a second approval with its own plain warning, separate from the permission list. "Not now"
 on that warning approves the card without system commands: its other permissions work, and every system command
 is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Advanced,
-Developer mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css` and
-`layout.json`, so the built-in look is used - until a tap on the Custom cards row in Settings, which shows while
-recovery mode is on even with Advanced off, switches them back on. It comes on at the start after Broady
-crashed three times within ten minutes, or with a long press on the Custom cards row in Settings, Advanced. Only a real crash,
-an uncaught exception, counts: a run that ends without one, however short, such as a short trip or Android closing
-Broady for memory, counts for nothing.
+Developer mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css`,
+`layout.json` and `tiles.json`, so the built-in look is used and the map has no tiles - until a tap on the Custom
+cards row in Settings, which shows while recovery mode is on even with Advanced off, switches them back on. It
+comes on at the start after Broady crashed three times within ten minutes, or with a long press on the Custom cards
+row in Settings, Advanced. Only a real crash, an uncaught exception, counts: a run that ends without one, however
+short, such as a short trip or Android closing Broady for memory, counts for nothing.
 
 ## The `broady` interface
 
@@ -135,8 +135,8 @@ the page is told the result through `broadyResult`.
 ## Files and hot loading
 
 Saving a file reloads the card without a restart; files in subfolders are watched too. The cards folder is watched
-while the layout names a custom card, even one that is not on screen, so fixing a card whose first version is
-broken, or one that was dropped, brings it back. Before a new version is shown it is copied into Broady's private
+while Advanced is on and the layout names a custom card, even one that is not on screen, so fixing a card whose
+first version is broken, or one that was dropped, brings it back. Before a new version is shown it is copied into Broady's private
 storage and the copy is checked: `card.json` must read and carry the folder's id, and `index.html`, the scripts
 and styles written inside it, and every script and style sheet of the card it loads must exist and balance
 (strings, regular expressions, comments, brackets and tags; end tags HTML lets a page leave out, such as `</li>` or
