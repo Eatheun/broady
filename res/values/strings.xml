@@ -58,7 +58,7 @@
     <string name="replace_which">Replace which shortcut?</string>
     <string name="shortcut_empty">Empty</string>
     <string name="shortcut_not_on_card">%1$s (not on the Shortcuts card)</string>
-    <string name="sort_az">Sort A-Z, recent first</string>
+    <string name="sort_az">A-Z, recent first</string>
     <string name="sort_most_used">Sort by most used</string>
     <string name="hidden_apps_count">Hidden apps (%1$d)</string>
     <string name="untick_to_show">Untick to show again</string>

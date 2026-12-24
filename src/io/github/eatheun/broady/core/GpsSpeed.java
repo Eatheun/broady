@@ -22,6 +22,6 @@ public final class GpsSpeed {
      * speed is unknown, as in a tunnel, and the car counts as moving.
      */
     public static boolean parked(boolean hasSpeed, boolean gps, long ageMs, float metresPerSecond) {
-        return hasSpeed && gps && ageMs <= MAX_AGE_MS && kmh(true, true, ageMs, metresPerSecond) == 0;
+        return hasSpeed && gps && ageMs <= MAX_AGE_MS && kmh(hasSpeed, gps, ageMs, metresPerSecond) == 0;
     }
 }

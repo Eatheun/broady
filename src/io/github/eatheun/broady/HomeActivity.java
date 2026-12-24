@@ -653,7 +653,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             screen = s;
             return;
         }
-        final long began = SystemClock.uptimeMillis();
+        long began = SystemClock.uptimeMillis();
         boolean opened = s == Shell.APPS && screen != s;
         if (s != Shell.APPS && apps != null) apps.hideKeyboard();
         // Settings opens on its rows, so its Permissions page goes when it is left.
@@ -680,22 +680,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         }
         if (s == Shell.SETTINGS) settings.refresh();
         if (s == Shell.HOME && customDirty) refreshCustomCards();
-        if (opened && Log.isLoggable("BroadyApps", Log.DEBUG)) traceApps(began);
-    }
-
-    /**
-     * With {@code adb shell setprop log.tag.BroadyApps DEBUG}, log how long All Apps took from the tap to its first
-     * frame, building it included on its first visit; CI times it.
-     */
-    private void traceApps(final long began) {
-        final View v = apps;
-        v.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-            @Override public boolean onPreDraw() {
-                v.getViewTreeObserver().removeOnPreDrawListener(this);
-                Log.d("BroadyApps", "All Apps drawn after " + (SystemClock.uptimeMillis() - began) + " ms");
-                return true;
-            }
-        });
+        if (opened) apps.began = began;
     }
 
     @Override protected void onStart() {

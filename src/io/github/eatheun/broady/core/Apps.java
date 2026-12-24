@@ -66,6 +66,11 @@ public final class Apps {
             return key;
         }
 
+        /** The key, which {@link AppOrder} knows an app by. */
+        @Override public String toString() {
+            return key;
+        }
+
         public String pkg() {
             return cn.getPackageName();
         }
@@ -85,7 +90,6 @@ public final class Apps {
     private final List<Listener> listeners = new ArrayList<>();
     private List<App> all = Collections.emptyList();
     private boolean loaded, loading, again;
-    private int opens;
 
     public static Apps get(Context c) {
         if (instance == null) instance = new Apps(c.getApplicationContext());
@@ -188,11 +192,6 @@ public final class Apps {
         return prefs.getString("recent", "");
     }
 
-    /** Changes each time an app is opened from Broady, and with it the recent apps and the open counts. */
-    public int opens() {
-        return opens;
-    }
-
     /** The first app from a list of installed packages. */
     public App find(String... pkgs) {
         for (String p : pkgs) {
@@ -223,7 +222,6 @@ public final class Apps {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         if (!Env.start(c, i)) return false;
         prefs.edit().putInt("n:" + a.key(), count(a) + 1).putString("recent", AppOrder.opened(recent(), a.key())).apply();
-        opens++;
         return true;
     }
 

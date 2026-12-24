@@ -7,16 +7,11 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Function;
 
 /** The All Apps order: the apps opened last first, on a row of their own, then the rest A to Z. */
 public class AppOrderTest {
     private static List<String> apps(String... keys) {
         return new ArrayList<>(Arrays.asList(keys));
-    }
-
-    private static int order(List<String> apps, String recent, int max) {
-        return AppOrder.recentFirst(apps, Function.identity(), recent, max);
     }
 
     @Test public void theAppOpenedLastComesFirstAndOnlyOnce() {
@@ -37,25 +32,25 @@ public class AppOrderTest {
 
     @Test public void recentAppsLeadAndTheRestStaysAToZ() {
         List<String> a = apps("calendar", "camera", "maps", "radio", "waze");
-        assertEquals(2, order(a, "radio\ncamera", 6));
+        assertEquals(2, AppOrder.recentFirst(a, "radio\ncamera", 6));
         assertEquals(apps("radio", "camera", "calendar", "maps", "waze"), a);
     }
 
     @Test public void withNothingOpenedTheListIsAToZ() {
         List<String> a = apps("calendar", "camera", "maps");
-        assertEquals(0, order(a, "", 6));
+        assertEquals(0, AppOrder.recentFirst(a, "", 6));
         assertEquals(apps("calendar", "camera", "maps"), a);
     }
 
     @Test public void aRemovedOrFilteredAppTakesNoPlace() {
         List<String> a = apps("calendar", "maps", "waze");
-        assertEquals(1, order(a, "gone\nwaze", 6));
+        assertEquals(1, AppOrder.recentFirst(a, "gone\nwaze", 6));
         assertEquals(apps("waze", "calendar", "maps"), a);
     }
 
     @Test public void noMoreThanARowOfRecentApps() {
         List<String> a = apps("a", "b", "c", "d");
-        assertEquals(2, order(a, "d\nc\nb", 2));
+        assertEquals(2, AppOrder.recentFirst(a, "d\nc\nb", 2));
         assertEquals(apps("d", "c", "a", "b"), a);
     }
 

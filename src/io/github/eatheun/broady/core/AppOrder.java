@@ -1,7 +1,6 @@
 package io.github.eatheun.broady.core;
 
 import java.util.List;
-import java.util.function.Function;
 
 /**
  * The order of the All Apps grid: the apps opened last first, then the rest A to Z. Pure rules with no Android so they
@@ -28,14 +27,14 @@ public final class AppOrder {
 
     /**
      * Move the apps opened last to the front of {@code apps}, newest first and at most {@code max} of them; the others
-     * keep their order. Returns how many were moved.
+     * keep their order. An app's {@code toString} is its key. Returns how many were moved.
      */
-    public static <T> int recentFirst(List<T> apps, Function<T, String> key, String recent, int max) {
+    public static <T> int recentFirst(List<T> apps, String recent, int max) {
         int head = 0;
         for (String k : recent.split("\n")) {
             if (head == max) break;
             for (int i = head; i < apps.size(); i++) {
-                if (!key.apply(apps.get(i)).equals(k)) continue;
+                if (!apps.get(i).toString().equals(k)) continue;
                 apps.add(head++, apps.remove(i));
                 break;
             }

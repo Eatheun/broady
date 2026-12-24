@@ -4,14 +4,15 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.location.Location;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -40,7 +41,7 @@ import io.github.eatheun.broady.ui.Ui;
 /** The All Apps screen: search, category tabs, a paged grid and the mini player, under the shell the layout places.
  *  The shell is the one navigation, so there is no button back to Home here: the shell carries it.
  *  Nothing is typed while the car moves: search works only while GPS says it stands still ({@link Loc#parked}). */
-final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host, Loc.Listener {
+final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host, Loc.Listener, Runnable {
     private static final int[] TAB_CAT = {-1, Apps.NAV, Apps.MEDIA, Apps.SYSTEM};
     private static final float TAB_W = 164;
 
@@ -50,19 +51,10 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private final AppGrid grid;
     private final AppGrid.Dots dots;
     private final TextView empty;
-    private final Handler h = new Handler(Looper.getMainLooper());
     private int tab;
-    /** {@link Apps#opens} when the list was last put in order. */
-    private int opens;
     private boolean visible;
-
-    /** Fixes can stop arriving, as in a tunnel: then nothing says the car is parked any more. */
-    private final Runnable stale = new Runnable() {
-        @Override public void run() {
-            allowSearch(Loc.get(getContext()).parked());
-            if (visible) h.postDelayed(this, 2000);
-        }
-    };
+    /** When a visit began, in uptime and before the screen was built if it is the first one; 0 once a frame is drawn. */
+    long began;
 
     /** The content runs from {@code edge} to 24 short of the far edge. {@code topClear} and {@code bottomClear} are
      *  what a shell along the top or the bottom covers of the screen, else 0: the content is laid out below or above
@@ -101,7 +93,9 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         // Without this the landscape keyboard covers the whole screen with its own text box.
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         Ui.add(box, search, 64, 0, 300, 76);
-        setSearch(Loc.get(c).parked());
+        // Until the first visit asks whether the car is parked.
+        search.setEnabled(false);
+        search.setHint(c.getString(R.string.apps_search_parked));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
 
@@ -168,7 +162,9 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         refilter(true);
     }
 
+    /** Put the apps that match on the grid, in order; while the screen is hidden this waits for the next visit. */
     private void refilter(boolean resetPage) {
+        if (!visible) return;
         Apps apps = Apps.get(getContext());
         String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         int cat = TAB_CAT[tab], recent = 0;
@@ -182,9 +178,8 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             // Stable order: apps with the same open count stay in alphabetical order.
             Collections.sort(out, (x, y) -> Integer.compare(apps.count(y), apps.count(x)));
         } else if (q.isEmpty()) {
-            recent = AppOrder.recentFirst(out, Apps.App::key, apps.recent(), AppGrid.COLS);
+            recent = AppOrder.recentFirst(out, apps.recent(), AppGrid.COLS);
         }
-        opens = apps.opens();
         grid.setApps(out, recent, resetPage);
         empty.setVisibility(out.isEmpty() && apps.loaded() ? View.VISIBLE : View.GONE);
     }
@@ -192,19 +187,29 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     /** Switch search on or off when that changes; switched off, the keyboard goes and the whole list is back. */
     private void allowSearch(boolean on) {
         if (on == search.isEnabled()) return;
-        setSearch(on);
+        search.setEnabled(on);
+        search.setHint(getContext().getString(on ? R.string.apps_search_hint : R.string.apps_search_parked));
         if (on) return;
         hideKeyboard();
         if (search.length() > 0) search.setText("");
     }
 
-    private void setSearch(boolean on) {
-        search.setEnabled(on);
-        search.setHint(getContext().getString(on ? R.string.apps_search_hint : R.string.apps_search_parked));
-    }
-
     @Override public void onLocation(Location l) {
         allowSearch(Loc.get(getContext()).parked());
+    }
+
+    /** Every 2 s while shown: fixes can stop arriving, as in a tunnel, and then nothing says the car is parked. */
+    @Override public void run() {
+        onLocation(null);
+        if (visible) postDelayed(this, 2000);
+    }
+
+    /** The first frame of a visit logs how long the visit took to show; CI times it. */
+    @Override protected void dispatchDraw(Canvas c) {
+        super.dispatchDraw(c);
+        if (began == 0) return;
+        Log.i("Broady", "All Apps drawn, ms: " + (SystemClock.uptimeMillis() - began));
+        began = 0;
     }
 
     void hideKeyboard() {
@@ -306,17 +311,17 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         Apps.get(getContext()).add(this);
     }
 
-    /** Follow the speed only while the screen shows; back from an app opened here or on Home, that app now leads. */
+    /** Every visit starts on the first page, where the apps opened last lead. The speed is followed only while shown. */
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
         if (v == visible) return;
         visible = v;
         if (v) {
             Loc.get(getContext()).add(this);
-            stale.run();
-            if (opens != Apps.get(getContext()).opens()) refilter(true);
+            run();
+            refilter(true);
         } else {
-            h.removeCallbacks(stale);
+            removeCallbacks(this);
             Loc.get(getContext()).remove(this);
         }
     }

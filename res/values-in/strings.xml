@@ -56,7 +56,7 @@
     <string name="replace_which">Ganti pintasan mana?</string>
     <string name="shortcut_empty">Kosong</string>
     <string name="shortcut_not_on_card">%1$s (tidak di kartu Pintasan)</string>
-    <string name="sort_az">Urutkan A-Z, terbaru dulu</string>
+    <string name="sort_az">A-Z, terbaru dulu</string>
     <string name="sort_most_used">Urutkan paling sering dibuka</string>
     <string name="hidden_apps_count">Aplikasi tersembunyi (%1$d)</string>
     <string name="untick_to_show">Hapus centang untuk menampilkan lagi</string>

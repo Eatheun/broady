@@ -13,7 +13,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,10 +50,10 @@ public final class AppGrid extends FrameLayout {
     private PageListener pageListener;
     private VelocityTracker vt;
     private int page, pages = 1;
-    /** The apps on the grid, how many at their start are recent, and which pages have their cells. */
-    private List<Apps.App> apps = Collections.emptyList();
+    /** From {@link #setApps}: the apps on the grid, how many at their start are recent, and which pages have cells. */
+    private List<Apps.App> apps;
     private int head;
-    private boolean[] built = new boolean[1];
+    private boolean[] built;
     private float downX, downY, startTx;
     private boolean dragging;
 
@@ -93,16 +92,16 @@ public final class AppGrid extends FrameLayout {
         LayoutParams lp = (LayoutParams) strip.getLayoutParams();
         lp.width = Env.px(pageDesign) * pages;
         strip.setLayoutParams(lp);
-        if (reset || page >= pages) page = reset ? 0 : pages - 1;
+        page = reset ? 0 : Math.min(page, pages - 1);
         strip.animate().cancel();
         strip.setTranslationX(-page * pageWidth() * dir);
         buildPage(page);
         if (pageListener != null) pageListener.onPage(page, pages);
     }
 
-    /** Give a page its cells as it comes into view, if it exists and has none yet. */
+    /** Give a page its cells as it comes into view, unless it has them or is one past the last. */
     private void buildPage(int p) {
-        if (p < 0 || p >= pages || built[p]) return;
+        if (p == pages || built[p]) return;
         built[p] = true;
         for (int i = 0; i < apps.size(); i++) {
             int at = AppOrder.cell(i, head, COLS);
@@ -194,7 +193,7 @@ public final class AppGrid extends FrameLayout {
                     else if (tx < min) tx = min + (tx - min) / 3f;
                     strip.setTranslationX(tx * dir);
                     // The one or two pages in view.
-                    int first = (int) Math.floor(-tx / pageWidth());
+                    int first = (int) (-tx / pageWidth());
                     buildPage(first);
                     buildPage(first + 1);
                 }
