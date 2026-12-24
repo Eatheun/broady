@@ -17,15 +17,15 @@ public final class BreakoutGame implements ArcadeGame {
 
     @Override public void picture(Canvas c, float w, float h) {
         Pen pen = new Pen();
-        float pad = 14, gap = 8, bw = (w - 2 * pad - 9 * gap) / 10, bh = Math.min(24, (h * 0.5f) / 5 - gap);
+        float pad = 14, gap = 8, bw = (w - 2 * pad - 9 * gap) / 10, step = Math.min(32, h * 0.1f), bh = step * 0.75f;
         // The wall with a hole in the middle of it.
         for (int i = 0; i < 50; i++) {
             int col = i % 10, row = i / 10;
             if (row > 1 && Math.abs(col - 4) < row) continue;
-            pen.box(c, pad + col * (bw + gap), pad + row * (bh + gap), bw, bh, 6, Ui.PIECE[ROW[row]]);
+            pen.box(c, pad + col * (bw + gap), pad + row * step, bw, bh, Math.min(6, bh / 3), Ui.PIECE[ROW[row]]);
         }
         pen.box(c, w * 0.42f, h - 26, 90, 12, 6, Ui.ACCENT);
-        pen.box(c, w * 0.56f - 9, h * 0.76f - 9, 18, 18, 9, Ui.TEXT);
+        pen.box(c, w * 0.56f - 9, h * 0.68f - 9, 18, 18, 9, Ui.TEXT);
     }
 
     static int color(int brick) {

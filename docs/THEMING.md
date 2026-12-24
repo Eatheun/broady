@@ -100,6 +100,19 @@ is also the cheapest to draw; make them differ and it is a gradient.
 | `map` | `#E6E8EB` | `#14161B` | The map with no tiles, and what the light parts of tiles are drawn in. *May be left out.* |
 | `map-ink` | `#4A5160D9` | `#B5BAC5E6` | What the dark parts of tiles are drawn in. Its alpha is how much of the tiles' own colour goes: `FF` leaves only these two colours, `00` leaves the tiles as they are. *May be left out.* |
 
+### The arcade
+
+What the games of the [arcade](ARCADE.md) draw their pieces in, on a card. All five may be left out. Keep them apart in
+brightness, not only in hue: Liquid Tubes tells its liquids apart by colour alone.
+
+| Rule | Day | Night | Colours |
+|---|---|---|---|
+| `piece-1` | `#1A5FD6` | `#4A8BFF` | The circle in Gem Swap, a row of bricks, a liquid. |
+| `piece-2` | `#A81C2A` | `#EE5A5A` | The square, a row of bricks, a liquid. |
+| `piece-3` | `#2FA373` | `#7FE8B0` | The triangle, a row of bricks, a liquid. |
+| `piece-4` | `#D97B00` | `#F0B030` | The diamond, a row of bricks, a liquid. |
+| `piece-5` | `#A06CF5` | `#D3A6FF` | The hexagon, and a row of bricks. |
+
 ### Corners, spacing and fonts
 
 These go in `both`, and none may be left out.

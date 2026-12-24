@@ -27,6 +27,8 @@ import android.widget.FrameLayout;
 import java.util.Locale;
 import java.util.Map;
 
+import io.github.eatheun.broady.arcade.ArcadeHost;
+import io.github.eatheun.broady.arcade.Scores;
 import io.github.eatheun.broady.cards.Clock;
 import io.github.eatheun.broady.cards.Shell;
 import io.github.eatheun.broady.cards.custom.CardStore;
@@ -67,6 +69,9 @@ import io.github.eatheun.broady.units.Units;
  * plain backdrop stays up, and all of that waits for the unlock ({@link UnlockWait}), and then, up to a limit, for the
  * shared storage the user's files are on ({@link StorageWait}).
  *
+ * <p>The arcade is the exception: it is there only while it is shown. It is built each time it is opened, beside the
+ * shell in window units, and taken off when it is left and when Broady is hidden, which also ends the game in it.
+ *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
 public final class HomeActivity extends Activity implements Shell.Nav {
@@ -79,13 +84,17 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      * Each is opened through {@link Prefs#get}, so none of them is looked up on disk again.
      */
     private static final String[] START_PREFS = {CustomCards.PREFS, "ui", "fix", "apps", "shortcuts", "weather", "media",
-        "volume", "firstrun"};
+        "volume", "firstrun", Scores.PREFS};
 
     private FrameLayout root, stage;
     private Shell sideShell;
     private HomeScreen home;
     private AppsScreen apps;
     private SettingsScreen settings;
+    /** The arcade while it is shown, else null. */
+    private ArcadeHost arcade;
+    /** The game that was open when the arcade was taken off to be built again, or null. */
+    private String game;
     private int screen = Shell.HOME, builtW, builtH;
     /**
      * How All Apps and Settings clear the side shell, in stage units: what of the stage it covers at the top or the
@@ -510,6 +519,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         dropHome();
         if (stage != null) root.removeView(stage);
         if (setup != null) root.removeView(setup);
+        dropArcade();
         dropSideShell();
         apps = null;
         settings = null;
@@ -610,7 +620,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      */
     private void ensureApps() {
         if (apps != null) return;
-        apps = new AppsScreen(this, contentEdge, topClear, bottomClear);
+        boolean tile = Ui.arcade(this) && !HomeScreen.shellItems(this, layoutUsed()).contains(LayoutFile.ARCADE);
+        apps = new AppsScreen(this, contentEdge, topClear, bottomClear, tile ? () -> go(Shell.ARCADE) : null);
         apps.setVisibility(View.GONE);
         stage.addView(apps, 0, Ui.at(off, 0, Ui.W, Ui.H));
     }
@@ -636,19 +647,51 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         if (sideShell != null) return;
         LayoutFile f = Look.layout(this, builtW, builtH);
         if (f == null || f.format != LayoutFile.GRID) {
-            sideShell = new Shell(this, this, LayoutFile.TOP, HomeScreen.MENU, right, Ui.W, LayoutFile.TOP_DEPTH);
+            sideShell = new Shell(this, this, LayoutFile.TOP, HomeScreen.shellItems(this, f), right, Ui.W,
+                    LayoutFile.TOP_DEPTH);
             Ui.add(stage, sideShell, 0, 0, Ui.W, LayoutFile.TOP_DEPTH);
         } else {
             LayoutFile.Card at = f.shell;
-            sideShell = new Shell(this, this, at.id, f.items, right, at.w, at.h);
-            sideShell.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Env.px(at.w), Env.px(at.h),
-                    Gravity.LEFT | Gravity.TOP);
-            lp.leftMargin = Env.px(right && LayoutFile.START.equals(at.id) ? Ui.screenW - at.x - at.w : at.x);
-            lp.topMargin = Env.px(at.y);
-            root.addView(sideShell, root.indexOfChild(stage) + 1, lp);
+            sideShell = new Shell(this, this, at.id, HomeScreen.shellItems(this, f), right, at.w, at.h);
+            boolean far = right && LayoutFile.START.equals(at.id);
+            overStage(sideShell, far ? Ui.screenW - at.x - at.w : at.x, at.y, at.w, at.h);
         }
         sideShell.setVisibility(View.GONE);
+    }
+
+    /** Put a view over the window in window units, just above the stage; x is from the left in every language. */
+    private void overStage(View v, float x, float y, float w, float h) {
+        v.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Env.px(w), Env.px(h), Gravity.LEFT | Gravity.TOP);
+        lp.leftMargin = Env.px(x);
+        lp.topMargin = Env.px(y);
+        root.addView(v, root.indexOfChild(stage) + 1, lp);
+    }
+
+    /**
+     * Build the arcade, if it is not up, with the game that was open when it was taken off to be built again. It fills
+     * what a format 2 shell leaves of the window, or the stage under a format 1 Home's shell.
+     */
+    private void ensureArcade() {
+        if (arcade != null) return;
+        LayoutFile f = layoutUsed();
+        if (f != null && f.format == LayoutFile.GRID) {
+            LayoutFile.Card at = f.area;
+            arcade = new ArcadeHost(this, at.w, at.h, game);
+            overStage(arcade, right ? Ui.screenW - at.x - at.w : at.x, at.y, at.w, at.h);
+        } else {
+            float s = Ui.stageScale(), top = LayoutFile.TOP_DEPTH * s, w = Ui.W * s, h = Ui.H * s;
+            arcade = new ArcadeHost(this, w, h - top, game);
+            overStage(arcade, (Ui.screenW - w) / 2, (Ui.screenH - h) / 2 + top, w, h - top);
+        }
+    }
+
+    /** Take the arcade off, if it is up, which ends the game in it. */
+    private void dropArcade() {
+        if (arcade == null) return;
+        game = arcade.open();
+        root.removeView(arcade);
+        arcade = null;
     }
 
     /** Take the side shell off, from the window or the stage, wherever it was put. */
@@ -716,7 +759,15 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         if (on == Ui.advanced(this)) return;
         Ui.setAdvanced(this, on);
         if (!on) CustomCards.setDeveloperMode(false);
-        rebuildSettings();
+        rebuildSideScreens();
+        rebuildHome();
+    }
+
+    /** The Arcade switch in Settings: the way into it, in the shell or among All Apps, comes or goes. */
+    void changeArcade(boolean on) {
+        if (on == Ui.arcade(this)) return;
+        Ui.setArcade(this, on);
+        rebuildSideScreens();
         rebuildHome();
     }
 
@@ -793,7 +844,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /**
      * Show a screen, building it first when it is not built or not up to date. Going anywhere else ends a wait for
-     * Home; asking for Home again while it waits changes nothing.
+     * Home; asking for Home again while it waits changes nothing, and asking for the arcade in a game goes to its list.
      */
     @Override public void go(int s) {
         if (!ready) {
@@ -802,7 +853,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             if (!homeCards.waiting) showHome(null);
         } else {
             homeCards.end();
-            if (fits()) show(s);
+            if (s == Shell.ARCADE && arcade != null) arcade.back();
+            else if (fits()) show(s);
             else build(s, null);
         }
     }
@@ -816,6 +868,12 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         if (s != Shell.SETTINGS && page != SettingsScreen.ROWS) {
             page = SettingsScreen.ROWS;
             dropSettings();
+        }
+        if (s == Shell.ARCADE) {
+            ensureArcade();
+        } else {
+            dropArcade();
+            game = null;
         }
         // Home carries its shell in its layout; the other screens carry the side shell.
         if (s == Shell.APPS) ensureApps();
@@ -862,9 +920,10 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      * and the pixels of the app icons. When Home is shown again, the map asks for its tiles again from the disk cache
      * or Broady's folder, and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a
      * hidden window, and the cards and All Apps stop their own timers when they are no longer seen
-     * (onVisibilityAggregated).
+     * (onVisibilityAggregated). The arcade is taken off whole, with the game in it; {@link #resume} builds it again.
      */
     private void letGo() {
+        dropArcade();
         int tiles = Tiles.letGo(), icons = Apps.letGo();
         Log.i(TAG, "hidden: let go of " + tiles + " map tiles and " + icons + " app icons");
     }
@@ -882,6 +941,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private void resume() {
         syncLocale();
         applyThemeIfAuto();
+        if (screen == Shell.ARCADE && arcade == null && !homeCards.waiting) go(Shell.ARCADE);
         Loc.get(this).start();
         Media.get(this).start();
         if (settings != null) settings.refresh();
@@ -902,7 +962,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     @Override public void onBackPressed() {
         if (page != SettingsScreen.ROWS) showPage(SettingsScreen.ROWS);
-        else if (screen != Shell.HOME) go(Shell.HOME);
+        else if (screen != Shell.HOME && (arcade == null || !arcade.back())) go(Shell.HOME);
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {

@@ -29,13 +29,15 @@ public final class ThemeFile {
         "field-top", "field-bottom", "over-top", "over-bottom",
         "button-top", "button-bottom", "side-top", "side-bottom",
         "select-top", "select-bottom", "select-fg", "chip", "window", "map", "map-ink", "on-accent",
+        "piece-1", "piece-2", "piece-3", "piece-4", "piece-5",
     };
     /**
      * The colour rules added after theme files were first written. A user's file may leave one out and then takes it
      * from the built-in look, so a file written before the rule came still reads; an {@code on-accent} left out beside a
      * night fill of the file's own is white ({@link #whiteOnOwnFill}). The built-in file must set them all.
      */
-    static final String[] ADDED = {"map", "map-ink", "on-accent"};
+    static final String[] ADDED = {"map", "map-ink", "on-accent", "piece-1", "piece-2", "piece-3", "piece-4",
+        "piece-5"};
     /**
      * The corner and spacing rules, in the {@code both} block. Every one must be set. These are the values the app
      * shares rather than every radius it draws: a card, a panel inside a card, and the edge the content of All Apps

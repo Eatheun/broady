@@ -1,0 +1,196 @@
+package io.github.eatheun.broady.arcade;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Nav;
+import io.github.eatheun.broady.ui.Ui;
+
+/**
+ * What stands beside every field: the name of the game, how to play it, its numbers and its buttons. While a route is
+ * on, the next turn takes the place of how to play, because the arcade covers the turn card on Home; the buttons stay
+ * where they are.
+ */
+final class GamePanel extends FrameLayout implements Table, Nav.Listener {
+    /** The panel's width, and its width on a screen narrower than {@link #WIDE}. */
+    private static final float SIDE = 360, THIN = 232, WIDE = 1200;
+    /** A panel lower than this has smaller numbers and, with a route on, no name. */
+    private static final float LOW = 520;
+    private static final float BUTTON = 76, GAP = 12, TURN_H = 100;
+
+    private final ArcadeRegistry.Entry entry;
+    private final ArcadeGame game;
+    private final Scores scores;
+    /** The margin inside, the room between the margins, the top of the upper row of buttons, and the turn's text width. */
+    private final float pad, room, buttons, words;
+    private final boolean thin, low;
+    private final TextView name, how, value, best;
+    /** The line and all numbers under it, which move down for the next turn. */
+    private final FrameLayout numbers, turn;
+    private final float numbersAt, turnAt;
+    private final ImageView arrow;
+    private final TextView far, road;
+    private View[] balls;
+    private TextView act;
+    private int shown;
+
+    static float width() {
+        return Ui.screenW < WIDE ? THIN : SIDE;
+    }
+
+    GamePanel(Context c, ArcadeRegistry.Entry e, ArcadeGame game, Scores scores, float w, float h, Runnable list) {
+        super(c);
+        entry = e;
+        this.game = game;
+        this.scores = scores;
+        thin = w < SIDE;
+        low = h < LOW;
+        pad = thin ? 16 : 24;
+        room = w - 2 * pad;
+        words = room - (thin ? 86 : 94);
+        buttons = h - pad - 2 * BUTTON - GAP;
+        setBackground(Ui.card());
+
+        float size = thin ? 32 : 40, y = low ? 14 : 20;
+        name = Ui.add(this, Ui.text(c, size, Ui.bold, Ui.TEXT), pad, y, room, size + 8);
+        GameList.name(name, e, size, room);
+        float under = y + size + 14, numbersH = low ? 120 : 164;
+        how = Ui.text(c, 24, Ui.regular, Ui.TEXT2);
+        how.setSingleLine(false);
+        float space = Math.max(0, buttons - under - numbersH);
+        boolean fits = Ui.fits(how, c.getString(e.how), 24, room, space);
+        if (fits) Ui.textIn(how, c.getString(e.how), 24, room, space);
+        how.measure(MeasureSpec.makeMeasureSpec(Env.px(room), MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED);
+        float howH = fits ? how.getMeasuredHeight() / Env.s : 0;
+        addView(how, Ui.at(pad, under, room, howH));
+        how.setVisibility(fits ? VISIBLE : GONE);
+
+        turnAt = low ? y : under + 8;
+        turn = Ui.add(this, new FrameLayout(c), pad, turnAt, room, TURN_H);
+        turn.setBackground(Ui.inner());
+        arrow = Ui.add(turn, new ImageView(c), 14, 24, 52, 52);
+        arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        arrow.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
+        far = Ui.add(turn, Ui.text(c, thin ? 34 : 36, Ui.bold, Ui.TEXT), thin ? 78 : 82, thin ? 28 : 8, words, 44);
+        road = Ui.add(turn, Ui.text(c, 32, Ui.regular, Ui.TEXT2), 82, 52, words, 40);
+        road.setVisibility(thin ? GONE : VISIBLE);
+
+        numbersAt = under + howH;
+        numbers = Ui.add(this, new FrameLayout(c), pad, numbersAt, room, numbersH);
+        numbers.setClipChildren(false);
+        View line = Ui.add(numbers, new View(c), 0, low ? 8 : 14, room, 2);
+        line.setBackgroundColor(Ui.LINE);
+        line.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        float at = low ? 14 : 32;
+        Ui.textIn(Ui.add(numbers, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 0, at, room, 32), c.getString(e.value), 24, room);
+        value = Ui.add(numbers, Ui.text(c, low ? 36 : 56, Ui.bold, Ui.TEXT), 0, at + 32, room, low ? 44 : 68);
+        best = Ui.add(numbers, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 0, at + (low ? 74 : 100), room, 32);
+
+        button(R.string.arcade_all, 0, buttons + BUTTON + GAP, room).setOnClickListener(v -> list.run());
+        float own = game.action() == 0 ? 0 : thin ? (room - GAP) / 2 : 130;
+        if (own > 0) {
+            act = button(game.action(), 0, buttons, own);
+            act.setOnClickListener(v -> game.onAction());
+            own += GAP;
+        }
+        button(thin && own > 0 ? R.string.arcade_new_short : R.string.arcade_new, own, buttons, room - own)
+                .setOnClickListener(v -> game.newGame());
+        value(0);
+        showRecord();
+    }
+
+    private TextView button(int label, float x, float y, float w) {
+        TextView b = Ui.add(this, Ui.text(getContext(), 24, Ui.medium, Ui.TEXT), pad + x, y, w, BUTTON);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(Ui.field(26));
+        Ui.textIn(b, getContext().getString(label), 24, w - 16);
+        Ui.pressable(b, 26);
+        return b;
+    }
+
+    /** The number the panel shows. */
+    int value() {
+        return shown;
+    }
+
+    @Override public void value(int n) {
+        shown = n;
+        Ui.textIn(value, scores.number(n), low ? 36 : 56, thin || balls == null ? room : room - 130);
+    }
+
+    @Override public int record() {
+        return scores.record(entry.id);
+    }
+
+    @Override public void record(int n) {
+        if (n <= record()) return;
+        scores.record(entry.id, n);
+        showRecord();
+    }
+
+    private void showRecord() {
+        // The balls stand there on a thin panel.
+        boolean up = record() > 0 && !(thin && balls != null);
+        best.setVisibility(up ? VISIBLE : GONE);
+        if (up) Ui.textIn(best, getContext().getString(entry.record, scores.number(record())), 24, room);
+    }
+
+    /** The balls stand beside the score, or under it on a thin panel. */
+    @Override public void left(int n, int all) {
+        Context c = getContext();
+        if (balls == null) {
+            balls = new View[all];
+            float x = thin ? 0 : room - 38 * all + 8, y = low ? 90 : thin ? 136 : 84;
+            if (!thin) {
+                Ui.textIn(Ui.add(numbers, Ui.text(c, 24, Ui.regular, Ui.TEXT2), x, low ? 14 : 32, 38 * all, 32),
+                        c.getString(R.string.arcade_balls), 24, 38 * all - 8);
+            }
+            for (int i = 0; i < all; i++) balls[i] = Ui.add(numbers, new View(c), x + i * 38, y, 26, 26);
+            showRecord();
+        }
+        for (int i = 0; i < all; i++) {
+            GradientDrawable dot = Ui.round(i < n ? Ui.TEXT : Ui.alpha(Ui.TEXT, 0), -1);
+            dot.setStroke(Env.px(3), i < n ? Ui.TEXT : Ui.TEXT3);
+            balls[i].setBackground(dot);
+        }
+        balls[0].setContentDescription(Ui.spoken(c.getString(R.string.arcade_balls), scores.number(n)));
+    }
+
+    @Override public void action(boolean on) {
+        act.setEnabled(on);
+        act.setTextColor(on ? Ui.TEXT : Ui.TEXT3);
+    }
+
+    @Override public void onNavChanged() {
+        boolean on = Nav.active;
+        turn.setVisibility(on ? VISIBLE : GONE);
+        how.setVisibility(on || how.length() == 0 ? GONE : VISIBLE);
+        name.setVisibility(on && low ? GONE : VISIBLE);
+        numbers.setTranslationY(on ? Ui.pxf(turnAt + TURN_H - numbersAt) : 0);
+        if (!on) return;
+        if (Nav.icon != null) arrow.setImageBitmap(Nav.icon);
+        else arrow.setImageResource(R.drawable.ic_turn);
+        Ui.textIn(far, Nav.primary, thin ? 34 : 36, words);
+        Ui.textIn(road, Nav.secondary == null ? "" : Nav.secondary, 32, words);
+        turn.setContentDescription(Ui.spoken(Nav.primary, Nav.secondary, Nav.footer));
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        Nav.add(this);
+        onNavChanged();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        Nav.remove(this);
+        super.onDetachedFromWindow();
+    }
+}

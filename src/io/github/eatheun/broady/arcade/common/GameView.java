@@ -21,7 +21,8 @@ public abstract class GameView extends FrameLayout implements Choreographer.Fram
     protected final Pen pen = new Pen();
     /** The size of the field in units. */
     protected final float w, h;
-    private boolean running;
+    /** The game wants frames, and they run. */
+    private boolean wanted, running;
     private long last;
 
     protected GameView(Context c, float w, float h) {
@@ -32,13 +33,24 @@ public abstract class GameView extends FrameLayout implements Choreographer.Fram
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
     }
 
-    /** Start or stop the frames. */
+    /** Start or stop the frames. While a dialog or another app has the front they wait, and go on after it. */
     public final void run(boolean on) {
+        wanted = on;
+        frames();
+    }
+
+    private void frames() {
+        boolean on = wanted && hasWindowFocus();
         if (on == running) return;
         running = on;
         last = 0;
         if (on) Choreographer.getInstance().postFrameCallback(this);
         else Choreographer.getInstance().removeFrameCallback(this);
+    }
+
+    @Override public final void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        frames();
     }
 
     @Override public final void doFrame(long now) {

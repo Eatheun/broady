@@ -81,7 +81,8 @@ the foundation budgets hold.
 
 **Later and opt-in:** import and export of a whole config (one file,
 from Advanced, run only when pressed); a catalogue of configs other
-owners share; the arcade (parked only); AI.
+owners share; the arcade, small games for passengers, which run
+at any speed and keep the next turn in view; AI.
 
 A change aligns when it makes the glance faster, the touch surer,
 the start quicker or the memory smaller and proves it with a number,

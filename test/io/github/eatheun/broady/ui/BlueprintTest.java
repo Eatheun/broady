@@ -218,6 +218,31 @@ public class BlueprintTest {
         near("clock down the side", 64, LayoutFile.length("clock", false));
     }
 
+    /**
+     * The arcade's button is there only while the arcade is on, right after All Apps, and only on a shell with room
+     * for one more: it never makes a layout unusable.
+     */
+    @Test public void theArcadeIsShownWhenItIsOnAndFits() throws IOException {
+        for (String name : new String[] {"solid", "dock", "column"}) {
+            for (int[] size : new int[][] {{1280, 720}, {1280, 672}}) {
+                LayoutFile f = at(read("res/raw/" + name + ".json"), size[0], size[1]);
+                assertNull(f.error);
+                List<String> on = f.shown(true), off = f.shown(false);
+                assertFalse(name, off.contains("arcade"));
+                assertEquals(name, on.indexOf("apps") + 1, on.indexOf("arcade"));
+                assertEquals(name, off.size() + 1, on.size());
+            }
+        }
+        LayoutFile small = at(read("res/raw/column.json"), 1024, 600);
+        assertNull(small.error);
+        assertEquals("628 units of items on 600", small.shown(false), small.shown(true));
+        // Nothing but the arcade makes way: a shell too long without it is refused, as ever.
+        String full = "\"home\", \"apps\", \"arcade\", \"settings\", \"maps\", \"maps\", \"maps\", \"maps\"";
+        assertNull(at(file("{\"edge\": \"start\", \"items\": [" + full + "]}", "", ""), 1280, 600).error);
+        assertEquals("needs 640 units for its shell items, more than 600",
+                at(file("{\"edge\": \"start\", \"items\": [" + full + ", \"maps\"]}", "", ""), 1280, 600).error);
+    }
+
     /** The first variant the screen is no wider than replaces the shell, panels and cards it gives, and keeps the rest. */
     @Test public void aVariantReplacesWhatItGivesOnNarrowerScreens() {
         String text = file(TOP, card("turn", 1, 1, 4, 3), ", \"backdrop\": \"map\", \"variants\": ["

@@ -66,7 +66,14 @@ jobs:
           echo "OK: the APK contains no test classes"
 
   screenshots:
-    name: Emulator screenshots
+    # Two jobs of their own, each on a fresh emulator, with the same build: the screens, and the arcade.
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Emulator screenshots, script: screenshots.sh, artifact: screenshots, path: "shots/*.png"}
+          - {name: Arcade checks, script: arcade.sh, artifact: arcade, path: "perf-out/*"}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -85,14 +92,14 @@ jobs:
           yes | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
 
-      # Only this job's APK has the right-to-left test language. It is added the way any language is: one copied file.
+      # Only these jobs' APK has the right-to-left test language. It is added the way any language is: one copied file.
       - name: Add the right-to-left test language
         run: |
           set -euo pipefail
           mkdir res/values-ar-rXB
           sed 's|\(name="language_name">\)[^<]*|\1ar-XB|' res/values/strings.xml > res/values-ar-rXB/strings.xml
 
-      # A debug build, so ci/screenshots.sh can fail on StrictMode violations at start and resume; a plain build has no StrictMode code.
+      # A debug build, so both scripts can fail on StrictMode violations; a plain build has no StrictMode code.
       - name: Build APK
         run: |
           set -euo pipefail
@@ -110,7 +117,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Screenshots on an Android 10 emulator
+      - name: ${{ matrix.name }} on an Android 10 emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 29
@@ -118,14 +125,14 @@ jobs:
           target: google_apis
           profile: pixel
           emulator-build: "17187113"
-          script: bash ci/screenshots.sh
+          script: bash ci/${{ matrix.script }}
 
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: screenshots
-          path: shots/*.png
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
           if-no-files-found: warn
           retention-days: 14
 

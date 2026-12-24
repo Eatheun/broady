@@ -85,14 +85,18 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   own screens. Last, boot the emulator again with location off, and fail unless Home comes up drawing
   the map at the fix saved before.
 - Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
-  start, memory on Home and hidden, view count, frames while parked, janky frames during a scripted
+  start, memory on Home, hidden and with each arcade game open, view count, frames while parked, janky frames during a scripted
   drive with and without music and navigation, CPU ticks of Broady and of `system_server` during the
   drive with them, and APK size. Fail when memory, the view count, the map's frames while parked or
   APK size is over its budget in `ci/perf-budgets`, or when Broady, hidden behind Settings, lets go
-  of no map tiles; the start times, all frames while parked, janky frames and the CPU ticks are
+  of no map tiles, or leaving the arcade keeps a view; the start times, memory in the arcade, all frames while parked, janky frames and the CPU ticks are
   printed as report-only, because the emulator on GitHub's runners is too slow and noisy for a
   timing budget. Run it locally the same way, against a running emulator set up as the header of
   `ci/perf.sh` describes.
+- Check the arcade on an emulator of its own with `ci/arcade.sh`, with the same build as the screenshots: take the
+  list and each game in the middle of play in every language and look and at 1024x600, and fail when the arcade shows
+  before it is switched on, when leaving a game keeps a view of it, when something draws while nothing moves, or when
+  StrictMode reports disk work.
 - Check All Apps on an emulator of its own with `ci/drawer.sh`: print how long it takes to open, and
   fail when a page is built before it is shown, when an app just opened does not lead the grid or the
   search results, or when search takes text while the car moves or its speed is unknown.

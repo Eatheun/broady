@@ -1,104 +1,129 @@
 package io.github.eatheun.broady.arcade.match3;
 
-import static org.junit.Assert.*;
-
-import java.util.Random;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.util.Random;
+
 public class Match3BoardTest {
-    private static Match3Board board(int[][] cells) {
-        return new Match3Board(cells.length, cells[0].length, 5, cells);
+    /** A board from its rows, a digit for each piece. */
+    private static Match3Board board(String... rows) {
+        Match3Board b = new Match3Board(rows[0].length(), rows.length);
+        for (int i = 0; i < b.cell.length; i++) b.cell[i] = rows[i / b.cols].charAt(i % b.cols) - '0';
+        return b;
     }
 
-    @Test public void swapMakesMatchAndClears() {
-        // Row 0 is 0,0,1 and row 1 has a 0 under the 1: swapping makes 0,0,0.
-        int[][] cells = {
-            {0, 0, 1, 2, 3, 4, 0, 1},
-            {2, 3, 0, 4, 1, 2, 3, 4},
-            {3, 4, 2, 0, 3, 4, 1, 2},
-            {4, 1, 3, 2, 4, 0, 2, 3},
-            {1, 2, 4, 3, 0, 1, 4, 0},
-            {2, 0, 1, 4, 2, 3, 0, 1},
-            {3, 1, 2, 0, 1, 4, 2, 3},
-            {4, 2, 3, 1, 3, 0, 4, 2},
-        };
-        Match3Board b = board(cells);
-        assertFalse(b.hasMatch());
-        assertTrue(b.canSwap(0, 2, 1, 2));
-        int[] cleared = new int[1];
-        assertTrue(b.tryMove(0, 2, 1, 2, new Random(1), cleared));
-        assertEquals(3, cleared[0]);
-        assertFalse(b.hasMatch());
-    }
+    /** New pieces that come in this order, over and over. */
+    private static Random next(int... kinds) {
+        return new Random() {
+            private int n;
 
-    @Test public void swapWithoutMatchSwapsBack() {
-        Match3Board b = Match3Board.random(new Random(42));
-        // Find a neighbouring pair whose swap makes no match.
-        outer:
-        for (int r = 0; r < b.rows(); r++)
-            for (int c = 0; c < b.cols(); c++) {
-                if (c + 1 < b.cols() && !b.canSwap(r, c, r, c + 1)) {
-                    int a = b.get(r, c), d = b.get(r, c + 1);
-                    int[] cleared = new int[1];
-                    assertFalse(b.tryMove(r, c, r, c + 1, new Random(1), cleared));
-                    assertEquals(a, b.get(r, c));
-                    assertEquals(d, b.get(r, c + 1));
-                    assertEquals(0, cleared[0]);
-                    break outer;
-                }
+            @Override public int nextInt(int bound) {
+                return kinds[n++ % kinds.length];
             }
-    }
-
-    @Test public void cascadeClearsAndRefills() {
-        int[][] cells = {
-            {0, 0, 0, 2, 3, 4, 0, 1},
-            {2, 3, 4, 0, 1, 2, 3, 4},
-            {3, 4, 2, 3, 4, 0, 1, 2},
-            {4, 1, 3, 2, 4, 0, 2, 3},
-            {1, 2, 4, 3, 0, 1, 4, 0},
-            {2, 0, 1, 4, 2, 3, 0, 1},
-            {3, 1, 2, 0, 1, 4, 2, 3},
-            {4, 2, 3, 1, 3, 0, 4, 2},
         };
-        Match3Board b = board(cells);
-        assertTrue(b.hasMatch());
-        int cleared = b.cascade(new Random(7));
-        assertTrue(cleared >= 3);
-        assertFalse(b.hasMatch());
     }
 
-    @Test public void randomBoardHasNoMatchAndAMove() {
-        for (int seed = 0; seed < 20; seed++) {
-            Match3Board b = Match3Board.random(new Random(seed));
-            assertFalse("seed " + seed, b.hasMatch());
-            assertTrue("seed " + seed, b.hasAnyMove());
+    @Test public void swapNeedsNeighboursThatLineUpThree() {
+        Match3Board b = board("0100", "2033", "1412");
+        assertTrue("0 comes up into the top row", b.canSwap(1, 5));
+        assertFalse("nothing lines up", b.canSwap(8, 9));
+        assertFalse("not neighbours", b.canSwap(0, 2));
+        assertFalse("the end of one row and the start of the next", b.canSwap(3, 4));
+        assertArrayEquals("asking changes nothing", board("0100", "2033", "1412").cell, b.cell);
+    }
+
+    @Test public void marksRowsColumnsAndBothAtOnce() {
+        Match3Board b = board("0001", "0232", "0414");
+        assertEquals("a row and a column that share a corner", 5, b.mark());
+        assertTrue(b.gone[0] && b.gone[1] && b.gone[2] && b.gone[4] && b.gone[8]);
+        assertEquals("two are not enough", 0, board("001", "122", "010").mark());
+    }
+
+    @Test public void piecesFallAndNewOnesComeIn() {
+        Match3Board b = board("12", "34", "00", "00", "00");
+        // Three of a kind down each column go.
+        assertEquals(6, b.mark());
+        b.drop(next(2, 1, 0));
+        assertArrayEquals(board("00", "11", "22", "12", "34").cell, b.cell);
+        assertArrayEquals("how far each came down", new int[] {3, 3, 3, 3, 3, 3, 3, 3, 3, 3}, b.fell);
+        assertFalse("the marks are gone", b.gone[4]);
+    }
+
+    @Test public void eachRoundOfACascadeIsWorthMore() {
+        // The row of 0 goes, the row of 1 stands under it, and what falls lines up again.
+        Match3Board b = board("112", "000", "221");
+        b.settle(next(1, 1, 1, 3, 4, 3, 2, 3, 4), 1);
+        assertEquals("nothing is lined up at rest", 0, b.mark());
+        assertTrue("more than the first three pieces alone: " + b.score, b.score > 3 * Match3Board.POINTS);
+        Match3Board one = board("312", "000", "421");
+        one.settle(next(3, 4, 0), 1);
+        assertEquals(3 * Match3Board.POINTS, one.score);
+        Match3Board third = board("312", "000", "421");
+        third.settle(next(3, 4, 0), 3);
+        assertEquals("a third round is worth three times as much", 9 * Match3Board.POINTS, third.score);
+    }
+
+    @Test public void aNewBoardHasNothingLinedUpAndAMove() {
+        for (int seed = 0; seed < 200; seed++) {
+            Match3Board b = Match3Board.random(new Random(seed), 3 + seed % 8, 3 + seed % 5);
+            assertEquals("seed " + seed, 0, b.mark());
+            assertTrue("seed " + seed, b.hasMove());
         }
     }
 
-    @Test public void noMoveBoardReshuffles() {
-        // (2r + c) % 5 has no run of three, and no single swap makes one: swapping neighbours
-        // only ever moves values by 1 or 2 in the pattern, never by 0.
-        int[][] cells = new int[8][8];
-        for (int r = 0; r < 8; r++)
-            for (int c = 0; c < 8; c++)
-                cells[r][c] = (2 * r + c) % 5;
-        Match3Board b = board(cells);
-        assertFalse(b.hasMatch());
-        assertFalse(b.hasAnyMove());
-        assertTrue(b.reshuffleIfNeeded(new Random(3)));
-        assertFalse(b.hasMatch());
-        assertTrue(b.hasAnyMove());
+    @Test public void aBoardWithNoMoveIsShuffled() {
+        Match3Board b = board("01234", "12340", "23401", "34012", "40123");
+        assertFalse(b.hasMove());
+        b.score = 70;
+        int[] kinds = new int[Match3Board.KINDS];
+        b.shuffle(new Random(1));
+        assertTrue(b.hasMove());
+        assertEquals(0, b.mark());
+        for (int kind : b.cell) kinds[kind]++;
+        assertArrayEquals("the same pieces, elsewhere", new int[] {5, 5, 5, 5, 5}, kinds);
+        assertEquals("the score stays", 70, b.score);
     }
 
-    @Test public void reshuffleKeepsBoardThatIsFine() {
-        Match3Board b = Match3Board.random(new Random(9));
-        assertFalse(b.reshuffleIfNeeded(new Random(9)));
+    @Test public void piecesThatAllowNoMoveAreDealtAgain() {
+        // No order of these nine lines up three, or could.
+        Match3Board b = board("001", "122", "334");
+        b.shuffle(new Random(1));
+        assertTrue(b.hasMove());
+        assertEquals(0, b.mark());
     }
 
-    @Test public void nonAdjacentSwapIsRefused() {
-        Match3Board b = Match3Board.random(new Random(5));
-        assertFalse(b.canSwap(0, 0, 0, 2));
-        assertFalse(b.canSwap(0, 0, 1, 1));
+    @Test public void aLongGameNeverStops() {
+        Random rnd = new Random(7);
+        Match3Board b = Match3Board.random(rnd, 10, 7);
+        for (int move = 0; move < 500; move++) {
+            int a = rnd.nextInt(b.cell.length), c = a % b.cols + 1 < b.cols ? a + 1 : a - 1;
+            if (!b.canSwap(a, c)) continue;
+            int before = b.score;
+            b.swap(a, c);
+            b.settle(rnd, 1);
+            if (!b.hasMove()) b.shuffle(rnd);
+            assertTrue(b.score >= before + 3 * Match3Board.POINTS);
+            assertTrue(b.hasMove());
+        }
+    }
+
+    @Test public void aGameIsReadBackOnTheSameSizeOnly() {
+        Match3Board b = Match3Board.random(new Random(3), 8, 6);
+        b.score = 1240;
+        Match3Board back = Match3Board.read(b.text(), 8, 6);
+        assertArrayEquals(b.cell, back.cell);
+        assertEquals(1240, back.score);
+        assertNull("another screen", Match3Board.read(b.text(), 10, 7));
+        assertNull(Match3Board.read(null, 8, 6));
+        assertNull(Match3Board.read("", 8, 6));
+        assertNull("a kind that does not exist", Match3Board.read("3x3,0,012340129", 3, 3));
+        assertNull("a score past any number", Match3Board.read("3x3,99999999999,012340123", 3, 3));
+        assertNull("something lined up", Match3Board.read("3x3,0,000123412", 3, 3));
     }
 }

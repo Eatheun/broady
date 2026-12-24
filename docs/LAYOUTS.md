@@ -116,6 +116,7 @@ mirrored with it, so the shell stays beside the same cards.
 | `settings` | The way to Settings. Required. | 76 | 76 |
 | `maps` | Opens the map app. | 76 | 76 |
 | `music` | Opens the music app. | 76 | 76 |
+| `arcade` | The way to the [arcade](ARCADE.md). It is there only while the arcade is switched on in Settings, Advanced, and only where the shell has 76 units left for it, so it never makes a layout unusable. Without it, a tile in All Apps opens the arcade. | 76 | 76 |
 | `clock` | The time, and the date along the top or bottom. | 180 | 64 |
 | `weather` | The weather now. | 200 | 76 |
 | `volume` | The volume. A tap opens its bar. | 76 | 76 |

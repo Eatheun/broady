@@ -72,13 +72,17 @@ public final class LayoutFile {
     private static final String[] GRID_CARDS = {"turn", "speed", "drive", "media", "shortcuts", "clock", "volume", "brightness"};
     private static final float[] MIN = {264, 100, 264, 140, 518, 200, 330, 220, 264, 248, 410, 280, 340, 90, 340, 90};
 
+    /** The item that opens the arcade. */
+    public static final String ARCADE = "arcade";
+
     /** The items every shell holds, since the shell is the only way to Home, All Apps and Settings. */
     private static final String[] NEEDED = {"home", "apps", "settings"};
     /**
      * The items a shell can hold. {@code favourites} is the 4 apps of the Shortcuts card, and {@code favourites:<n>}
-     * the first n of all six shortcuts' apps, 1 to 6, the card's before the rest.
+     * the first n of all six shortcuts' apps, 1 to 6, the card's before the rest. {@link #ARCADE} is there
+     * only when it can be ({@link #shown}).
      */
-    public static final String[] ITEMS = {"home", "maps", "music", "apps", "settings", "clock", "weather", "volume",
+    public static final String[] ITEMS = {"home", "maps", "music", "apps", "arcade", "settings", "clock", "weather", "volume",
         "brightness", "links", "favourites", "volume-down", "volume-up"};
     /**
      * One item's length along the shell; the clock's along a top or bottom shell and down a start one; the weather's
@@ -151,6 +155,31 @@ public final class LayoutFile {
         if ("clock".equals(item)) return wide ? CLOCK_WIDE : CLOCK_TALL;
         if (wide && "weather".equals(item)) return WEATHER_WIDE;
         return Math.max(1, favourites(item)) * SLOT;
+    }
+
+    /**
+     * What of {@code items} a shell {@code room} units long holds, along a top or bottom edge when {@code wide}: all
+     * of them, but {@link #ARCADE} only while the arcade is switched on and there is room for it. So a layout can name
+     * it and still load on a screen that is too small for one more button, where All Apps has the arcade instead.
+     */
+    public static List<String> shown(List<String> items, boolean arcade, boolean wide, float room) {
+        if (!items.contains(ARCADE) || arcade && Math.round(need(items, wide)) <= Math.round(room)) return items;
+        List<String> rest = new ArrayList<String>(items);
+        rest.removeAll(Collections.singleton(ARCADE));
+        return rest;
+    }
+
+    /** The items this layout's shell holds; see the other {@code shown}. */
+    public List<String> shown(boolean arcade) {
+        boolean wide = !START.equals(shell.id);
+        return shown(items, arcade, wide, wide ? shell.w : shell.h);
+    }
+
+    /** The length of a shell with these items, in units. */
+    private static float need(List<String> items, boolean wide) {
+        float need = 2 * SHELL_PAD;
+        for (String item : items) need += length(item, wide);
+        return need;
     }
 
     /** One card, a panel or the shell: what it is, and its place in units. */
@@ -417,9 +446,7 @@ public final class LayoutFile {
             }
             cards.add(c);
         }
-        float need = 2 * SHELL_PAD;
-        for (String item : p.items) need += length(item, wide);
-        float room = wide ? w : h;
+        float need = need(shown(p.items, false, wide, 0), wide), room = wide ? w : h;
         if (Math.round(need) > Math.round(room)) {
             throw no("needs " + Math.round(need) + " units for its shell items, more than " + Math.round(room));
         }

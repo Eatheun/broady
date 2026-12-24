@@ -28,7 +28,7 @@ adalah terjemahan pertamanya; lihat
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas) di bawah. Belum ada rilis yang dipublikasikan,
 jadi build APK dari sumbernya.
 
-Kode sudah dipecah menjadi `core`, `ui`, `cards`, dan `units`, dan kode khusus head unit berada di
+Kode sudah dipecah menjadi `core`, `ui`, `cards`, `units`, dan `arcade`, dan kode khusus head unit berada di
 satu tempat, yaitu `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) menjelaskan cara menambah
 head unit lain. Tema dan kartu khusus sudah dibangun: tema dan tata letak Home berasal dari berkas, dan
 kartu khusus adalah HTML, CSS, dan JavaScript dalam satu folder, dengan formatnya di
@@ -72,11 +72,18 @@ setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikannya
 satu layar.
 
 Sakelar Lanjutan di bawahnya mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
-yang bila ditekan lama mematikan semua berkas kustom, baris Mode pengembang yang melewati persetujuan
+yang bila ditekan lama mematikan semua berkas kustom, baris Arcade, baris Mode pengembang yang melewati persetujuan
 kartu sampai mulai ulang berikutnya, baris Debugging USB yang memberi peringatan selama USB debugging
 menyala, dan laporan unit. Selama mati, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
 berkas dan persetujuannya tetap disimpan. Unit yang sudah punya kartu yang disetujui atau folder kartu
 sebelum sakelar ini ada mulai dengan sakelar menyala.
+
+Baris Arcade menaruh tombol arcade di bilah, tepat setelah Semua Aplikasi, atau ubin di Semua Aplikasi bila
+bilahnya tidak muat. Arcade berisi tiga gim kecil untuk penumpang: Tukar Permata (jajarkan tiga), Pecah Bata,
+dan Tabung Cairan. Gim yang ditinggalkan menunggu dan bisa dilanjutkan nanti. Gimnya berjalan pada kecepatan
+berapa pun, dengan belokan berikutnya di sampingnya selama rute menyala. Pengemudi juga melihat layar ini, jadi
+periksa aturan tentang gim di dalam mobil di tempat Anda berkendara. Tidak ada bagian arcade yang dimuat sebelum
+dibuka; [docs/ARCADE.md](docs/ARCADE.md) menjelaskan cara kerjanya dan cara menambah gim.
 
 Baris Kartu kustom juga tampil, dengan Lanjutan mati, selama mode pemulihan menyala: setelah tiga kali
 crash dalam sepuluh menit, Broady mematikan semua berkas kustom, termasuk tema, tata letak, dan tile

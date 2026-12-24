@@ -1,85 +1,94 @@
-# Arcade
+# The arcade
 
-The arcade is a view of its own, opened from the Arcade button in the sidebar. It is never
-shown as live panels on the home screen. Games are built when the view opens and dropped when
-it closes, so the arcade costs nothing - no loaded game class, no view, no timer - while Broady
-is doing anything else.
+Three small games for passengers, on a screen of their own. The arcade is off until it is switched on in
+Settings, Advanced. Then it has a button in the shell, right after All Apps, or a tile first in All Apps
+when the layout's shell has no room for the button or does not name `arcade`
+([LAYOUTS.md](LAYOUTS.md)). It is never a live panel on Home.
 
-## The game interface
+The games are Gem Swap, Brick Break and Liquid Tubes. They were written for Broady from scratch: the names,
+the pieces and the drawing are its own, and a new game must keep to that too.
 
-Every game implements one interface, `arcade/ArcadeGame`:
+The games keep running while the car moves, because they are for passengers. They cover the turn card on Home,
+so while a route is on, the panel beside the game shows the next turn. The driver can see this screen too:
+many places have rules against games on a screen the driver can see while driving, so check the one where you
+drive.
 
-```java
-public interface ArcadeGame {
-    String id();                 // registry id, stable and unique
-    int titleRes();              // string resource with the game's title
-    View view(Context c);        // build the game's view, once, when opened
-    void onEnter();              // the view is on screen: start timers and animations here
-    void onExit();               // the view is being dropped: stop every timer and animation here
-    default void setDrivingPause(boolean paused) { }
-}
-```
+## What it costs
 
-`onExit` is called exactly once per `onEnter`, and it must leave nothing running: no Handler
-callbacks, no `Choreographer` frames, no threads, no receivers. The host removes the view and
-nulls its reference afterwards, and the activity also calls the host when it pauses, so a game
-is dropped when the arcade is left, when Home is shown, or when another app comes to the front.
+- **Closed, nothing.** No class of `arcade` is loaded and no view is there until the arcade is opened. Only its
+  preference file, `arcade`, is loaded with the others at start.
+- **Open, one game.** `ArcadeHost` holds the list or one game. Leaving a game, for the list, for another
+  screen or because Broady is hidden, saves it, tells it to exit and drops it with its view. The log says
+  `arcade: opened <id>` and `arcade: let go of <id>`.
+- **At rest, no frames.** Frames run only while something in a game moves, and they wait while a dialog or
+  another app has the front.
 
-`setDrivingPause` is called when `Loc` reports a speed above walking pace (more than
-5 km/h, see `arcade/common/DrivingPause`); a game that animates or takes input pauses while it
-is true, and the host shows a "Paused while driving" banner. With no GPS fix the speed reads 0
-and the game stays playable. The default does nothing, which is right for a game with no
-animation of its own.
+`ci/arcade.sh` checks this on an emulator, and `ci/perf.sh` prints the memory with each game open.
 
-## The registry
-
-`ArcadeHost` never names a game. `arcade/ArcadeRegistry` holds, per game, only an id, a class
-name and a title resource. The host reads the registry to draw the game list, and loads the
-game class with `Class.forName` only when that game is chosen. A game that throws while its
-view is built is refused and the list stays up.
-
-## Layout
+## The parts
 
 ```
 src/io/github/eatheun/broady/arcade/
-    ArcadeGame.java          the interface above
-    ArcadeRegistry.java      id, class name and title per game; loads a game on demand
-    ArcadeHost.java          the list, the title bar, speed polling and release
-    common/                  shared only by games that really use it
-        DrivingPause.java    the walking-pace rule (pure, tested)
-        GameView.java        Choreographer frame loop with preallocated paints
-    match3/                  Gem Swap
-        Match3Board.java     the rules: swap, match, cascade, reshuffle (pure, tested)
-        Match3Game.java      ArcadeGame, lifecycle only
-        Match3View.java      drawing and touch
-    breakout/                Brick Break
-        BreakoutRules.java   ball, paddle and bricks (pure, tested)
-        BreakoutGame.java
-        BreakoutView.java    static background drawn once into a bitmap
-    tubes/                   Liquid Tubes
-        TubeRules.java       pouring and solved rules (pure, tested)
-        TubeGame.java
-        TubeView.java
+    ArcadeGame.java      what every game implements
+    Table.java           what a game can say to the panel beside it
+    ArcadeRegistry.java  the games on offer: the one place that names them
+    ArcadeHost.java      the arcade's screen: the list, or a game with its panel
+    GameList.java        the cards to pick from
+    GamePanel.java       the name, the numbers, the buttons and the next turn
+    Session.java         the open game, from entering it to letting go of it (tested)
+    Scores.java          records, and games left half way
+    common/              what at least two games share
+        GameView.java    a field drawn and touched in units, with frames that run only when asked for
+        Pen.java         flat shapes and text on a canvas
+    match3/              Gem Swap: Match3Board has the rules (tested), Match3View the field
+    breakout/            Brick Break: BreakoutRules (tested), BreakoutView
+    tubes/               Liquid Tubes: TubeRules (tested), TubeView
 ```
 
-Put shared code in `common/` only when two games really share it; a rule used by one game
-stays in that game's folder, next to its view.
+`HomeActivity` knows only `ArcadeHost`. The host knows a game only as its entry in the registry and as an
+`ArcadeGame`. No game knows another. `ArcadeRegistryTest` fails when any of this stops being true.
 
-## Adding a game
+## The interface
 
-1. Make a folder under `arcade/`, e.g. `arcade/peggle/`. Put the pure rules in a class with no
-   Android imports and test it under `test/` (see CONTRIBUTING.md), and put the drawing and
-   touch in a view class. The `*Game` class implements `ArcadeGame` and does lifecycle only:
-   `view()` builds the view, `onEnter()` starts it, `onExit()` stops it completely.
-2. Keep the cost rules: paints, paths and rects are fields, no per-frame allocation, static
-   decoration drawn once into a bitmap, no full-screen bitmap beyond what the screen already
-   holds, no blur or per-frame shader work. No game class is loaded or view created until the
-   arcade opens.
-3. Add one entry to `ArcadeRegistry.ENTRIES` and one title string to `res/values/strings.xml`
-   (and every translation). Nothing else needs to change: the host, the release rules and the
-   driving pause come from the interface.
-4. Build and test with `./build.sh` and `./test.sh`, and check the game on the emulator in
-   the day and night themes, at the largest text size and in a right-to-left language.
+```java
+public interface ArcadeGame {
+    void picture(Canvas c, float w, float h);                             // the still picture in the list
+    View view(Context c, float w, float h, String kept, Table table);     // the field
+    void onEnter();                                                       // the field is on screen
+    void onExit();                                                        // it goes: stop everything
+    String save();                                                        // a text to carry on from, or null
+    void newGame();                                                       // the New game button
+    default int action() { return 0; }                                    // the label of one more button
+    default void onAction() { }                                           // that button was tapped
+}
+```
 
-The games shipped are originals written from scratch for Broady: Gem Swap, Brick Break and
-Liquid Tubes. Their names, pieces and art are Broady's own.
+The arcade makes a game with no arguments and asks it either for its picture or for its field. `view` gets the
+size of the field in units, which follows the screen: about 870 by 590 at 1280x720 and 640 by 570 at 1024x600
+beside a shell on the start edge. `kept` is what `save` returned when the game was last left, maybe on a screen
+of another size, or null. A game that cannot read it starts a new one.
+
+`onExit` is called once for each `onEnter`, after `save`, and must leave no timer, frame, thread or listener
+running. A game that throws in either is dropped all the same.
+
+`Table` is how a game fills the panel: `value` for the number it shows, `record` for the one that is kept,
+`left` for balls or lives, and `action` to switch its own button on or off. The game draws none of that itself.
+
+## Add a game
+
+1. Make a folder in `arcade`, such as `arcade/snake`. Put the rules in a class with no Android in it, with a
+   test under `test/`, and add that class to the list in `test.sh`.
+2. Draw the field in a class that extends `GameView`. Call `run(true)` when something starts to move and
+   `run(false)` when it rests. Everything in a frame reuses what is there: `Pen` holds the paint, the path and
+   the rectangle, so a drawing makes nothing. What does not change goes into a bitmap or a view of its own, no
+   larger than it needs to be.
+3. Take colours from `Ui`: `Ui.PIECE` has the five for pieces, which a theme can change
+   ([THEMING.md](THEMING.md#the-arcade)). Do not let colour alone tell two pieces apart where a mistake costs
+   the player something.
+4. Keep everything a finger must hit 76 units or larger and all text 24 or larger.
+5. Write `SnakeGame`, a `public final class` that implements `ArcadeGame`, and stop the frames in its `onExit`.
+6. Add one entry to `ArcadeRegistry.GAMES`, and its texts to `res/values/strings.xml` and every translation.
+   The `id` in the entry names what is saved, so it never changes.
+
+The list, the panel, saving, the record and letting go come with the interface. More than three games are
+reached by swiping the list sideways.

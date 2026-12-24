@@ -1,7 +1,7 @@
 {
   "format": 2,
   "name": "Solid",
-  "shell": { "edge": "top", "items": ["home", "maps", "music", "apps", "settings", "clock", "weather", "volume", "brightness", "links"] },
+  "shell": { "edge": "top", "items": ["home", "maps", "music", "apps", "arcade", "settings", "clock", "weather", "volume", "brightness", "links"] },
   "backdrop": "map",
   "home": [
     { "card": "turn", "col": 1, "row": 1, "cols": 3, "rows": 2 },

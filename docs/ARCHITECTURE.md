@@ -5,9 +5,10 @@ the vision, the principles and the scope are in [VISION.md](VISION.md).
 
 ## Shape
 
-One Android package root, `io.github.eatheun.broady`, with four sub-packages and no libraries: `core`
+One Android package root, `io.github.eatheun.broady`, with five sub-packages and no libraries: `core`
 (media, location, weather, apps), `ui` (the design units, the theme and the view builders), `cards`
-(the built-in cards) and `units` (one `Unit` per real head unit). The activity and the notification
+(the built-in cards), `units` (one `Unit` per real head unit) and `arcade` (small games, each in a folder
+of its own; see [ARCADE.md](ARCADE.md)). The activity and the notification
 listener stay in the root package, because the manifest names them and a firmware's default launcher
 setting follows the activity's name; the screens stay next to them. There is no
 Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly, and
@@ -27,6 +28,7 @@ src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env
 src/io/github/eatheun/broady/ui/      design units, theme tokens, view builders
 src/io/github/eatheun/broady/cards/   the built-in cards, and custom/ for HTML cards
 src/io/github/eatheun/broady/units/   the Unit interface and one implementation per head unit
+src/io/github/eatheun/broady/arcade/  the arcade, with a folder for each game
 ```
 
 Views and view builders never go in `core`, and `core` imports nothing from `ui`, `cards` or `units`.
@@ -36,8 +38,8 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 
 ## The one activity
 
-`HomeActivity` is the app's only activity and it is the HOME activity. It holds three screens - Home,
-All Apps and Settings - and one navigation: the shell the layout places, on every screen. A format 2
+`HomeActivity` is the app's only activity and it is the HOME activity. It holds four screens - Home,
+All Apps, Settings and the arcade - and one navigation: the shell the layout places, on every screen. A format 2
 Home fills the whole window. All Apps, Settings and a format 1 Home live in a single 1280x720 "stage"
 that is scaled about its centre to fit the window; the first-run card has a stage of its own, over the
 whole window. All Apps and Settings carry the same shell as Home, where Home has it: a format 2 shell
@@ -82,9 +84,15 @@ others are built on their next visit. A change of Android's display size that le
 were does the same the next time a screen is opened or Home is built. Showing or hiding the speedometer,
 changing the speed unit and saving a custom card's file rebuild only Home, now if it is up or else on its
 next visit, and a speedometer choice also refreshes the buttons in Settings; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
-is on the start edge. The Advanced switch rebuilds Settings, and Home on its next visit; opening or
+is on the start edge. The Advanced and Arcade switches rebuild the same; opening or
 closing one of its pages, Permissions or Layout, rebuilds only Settings. That is cheap because building a
 screen is only adding views, and it keeps the code free of incremental-update bugs.
+
+The arcade is the one screen that is never kept. It is built each time it is opened, in window units over what the
+shell leaves of the window (`HomeActivity.ensureArcade`), and taken off when another screen is shown and when Broady is
+hidden. Taking it off is what ends the game in it: `ArcadeHost` saves the game and lets go of it as it leaves the
+window. When Broady comes back, or a setting rebuilds the screen, the game that was open is opened again from what it
+saved. With the arcade switched off, or never opened, none of its classes is loaded.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.
@@ -376,13 +384,13 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 ## Preferences
 
 User settings live in shared preferences, one file per area: `ui` (theme, picked layout, menu position,
-speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, and the previous NWD
+speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, the arcade, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
 app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (whether the
 NWD volume request has worked), `weather` (the last result), `fix` (the last position, which `Loc`
 saves for the next start), `cards` (custom-card approvals, recent crashes and recovery mode;
-developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done, and the
-grants Broady had then and since). Each is opened through the application context (`Prefs.get`), and
+developer mode is never saved), `firstrun` (whether the first-run card was closed with Done, and the
+grants Broady had then and since), and `arcade` (the record in each game, and the game left half way). Each is opened through the application context (`Prefs.get`), and
 `HomeActivity` loads them on its start thread before it builds Home, so the main thread never waits for
 one to be read from disk.
 
@@ -486,6 +494,12 @@ break and needs no device:
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
   shorter ones at its least width.
+- `Match3Board`, `BreakoutRules`, `TubeRules` - the rules of the arcade's games: what a swap, a cascade, a shuffle, a
+  bounce, a lost ball, a pour and an undo do, that a new puzzle can be solved, and that a saved game reads back and a
+  damaged one does not.
+- `Session` - that a game that is left saves and exits once and is let go, also when it throws.
+- `ArcadeRegistryTest` - that each game stands in its own folder, is listed once and is named nowhere else, and that
+  only `HomeActivity` reaches into the arcade.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `UnlockWait` - that a start with the user unlocked goes on at once and listens for nothing, that one before the unlock
@@ -549,10 +563,14 @@ must come up after it as it was saved. With only home apps that can run before t
 default home app after the unlock, after one more HOME press and after a second boot. Then come two boots with one that
 cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
 when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells.
+`ci/arcade.sh`, on an emulator of its own, switches the arcade on in Settings and takes its list and every game in the
+middle of play, in the same languages and looks as the other screens and at 1024x600. It fails when the arcade is
+there before it is switched on, when a game that is left for its list, Home, All Apps, Settings or another app is not
+let go or leaves a view in the window, when anything draws while nothing moves, or when StrictMode reports disk work.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape
 
-The four sub-packages are built, and unit-specific code has one home. Custom cards have their own
+The five sub-packages are built, and unit-specific code has one home. Custom cards have their own
 place in `cards/custom`, and a second real head unit gets its own class in `units`; the vision, the
 principles and the scope that later changes follow are in [VISION.md](VISION.md).

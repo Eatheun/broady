@@ -26,7 +26,7 @@ screenshots taken on an Android 10 emulator in CI. The interface is English by d
 Indonesia is the first translation; see [Languages and accessibility](#languages-and-accessibility)
 below. There is no published release yet, so build the APK from source.
 
-The code is split into `core`, `ui`, `cards` and `units`, and unit-specific code has one home in
+The code is split into `core`, `ui`, `cards`, `units` and `arcade`, and unit-specific code has one home in
 `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Themes and
 custom cards are built: the theme and Home layout come from files, and a custom card is HTML, CSS and
 JavaScript in one folder, with the format in [docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). The vision,
@@ -67,10 +67,17 @@ opens a page with a row for each permission you grant yourself, its current stat
 grant it. All of it fits on one screen.
 
 The Advanced switch under them is off by default. On, it shows a Custom cards row, whose long press
-turns every custom file off, a Developer mode row that skips card approvals until the next restart, a
+turns every custom file off, an Arcade row, a Developer mode row that skips card approvals until the next restart, a
 USB debugging row that warns while USB debugging is on, and the unit report. While it is off, no
 [custom card](docs/CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
 already had an approved card or a card folder before the switch existed starts with it on.
+
+The Arcade row puts a button for the arcade in the bar, right after All Apps, or a tile in All Apps where the bar
+has no room. The arcade has three small games for passengers: Gem Swap (line up three), Brick Break and
+Liquid Tubes. A game waits when it is left and is carried on later. The games run at any speed, with the next
+turn beside them while a route is on. The driver can see this screen too, so check the rules on games in the
+car where you drive. Nothing of the arcade is loaded until it is opened; [docs/ARCADE.md](docs/ARCADE.md)
+says how it works and how to add a game.
 
 The Custom cards row also shows, with Advanced off, while recovery mode is on: after three crashes
 within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and a tap

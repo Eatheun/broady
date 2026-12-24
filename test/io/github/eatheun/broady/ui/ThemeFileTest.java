@@ -195,6 +195,30 @@ public class ThemeFileTest {
         assertNull(ThemeFile.parse(older));
     }
 
+    /** The pieces came with the arcade, so a theme.css written before it reads too and takes the built-in ones. */
+    @Test public void aUserThemeWrittenBeforeTheArcadeTakesTheBuiltInPieces() {
+        ThemeFile builtIn = ThemeFile.parse(complete() + "day { piece-3: #2FA373; }\nnight { piece-3: #7FE8B0; }\n");
+        String older = complete();
+        for (int i = 1; i <= 5; i++) {
+            older = drop(drop(older, "  piece-" + i + ": #102030;\n"), "  piece-" + i + ": #102030;\n");
+        }
+        ThemeFile t = ThemeFile.parse(older, builtIn);
+        assertNotNull(t);
+        assertEquals(Integer.valueOf(0xFF2FA373), t.day.get("piece-3"));
+        assertEquals(Integer.valueOf(0xFF7FE8B0), t.night.get("piece-3"));
+        assertNull(ThemeFile.parse(older));
+    }
+
+    /** The games draw their pieces on a card, and every one must stand out from it. */
+    @Test public void theShippedPiecesStandOutFromACard() throws IOException {
+        ThemeFile t = ThemeFile.parse(new String(Files.readAllBytes(Paths.get("res/raw/theme.css")), StandardCharsets.UTF_8));
+        for (int i = 1; i <= 5; i++) {
+            assertTrue("day " + i, contrast(t.day.get("piece-" + i), t.day.get("card-top")) >= 3);
+            assertTrue("night " + i, contrast(t.night.get("piece-" + i), t.night.get("card-top")) >= 3);
+            assertTrue("high contrast " + i, contrast(t.night.get("piece-" + i), t.nightContrast.get("card-top")) >= 3);
+        }
+    }
+
     /**
      * The contrast blocks hold only what high contrast changes. A user's file may set some of it, any of the colours, or
      * leave the blocks out, as every file written before them does, and takes the rest from the built-in look.

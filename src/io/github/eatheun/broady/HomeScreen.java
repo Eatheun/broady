@@ -53,7 +53,7 @@ final class HomeScreen extends FrameLayout {
     private static final String TAG = "Broady";
     /** The shell a format 1 layout gets across the top of the stage: design A's menu, every item but favourites and the
      *  volume's minus and plus. */
-    static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 10);
+    static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 11);
     private final Activity a;
     private final LayoutFile layout;
     private final Shell.Nav nav;
@@ -78,6 +78,12 @@ final class HomeScreen extends FrameLayout {
         this.width = width;
         this.checked = checked;
         mirror = layout != null && layout.mirrored(menuAtEnd);
+    }
+
+    /** The items of the shell that goes with this layout, on Home and on every other screen. */
+    static List<String> shellItems(Context c, LayoutFile f) {
+        boolean arcade = Ui.arcade(c);
+        return f != null && f.format == LayoutFile.GRID ? f.shown(arcade) : LayoutFile.shown(MENU, arcade, true, Ui.W);
     }
 
     /**
@@ -151,7 +157,7 @@ final class HomeScreen extends FrameLayout {
         }
         boolean grid = layout.format == LayoutFile.GRID;
         if ("shell".equals(id)) {
-            return new Shell(a, nav, grid ? layout.shell.id : LayoutFile.TOP, grid ? layout.items : MENU,
+            return new Shell(a, nav, grid ? layout.shell.id : LayoutFile.TOP, shellItems(a, layout),
                     mirror != Ui.layoutRtl, w, h);
         }
         if ("panel".equals(id)) {

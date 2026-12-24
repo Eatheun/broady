@@ -63,7 +63,8 @@ final class SettingsScreen extends ScrollView {
     private final FrameLayout content;
     /** The buttons of the rows; those of a page or of Advanced rows that are not up are null. */
     private TextView langBtn, permBtn, launcherBtn, locBtn, notifBtn, brightBtn, customBtn, usbBtn, usbDescView;
-    private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, devBtns;
+    private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, arcadeBtns,
+            devBtns;
 
     /**
      * Settings with its rows from {@code edge}, placed by the activity clear of the shell: the page the activity has
@@ -139,6 +140,8 @@ final class SettingsScreen extends ScrollView {
 
     /** The other rows behind the Advanced switch, under the row at {@code y}; returns where the last one is. */
     private float advanced(float y, String[] onOff) {
+        arcadeBtns = choices(rowBox(y += STEP, R.string.settings_arcade_title, R.string.settings_arcade_desc,
+                2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> act.changeArcade(k == 0));
         devBtns = choices(rowBox(y += STEP, R.string.settings_devmode_title, R.string.settings_devmode_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> {
                     CustomCards.setDeveloperMode(k == 0);
@@ -375,6 +378,7 @@ final class SettingsScreen extends ScrollView {
                     act.getString(R.string.toggle_off));
         }
         if (devBtns == null) return;
+        select(arcadeBtns, Ui.arcade(act) ? 0 : 1);
         select(devBtns, CustomCards.developerMode() ? 0 : 1);
         boolean usbOn = LocalAdb.debuggingOn(act);
         Ui.textIn(usbDescView, act.getString(usbOn ? R.string.settings_usb_warning : R.string.settings_usb_desc), 24,
