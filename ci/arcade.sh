@@ -290,7 +290,10 @@ gone() { # gone <after what>
     sleep 1
     no_arcade_views || fail "the window still holds a view of the arcade after $1"
 }
+# A screen that scrolls shows its scroll bar as it comes up, and Android fades that out from 1.2 s to 1.45 s later, a
+# frame at a time. So the count starts once the screen that came up is at rest.
 frames() { # frames: how many Broady draws in 5 s
+    sleep 2
     adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
     sleep 5
     adb shell dumpsys gfxinfo "$PKG" > "$OUT/arcade-gfxinfo.txt"
@@ -338,7 +341,6 @@ log "standing still"
 tap "$(label arcade_all)"
 sleep 1
 open_game match3
-sleep 1
 still=$(frames)
 echo "frames in 5 s of a Gem Swap in which nothing moves: $still"
 [ "$still" -le 5 ] || fail "Gem Swap draws while nothing moves"
