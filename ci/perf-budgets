@@ -63,6 +63,13 @@
 # under a pixel. It is not set from runs and has no margin. The map draws
 # again only when its picture changes, so a parked car draws none (F11).
 #
+# The memory numbers above were read before ci/perf.sh fixed the state it
+# reads memory in: huge pages, swapping and garbage not yet collected moved
+# them by several MB from run to run. With the state fixed they read lower
+# and steady, so they do not compare with the ones above. The two memory
+# budgets stay as they are until they are tightened from runs of the new
+# reading.
+#
 # Sizes are decimal, as measured: MB and KB are bytes divided by 1000.
 mem_home_mb=37
 mem_hidden_mb=27

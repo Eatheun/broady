@@ -19,10 +19,11 @@
 #                     watches media sessions nor scans notifications
 #     hot start       median of 5 starts from Settings, each one a HOT
 #                     launch
-#     memory on Home  TOTAL PSS after 90 s on Home, and the view count
-#     memory hidden   TOTAL PSS after 60 s behind Settings, and what
-#                     Broady logs that it let go of as it was hidden,
-#                     which must include map tiles
+#     memory on Home  TOTAL PSS after 90 s on Home, collected and settled
+#                     (below), and the view count
+#     memory hidden   TOTAL PSS after 60 s behind Settings, collected and
+#                     settled, and what Broady logs that it let go of as
+#                     it was hidden, which must include map tiles
 #     parked          frames over 60 s on Home with a GPS fix a second
 #                     that jitters by under a pixel, as a parked car's
 #                     does: all of Broady's frames, and the map's own,
@@ -55,14 +56,31 @@
 # budgets and the margin each budget adds to them, and says why the
 # timing metrics are report-only.
 #
+# Memory is read in one fixed state, so that one build reads the same on
+# every run:
+#   - The kernel's transparent huge pages are off. With them, one byte
+#     touched in a large mapping makes 2 MB of it resident when the kernel
+#     has 2 MB free in one piece, and 4 KB when it has not, so the reading
+#     followed how the emulator's memory lay: 2 to 16 MB of Broady's
+#     memory was in huge pages, by the run.
+#   - The emulator has 4 GB of memory. With its default 2 GB it swaps, and
+#     how much of what Broady shares with other apps is swapped out
+#     differs by the run.
+#   - Broady collects its garbage before each reading, and the reading
+#     counts once two in a row agree. The app list, loaded at the start
+#     and again whenever Android reports a changed app, leaves icon
+#     pictures behind that count until they are collected.
+# So a budget holds what Broady keeps, not garbage on its way out.
+#
 # The harness runs only on the emulator and checks that it is one before
 # it changes anything: the drive needs `adb emu geo fix`, and the screen
 # size, density and animation settings it sets are left as they are.
 # Numbers for the K2401 head unit need a different setup, not this script.
 #
 # The emulator must already be running, on an image that allows
-# `adb root` (google_apis, for the cache drop and the log property), with
-# CPU drawing (`-gpu swiftshader_indirect`), and the stock launcher as the default Home: with Broady as Home, the
+# `adb root` (google_apis, for the cache drop, the log property and the huge
+# pages), with 4 GB of memory (`-memory 4096`), CPU drawing
+# (`-gpu swiftshader_indirect`), and the stock launcher as the default Home: with Broady as Home, the
 # HOME key starts it again and no start is cold. Point adb at it with
 # ANDROID_SERIAL, as the evidence runs did (emulator-5580); without it,
 # adb uses its default device, which is what CI's emulator runner sets
@@ -81,6 +99,11 @@ COLD_RUNS=8
 HOT_RUNS=5
 IDLE_SECONDS=90
 HIDDEN_SECONDS=60
+# Two memory readings in a row this close, in KB, are settled; at most this many are taken.
+SETTLED_KB=300
+SETTLE_READINGS=12
+# A 4 GB emulator reports a little less than 4 GB, in KB.
+MIN_RAM_KB=3800000
 PARKED_SECONDS=60
 DRIVE_SECONDS=60
 WARM_SECONDS=20
@@ -199,14 +222,40 @@ duration_ms() { # duration_ms <duration>
     }'
 }
 
-# Clear the log, a few tries at most: `logcat -c` fails now and then on a busy emulator. What is read from the log
-# afterwards must not hold lines from an earlier phase, so a log that stays uncleared fails the run.
-clear_log() {
+# Run an adb command, a few tries at most: on a busy emulator one call fails now and then. Only for commands
+# that can be run twice.
+retry() { # retry <command...>
+    local out
     for _ in 1 2 3 4 5; do
-        if adb logcat -c >/dev/null 2>&1; then return 0; fi
-        sleep 1
+        if out=$("$@" 2>&1); then return 0; fi
+        sleep 2
     done
-    fail "could not clear the log in 5 tries"
+    printf '%s\n' "$out" >&2
+    return 1
+}
+
+# What is read from the log after this must not hold lines from an earlier phase, so a log that stays uncleared
+# fails the run.
+clear_log() { retry adb logcat -c || fail "could not clear the log"; }
+
+# A dumpsys meminfo dump of Broady, collected and settled: SIGUSR1 makes Android's runtime collect garbage, and the
+# dump is taken again until two in a row agree.
+settled_meminfo() { # settled_meminfo <out file> <where Broady is>
+    local pid now before=
+    for _ in $(seq 1 "$SETTLE_READINGS"); do
+        pid=$(pid_of "$PKG")
+        [ -n "$pid" ] || fail "Broady is not running $2"
+        adb shell kill -USR1 "$pid" || fail "could not make Broady collect its garbage $2"
+        sleep 5
+        adb shell dumpsys meminfo "$PKG" > "$1" || fail "dumpsys meminfo failed $2"
+        now=$(mem_total_kb "$1")
+        echo "memory $2: $now KB" >> "$OUT/meminfo-readings.txt"
+        if [ -n "$before" ] && [ $((now - before)) -le "$SETTLED_KB" ] && [ $((before - now)) -le "$SETTLED_KB" ]; then
+            return 0
+        fi
+        before=$now
+    done
+    fail "Broady's memory $2 did not settle within $SETTLED_KB KB in $SETTLE_READINGS readings, last $now KB"
 }
 
 # The time from the launch to the first frame that draws Home, from the "Fully drawn" line Android logs when
@@ -306,7 +355,17 @@ done
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
 [ "$(adb shell id -u | tr -d '\r')" = "0" ] ||
-    fail "adb is not root; the cache drop and the log property need an image that allows adb root"
+    fail "adb is not root; the cache drop, the log property and the huge pages need an image that allows adb root"
+ram_kb=$(adb shell cat /proc/meminfo | tr -d '\r' | awk '/^MemTotal:/ {print $2}')
+[ "${ram_kb:-0}" -ge "$MIN_RAM_KB" ] ||
+    fail "the emulator has ${ram_kb:-no known} KB of memory; it must have 4 GB (-memory 4096), or it swaps and the memory readings differ by the run"
+# Before Broady starts: a page that is already huge stays so.
+HUGE=/sys/kernel/mm/transparent_hugepage/enabled
+adb shell "echo never > $HUGE" || fail "could not turn off transparent huge pages"
+case "$(adb shell cat "$HUGE" | tr -d '\r')" in
+    *"[never]"*) ;;
+    *) fail "transparent huge pages are still on" ;;
+esac
 # LiveMap reads this once, as Broady starts: from then on it logs each frame the map draws.
 adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
 adb shell settings put global window_animation_scale 1 >/dev/null
@@ -341,7 +400,7 @@ apk_kb=$(decimal "$apk_bytes" 1000)
 record apk_kb "$apk_kb"
 
 log "installing the APK and clearing its data"
-adb install -r "$APK" >/dev/null || fail "could not install the APK"
+retry adb install -r "$APK" || fail "could not install the APK"
 adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
 adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
@@ -424,7 +483,8 @@ record hot_start_ms "$hot_ms"
 log "Home for ${IDLE_SECONDS} s"
 fresh_start
 sleep "$IDLE_SECONDS"
-adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo.txt" || fail "dumpsys meminfo failed on Home"
+: > "$OUT/meminfo-readings.txt"
+settled_meminfo "$OUT/meminfo.txt" "on Home"
 home_kb=$(mem_total_kb "$OUT/meminfo.txt")
 home_mb=$(decimal "$home_kb" 1000)
 record mem_home_mb "$home_mb"
@@ -435,7 +495,7 @@ log "hidden behind Settings for ${HIDDEN_SECONDS} s"
 clear_log
 adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
 sleep "$HIDDEN_SECONDS"
-adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo-bg.txt" || fail "dumpsys meminfo failed while hidden"
+settled_meminfo "$OUT/meminfo-bg.txt" "hidden"
 hidden_kb=$(mem_total_kb "$OUT/meminfo-bg.txt")
 hidden_mb=$(decimal "$hidden_kb" 1000)
 record mem_hidden_mb "$hidden_mb"
@@ -472,7 +532,7 @@ fi
 [ -f "$SIM_APK" ] || fail "the simapp APK is missing at $SIM_APK"
 # Each simapp build has a new key, so an earlier run's copy cannot be updated in place.
 adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
-adb install -r "$SIM_APK" >/dev/null || fail "could not install the simapp"
+retry adb install -r "$SIM_APK" || fail "could not install the simapp"
 
 log "drive for ${DRIVE_SECONDS} s"
 fresh_start

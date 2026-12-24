@@ -180,6 +180,8 @@ jobs:
           target: google_apis
           profile: pixel
           emulator-build: "17187113"
+          # Enough that nothing is swapped out, which would change the memory readings; ci/perf.sh checks it.
+          ram-size: 4096M
           script: bash ci/perf.sh
 
       - name: Upload perf output
