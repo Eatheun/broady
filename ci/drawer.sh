@@ -12,7 +12,8 @@
 #                     Report-only: timing on GitHub's runners is too noisy for a budget
 #     views           Broady's views with the first page open, and after a swipe to the second.
 #                     The second page's cells must appear only then, so an open that builds
-#                     hidden pages fails
+#                     hidden pages fails. Counted again when Android had Broady reload its app
+#                     list in between, which rebuilds the grid
 #     recent first    an app opened from the drawer must have the first cell on the next visit,
 #                     with the A to Z part following it on the same row
 #     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
@@ -179,19 +180,37 @@ views() { # views <out file>
     adb shell dumpsys meminfo "$PKG" > "$OUT/$1"
     awk '$1 == "Views:" {print $2; exit}' "$OUT/$1"
 }
+# The views in Broady's window, shown or not, one a line, each with the identity it keeps while it lives.
+in_window() { # in_window <out file>
+    adb shell dumpsys activity "$ACT" > "$OUT/$1" || fail "could not list the views in Broady's window"
+    sed -nE 's/^ *([[:alnum:]_.$]+\{[0-9a-f]+) [VIG][F.].*/\1/p' "$OUT/$1" | LC_ALL=C sort -u | grep . ||
+        fail "no views in Broady's window"
+}
+# When an app is installed or changed, Broady loads its app list again and only the page in view gets cells. The
+# emulator's own apps change for a while after boot. Such a reload between the counts takes the first page's cells
+# away, so the counts are compared only when every view from before the first is still there after the second.
 log "views with one page, then two"
-new_process
-sleep 1
-open_drawer >/dev/null
-wait_for python3 "$HERE/expecttext.py" Calendar || fail "the app list did not load: All Apps shows no Calendar app"
-sleep 1
-one=$(views drawer-page1.txt)
-shot drawer-page1
-adb shell input swipe 1000 430 300 430 200
-sleep 1
-two=$(views drawer-page2.txt)
-shot drawer-page2
-[ -n "$one" ] && [ -n "$two" ] || fail "no view count"
+same=
+for _ in $(seq 1 5); do
+    new_process
+    sleep 1
+    open_drawer >/dev/null
+    wait_for python3 "$HERE/expecttext.py" Calendar || fail "the app list did not load: All Apps shows no Calendar app"
+    sleep 1
+    before=$(in_window drawer-window1.txt)
+    one=$(views drawer-page1.txt)
+    shot drawer-page1
+    adb shell input swipe 1000 430 300 430 200
+    sleep 1
+    two=$(views drawer-page2.txt)
+    shot drawer-page2
+    after=$(in_window drawer-window2.txt)
+    [ -n "$one" ] && [ -n "$two" ] || fail "no view count"
+    gone=$(LC_ALL=C comm -23 <(echo "$before") <(echo "$after") | wc -l)
+    if [ "$gone" -eq 0 ]; then same=1; break; fi
+    echo "$gone views from before the swipe are gone ($one views, then $two): counting again"
+done
+[ -n "$same" ] || fail "views from before the swipe were gone after it every time: the page left loses its cells, or the app list keeps reloading"
 # A cell is three views.
 [ "$two" -ge $((one + 3)) ] ||
     fail "the second page added no cells ($one views, then $two): it was built before it was shown, or there is none"
