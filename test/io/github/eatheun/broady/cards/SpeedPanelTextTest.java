@@ -18,6 +18,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import io.github.eatheun.broady.core.NotifText;
+import io.github.eatheun.broady.ui.TextFit;
 
 /**
  * The drive status texts on Home are 24 units and must fit their boxes in full at the normal text size, in every
@@ -25,7 +26,8 @@ import io.github.eatheun.broady.core.NotifText;
  * speedometer shown: the speed card's destination, 106 wide and 58 tall beside the pin, and its hint, 132 by 48 under
  * it; the drive card's footer, 244 by 42 at the card's least width of 518; and the conditions in a top or bottom
  * shell, 134 by 32. While the navigation app says something about the trip, the speed card's hint makes room for it,
- * 106 by 106, and what does not fit a card is left out, but never the arrival time.
+ * 106 by 106, and what does not fit a card is left out, but never the arrival time. At the large text size, 1.2 times
+ * the normal one, the turn card's instruction, 178 by 58, and the distance over it, 178 wide, are held back to fit.
  *
  * <p>The widths are the advance widths of Roboto Medium, the font Android 10 draws sans-serif-medium with, from the
  * hmtx table of Roboto-Medium.ttf in AOSP platform/external/roboto-fonts (android10-release): 2048 units to the em,
@@ -46,7 +48,7 @@ public class SpeedPanelTextTest {
         1139, 1166, 1153, 1163, 720, 1058, 682, 1138, 1014, 1522, 1031, 997, 1031, 578,
     };
 
-    private static final float SIZE = 24;
+    private static final float SIZE = 24, LARGE = 1.2f;
 
     /** The texts the speed card and the drive card show when the navigation app has not written one. */
     private static final String[] NAV = {"nav_active_short", "nav_off_short", "nav_need_notif_short"};
@@ -75,6 +77,22 @@ public class SpeedPanelTextTest {
         float width = 518 - 184 - 10 - 80;
         assertEquals("12 min \u00b7 ETA 09:12", trip("12 min \u00b7 8.4 km \u00b7 ETA 09:12", width, 42));
         assertEquals("10:42 AM ETA", trip("1 hr 25 min \u00b7 108 km \u00b7 10:42 AM ETA", width, 42));
+    }
+
+    @Test public void theTurnCardShowsTheWholeInstructionAtTheLargeSize() {
+        String text = "Turn right onto Example Street";
+        assertTrue("it is cut at the full large size", linesAt(SIZE * LARGE, text, 178) > linesIn(SIZE * LARGE, 58));
+        float size = TextFit.size(SIZE, LARGE, s -> linesAt(s, text, 178) <= linesIn(s, 58));
+        assertTrue("whole at " + size, linesAt(size, text, 178) <= linesIn(size, 58));
+        assertTrue("larger than normal, at " + size, size > SIZE);
+    }
+
+    @Test public void theTurnCardTitleIsHeldBackOnlyWhenItIsTooWide() {
+        assertEquals(SIZE * LARGE, TextFit.size(SIZE, LARGE, s -> linesAt(s, "300 m", 178) == 1), 0);
+        float size = TextFit.size(SIZE, LARGE, s -> linesAt(s, "Example Street", 178) == 1);
+        assertTrue("held back to " + size, size > SIZE && size < SIZE * LARGE);
+        assertEquals("never under normal", SIZE,
+                TextFit.size(SIZE, LARGE, s -> linesAt(s, "Turn right onto Example Street", 178) == 1), 0);
     }
 
     @Test public void theShellConditionsFitOneLine() throws Exception {
@@ -106,6 +124,16 @@ public class SpeedPanelTextTest {
     /** What a card shows of a trip text in a box of this size. */
     private static String trip(String text, float width, float height) {
         return NotifText.trip(text, t -> wrap(t, width).size() <= lines(height));
+    }
+
+    /** How many lines a text of this size takes in a box of this width. */
+    private static int linesAt(float size, String text, float width) {
+        return wrap(text, width * SIZE / size).size();
+    }
+
+    /** How many lines of text of this size a box of this height holds. */
+    private static int linesIn(float size, float height) {
+        return lines(height * SIZE / size);
     }
 
     /** How many lines of text a box of this height holds. */

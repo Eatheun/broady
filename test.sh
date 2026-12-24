@@ -63,7 +63,7 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     debug/io/github/eatheun/broady/ui/CarSizes.java \
     "$SRC/core/FirstRun.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" \
     "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
-    "$SRC/ui/Json.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/LayoutFile.java" \
+    "$SRC/ui/Json.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" \
     "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \
     "$SRC/cards/custom/CardCheck.java" "$SRC/cards/custom/CardFingerprint.java" \
     "$SRC/cards/custom/BridgeRules.java" "$SRC/cards/custom/Recovery.java" \

@@ -100,7 +100,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             }
             // The turn icon from Maps/Waze is tinted blue so it matches the theme.
             turnIcon.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
-            turnBig.setText(Nav.primary);
+            Ui.textIn(turnBig, Nav.primary, 30, 196);
             Ui.textIn(turnSmall, Nav.secondary != null ? Nav.secondary : "", 24, 196, turnSmallH);
             foot = Nav.footer != null ? NotifText.trip(Nav.footer, t -> Ui.fits(footText, t, 24, footW, 42))
                     : c.getString(R.string.nav_active_short);

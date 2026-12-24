@@ -286,6 +286,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         if (!v) return;
         refresh();
         showLevels();
+        if (weather != null) Weather.update(c, Loc.get(c).last(), Env.locale(c), this);
     }
 
     @Override protected void onDetachedFromWindow() {

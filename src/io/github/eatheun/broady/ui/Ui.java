@@ -360,13 +360,10 @@ public final class Ui {
     /** Show a one-line text of the given size; a larger text size is held back as far as needed to fit in w. */
     public static void textIn(TextView t, String text, float size, float w) {
         t.setText(text);
-        float normal = pxf(size), px = normal * fontScale;
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        // The width does not shrink exactly with the size, so measure again after every step.
-        while (px > normal && width(t) > w) {
-            px = Math.max(normal, px - 0.25f);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, TextFit.size(pxf(size), fontScale, px -> {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        }
+            return width(t) <= w;
+        }));
     }
 
     /**
@@ -375,12 +372,10 @@ public final class Ui {
      */
     public static void textIn(TextView t, String text, float size, float w, float h) {
         t.setText(text);
-        float normal = pxf(size), px = normal * fontScale;
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        while (px > normal && height(text, t.getPaint(), w) > pxf(h)) {
-            px = Math.max(normal, px - 0.25f);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, TextFit.size(pxf(size), fontScale, px -> {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        }
+            return height(text, t.getPaint(), w) <= pxf(h);
+        }));
         t.setMaxLines(Math.max(1, (int) (pxf(h) / t.getLineHeight())));
     }
 

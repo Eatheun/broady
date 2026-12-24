@@ -505,7 +505,8 @@ break and needs no device:
 - `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
   language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium,
-  and that both cards show the arrival time of a trip text that does not fit whole.
+  that both cards show the arrival time of a trip text that does not fit whole, and that the turn card's
+  instruction is held back at the large text size (`TextFit`) so all of it shows.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working

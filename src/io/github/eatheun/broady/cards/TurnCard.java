@@ -52,8 +52,8 @@ public final class TurnCard extends FrameLayout implements Nav.Listener {
         }
         // The turn icon from Maps/Waze is tinted blue so it matches the theme.
         icon.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
-        big.setText(Nav.primary);
-        small.setText(Nav.secondary != null ? Nav.secondary : "");
+        Ui.textIn(big, Nav.primary, 24, 178);
+        Ui.textIn(small, Nav.secondary != null ? Nav.secondary : "", 24, 178, 58);
         setContentDescription(Ui.spoken(Nav.primary, Nav.secondary, Nav.footer,
                 c.getString(R.string.nav_active_footer)));
     }
