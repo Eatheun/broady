@@ -1,159 +1,166 @@
 package io.github.eatheun.broady.arcade.breakout;
 
+import java.util.Arrays;
+
 /**
- * The rules of the brick-breaker, with no Android in it. The play field is measured in design
- * units (1280x720); the ball, paddle and bricks are plain numbers. One {@link #step} moves the
- * ball by one fixed tick and reports what happened, so the view only draws the state.
+ * The rules of Brick Break, with no Android in it, on a field of any size in units: a wall of bricks at the top, the
+ * paddle near the bottom and, under it, the strip the finger slides on. The ball waits on the paddle until it is
+ * launched, at the start, after a lost ball and at each new wall.
  */
-public final class BreakoutRules {
-    public static final float W = 1280f, H = 720f;
-    /** The paddle and the ball use the field height to decide a miss. */
-    public static final float PADDLE_Y = 660f, PADDLE_W = 180f, PADDLE_H = 18f, BALL_R = 14f;
-    public static final int ROWS = 5, COLS = 10, START_LIVES = 3;
-    public static final float BRICK_H = 34f, BRICK_GAP = 6f, BRICK_TOP = 96f;
+final class BreakoutRules {
+    static final int ROWS = 5, COLS = 10, BALLS = 3, POINTS = 10;
+    static final float PAD = 18, GAP = 8, PADDLE_W = 190, PADDLE_H = 20, R = 14, STRIP = 88;
+    /** What a {@link #step} did. */
+    static final int NOTHING = 0, BRICK = 1, LOST = 2;
+    /** The ball's speed on the first wall, what each wall and each brick add, and the most, in units a second. */
+    private static final float SPEED = 430, PER_WALL = 40, PER_BRICK = 3, TOP_SPEED = 720;
 
-    /** What a step did; the view uses it for the score and the sounds it has no need for. */
-    public enum Event { NONE, BRICK, PADDLE, WALL, LOST, CLEARED }
+    final float w, h, brickW, brickH, paddleY;
+    /** The bricks that still stand, row by row from the top. */
+    final boolean[] brick = new boolean[ROWS * COLS];
+    /** The middle of the ball, its speed, and the left end of the paddle. */
+    float x, y, vx, vy, paddle;
+    int score, balls, wall;
+    /** The ball sits on the paddle. */
+    boolean held;
 
-    private final boolean[][] brick = new boolean[ROWS][COLS];
-    private float x, y, vx, vy, paddleX;
-    private int lives = START_LIVES, score;
-    private boolean over;
-
-    public BreakoutRules() {
-        reset();
+    BreakoutRules(float w, float h) {
+        this.w = w;
+        this.h = h;
+        brickW = (w - 2 * PAD - (COLS - 1) * GAP) / COLS;
+        // The wall takes at most the top four tenths, so the ball has room on a low screen too.
+        brickH = Math.min(38, (h * 0.42f - PAD - (ROWS - 1) * GAP) / ROWS);
+        paddleY = h - STRIP - 60;
+        paddle = (w - PADDLE_W) / 2;
+        start();
     }
 
-    public void reset() {
-        lives = START_LIVES;
+    /** A new game. */
+    void start() {
         score = 0;
-        over = false;
-        newBricks();
-        serve();
+        balls = BALLS;
+        wall = 0;
+        Arrays.fill(brick, true);
+        hold();
     }
 
-    public void newBricks() {
-        for (int r = 0; r < ROWS; r++)
-            for (int c = 0; c < COLS; c++)
-                brick[r][c] = true;
+    private void hold() {
+        held = true;
+        place();
     }
 
-    /** Put the ball on the paddle, moving up at an angle. */
-    public void serve() {
-        x = paddleX + PADDLE_W / 2f;
-        y = PADDLE_Y - BALL_R - 2;
-        vx = 420f;
-        vy = -520f;
+    private void place() {
+        x = paddle + PADDLE_W / 2;
+        y = paddleY - R;
     }
 
-    public void movePaddle(float centre) {
-        paddleX = clamp(centre - PADDLE_W / 2f, 0, W - PADDLE_W);
+    boolean over() {
+        return balls == 0;
     }
 
-    public boolean bricksLeft() {
-        for (int r = 0; r < ROWS; r++)
-            for (int c = 0; c < COLS; c++)
-                if (brick[r][c]) return true;
-        return false;
+    int bricks() {
+        int n = 0;
+        for (boolean b : brick) if (b) n++;
+        return n;
     }
 
-    public boolean isOver() { return over; }
-    public int lives() { return lives; }
-    public int score() { return score; }
-    public float ballX() { return x; }
-    public float ballY() { return y; }
-    public float paddleX() { return paddleX; }
-    public boolean brickAt(int row, int col) { return brick[row][col]; }
-
-    public static float brickX(int col) {
-        float w = (W - (COLS + 1) * BRICK_GAP) / COLS;
-        return BRICK_GAP + col * (w + BRICK_GAP);
+    float brickX(int i) {
+        return PAD + i % COLS * (brickW + GAP);
     }
 
-    public static float brickW() {
-        return (W - (COLS + 1) * BRICK_GAP) / COLS;
+    float brickY(int i) {
+        return PAD + i / COLS * (brickH + GAP);
     }
 
-    public static float brickY(int row) {
-        return BRICK_TOP + row * (BRICK_H + BRICK_GAP);
+    /** Put the middle of the paddle at {@code at}, as far as the field allows; a ball that waits on it comes along. */
+    void move(float at) {
+        paddle = Math.max(0, Math.min(w - PADDLE_W, at - PADDLE_W / 2));
+        if (held) place();
     }
 
-    /**
-     * Move the ball one tick of {@code dt} seconds and resolve one collision. The ball never
-     * tunnels through a brick or the paddle at the speeds used: it is moved in sub-steps of at
-     * most the ball radius.
-     */
-    public Event step(float dt) {
-        if (over) return Event.NONE;
-        float dist = (float) Math.hypot(vx, vy) * dt;
-        int steps = Math.max(1, (int) Math.ceil(dist / BALL_R));
-        Event last = Event.NONE;
-        for (int i = 0; i < steps; i++) {
-            float sdt = dt / steps;
-            x += vx * sdt;
-            y += vy * sdt;
-            Event e = collide();
-            if (e != Event.NONE) last = e;
-            if (e == Event.LOST || e == Event.CLEARED) return last;
+    /** Send off a ball that waits on the paddle. */
+    void launch() {
+        if (!held || over()) return;
+        held = false;
+        aim(0.4f);
+    }
+
+    /** Send the ball up from the paddle: straight from its middle, and up to 60 degrees aside from its ends. */
+    private void aim(float side) {
+        float speed = Math.min(TOP_SPEED, SPEED + PER_WALL * wall + PER_BRICK * (brick.length - bricks()));
+        double angle = Math.toRadians(60 * Math.max(-1, Math.min(1, side)));
+        vx = (float) (speed * Math.sin(angle));
+        vy = (float) (-speed * Math.cos(angle));
+    }
+
+    /** Move the ball on for {@code dt} seconds, in moves of less than its radius, so it passes through nothing. */
+    int step(float dt) {
+        if (held || over()) return NOTHING;
+        int did = NOTHING, moves = 1 + (int) (Math.hypot(vx, vy) * dt / (R / 2));
+        for (int i = 0; i < moves; i++) {
+            x += vx * dt / moves;
+            y += vy * dt / moves;
+            did = Math.max(did, hit());
+            if (held || over()) break;
         }
-        return last;
+        return did;
     }
 
-    private Event collide() {
-        if (x < BALL_R) { x = BALL_R; vx = Math.abs(vx); return Event.WALL; }
-        if (x > W - BALL_R) { x = W - BALL_R; vx = -Math.abs(vx); return Event.WALL; }
-        if (y < BALL_R) { y = BALL_R; vy = Math.abs(vy); return Event.WALL; }
-        if (y > H + BALL_R) {
-            lives--;
-            if (lives <= 0) {
-                over = true;
-                return Event.LOST;
+    private int hit() {
+        if (x < R) vx = Math.abs(vx);
+        if (x > w - R) vx = -Math.abs(vx);
+        if (y < R) vy = Math.abs(vy);
+        if (y - R > paddleY + PADDLE_H) {
+            balls--;
+            hold();
+            return LOST;
+        }
+        if (vy > 0 && touches(paddle, paddleY, PADDLE_W, PADDLE_H)) {
+            aim((x - paddle - PADDLE_W / 2) / (PADDLE_W / 2));
+            return NOTHING;
+        }
+        for (int i = 0; i < brick.length; i++) {
+            if (!brick[i] || !touches(brickX(i), brickY(i), brickW, brickH)) continue;
+            brick[i] = false;
+            score += POINTS;
+            float dx = off(x, brickX(i), brickW), dy = off(y, brickY(i), brickH);
+            if (Math.abs(dx) > Math.abs(dy)) vx = Math.copySign(vx, dx);
+            else vy = dy == 0 ? -vy : Math.copySign(vy, dy);
+            if (bricks() == 0) {
+                wall++;
+                Arrays.fill(brick, true);
+                hold();
             }
-            serve();
-            return Event.LOST;
+            return BRICK;
         }
-        if (vy > 0 && y + BALL_R >= PADDLE_Y && y - BALL_R <= PADDLE_Y + PADDLE_H
-                && x >= paddleX && x <= paddleX + PADDLE_W) {
-            // Bounce off the paddle, angled by where the ball hit it.
-            float rel = (x - (paddleX + PADDLE_W / 2f)) / (PADDLE_W / 2f);
-            float speed = (float) Math.hypot(vx, vy);
-            vx = rel * speed * 0.7f;
-            vy = -Math.abs(speed * 0.85f);
-            y = PADDLE_Y - BALL_R;
-            return Event.PADDLE;
-        }
-        for (int r = 0; r < ROWS; r++) {
-            for (int c = 0; c < COLS; c++) {
-                if (!brick[r][c]) continue;
-                float bx = brickX(c), by = brickY(r), bw = brickW();
-                if (x + BALL_R > bx && x - BALL_R < bx + bw && y + BALL_R > by && y - BALL_R < by + BRICK_H) {
-                    brick[r][c] = false;
-                    score += 10;
-                    // Bounce along the smaller penetration axis.
-                    float dx = Math.min(x + BALL_R - bx, bx + bw - (x - BALL_R));
-                    float dy = Math.min(y + BALL_R - by, by + BRICK_H - (y - BALL_R));
-                    if (dx < dy) vx = -vx; else vy = -vy;
-                    if (!bricksLeft()) over = true;
-                    return bricksLeft() ? Event.BRICK : Event.CLEARED;
-                }
-            }
-        }
-        return Event.NONE;
+        return NOTHING;
     }
 
-    private static float clamp(float v, float lo, float hi) {
-        return v < lo ? lo : v > hi ? hi : v;
+    private boolean touches(float bx, float by, float bw, float bh) {
+        float dx = off(x, bx, bw), dy = off(y, by, bh);
+        return dx * dx + dy * dy < R * R;
     }
 
-    /** A fresh ball for tests that only need a speed, not a serve. */
-    void place(float bx, float by, float bvx, float bvy) {
-        x = bx;
-        y = by;
-        vx = bvx;
-        vy = bvy;
+    /** How far {@code at} lies outside a side from {@code from} that is {@code length} long; 0 inside it. */
+    private static float off(float at, float from, float length) {
+        return at < from ? at - from : at > from + length ? at - from - length : 0;
     }
 
-    void setLives(int n) {
-        lives = n;
+    /** The game as one short text, for {@link #read}: the ball waits on the paddle when it is carried on. */
+    String text() {
+        StringBuilder b = new StringBuilder().append(score).append(',').append(balls).append(',').append(wall).append(',');
+        for (boolean stands : brick) b.append(stands ? '1' : '0');
+        return b.toString();
+    }
+
+    /** Take over the game a {@link #text} describes; a damaged one leaves the new game standing. */
+    void read(String text) {
+        if (text == null || !text.matches("\\d{1,9},[1-" + BALLS + "],\\d{1,4},[01]{" + brick.length + "}")) return;
+        String[] part = text.split(",");
+        if (part[3].indexOf('1') < 0) return;
+        score = Integer.parseInt(part[0]);
+        balls = Integer.parseInt(part[1]);
+        wall = Integer.parseInt(part[2]);
+        for (int i = 0; i < brick.length; i++) brick[i] = part[3].charAt(i) == '1';
     }
 }

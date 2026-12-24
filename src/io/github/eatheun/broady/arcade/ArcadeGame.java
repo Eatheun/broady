@@ -1,35 +1,45 @@
 package io.github.eatheun.broady.arcade;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.view.View;
 
 /**
- * One arcade game. The host ({@link ArcadeHost}) never names a game: it asks
- * {@link ArcadeRegistry} for a game by id, builds its view when the game is opened and drops it
- * when the game is left. A game class is not loaded and no view is created until the arcade is
- * opened and the game is chosen, and {@link #onExit} must release every timer and animation so
- * nothing runs while the game is not on screen.
+ * One game. It lives in a folder of its own and is named in one place, {@link ArcadeRegistry}. The arcade makes a game
+ * when it needs it and asks it for one of two things: a still picture for the list, or its field, which it then enters,
+ * and exits once. After {@link #onExit} nothing of the game may run, and the arcade drops the game and its view.
+ *
+ * <p>The arcade draws all that is around the field: the name, the score, the buttons and the next turn. All lengths are
+ * in units, and the field is as large as the screen allows, so a game lays itself out for the size it is given.
+ * docs/ARCADE.md says how to add a game.
  */
 public interface ArcadeGame {
-    /** The registry id of this game, stable and unique. */
-    String id();
-
-    /** The string resource with the game's title, for the arcade list and the host's title bar. */
-    int titleRes();
-
-    /** Build this game's view. Called once, when the game is opened. */
-    View view(Context c);
-
-    /** The view is on screen now; start timers and animations here. */
-    void onEnter();
-
-    /** The view is being dropped; stop every timer and animation here. Called once per {@link #onEnter}. */
-    void onExit();
+    /** Draw a still picture of the game, {@code w} by {@code h} units, for its card in the list. No view is up for it. */
+    void picture(Canvas c, float w, float h);
 
     /**
-     * The car is moving faster than walking pace (see {@code common.DrivingPause}). A game that
-     * animates or takes input should pause while this is true. The default does nothing, which is
-     * right for a game that never runs on its own.
+     * Build the field, {@code w} by {@code h} units, for the game that was {@code kept} when it was last left, or a new
+     * one when that is null or does not read. It tells {@code table} what to show beside the field.
      */
-    default void setDrivingPause(boolean paused) { }
+    View view(Context c, float w, float h, String kept, Table table);
+
+    /** The field is on screen: from here on timers and animations may run. */
+    void onEnter();
+
+    /** The field goes: stop every timer and animation, and let go of what was registered. */
+    void onExit();
+
+    /** The game as a short text to carry on from later, or null when there is nothing to carry on. Called before exit. */
+    String save();
+
+    /** Start again; the New game button. */
+    void newGame();
+
+    /** The label of a button of the game's own beside New game, or 0 for none. */
+    default int action() {
+        return 0;
+    }
+
+    /** That button was tapped. */
+    default void onAction() { }
 }

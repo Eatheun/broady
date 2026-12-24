@@ -3,56 +3,57 @@ package io.github.eatheun.broady.arcade;
 import io.github.eatheun.broady.R;
 
 /**
- * The list of games the arcade offers. Entries hold only an id, a class name and a title
- * resource: the game class itself is loaded by {@link #create} and only when a game is opened,
- * never when the registry is read to draw the list. To add a game, add one entry here and one
- * folder under {@code arcade/} (see docs/ARCADE.md).
+ * The games the arcade offers, in the order of the list. An entry holds only the words around a game and the name of
+ * its class; the class is loaded by {@link Entry#create}, once the arcade is open. To add a game, add its folder and
+ * one entry here.
  */
-public final class ArcadeRegistry {
-    public static final class Entry {
-        public final String id, className;
-        public final int titleRes;
+final class ArcadeRegistry {
+    private static final String HERE = "io.github.eatheun.broady.arcade.";
 
-        Entry(String id, String className, int titleRes) {
+    static final class Entry {
+        /** What its score and its saved game are kept under, so it never changes. */
+        final String id;
+        final String className;
+        /** Its name, a few words for the list and one line on how to play. */
+        final int name, line, how;
+        /** The label of the number in the panel, and in the list the record and a game that waits, each with a number. */
+        final int value, record, carry;
+
+        Entry(String id, String className, int name, int line, int how, int value, int record, int carry) {
             this.id = id;
             this.className = className;
-            this.titleRes = titleRes;
+            this.name = name;
+            this.line = line;
+            this.how = how;
+            this.value = value;
+            this.record = record;
+            this.carry = carry;
+        }
+
+        /** Make the game: the only place its class is named or loaded. */
+        ArcadeGame create() {
+            try {
+                return (ArcadeGame) Class.forName(HERE + className).getDeclaredConstructor().newInstance();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(id, e);
+            }
         }
     }
 
-    private static final Entry[] ENTRIES = {
-        new Entry("match3", "io.github.eatheun.broady.arcade.match3.Match3Game", R.string.arcade_match3),
-        new Entry("breakout", "io.github.eatheun.broady.arcade.breakout.BreakoutGame", R.string.arcade_breakout),
-        new Entry("tubes", "io.github.eatheun.broady.arcade.tubes.TubeGame", R.string.arcade_tubes),
+    static final Entry[] GAMES = {
+        new Entry("match3", "match3.Match3Game", R.string.match3_name, R.string.match3_line, R.string.match3_how,
+                R.string.arcade_score, R.string.arcade_best, R.string.arcade_carry_score),
+        new Entry("breakout", "breakout.BreakoutGame", R.string.breakout_name, R.string.breakout_line,
+                R.string.breakout_how, R.string.arcade_score, R.string.arcade_best, R.string.arcade_carry_score),
+        new Entry("tubes", "tubes.TubeGame", R.string.tubes_name, R.string.tubes_line, R.string.tubes_how,
+                R.string.arcade_pours, R.string.arcade_solved, R.string.arcade_carry_pours),
     };
 
     private ArcadeRegistry() { }
 
-    /** The games offered, in the order the arcade list shows them. */
-    public static Entry[] entries() {
-        return ENTRIES;
-    }
-
-    public static Entry find(String id) {
-        if (id == null) return null;
-        for (Entry e : ENTRIES)
-            if (e.id.equals(id)) return e;
+    /** The game with this id, or null. */
+    static Entry find(String id) {
+        for (Entry e : GAMES) if (e.id.equals(id)) return e;
         return null;
-    }
-
-    /**
-     * Load and build the game named by {@code id}, or return null when there is no such game or
-     * its class cannot be built. This is the only place a game class is loaded.
-     */
-    public static ArcadeGame create(String id) {
-        Entry e = find(id);
-        if (e == null) return null;
-        try {
-            Object game = Class.forName(e.className, true, ArcadeRegistry.class.getClassLoader())
-                    .getDeclaredConstructor().newInstance();
-            return game instanceof ArcadeGame ? (ArcadeGame) game : null;
-        } catch (RuntimeException | ReflectiveOperationException ex) {
-            return null;
-        }
     }
 }

@@ -1,163 +1,170 @@
 package io.github.eatheun.broady.arcade.match3;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
-import android.view.MotionEvent;
-import android.view.View;
+import android.graphics.RectF;
 
 import java.util.Random;
 
-import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.arcade.Table;
+import io.github.eatheun.broady.arcade.common.GameView;
+import io.github.eatheun.broady.arcade.common.Pen;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * The Gem Swap board: tap a piece, then tap a neighbour to swap them. A swap that makes a run of
- * three or more clears, the pieces above fall and new ones drop in, and the cascade repeats until
- * nothing matches. When no move is left the board is reshuffled. Drawn with a few preallocated
- * paints and no per-frame allocation; there is no animation loop, so nothing runs off screen.
+ * The board of Gem Swap: as many columns, up to ten, and rows as fit with pieces of {@link #LEAST} units or more. Tap a
+ * piece and then the one next to it, or slide a piece that way. Frames run only while pieces move; with reduced motion
+ * they do not move at all. Each kind of piece is drawn once, into a small bitmap.
  */
-public final class Match3View extends View {
-    /** Piece colours, in type order. */
-    private static final int[] COLOURS = {
-        0xFFD94F4F, 0xFF4FA8D9, 0xFF7BC47F, 0xFFE8C547, 0xFF9B6BD9,
-    };
+final class Match3View extends GameView {
+    /** The smallest cell: the car-size target. */
+    private static final float LEAST = 76;
+    private static final int MOST_COLS = 10;
+    /** What moves: nothing, two pieces that swap, two that do not and go back, pieces that go, and pieces that fall. */
+    private static final int REST = 0, SWAP = 1, BACK = 2, GO = 3, FALL = 4;
+    /** How long each takes, in seconds. */
+    private static final float[] LASTS = {0, 0.14f, 0.24f, 0.16f, 0.22f};
 
-    private final Paint piece = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint cellPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Table table;
     private final Random rnd = new Random();
-    private final int[] cleared = new int[1];
-
+    private final int cols, rows;
+    private final float cell, left, top;
+    private final Bitmap[] piece = new Bitmap[Match3Board.KINDS];
+    private final Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final RectF at = new RectF();
     private Match3Board board;
-    private int score;
-    private int selRow = -1, selCol = -1;
-    private boolean paused;
+    /** The cell picked, or -1; the two cells of the move under way; which round of lined-up pieces it is on. */
+    private int picked, from, to, round;
+    private int moving;
+    /** How far that has come, from 0 to 1. */
+    private float t;
 
-    public Match3View(Context c) {
-        super(c);
-        setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        ring.setStyle(Paint.Style.STROKE);
-        ring.setStrokeWidth(Ui.pxf(4));
-        ring.setColor(Ui.TEXT);
-        text.setTypeface(Ui.bold);
-        text.setTextSize(Ui.pxf(28) * Ui.fontScale);
-        text.setColor(Ui.TEXT);
-        text.setTextAlign(Paint.Align.LEFT);
-        reset();
+    Match3View(Context c, float w, float h, String kept, Table table) {
+        super(c, w, h);
+        this.table = table;
+        // A wide margin where it costs no row.
+        float pad = (int) ((h - 24) / LEAST) == (int) ((h - 8) / LEAST) ? 12 : 4;
+        cols = Math.min(MOST_COLS, (int) ((w - 2 * pad) / LEAST));
+        rows = (int) ((h - 2 * pad) / LEAST);
+        cell = Math.min((w - 2 * pad) / cols, (h - 2 * pad) / rows);
+        left = (w - cell * cols) / 2;
+        top = (h - cell * rows) / 2;
+        int px = Math.max(1, Env.px(cell));
+        for (int kind = 0; kind < piece.length; kind++) {
+            piece[kind] = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+            Match3Game.piece(new Canvas(piece[kind]), pen, kind, px / 2f, px / 2f, px * 0.35f);
+        }
+        start(kept);
     }
 
-    public void reset() {
-        board = Match3Board.random(rnd);
-        score = 0;
-        selRow = selCol = -1;
+    /** Begin with the board that was kept, or a new one. */
+    void start(String kept) {
+        run(false);
+        moving = REST;
+        picked = -1;
+        board = Match3Board.read(kept, cols, rows);
+        if (board == null) board = Match3Board.random(rnd, cols, rows);
+        table.value(board.score);
         invalidate();
     }
 
-    public void setPaused(boolean paused) {
-        if (this.paused == paused) return;
-        this.paused = paused;
+    /** The board as it is once everything has come to rest, or null when nothing was scored yet. */
+    String save() {
+        // Pieces that are on their way out have been counted.
+        if (moving == GO) board.drop(rnd);
+        board.settle(rnd, round);
+        if (!board.hasMove()) board.shuffle(rnd);
+        scored();
+        return board.score == 0 ? null : board.text();
+    }
+
+    private void scored() {
+        table.value(board.score);
+        table.record(board.score);
+    }
+
+    private void begin(int what) {
+        moving = what;
+        t = 0;
+        run(what != REST);
         invalidate();
     }
 
-    private float cellSize() {
-        float w = (getWidth() - Ui.pxf(32)) / board.cols();
-        float h = (getHeight() - Ui.pxf(64)) / board.rows();
-        return Math.min(w, h);
-    }
-
-    private float boardLeft() {
-        return (getWidth() - cellSize() * board.cols()) / 2f;
-    }
-
-    private float boardTop() {
-        return Ui.pxf(48) + (getHeight() - Ui.pxf(48) - cellSize() * board.rows()) / 2f;
-    }
-
-    @Override public boolean onTouchEvent(MotionEvent e) {
-        if (e.getAction() != MotionEvent.ACTION_DOWN || paused) return true;
-        float cs = cellSize();
-        int col = (int) ((e.getX() - boardLeft()) / cs);
-        int row = (int) ((e.getY() - boardTop()) / cs);
-        if (!board.inside(row, col)) {
-            selRow = selCol = -1;
-            invalidate();
-            return true;
-        }
-        if (selRow < 0) {
-            selRow = row;
-            selCol = col;
-            invalidate();
-            return true;
-        }
-        if (row == selRow && col == selCol) {
-            selRow = selCol = -1;
-            invalidate();
-            return true;
-        }
-        if (board.tryMove(selRow, selCol, row, col, rnd, cleared)) {
-            score += cleared[0] * 10;
-            if (!board.hasAnyMove()) board.reshuffleIfNeeded(rnd);
-        }
-        selRow = selCol = -1;
+    @Override protected void frame(float dt) {
+        t += dt / LASTS[moving];
+        if (t >= 1) next();
         invalidate();
-        return true;
     }
 
-    @Override protected void onDraw(Canvas c) {
-        float cs = cellSize(), left = boardLeft(), top = boardTop();
-        c.drawText(getContext().getString(R.string.match3_score, score), Ui.pxf(16), Ui.pxf(36), text);
-        for (int r = 0; r < board.rows(); r++) {
-            for (int col = 0; col < board.cols(); col++) {
-                float x = left + col * cs, y = top + r * cs;
-                cellPaint.setColor(Ui.CHIP);
-                c.drawRoundRect(x + 2, y + 2, x + cs - 2, y + cs - 2, Ui.pxf(10), Ui.pxf(10), cellPaint);
-                int v = board.get(r, col);
-                if (v >= 0) drawPiece(c, x + cs / 2f, y + cs / 2f, cs * 0.36f, v);
-                if (r == selRow && col == selCol) {
-                    c.drawRoundRect(x + 2, y + 2, x + cs - 2, y + cs - 2, Ui.pxf(10), Ui.pxf(10), ring);
-                }
+    /** What moved has arrived: go on with what follows from it. */
+    private void next() {
+        if (moving == BACK) {
+            begin(REST);
+        } else if (moving == GO) {
+            board.drop(rnd);
+            begin(FALL);
+        } else {
+            int n = board.mark();
+            if (n > 0) {
+                board.score += n * Match3Board.POINTS * round++;
+                scored();
+                begin(GO);
+            } else {
+                if (!board.hasMove()) board.shuffle(rnd);
+                begin(REST);
             }
         }
     }
 
-    private void drawPiece(Canvas c, float cx, float cy, float rad, int type) {
-        piece.setColor(COLOURS[type % COLOURS.length]);
-        piece.setStyle(Paint.Style.FILL);
-        switch (type % COLOURS.length) {
-            case 0: // circle
-                c.drawCircle(cx, cy, rad, piece);
-                break;
-            case 1: // square
-                c.drawRoundRect(cx - rad, cy - rad, cx + rad, cy + rad, Ui.pxf(8), Ui.pxf(8), piece);
-                break;
-            case 2: // triangle
-                path(cx, cy - rad, cx + rad, cy + rad * 0.8f, cx - rad, cy + rad * 0.8f);
-                c.drawPath(path, piece);
-                break;
-            case 3: // diamond
-                path(cx, cy - rad, cx + rad, cy, cx, cy + rad, cx - rad, cy);
-                c.drawPath(path, piece);
-                break;
-            default: // star: five points
-                path(cx, cy - rad, cx + rad * 0.35f, cy - rad * 0.1f, cx + rad, cy + rad * 0.3f,
-                        cx + rad * 0.45f, cy + rad * 0.55f, cx + rad * 0.6f, cy + rad,
-                        cx, cy + rad * 0.45f, cx - rad * 0.6f, cy + rad,
-                        cx - rad * 0.45f, cy + rad * 0.55f, cx - rad, cy + rad * 0.3f,
-                        cx - rad * 0.35f, cy - rad * 0.1f);
-                c.drawPath(path, piece);
-                break;
-        }
+    private void move(int a, int b) {
+        picked = -1;
+        from = a;
+        to = b;
+        round = 1;
+        boolean ok = board.canSwap(a, b);
+        if (ok) board.swap(a, b);
+        begin(ok ? SWAP : BACK);
+        if (Ui.reduceMotion) while (moving != REST) next();
     }
 
-    private final Path path = new Path();
+    @Override protected void touch(float x, float y, boolean down) {
+        if (moving != REST) return;
+        int col = (int) Math.floor((x - left) / cell), row = (int) Math.floor((y - top) / cell);
+        int i = col < 0 || col >= cols || row < 0 || row >= rows ? -1 : row * cols + col;
+        if (i == picked && down || i < 0) {
+            picked = -1;
+        } else if (picked >= 0 && board.neighbours(picked, i)) {
+            move(picked, i);
+        } else if (down) {
+            picked = i;
+        }
+        invalidate();
+    }
 
-    private void path(float... points) {
-        path.reset();
-        path.moveTo(points[0], points[1]);
-        for (int i = 2; i + 1 < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
-        path.close();
+    @Override protected void draw(Canvas c, Pen pen) {
+        c.clipRect(left, top, left + cell * cols, top + cell * rows);
+        if (picked >= 0) {
+            pen.framed(c, left + picked % cols * cell + 1, top + picked / cols * cell + 1, cell - 2, cell - 2, 20,
+                    Ui.SELECT_T, Ui.TEXT, 4);
+        }
+        for (int i = 0; i < board.cell.length; i++) {
+            float x = left + i % cols * cell, y = top + i / cols * cell, less = 0;
+            if ((moving == SWAP || moving == BACK) && (i == from || i == to)) {
+                int other = i == from ? to : from;
+                // Swapped pieces come from each other's place; the others go half way there and back.
+                float off = moving == SWAP ? 1 - t : 0.5f - Math.abs(t - 0.5f);
+                x += (other % cols - i % cols) * cell * off;
+                y += (other / cols - i / cols) * cell * off;
+            } else if (moving == GO && board.gone[i]) {
+                less = cell / 2 * t;
+            } else if (moving == FALL) {
+                y -= board.fell[i] * cell * (1 - t * t);
+            }
+            at.set(x + less, y + less, x + cell - less, y + cell - less);
+            c.drawBitmap(piece[board.cell[i]], null, at, smooth);
+        }
     }
 }

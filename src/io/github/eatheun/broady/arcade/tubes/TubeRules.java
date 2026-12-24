@@ -1,129 +1,139 @@
 package io.github.eatheun.broady.arcade.tubes;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.Random;
+import java.util.Set;
 
 /**
- * The rules of the liquid-tubes sorting game, with no Android in it. Each tube holds a stack of
- * liquid layers, bottom first, up to {@code capacity}. Tapping a tube selects it; tapping another
- * pours as much of the selected tube's top colour as fits into the target, when the target is
- * empty or its top colour matches. A tube holding one colour full to the top is solved.
+ * The rules of Liquid Tubes, with no Android in it. A pour moves what lies on top of one tube, all of the same colour,
+ * onto the same colour or into an empty tube, as far as it fits. It is done when every tube is empty or full of one
+ * colour. The tubes are kept as one text, a digit for each layer from the bottom and a dot for each empty one, which is
+ * also how a game is saved.
  */
-public final class TubeRules {
-    public static final int CAPACITY = 4, TUBES = 6, COLOURS = 4;
+final class TubeRules {
+    static final int LAYERS = 4, TUBES = 6, COLOURS = 4;
+    private static final char EMPTY = '.';
 
-    private final int tubes, capacity;
-    private final int[][] stack; // [tube][layer from bottom], -1 empty
+    private final char[] layer;
+    /** What the tubes were before each pour since the game was opened, the last one first. */
+    private final Deque<String> before = new ArrayDeque<String>();
+    int pours;
 
-    public TubeRules(int tubes, int capacity, int[][] stacks) {
-        this.tubes = tubes;
-        this.capacity = capacity;
-        stack = new int[tubes][capacity];
-        for (int t = 0; t < tubes; t++)
-            for (int l = 0; l < capacity; l++)
-                stack[t][l] = stacks[t][l];
+    TubeRules(String tubes) {
+        layer = tubes.toCharArray();
     }
 
-    /** A fresh puzzle: each colour dealt once per capacity into the first tubes, the rest empty. */
-    public static TubeRules random(Random rnd) {
-        return random(rnd, TUBES, CAPACITY, COLOURS);
-    }
-
-    public static TubeRules random(Random rnd, int tubes, int capacity, int colours) {
-        if (tubes < colours + 2) throw new IllegalArgumentException("need two spare tubes");
-        int[] flat = new int[capacity * colours];
-        for (int c = 0; c < colours; c++)
-            for (int l = 0; l < capacity; l++)
-                flat[c * capacity + l] = c;
-        for (int a = flat.length - 1; a > 0; a--) {
-            int b = rnd.nextInt(a + 1);
-            int t = flat[a];
-            flat[a] = flat[b];
-            flat[b] = t;
+    /** A new puzzle: four full tubes of mixed colours and two empty ones, and always one that can be solved. */
+    static TubeRules random(Random rnd) {
+        while (true) {
+            char[] mix = new char[TUBES * LAYERS];
+            for (int i = 0; i < mix.length; i++) mix[i] = i < COLOURS * LAYERS ? (char) ('0' + i / LAYERS) : EMPTY;
+            for (int i = COLOURS * LAYERS - 1; i > 0; i--) {
+                int j = rnd.nextInt(i + 1);
+                char c = mix[i];
+                mix[i] = mix[j];
+                mix[j] = c;
+            }
+            TubeRules t = new TubeRules(new String(mix));
+            if (!t.solved() && t.solvable()) return t;
         }
-        int[][] stacks = new int[tubes][capacity];
-        for (int t = 0; t < tubes; t++)
-            for (int l = 0; l < capacity; l++)
-                stacks[t][l] = -1;
-        for (int i = 0; i < flat.length; i++)
-            stacks[i / capacity][i % capacity] = flat[i];
-        TubeRules puzzle = new TubeRules(tubes, capacity, stacks);
-        // A deal that starts solved is not a puzzle; shuffle the first two filled tubes until not.
-        for (int attempt = 0; attempt < 20 && puzzle.isSolved(); attempt++) {
-            int t = rnd.nextInt(colours);
-            puzzle.swapLayers(t, (t + 1) % colours);
-        }
-        return puzzle;
     }
 
-    private void swapLayers(int a, int b) {
-        int[] tmp = stack[a];
-        stack[a] = stack[b];
-        stack[b] = tmp;
-    }
-
-    public int tubes() { return tubes; }
-    public int capacity() { return capacity; }
-    public int get(int tube, int layer) { return stack[tube][layer]; }
-
-    /** How many layers are in the tube. */
-    public int count(int tube) {
+    int count(int tube) {
         int n = 0;
-        for (int l = 0; l < capacity && stack[tube][l] >= 0; l++) n++;
+        while (n < LAYERS && layer[tube * LAYERS + n] != EMPTY) n++;
         return n;
     }
 
-    public boolean isEmpty(int tube) { return count(tube) == 0; }
-    public boolean isFull(int tube) { return count(tube) == capacity; }
-
-    public int topColour(int tube) {
-        int n = count(tube);
-        return n == 0 ? -1 : stack[tube][n - 1];
+    /** The colour of a layer that is there, counted from the bottom. */
+    int colour(int tube, int at) {
+        return layer[tube * LAYERS + at] - '0';
     }
 
-    public boolean isSolvedTube(int tube) {
-        if (!isFull(tube)) return false;
-        int c = topColour(tube);
-        for (int l = 0; l < capacity; l++)
-            if (stack[tube][l] != c) return false;
-        return true;
+    /** How many layers of one colour lie on top. */
+    private int run(int tube) {
+        int n = count(tube), run = 0;
+        while (run < n && colour(tube, n - 1 - run) == colour(tube, n - 1)) run++;
+        return run;
     }
 
-    public boolean isSolved() {
-        for (int t = 0; t < tubes; t++)
-            if (!isEmpty(t) && !isSolvedTube(t)) return false;
-        return true;
+    boolean canPour(int from, int to) {
+        int a = count(from), b = count(to);
+        return from != to && a > 0 && b < LAYERS && (b == 0 || colour(from, a - 1) == colour(to, b - 1));
     }
 
-    /** True when pouring from one tube into another would move at least one layer. */
-    public boolean canPour(int from, int to) {
-        if (from == to || isEmpty(from) || isFull(to)) return false;
-        int top = topColour(to);
-        return top < 0 || top == topColour(from);
-    }
-
-    /**
-     * Pour as much of the source's top colour as fits into the target. Returns how many layers
-     * moved, or 0 when the pour is not allowed. The board is unchanged when 0 is returned.
-     */
-    public int pour(int from, int to) {
-        if (!canPour(from, to)) return 0;
-        int colour = topColour(from);
-        int moved = 0;
-        while (!isFull(to) && topColour(from) == colour) {
-            int dest = count(to);
-            stack[to][dest] = colour;
-            int src = count(from) - 1;
-            stack[from][src] = -1;
-            moved++;
+    /** Pour from one tube into another; false when that is not allowed. */
+    boolean pour(int from, int to) {
+        if (!canPour(from, to)) return false;
+        before.push(tubes());
+        for (int left = Math.min(run(from), LAYERS - count(to)); left > 0; left--) {
+            int a = from * LAYERS + count(from) - 1, b = to * LAYERS + count(to);
+            layer[b] = layer[a];
+            layer[a] = EMPTY;
         }
-        return moved;
+        pours++;
+        return true;
     }
 
-    /** True when at least one pour is possible. */
-    public boolean hasMove() {
-        for (int from = 0; from < tubes; from++)
-            for (int to = 0; to < tubes; to++)
-                if (canPour(from, to)) return true;
+    boolean canUndo() {
+        return !before.isEmpty();
+    }
+
+    /** Take the last pour back. */
+    void undo() {
+        if (!canUndo()) return;
+        before.pop().getChars(0, layer.length, layer, 0);
+        pours--;
+    }
+
+    boolean solved() {
+        for (int t = 0; t < TUBES; t++) if (count(t) > 0 && run(t) < LAYERS) return false;
+        return true;
+    }
+
+    /** Whether some row of pours solves it: tries them all, each arrangement of the tubes once. */
+    boolean solvable() {
+        Set<String> seen = new HashSet<String>();
+        Deque<String> next = new ArrayDeque<String>();
+        next.push(tubes());
+        while (!next.isEmpty()) {
+            String now = next.pop();
+            if (!seen.add(now)) continue;
+            TubeRules t = new TubeRules(now);
+            if (t.solved()) return true;
+            for (int from = 0; from < TUBES; from++) {
+                for (int to = 0; to < TUBES; to++) {
+                    // Pouring a tube of one colour into an empty one changes nothing.
+                    if (!t.canPour(from, to) || t.count(to) == 0 && t.run(from) == t.count(from)) continue;
+                    t.pour(from, to);
+                    next.push(t.tubes());
+                    t.undo();
+                }
+            }
+        }
         return false;
+    }
+
+    private String tubes() {
+        return new String(layer);
+    }
+
+    /** The game as one short text, for {@link #read}. */
+    String text() {
+        return pours + "," + tubes();
+    }
+
+    /** The game a {@link #text} describes, or null when it is damaged. */
+    static TubeRules read(String text) {
+        if (text == null || !text.matches("\\d{1,9},[0-3.]{" + TUBES * LAYERS + "}")) return null;
+        String[] part = text.split(",");
+        TubeRules t = new TubeRules(part[1]);
+        t.pours = Integer.parseInt(part[0]);
+        int layers = 0;
+        for (int i = 0; i < TUBES; i++) layers += t.count(i);
+        // A layer over an empty one is not counted, so a tube with a hole in it shows here.
+        return layers == COLOURS * LAYERS && !t.solved() ? t : null;
     }
 }

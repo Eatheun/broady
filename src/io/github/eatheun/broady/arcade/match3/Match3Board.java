@@ -1,204 +1,158 @@
 package io.github.eatheun.broady.arcade.match3;
 
+import java.util.Arrays;
 import java.util.Random;
 
 /**
- * The rules of the match-3 game, with no Android in it. The board is a grid of piece types, 0 to
- * {@code types - 1}; 0 is also the empty cell a match leaves behind, only while a cascade is
- * resolving. A move is swapping two neighbouring pieces; it only counts when the swap makes a run
- * of three or more in a row or a column, and then matches clear, pieces fall and new ones drop in,
- * which can match again.
+ * The rules of Gem Swap, with no Android in it. A move swaps two neighbours, and counts only when that lines up three
+ * or more of a kind in a row or a column. Those go, the pieces above fall and new ones drop in, which can line up again;
+ * the view takes that one step at a time ({@link #mark}, {@link #drop}) to show it. A board with no move left is
+ * shuffled.
  */
-public final class Match3Board {
-    public static final int COLS = 8, ROWS = 8, TYPES = 5;
+final class Match3Board {
+    /** How many kinds of piece there are, and the points for each piece that goes. */
+    static final int KINDS = 5, POINTS = 10;
+    private static final int NONE = -1;
 
-    private final int cols, rows, types;
-    private final int[][] cell; // [row][col]
+    final int cols, rows;
+    /** The kind of piece in each cell, row by row from the top. */
+    final int[] cell;
+    /** From {@link #mark}: the pieces that are lined up. */
+    final boolean[] gone;
+    /** From {@link #drop}: how many rows the piece now in each cell came down. */
+    final int[] fell;
+    int score;
 
-    public Match3Board(int cols, int rows, int types, int[][] cells) {
+    Match3Board(int cols, int rows) {
         this.cols = cols;
         this.rows = rows;
-        this.types = types;
-        cell = new int[rows][cols];
-        for (int r = 0; r < rows; r++)
-            for (int c = 0; c < cols; c++)
-                cell[r][c] = cells[r][c];
+        cell = new int[cols * rows];
+        gone = new boolean[cell.length];
+        fell = new int[cell.length];
     }
 
-    /** A fresh board with no matches and at least one move. */
-    public static Match3Board random(Random rnd) {
-        return random(rnd, COLS, ROWS, TYPES);
+    /** A new board with nothing lined up and at least one move. */
+    static Match3Board random(Random rnd, int cols, int rows) {
+        Match3Board b = new Match3Board(cols, rows);
+        b.deal(rnd);
+        return b;
     }
 
-    public static Match3Board random(Random rnd, int cols, int rows, int types) {
-        for (int attempt = 0; attempt < 200; attempt++) {
-            int[][] cells = new int[rows][cols];
-            for (int r = 0; r < rows; r++) {
-                for (int c = 0; c < cols; c++) {
-                    // Avoid a match on the fly, so a new board never clears by itself.
-                    int v;
-                    do {
-                        v = rnd.nextInt(types);
-                    } while ((c >= 2 && cells[r][c - 1] == v && cells[r][c - 2] == v)
-                            || (r >= 2 && cells[r - 1][c] == v && cells[r - 2][c] == v));
-                    cells[r][c] = v;
-                }
+    private void deal(Random rnd) {
+        do {
+            Arrays.fill(cell, NONE);
+            for (int i = 0; i < cell.length; i++) {
+                do {
+                    cell[i] = rnd.nextInt(KINDS);
+                } while (lined(i));
             }
-            Match3Board b = new Match3Board(cols, rows, types, cells);
-            if (b.hasAnyMove()) return b;
+        } while (!hasMove());
+    }
+
+    /** How many pieces of one kind stand in a row through cell {@code i}, going {@code dc} columns and {@code dr} rows. */
+    private int run(int i, int dc, int dr) {
+        int n = 1;
+        for (int way = -1; way <= 1; way += 2) {
+            int c = i % cols + way * dc, r = i / cols + way * dr;
+            while (c >= 0 && c < cols && r >= 0 && r < rows && cell[r * cols + c] == cell[i]) {
+                n++;
+                c += way * dc;
+                r += way * dr;
+            }
         }
-        // Extremely unlikely; a board with no matches still plays (reshuffle fixes a dead one).
-        int[][] cells = new int[rows][cols];
-        for (int r = 0; r < rows; r++)
-            for (int c = 0; c < cols; c++)
-                cells[r][c] = rnd.nextInt(types);
-        return new Match3Board(cols, rows, types, cells);
+        return n;
     }
 
-    public int cols() { return cols; }
-    public int rows() { return rows; }
-    public int types() { return types; }
-
-    public int get(int row, int col) { return cell[row][col]; }
-
-    public void set(int row, int col, int value) { cell[row][col] = value; }
-
-    public boolean inside(int row, int col) {
-        return row >= 0 && row < rows && col >= 0 && col < cols;
+    private boolean lined(int i) {
+        return run(i, 1, 0) >= 3 || run(i, 0, 1) >= 3;
     }
 
-    public static boolean adjacent(int r1, int c1, int r2, int c2) {
-        return Math.abs(r1 - r2) + Math.abs(c1 - c2) == 1;
+    /** Mark every piece that is lined up in {@link #gone}, and count them. */
+    int mark() {
+        int n = 0;
+        for (int i = 0; i < cell.length; i++) {
+            gone[i] = lined(i);
+            if (gone[i]) n++;
+        }
+        return n;
     }
 
-    public void swap(int r1, int c1, int r2, int c2) {
-        int t = cell[r1][c1];
-        cell[r1][c1] = cell[r2][c2];
-        cell[r2][c2] = t;
-    }
-
-    /** True when the cell is part of a run of three or more of its type, horizontally or vertically. */
-    public boolean isMatch(int row, int col) {
-        int v = cell[row][col];
-        if (v < 0) return false;
-        int run = 1;
-        for (int c = col - 1; inside(row, c) && cell[row][c] == v; c--) run++;
-        for (int c = col + 1; inside(row, c) && cell[row][c] == v; c++) run++;
-        if (run >= 3) return true;
-        run = 1;
-        for (int r = row - 1; inside(r, col) && cell[r][col] == v; r--) run++;
-        for (int r = row + 1; inside(r, col) && cell[r][col] == v; r++) run++;
-        return run >= 3;
-    }
-
-    public boolean hasMatch() {
-        for (int r = 0; r < rows; r++)
-            for (int c = 0; c < cols; c++)
-                if (isMatch(r, c)) return true;
-        return false;
-    }
-
-    /** Mark every cell in a match and return how many there are. The board is not changed. */
-    public int findMatches(boolean[][] out) {
-        int count = 0;
-        for (int r = 0; r < rows; r++)
-            for (int c = 0; c < cols; c++) {
-                boolean m = isMatch(r, c);
-                out[r][c] = m;
-                if (m) count++;
+    /** Take the marked pieces away: those above come down, and new ones come in at the top. */
+    void drop(Random rnd) {
+        for (int c = 0; c < cols; c++) {
+            int to = rows - 1;
+            for (int r = rows - 1; r >= 0; r--) {
+                if (gone[r * cols + c]) continue;
+                cell[to * cols + c] = cell[r * cols + c];
+                fell[to * cols + c] = to - r;
+                to--;
             }
-        return count;
+            for (int r = to; r >= 0; r--) {
+                cell[r * cols + c] = rnd.nextInt(KINDS);
+                fell[r * cols + c] = to + 1;
+            }
+        }
+        Arrays.fill(gone, false);
     }
 
-    /**
-     * Clear all matches, drop the pieces above and refill from the top. Repeats while the refill
-     * makes new matches. Returns the number of pieces cleared in total. The board is left with no
-     * matches.
-     */
-    public int cascade(Random rnd) {
-        boolean[][] mark = new boolean[rows][cols];
-        int total = 0;
-        while (true) {
-            int n = findMatches(mark);
-            if (n == 0) return total;
-            total += n;
-            for (int r = 0; r < rows; r++)
-                for (int c = 0; c < cols; c++)
-                    if (mark[r][c]) cell[r][c] = -1;
-            for (int c = 0; c < cols; c++) {
-                int write = rows - 1;
-                for (int r = rows - 1; r >= 0; r--) {
-                    if (cell[r][c] >= 0) {
-                        if (write != r) {
-                            cell[write][c] = cell[r][c];
-                            cell[r][c] = -1;
-                        }
-                        write--;
-                    }
-                }
-                for (int r = write; r >= 0; r--) cell[r][c] = rnd.nextInt(types);
-            }
+    /** Take away all that is lined up until nothing is, adding up the score; each round of one move is worth more. */
+    void settle(Random rnd, int round) {
+        for (int n = mark(); n > 0; n = mark()) {
+            score += n * POINTS * round++;
+            drop(rnd);
         }
     }
 
-    /** True when swapping these two neighbours makes a match. The board is left unchanged. */
-    public boolean canSwap(int r1, int c1, int r2, int c2) {
-        if (!inside(r1, c1) || !inside(r2, c2) || !adjacent(r1, c1, r2, c2)) return false;
-        if (cell[r1][c1] == cell[r2][c2]) return false;
-        swap(r1, c1, r2, c2);
-        boolean ok = isMatch(r1, c1) || isMatch(r2, c2);
-        swap(r1, c1, r2, c2);
+    boolean neighbours(int a, int b) {
+        return Math.abs(a % cols - b % cols) + Math.abs(a / cols - b / cols) == 1;
+    }
+
+    void swap(int a, int b) {
+        int kind = cell[a];
+        cell[a] = cell[b];
+        cell[b] = kind;
+    }
+
+    /** Whether swapping these two lines something up. */
+    boolean canSwap(int a, int b) {
+        if (!neighbours(a, b) || cell[a] == cell[b]) return false;
+        swap(a, b);
+        boolean ok = lined(a) || lined(b);
+        swap(a, b);
         return ok;
     }
 
-    /** True when any neighbouring swap makes a match. */
-    public boolean hasAnyMove() {
-        for (int r = 0; r < rows; r++)
-            for (int c = 0; c < cols; c++) {
-                if (c + 1 < cols && canSwap(r, c, r, c + 1)) return true;
-                if (r + 1 < rows && canSwap(r, c, r + 1, c)) return true;
-            }
+    boolean hasMove() {
+        for (int i = 0; i < cell.length; i++) {
+            if (i % cols + 1 < cols && canSwap(i, i + 1) || i + cols < cell.length && canSwap(i, i + cols)) return true;
+        }
         return false;
     }
 
-    /**
-     * Try a move: swap, and when it makes no match swap back and return false. When it matches,
-     * resolve the cascade and return true. The caller adds the returned cleared count to the score.
-     */
-    public boolean tryMove(int r1, int c1, int r2, int c2, Random rnd, int[] clearedOut) {
-        if (!canSwap(r1, c1, r2, c2)) {
-            clearedOut[0] = 0;
-            return false;
+    /** Shuffle the pieces until nothing is lined up and there is a move; when they allow none, deal new ones. */
+    void shuffle(Random rnd) {
+        for (int tries = 0; tries < 100; tries++) {
+            for (int i = cell.length - 1; i > 0; i--) swap(i, rnd.nextInt(i + 1));
+            if (mark() == 0 && hasMove()) return;
         }
-        swap(r1, c1, r2, c2);
-        clearedOut[0] = cascade(rnd);
-        return true;
+        Arrays.fill(gone, false);
+        deal(rnd);
     }
 
-    /**
-     * Permute the pieces until the board has no matches and at least one move. Returns true when a
-     * reshuffle was needed (no move or a match on the board), false when the board was already fine.
-     */
-    public boolean reshuffleIfNeeded(Random rnd) {
-        if (!hasMatch() && hasAnyMove()) return false;
-        int[] flat = new int[rows * cols];
-        int i = 0;
-        for (int r = 0; r < rows; r++)
-            for (int c = 0; c < cols; c++)
-                flat[i++] = cell[r][c];
-        for (int attempt = 0; attempt < 200; attempt++) {
-            for (int a = flat.length - 1; a > 0; a--) {
-                int b = rnd.nextInt(a + 1);
-                int t = flat[a];
-                flat[a] = flat[b];
-                flat[b] = t;
-            }
-            i = 0;
-            for (int r = 0; r < rows; r++)
-                for (int c = 0; c < cols; c++)
-                    cell[r][c] = flat[i++];
-            if (!hasMatch() && hasAnyMove()) return true;
-        }
-        return true;
+    /** The board as one short text, for {@link #read}. */
+    String text() {
+        StringBuilder b = new StringBuilder().append(cols).append('x').append(rows).append(',').append(score).append(',');
+        for (int kind : cell) b.append(kind);
+        return b.toString();
+    }
+
+    /** The board a {@link #text} describes, or null when it is damaged or was made for another size. */
+    static Match3Board read(String text, int cols, int rows) {
+        if (text == null || !text.matches(cols + "x" + rows + ",\\d{1,9},[0-4]{" + cols * rows + "}")) return null;
+        String[] part = text.split(",");
+        Match3Board b = new Match3Board(cols, rows);
+        b.score = Integer.parseInt(part[1]);
+        for (int i = 0; i < b.cell.length; i++) b.cell[i] = part[2].charAt(i) - '0';
+        return b.mark() == 0 && b.hasMove() ? b : null;
     }
 }
