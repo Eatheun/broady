@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 170 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 190 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
   Settings are designed for a 1280x720 screen and scale.
 - No account, no ads, no analytics, and no server of its own.

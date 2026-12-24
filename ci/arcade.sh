@@ -102,11 +102,15 @@ open_app() {
     sleep 2
 }
 
-shot() { # shot <name>: a picture of a screen whose controls are sound
+picture() { # picture <name>: of a screen on which every control has a spoken description
     in_front || fail "$1: Broady is not in front, or it crashed"
     adb exec-out screencap -p > "$OUT/arcade-$1.png"
     python3 "$HERE/pngcheck.py" "$OUT/arcade-$1.png" "$W" "$H" || fail "the picture $1 has a problem"
     python3 "$HERE/check_a11y.py" || fail "$1: a control has no spoken description"
+}
+
+shot() { # shot <name>: a picture of a screen that does not scroll, whose controls also keep apart
+    picture "$1"
     python3 "$HERE/check_overlap.py" "$W" "$H" || fail "$1: controls overlap or leave the screen"
 }
 
@@ -180,7 +184,8 @@ play() { # play <game> <Gem Swap's columns>
         breakout) tap_field breakout 300 900; sleep 0.7 ;;
         # Pour, then pick a tube up for the picture.
         tubes) tap_field tubes 90 500; tap_field tubes 750 500; sleep 0.5
-            on_screen 10 || fail "a pour did not count"
+            # The tenth pour, in the digits of the language: ar-XB writes them as Arabic does.
+            on_screen 10 || on_screen ١٠ || fail "a pour did not count"
             tap_field tubes 250 500 ;;
     esac
     sleep 0.3
@@ -231,7 +236,7 @@ for _ in 1 2 3; do
     sleep 1
     if on_screen "$(label settings_arcade_desc)"; then break; fi
 done
-shot settings
+picture settings
 tap "$(label settings_arcade_title), $(label toggle_on)"
 sleep 2
 on_screen "$(label nav_arcade)" --desc || fail "the bar has no Arcade button once the arcade is on"
@@ -258,7 +263,8 @@ gone() { # gone <after what>
 frames() { # frames: how many Broady draws in 5 s
     adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
     sleep 5
-    adb shell dumpsys gfxinfo "$PKG" | awk '/^Total frames rendered:/ {print $4; exit}'
+    adb shell dumpsys gfxinfo "$PKG" > "$OUT/arcade-gfxinfo.txt"
+    awk '/^Total frames rendered:/ {print $4; exit}' "$OUT/arcade-gfxinfo.txt"
 }
 fly() { # Brick Break with its ball flying
     tap "$(label nav_arcade)"
@@ -341,18 +347,18 @@ start_with "$SMALL_BOARD" lang=en layout=column
 ! on_screen "$(label nav_arcade)" --desc || fail "the bar has an Arcade button it has no room for"
 tap "$(label nav_apps)"
 sleep 2
-shot small-apps
+picture small-apps
 tap "$(label nav_arcade)"
 sleep 1
 arcade_shots small 8
 
 # ---------- StrictMode ----------
 log "StrictMode in the arcade"
-adb logcat -c || fail "could not clear the log"
-start_with "$SMALL_BOARD" lang=en
+start_with "$SMALL_BOARD" lang=en layout=column
 logged "StrictMode enabled" || fail "StrictMode is not on: this needs a debug build (BROADY_DEBUG=1)"
 tap "$(label nav_apps)"
 sleep 2
+adb logcat -c || fail "could not clear the log"
 tap "$(label nav_arcade)"
 sleep 1
 for game in "${GAMES[@]}"; do

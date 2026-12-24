@@ -15,14 +15,14 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * The board of Gem Swap: as many columns, up to ten, and rows as fit with pieces of {@link #LEAST} units or more. Tap a
- * piece and then the one next to it, or slide a piece that way. Frames run only while pieces move; with reduced motion
+ * The board of Gem Swap: as many columns, up to ten, and rows, up to eight, as fit with cells of {@link #LEAST} units or
+ * more. Tap a piece and then the one next to it, or slide a piece that way. Frames run only while pieces move; with reduced motion
  * they do not move at all. Each kind of piece is drawn once, into a small bitmap.
  */
 final class Match3View extends GameView {
     /** The smallest cell: the car-size target. */
     private static final float LEAST = 76;
-    private static final int MOST_COLS = 10;
+    private static final int MOST_COLS = 10, MOST_ROWS = 8;
     /** What moves: nothing, two pieces that swap, two that do not and go back, pieces that go, and pieces that fall. */
     private static final int REST = 0, SWAP = 1, BACK = 2, GO = 3, FALL = 4;
     /** How long each takes, in seconds. */
@@ -48,7 +48,7 @@ final class Match3View extends GameView {
         // A wide margin where it costs no row.
         float pad = (int) ((h - 24) / LEAST) == (int) ((h - 8) / LEAST) ? 12 : 4;
         cols = Math.min(MOST_COLS, (int) ((w - 2 * pad) / LEAST));
-        rows = (int) ((h - 2 * pad) / LEAST);
+        rows = Math.min(MOST_ROWS, (int) ((h - 2 * pad) / LEAST));
         cell = Math.min((w - 2 * pad) / cols, (h - 2 * pad) / rows);
         left = (w - cell * cols) / 2;
         top = (h - cell * rows) / 2;

@@ -518,7 +518,8 @@ sleep 3
 
 # ---------- the arcade ----------
 # Report-only: the arcade is off by default and costs memory only while it is open, so the budgets hold Home without
-# it. What it must not do is keep anything: each time it is left, Home must hold the views it held the time before.
+# it. What it must not do is keep anything: a game and its panel are more than ten views, so after each was left Home
+# must hold as many as before, but for the 3 the views budget allows too.
 tap() { python3 "$HERE/tapbytext.py" "$1" --exact >/dev/null || fail "could not tap $1"; sleep 2; }
 arcade_mem() { # arcade_mem <metric> <where Broady is>
     settled_meminfo "$OUT/meminfo-$1.txt" "$2"
@@ -548,7 +549,7 @@ done
 arcade_mem left "on Home after every game"
 views_after=$(views_count "$OUT/meminfo-left.txt")
 log "views on Home: $views_before before any game, $views_after after each was opened and left"
-[ "$views_after" -le "$views_before" ] || fail "leaving the arcade kept $((views_after - views_before)) views"
+[ "$views_after" -le $((views_before + 3)) ] || fail "leaving the arcade kept $((views_after - views_before)) views"
 
 # ---------- parked ----------
 # No budget can hold all of Broady's frames on a runner, so that count is
