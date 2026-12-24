@@ -153,14 +153,15 @@ final class BreakoutRules {
         return b.toString();
     }
 
-    /** Take over the game a {@link #text} describes; a damaged one leaves the new game standing. */
-    void read(String text) {
-        if (text == null || !text.matches("\\d{1,9},[1-" + BALLS + "],\\d{1,4},[01]{" + brick.length + "}")) return;
+    /** Take over the game a {@link #text} describes; false for a damaged one, which leaves the new game standing. */
+    boolean read(String text) {
+        if (text == null || !text.matches("\\d{1,9},[1-" + BALLS + "],\\d{1,4},[01]{" + brick.length + "}")) return false;
         String[] part = text.split(",");
-        if (part[3].indexOf('1') < 0) return;
+        if (part[3].indexOf('1') < 0) return false;
         score = Integer.parseInt(part[0]);
         balls = Integer.parseInt(part[1]);
         wall = Integer.parseInt(part[2]);
         for (int i = 0; i < brick.length; i++) brick[i] = part[3].charAt(i) == '1';
+        return true;
     }
 }

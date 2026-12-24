@@ -9,28 +9,27 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Prefs;
 
 /** What outlives a game: its record, and the game that was left half way with the number it showed. */
-public final class Scores {
+public final class Scores implements Session.Store {
     /** The preference file; HomeActivity loads it off the main thread. */
     public static final String PREFS = "arcade";
 
-    private final Context c;
     private final SharedPreferences prefs;
+    private final NumberFormat numbers;
 
     Scores(Context c) {
-        this.c = c;
         prefs = Prefs.get(c, PREFS);
+        numbers = NumberFormat.getIntegerInstance(Env.locale(c));
     }
 
-    int record(String id) {
+    @Override public int record(String id) {
         return prefs.getInt(id + ".record", 0);
     }
 
-    void record(String id, int n) {
+    @Override public void record(String id, int n) {
         prefs.edit().putInt(id + ".record", n).apply();
     }
 
-    /** The text of the game that waits, or null. */
-    String kept(String id) {
+    @Override public String kept(String id) {
         return prefs.getString(id + ".kept", null);
     }
 
@@ -39,13 +38,12 @@ public final class Scores {
         return prefs.getInt(id + ".value", 0);
     }
 
-    /** Keep a game to carry on with, or none when {@code text} is null. */
-    void keep(String id, String text, int value) {
+    @Override public void keep(String id, String text, int value) {
         prefs.edit().putString(id + ".kept", text).putInt(id + ".value", value).apply();
     }
 
     /** A number as the chosen language writes it. */
     String number(int n) {
-        return NumberFormat.getIntegerInstance(Env.locale(c)).format(n);
+        return numbers.format(n);
     }
 }

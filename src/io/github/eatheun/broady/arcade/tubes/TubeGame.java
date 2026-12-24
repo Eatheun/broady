@@ -36,12 +36,14 @@ public final class TubeGame implements ArcadeGame {
         pen.tube(c, x, y, w, h, Ui.TEXT3, 4);
     }
 
+    @Override public boolean reads(float w, float h, String kept) {
+        return TubeRules.read(kept) != null;
+    }
+
     @Override public View view(Context c, float w, float h, String kept, Table table) {
         view = new TubeView(c, w, h, kept, table);
         return view;
     }
-
-    @Override public void onEnter() { }
 
     /** Nothing in this game moves on its own. */
     @Override public void onExit() { }

@@ -58,7 +58,7 @@ final class TubeView extends GameView {
     @Override protected void touch(float x, float y, boolean down) {
         if (!down) return;
         if (rules.solved()) {
-            start(null);
+            table.newGame();
             return;
         }
         int tube = Math.max(0, Math.min(TubeRules.TUBES - 1, (int) ((x - 12) / step)));

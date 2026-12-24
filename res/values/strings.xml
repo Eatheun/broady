@@ -214,7 +214,7 @@
     <string name="settings_custom_cards_title">Custom cards</string>
     <string name="settings_custom_cards_desc">HTML cards from Broady\'s folder. Long-press the button to turn all off.</string>
     <string name="settings_arcade_title">Arcade</string>
-    <string name="settings_arcade_desc">Small games for your passengers, opened from the bar.</string>
+    <string name="settings_arcade_desc">Games for passengers, opened from the bar or All Apps.</string>
     <string name="settings_devmode_title">Developer mode</string>
     <string name="settings_devmode_desc">Cards load unapproved while editing. Off again at restart.</string>
     <string name="settings_usb_title">USB debugging</string>

@@ -12,6 +12,9 @@ import java.util.Random;
 final class Match3Board {
     /** How many kinds of piece there are, and the points for each piece that goes. */
     static final int KINDS = 5, POINTS = 10;
+    /** The smallest cell, in units: the car-size target. */
+    static final float LEAST = 76;
+    private static final int MOST_COLS = 10, MOST_ROWS = 8;
     private static final int NONE = -1;
 
     final int cols, rows;
@@ -29,6 +32,21 @@ final class Match3Board {
         cell = new int[cols * rows];
         gone = new boolean[cell.length];
         fell = new int[cell.length];
+    }
+
+    /** The margin around the board on a field {@code h} units high: a wide one where it costs no row. */
+    static float pad(float h) {
+        return (int) ((h - 24) / LEAST) == (int) ((h - 8) / LEAST) ? 12 : 4;
+    }
+
+    /** How many columns the board has on a field {@code w} by {@code h} units. */
+    static int cols(float w, float h) {
+        return Math.min(MOST_COLS, (int) ((w - 2 * pad(h)) / LEAST));
+    }
+
+    /** How many rows it has there. */
+    static int rows(float h) {
+        return Math.min(MOST_ROWS, (int) ((h - 2 * pad(h)) / LEAST));
     }
 
     /** A new board with nothing lined up and at least one move. */
@@ -154,5 +172,10 @@ final class Match3Board {
         b.score = Integer.parseInt(part[1]);
         for (int i = 0; i < b.cell.length; i++) b.cell[i] = part[2].charAt(i) - '0';
         return b.mark() == 0 && b.hasMove() ? b : null;
+    }
+
+    /** Whether the board a {@link #text} describes can be played on a field {@code w} by {@code h} units. */
+    static boolean fits(String text, float w, float h) {
+        return read(text, cols(w, h), rows(h)) != null;
     }
 }

@@ -130,14 +130,14 @@ public class BreakoutRulesTest {
             r.step(FRAME);
         }
         BreakoutRules back = new BreakoutRules(640, 472);
-        back.read(r.text());
+        assertTrue(back.read(r.text()));
         assertEquals(r.text(), back.text());
         assertTrue(r.score > 0);
         assertTrue(back.held);
         for (String bad : new String[] {null, "", "1,2,3", r.text() + "1", r.text().replace('0', '2'),
             "10,0,0,1" + r.text().substring(r.text().length() - 49)}) {
             BreakoutRules fresh = new BreakoutRules(640, 472);
-            fresh.read(bad);
+            assertFalse(bad, fresh.read(bad));
             assertEquals(bad, 0, fresh.score);
             assertEquals(bad, BreakoutRules.BALLS, fresh.balls);
         }

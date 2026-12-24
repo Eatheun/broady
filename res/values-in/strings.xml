@@ -212,7 +212,7 @@
     <string name="settings_custom_cards_title">Kartu kustom</string>
     <string name="settings_custom_cards_desc">Kartu HTML di folder Broady. Tekan lama tombol untuk mematikan semua.</string>
     <string name="settings_arcade_title">Arcade</string>
-    <string name="settings_arcade_desc">Gim kecil untuk penumpang, dibuka dari bilah menu.</string>
+    <string name="settings_arcade_desc">Gim penumpang, dibuka dari bilah atau Semua Aplikasi.</string>
     <string name="settings_devmode_title">Mode pengembang</string>
     <string name="settings_devmode_desc">Kartu dimuat tanpa izin saat mengedit. Mati lagi saat restart.</string>
     <string name="settings_usb_title">Debugging USB</string>

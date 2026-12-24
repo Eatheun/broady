@@ -670,7 +670,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /**
      * Build the arcade, if it is not up, with the game that was open when it was taken off to be built again. It fills
-     * what a format 2 shell leaves of the window, or the stage under a format 1 Home's shell.
+     * what a format 2 shell leaves of the window, or the stage under a format 1 Home's shell. Never while Broady is
+     * hidden.
      */
     private void ensureArcade() {
         if (arcade != null) return;
@@ -870,7 +871,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             dropSettings();
         }
         if (s == Shell.ARCADE) {
-            ensureArcade();
+            if (started) ensureArcade();
         } else {
             dropArcade();
             game = null;

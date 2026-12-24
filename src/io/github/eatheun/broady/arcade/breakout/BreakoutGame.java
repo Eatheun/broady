@@ -32,12 +32,14 @@ public final class BreakoutGame implements ArcadeGame {
         return Ui.PIECE[ROW[brick / BreakoutRules.COLS]];
     }
 
+    @Override public boolean reads(float w, float h, String kept) {
+        return new BreakoutRules(w, h).read(kept);
+    }
+
     @Override public View view(Context c, float w, float h, String kept, Table table) {
         view = new BreakoutView(c, w, h, kept, table);
         return view;
     }
-
-    @Override public void onEnter() { }
 
     @Override public void onExit() {
         view.run(false);

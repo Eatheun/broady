@@ -75,7 +75,7 @@ final class BreakoutView extends GameView {
 
     @Override protected void touch(float x, float y, boolean down) {
         if (rules.over()) {
-            if (down) start(null);
+            if (down) table.newGame();
             return;
         }
         rules.move(x);

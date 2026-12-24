@@ -27,7 +27,7 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
     private static final float BUTTON = 76, GAP = 12, TURN_H = 100;
 
     private final ArcadeRegistry.Entry entry;
-    private final ArcadeGame game;
+    private final Session session;
     private final Scores scores;
     /** The margin inside, the room between the margins, the top of the upper row of buttons, and the turn's text width. */
     private final float pad, room, buttons, words;
@@ -39,17 +39,18 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
     private final ImageView arrow;
     private final TextView far, road;
     private View[] balls;
+    /** How many balls are shown as left. */
+    private int standing = -1;
     private TextView act;
-    private int shown;
 
     static float width() {
         return Ui.screenW < WIDE ? THIN : SIDE;
     }
 
-    GamePanel(Context c, ArcadeRegistry.Entry e, ArcadeGame game, Scores scores, float w, float h, Runnable list) {
+    GamePanel(Context c, ArcadeRegistry.Entry e, Session session, Scores scores, float w, float h, Runnable list) {
         super(c);
         entry = e;
-        this.game = game;
+        this.session = session;
         this.scores = scores;
         thin = w < SIDE;
         low = h < LOW;
@@ -95,6 +96,7 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         best = Ui.add(numbers, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 0, at + (low ? 74 : 100), room, 32);
 
         button(R.string.arcade_all, 0, buttons + BUTTON + GAP, room).setOnClickListener(v -> list.run());
+        ArcadeGame game = session.game();
         float own = game.action() == 0 ? 0 : thin ? (room - GAP) / 2 : 130;
         if (own > 0) {
             act = button(game.action(), 0, buttons, own);
@@ -102,7 +104,7 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
             own += GAP;
         }
         button(thin && own > 0 ? R.string.arcade_new_short : R.string.arcade_new, own, buttons, room - own)
-                .setOnClickListener(v -> game.newGame());
+                .setOnClickListener(v -> newGame());
         value(0);
         showRecord();
     }
@@ -116,24 +118,17 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         return b;
     }
 
-    /** The number the panel shows. */
-    int value() {
-        return shown;
-    }
-
     @Override public void value(int n) {
-        shown = n;
+        session.value(n);
         Ui.textIn(value, scores.number(n), low ? 36 : 56, thin || balls == null ? room : room - 130);
     }
 
     @Override public int record() {
-        return scores.record(entry.id);
+        return session.record();
     }
 
     @Override public void record(int n) {
-        if (n <= record()) return;
-        scores.record(entry.id, n);
-        showRecord();
+        if (session.record(n)) showRecord();
     }
 
     private void showRecord() {
@@ -145,6 +140,8 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
 
     /** The balls stand beside the score, or under it on a thin panel. */
     @Override public void left(int n, int all) {
+        if (n == standing) return;
+        standing = n;
         Context c = getContext();
         if (balls == null) {
             balls = new View[all];
@@ -167,6 +164,10 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
     @Override public void action(boolean on) {
         act.setEnabled(on);
         act.setTextColor(on ? Ui.TEXT : Ui.TEXT3);
+    }
+
+    @Override public void newGame() {
+        session.newGame();
     }
 
     @Override public void onNavChanged() {

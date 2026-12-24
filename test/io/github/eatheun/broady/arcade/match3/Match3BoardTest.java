@@ -113,6 +113,26 @@ public class Match3BoardTest {
         }
     }
 
+    /** The fields that Solid and Column leave at 1280x720 and at 1024x600. */
+    @Test public void theBoardFillsTheFieldWithCellsOfTheCarSize() {
+        float[][] fields = {{872, 592}, {764, 688}, {744, 472}, {640, 568}};
+        int[][] sizes = {{10, 7}, {9, 8}, {9, 6}, {8, 7}};
+        for (int i = 0; i < fields.length; i++) {
+            float w = fields[i][0], h = fields[i][1];
+            assertEquals("columns on " + w + "x" + h, sizes[i][0], Match3Board.cols(w, h));
+            assertEquals("rows on " + w + "x" + h, sizes[i][1], Match3Board.rows(h));
+        }
+    }
+
+    @Test public void aGameFitsOnlyAFieldWithItsNumberOfCells() {
+        String kept = Match3Board.random(new Random(3), 10, 7).text();
+        assertTrue(Match3Board.fits(kept, 872, 592));
+        assertTrue("a little more room", Match3Board.fits(kept, 880, 600));
+        assertFalse("Column instead of Solid", Match3Board.fits(kept, 764, 688));
+        assertFalse("a smaller screen", Match3Board.fits(kept, 744, 472));
+        assertFalse("damaged", Match3Board.fits(kept + "0", 872, 592));
+    }
+
     @Test public void aGameIsReadBackOnTheSameSizeOnly() {
         Match3Board b = Match3Board.random(new Random(3), 8, 6);
         b.score = 1240;

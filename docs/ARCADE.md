@@ -18,8 +18,8 @@ drive.
 - **Closed, nothing.** No class of `arcade` is loaded and no view is there until the arcade is opened. Only its
   preference file, `arcade`, is loaded with the others at start.
 - **Open, one game.** `ArcadeHost` holds the list or one game. Leaving a game, for the list, for another
-  screen or because Broady is hidden, saves it, tells it to exit and drops it with its view. The log says
-  `arcade: opened <id>` and `arcade: let go of <id>`.
+  screen or because Broady is hidden, saves it, tells it to exit and drops it with its view. While Broady is
+  hidden the arcade is not built. The log says `arcade: opened <id>` and `arcade: let go of <id>`.
 - **At rest, no frames.** Frames run only while something in a game moves, and they wait while a dialog or
   another app has the front.
 
@@ -35,7 +35,7 @@ src/io/github/eatheun/broady/arcade/
     ArcadeHost.java      the arcade's screen: the list, or a game with its panel
     GameList.java        the cards to pick from
     GamePanel.java       the name, the numbers, the buttons and the next turn
-    Session.java         the open game, from entering it to letting go of it (tested)
+    Session.java         the open game, its record and what is kept of it (tested)
     Scores.java          records, and games left half way
     common/              what at least two games share
         GameView.java    a field drawn and touched in units, with frames that run only when asked for
@@ -46,15 +46,16 @@ src/io/github/eatheun/broady/arcade/
 ```
 
 `HomeActivity` knows only `ArcadeHost`. The host knows a game only as its entry in the registry and as an
-`ArcadeGame`. No game knows another. `ArcadeRegistryTest` fails when any of this stops being true.
+`ArcadeGame`. No game knows another. The class of a game is loaded when the registry makes the game, for its
+picture in the list or to open it.
 
 ## The interface
 
 ```java
 public interface ArcadeGame {
     void picture(Canvas c, float w, float h);                             // the still picture in the list
+    boolean reads(float w, float h, String kept);                         // whether that field can carry it on
     View view(Context c, float w, float h, String kept, Table table);     // the field
-    void onEnter();                                                       // the field is on screen
     void onExit();                                                        // it goes: stop everything
     String save();                                                        // a text to carry on from, or null
     void newGame();                                                       // the New game button
@@ -66,13 +67,17 @@ public interface ArcadeGame {
 The arcade makes a game with no arguments and asks it either for its picture or for its field. `view` gets the
 size of the field in units, which follows the screen: about 870 by 590 at 1280x720 and 640 by 570 at 1024x600
 beside a shell on the start edge. `kept` is what `save` returned when the game was last left, maybe on a screen
-of another size, or null. A game that cannot read it starts a new one.
+of another size, or null. A game that cannot read it starts a new one. `reads` says beforehand whether it can: the
+list offers to carry a game on only then, and one that does not fit this field stays kept until the first move in
+the new one.
 
-`onExit` is called once for each `onEnter`, after `save`, and must leave no timer, frame, thread or listener
+`onExit` is called once for each field, after `save`, and must leave no timer, frame, thread or listener
 running. A game that throws in either is dropped all the same.
 
-`Table` is how a game fills the panel: `value` for the number it shows, `record` for the one that is kept,
-`left` for balls or lives, and `action` to switch its own button on or off. The game draws none of that itself.
+`Table` is how a game fills the panel: `value` for the number it shows, which is 0 until the first move,
+`record` for the best one, `left` for balls or lives, and `action` to switch its own button on or off. The game
+draws none of that itself. A new record shows at once, and is written when the game is let go or started again.
+A game that has ended starts again with `newGame`.
 
 ## Add a game
 
@@ -90,5 +95,5 @@ running. A game that throws in either is dropped all the same.
 6. Add one entry to `ArcadeRegistry.GAMES`, and its texts to `res/values/strings.xml` and every translation.
    The `id` in the entry names what is saved, so it never changes.
 
-The list, the panel, saving, the record and letting go come with the interface. More than three games are
-reached by swiping the list sideways.
+The list, the panel, saving, the record and letting go come with the interface. The list is laid out for three
+games, so a fourth needs room made for it in `GameList`.

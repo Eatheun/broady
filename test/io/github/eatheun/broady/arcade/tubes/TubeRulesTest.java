@@ -2,12 +2,17 @@ package io.github.eatheun.broady.arcade.tubes;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 public class TubeRulesTest {
     /** The tubes from the bottom layer up, and empty ones for the rest. */
@@ -17,6 +22,51 @@ public class TubeRulesTest {
             b.append(((i < tubes.length ? tubes[i] : "") + "....").substring(0, TubeRules.LAYERS));
         }
         return new TubeRules(b.toString());
+    }
+
+    /** What is in each tube, from the bottom layer up. */
+    private static List<String> contents(TubeRules t) {
+        List<String> all = new ArrayList<>();
+        for (int tube = 0; tube < TubeRules.TUBES; tube++) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < t.count(tube); i++) b.append(t.colour(tube, i));
+            all.add(b.toString());
+        }
+        return all;
+    }
+
+    /** Every tube is empty or has four layers of one colour. */
+    private static boolean sorted(List<String> tubes) {
+        for (String s : tubes) if (!s.matches("|(.)\\1{3}")) return false;
+        return true;
+    }
+
+    /**
+     * The pours, each {from, to}, that sort these tubes, or null when none do. It goes by the written rules alone: the
+     * layers of one colour on top go onto the same colour or into an empty tube, as many as fit in four.
+     */
+    private static List<int[]> solution(List<String> tubes, Set<List<String>> seen) {
+        if (sorted(tubes)) return new ArrayList<>();
+        if (!seen.add(tubes)) return null;
+        for (int from = 0; from < tubes.size(); from++) {
+            for (int to = 0; to < tubes.size(); to++) {
+                String a = tubes.get(from), b = tubes.get(to);
+                if (from == to || a.isEmpty()) continue;
+                String top = a.substring(a.length() - 1);
+                while (!a.isEmpty() && b.length() < 4 && a.endsWith(top) && (b.isEmpty() || b.endsWith(top))) {
+                    a = a.substring(0, a.length() - 1);
+                    b += top;
+                }
+                List<String> next = new ArrayList<>(tubes);
+                next.set(from, a);
+                next.set(to, b);
+                List<int[]> rest = solution(next, seen);
+                if (rest == null) continue;
+                rest.add(0, new int[] {from, to});
+                return rest;
+            }
+        }
+        return null;
     }
 
     @Test public void allOfOneColourOnTopPoursAtOnce() {
@@ -75,13 +125,17 @@ public class TubeRulesTest {
     @Test public void everyNewPuzzleIsMixedAndCanBeSolved() {
         for (int seed = 0; seed < 60; seed++) {
             TubeRules t = TubeRules.random(new Random(seed));
-            assertFalse(t.solved());
-            assertTrue(t.solvable());
+            assertFalse("seed " + seed + " has something to sort", sorted(contents(t)));
             int[] layers = new int[TubeRules.COLOURS];
             for (int tube = 0; tube < TubeRules.TUBES; tube++) {
                 for (int i = 0; i < t.count(tube); i++) layers[t.colour(tube, i)]++;
             }
             for (int n : layers) assertEquals(TubeRules.LAYERS, n);
+            List<int[]> pours = solution(contents(t), new HashSet<>());
+            assertNotNull("seed " + seed + " cannot be solved", pours);
+            for (int[] p : pours) assertTrue("seed " + seed, t.pour(p[0], p[1]));
+            assertTrue("seed " + seed + " is sorted by its pours", sorted(contents(t)));
+            assertTrue(t.solved());
         }
     }
 

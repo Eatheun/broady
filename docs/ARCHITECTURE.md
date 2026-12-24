@@ -90,9 +90,10 @@ screen is only adding views, and it keeps the code free of incremental-update bu
 
 The arcade is the one screen that is never kept. It is built each time it is opened, in window units over what the
 shell leaves of the window (`HomeActivity.ensureArcade`), and taken off when another screen is shown and when Broady is
-hidden. Taking it off is what ends the game in it: `ArcadeHost` saves the game and lets go of it as it leaves the
-window. When Broady comes back, or a setting rebuilds the screen, the game that was open is opened again from what it
-saved. With the arcade switched off, or never opened, none of its classes is loaded.
+hidden; a screen that is rebuilt while Broady is hidden goes without it. Taking it off is what ends the game in it:
+`ArcadeHost` saves the game and lets go of it as it leaves the window. When Broady comes back, or a setting rebuilds the
+screen, the game that was open is opened again from what it saved. With the arcade switched off, or never opened, none
+of its classes is loaded.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.
@@ -496,10 +497,10 @@ break and needs no device:
   shorter ones at its least width.
 - `Match3Board`, `BreakoutRules`, `TubeRules` - the rules of the arcade's games: what a swap, a cascade, a shuffle, a
   bounce, a lost ball, a pour and an undo do, that a new puzzle can be solved, and that a saved game reads back and a
-  damaged one does not.
-- `Session` - that a game that is left saves and exits once and is let go, also when it throws.
-- `ArcadeRegistryTest` - that each game stands in its own folder, is listed once and is named nowhere else, and that
-  only `HomeActivity` reaches into the arcade.
+  damaged one, or a board for a field of another size, does not.
+- `Session` - that a game that is left saves and exits once and is let go, also when it throws; that a game waits only
+  where the field can read it, and is kept until the first move in another; and that a record is written when a game is
+  let go or started again.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `UnlockWait` - that a start with the user unlocked goes on at once and listens for nothing, that one before the unlock

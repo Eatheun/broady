@@ -37,12 +37,14 @@ public final class Match3Game implements ArcadeGame {
         else pen.shape(c, 6, cx, cy, 0.78f * r, 0.48f * r, 0, color);
     }
 
+    @Override public boolean reads(float w, float h, String kept) {
+        return Match3Board.fits(kept, w, h);
+    }
+
     @Override public View view(Context c, float w, float h, String kept, Table table) {
         view = new Match3View(c, w, h, kept, table);
         return view;
     }
-
-    @Override public void onEnter() { }
 
     @Override public void onExit() {
         view.run(false);
