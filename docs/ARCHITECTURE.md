@@ -444,8 +444,9 @@ break and needs no device:
   card with its size, that their worked examples read, and that the window's first colour is the day `window`.
 - `Blueprint` - the format 2 layout checker: the grid, the shell, the panels, the card minimums, the
   variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
-  1024x600, with none of them overlapping at any size; the built-in fallback on every screen from
-  1024x600 to 2560x1600; and which saved picks are a file in the `layouts` folder.
+  1024x600, with none of them overlapping at any size; that Solid and Dock use their variant only where
+  the layout itself no longer fits, and leave the car on the map in sight at 1024x600; the built-in fallback
+  on every screen from 1024x600 to 2560x1600; and which saved picks are a file in the `layouts` folder.
 - `Advanced` - where the Advanced switch starts: off, but on after an update for a unit that already has a
   card folder or an approved card.
 - `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
