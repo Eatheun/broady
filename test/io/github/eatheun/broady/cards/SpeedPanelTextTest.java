@@ -51,7 +51,7 @@ public class SpeedPanelTextTest {
         1139, 1166, 1153, 1163, 720, 1058, 682, 1138, 1014, 1522, 1031, 997, 1031, 578,
     };
 
-    private static final float SIZE = 24, LARGE = 1.2f;
+    static final float SIZE = 24, LARGE = 1.2f;
 
     /** The texts the speed card and the drive card show when the navigation app has not written one. */
     private static final String[] NAV = {"nav_active_short", "nav_off_short", "nav_need_notif_short"};
@@ -192,8 +192,8 @@ public class SpeedPanelTextTest {
         return lines;
     }
 
-    /** The width of a text in design units. */
-    private static float width(String s) {
+    /** The width of a text of 24 units in Roboto Medium, in design units. */
+    static float width(String s) {
         float units = 0;
         for (char ch : s.toCharArray()) {
             int i = CHARS.indexOf(ch);

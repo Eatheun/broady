@@ -119,7 +119,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             int pad = Env.px(5);
             appIcon.setPadding(pad, pad, pad, pad);
         }
-        appName.setText(app != null ? app.label : c.getString(R.string.media_music));
+        Ui.textIn(appName, app != null ? app.label : c.getString(R.string.media_music), 24, textW - 32);
         heart.setVisibility(View.GONE);
         boolean allowed = Media.allowed(c);
         if (!allowed) {

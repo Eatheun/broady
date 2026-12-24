@@ -110,7 +110,7 @@ public final class AppGrid extends FrameLayout {
         if (a.icon != null) iv.setImageDrawable(a.icon.drawable(getResources()));
         TextView t = Ui.add(f, Ui.text(c, 24, Ui.medium, Ui.TEXT), 4, cellH - 36, cellW - 8, 36);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
-        t.setText(a.label);
+        Ui.textIn(t, a.label, 24, cellW - 8);
         Ui.pressable(f, 24);
         f.setOnClickListener(x -> host.open(a));
         f.setOnLongClickListener(x -> {

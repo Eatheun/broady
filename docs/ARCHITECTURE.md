@@ -323,7 +323,8 @@ bar, on the edge the layout names, and All Apps and Settings carry the same shel
   Home.
 - `TurnCard`, `Nav` - the turn instruction.
 - `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
-- `ShortcutsCard`, `Shortcuts`, `AppPicker` - the six shortcuts, which fold away.
+- `ShortcutsCard`, `Shortcuts`, `ShortcutSlots`, `AppPicker` - the six saved shortcuts and the four of them
+  the card shows, which fold away.
 - `MediaCard`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player.
 - `ClockCard`, `DriveCard`, `SliderCard` - the clock card, the drive card (the gauge, the map and the
   navigation, laid out for whatever area it is given) and the sliders. A layout names them as `clock`,
@@ -509,6 +510,7 @@ break and needs no device:
   that both cards show the arrival time of a trip text that does not fit whole, that the turn instruction
   has two lines on the lowest drive card a layout can ask for (`TurnBox`), and that at the large text size
   (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows.
+- `ShortcutSlots` - which of the saved shortcuts the card shows, and that common app names fit its cells.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
@@ -540,7 +542,8 @@ used), and takes Home with them by day and by night; then the map must draw no f
 that move it by under a pixel, and must draw again for a move of about 11 m. It then opens each curated
 layout, Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
 1280x720 with it, a 1280x672 window: Home must log the layout it used, or why it fell back to Column,
-and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). Then it installs
+and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). It opens the shortcuts
+card at 1024x600 with more shortcuts saved than it shows, and those saved must not change. Then it installs
 the APK afresh and goes through the first-run card as a driver would: the card must come up, its three
 one-tap grants, each with Android's own confirmation, and Done must bring up a working Home, and a
 grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's

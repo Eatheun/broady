@@ -5,7 +5,7 @@
 Broady is a light, free and open source launcher for Android car head units. It replaces the stock
 home screen with one dashboard: a map across the whole screen; the clock, the weather and
 volume and brightness buttons along the top; and, floating over the map, a GPS speedometer,
-turn-by-turn instructions from the navigation app, a player card for any music app and six shortcuts
+turn-by-turn instructions from the navigation app, a player card for any music app and four shortcuts
 you choose. Everything is reachable with a thumb, without opening another app.
 
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
@@ -44,7 +44,7 @@ described under [Languages and accessibility](#languages-and-accessibility).
 | Map | The map fills the screen, with no card border; the panels below float over it. It is centred on your position, with a car marker, and the last position is kept, so the map shows it as soon as the unit starts, even with GPS off. Broady ships no map tiles: with no tile source set, the map is a plain backdrop in the theme's map colour with the car marker. With a source you set in `tiles.json` (below), it shows those tiles, muted in the theme's colours. It draws again only when the picture changes, so a parked car costs no map frames. |
 | Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
 | Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
-| Shortcuts | Six app icons in a 3x2 grid. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. |
+| Shortcuts | Four app icons in a 2x2 grid, with room for their names. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. Six can be saved: the apps you picked come before the unset ones, and one that does not fit stays saved. Clear a shown one to bring it up, or see all six with Add to Shortcuts in All Apps. |
 | Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
 
 All Apps and Settings carry the same shell, on the same edge with the same items, so there is one way

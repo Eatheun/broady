@@ -15,7 +15,8 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * The Shortcuts card: 3x2 apps that fold down to just its title.
+ * The Shortcuts card: 2x2 apps, each with room for its name, that fold down to just its title. The other saved
+ * shortcuts stay saved ({@link ShortcutSlots}).
  *
  * <p>The whole title bar is the fold target, not only the little chevron, so it is easy to hit with
  * a thumb while driving. The pencil sits outside that bar and keeps its own meaning.</p>
@@ -25,9 +26,14 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
     /** How high the card is when folded away: the title bar and nothing else, at the 76-unit target. */
     private static final float FOLD_H = 76f;
 
-    private final FrameLayout[] cells = new FrameLayout[Shortcuts.N];
-    private final ImageView[] icons = new ImageView[Shortcuts.N];
-    private final TextView[] labels = new TextView[Shortcuts.N];
+    /** The room for the title in the title bar. */
+    private static final float TITLE_W = 128;
+
+    private final FrameLayout[] cells = new FrameLayout[ShortcutSlots.SHOWN];
+    private final ImageView[] icons = new ImageView[ShortcutSlots.SHOWN];
+    private final TextView[] labels = new TextView[ShortcutSlots.SHOWN];
+    /** The saved slot each cell shows. */
+    private int[] slots;
     private final TextView title;
     private final ImageView chevron;
     private final ImageView edit;
@@ -43,8 +49,8 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         // The title bar. One tap target across its whole width, with the pencil clear of it.
         FrameLayout head = Ui.add(this, new FrameLayout(c), 0, 0, 180, FOLD_H);
         Ui.pressable(head, -1);
-        title = Ui.add(head, Ui.text(c, 24, Ui.bold, Ui.TEXT), 16, 20, 128, 32);
-        title.setText(c.getString(R.string.shortcuts_title));
+        title = Ui.add(head, Ui.text(c, 24, Ui.bold, Ui.TEXT), 16, 20, TITLE_W, 32);
+        Ui.textIn(title, c.getString(R.string.shortcuts_title), 24, TITLE_W);
         chevron = Ui.add(head, Ui.icon(c, R.drawable.ic_chevron, Ui.TEXT2), 146, 22, 32, 32);
         chevron.setPadding(Env.px(3), Env.px(3), Env.px(3), Env.px(3));
         head.setOnClickListener(v -> setFolded(!folded));
@@ -56,18 +62,19 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         edit.setOnClickListener(v -> setEditing(!editing));
 
         grid = Ui.add(this, new FrameLayout(c), 0, 0, 264, 264);
-        for (int i = 0; i < Shortcuts.N; i++) {
-            final int slot = i;
+        float cw = ShortcutSlots.CELL_W, ch = ShortcutSlots.CELL_H, lw = ShortcutSlots.LABEL_W;
+        for (int i = 0; i < cells.length; i++) {
+            final int n = i;
             FrameLayout cell = Ui.add(grid, new FrameLayout(c),
-                    6 + (i % 3) * 84, 80 + (i / 3) * 84, 84, 84);
-            icons[i] = Ui.add(cell, new ImageView(c), 20, 6, 44, 44);
+                    6 + (i % ShortcutSlots.COLS) * cw, 80 + (i / ShortcutSlots.COLS) * ch, cw, ch);
+            icons[i] = Ui.add(cell, new ImageView(c), (cw - 44) / 2, 6, 44, 44);
             icons[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
-            labels[i] = Ui.add(cell, Ui.text(c, 24, Ui.medium, Ui.TEXT), 0, 50, 84, 32);
+            labels[i] = Ui.add(cell, Ui.text(c, 24, Ui.medium, Ui.TEXT), (cw - lw) / 2, 50, lw, 32);
             labels[i].setGravity(Gravity.CENTER_HORIZONTAL);
             Ui.pressable(cell, 16);
-            cell.setOnClickListener(v -> tap(slot));
+            cell.setOnClickListener(v -> tap(slots[n]));
             cell.setOnLongClickListener(v -> {
-                pick(slot);
+                pick(slots[n]);
                 return true;
             });
             cells[i] = cell;
@@ -116,20 +123,21 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         edit.setImageResource(on ? R.drawable.ic_check : R.drawable.ic_edit);
         edit.setContentDescription(getContext().getString(on ? R.string.cd_done : R.string.cd_edit));
         edit.setImageTintList(ColorStateList.valueOf(on ? Ui.ACCENT : Ui.TEXT2));
-        title.setText(on ? getContext().getString(R.string.shortcuts_choose) : getContext().getString(R.string.shortcuts_title));
+        Ui.textIn(title, getContext().getString(on ? R.string.shortcuts_choose : R.string.shortcuts_title), 24, TITLE_W);
         for (FrameLayout cell : cells) cell.setBackground(on ? Ui.round(Ui.CHIP, 20) : null);
     }
 
     private void refresh() {
-        for (int i = 0; i < Shortcuts.N; i++) {
-            Apps.App a = Shortcuts.get(getContext(), i);
+        slots = Shortcuts.shown(getContext());
+        for (int i = 0; i < cells.length; i++) {
+            Apps.App a = Shortcuts.get(getContext(), slots[i]);
             ImageView iv = icons[i];
             if (a != null && a.icon != null) {
                 iv.setImageTintList(null);
                 iv.setImageDrawable(a.icon.drawable(getResources()));
                 iv.setBackground(null);
                 iv.setPadding(0, 0, 0, 0);
-                labels[i].setText(a.label);
+                Ui.textIn(labels[i], a.label, 24, ShortcutSlots.LABEL_W);
                 cells[i].setContentDescription(a.label);
             } else {
                 iv.setImageResource(R.drawable.ic_add);
@@ -138,7 +146,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
                 int pad = Env.px(14);
                 iv.setPadding(pad, pad, pad, pad);
                 String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
-                labels[i].setText(label);
+                Ui.textIn(labels[i], label, 24, ShortcutSlots.LABEL_W);
                 cells[i].setContentDescription(label);
             }
         }

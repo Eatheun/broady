@@ -35,7 +35,8 @@
 # Then the curated layouts, Solid, Dock and Column, each at 1280x720 and 1024x600 with the
 # navigation bar hidden and at 1280x720 with it, a 1280x672 window: Home must log the
 # layout it used, or why it fell back to Column, and no two controls may partly overlap
-# or leave the screen (ci/check_overlap.py). Then Home under Solid and under Column while
+# or leave the screen (ci/check_overlap.py). Then the shortcuts card at 1024x600, with more saved
+# shortcuts than it shows, at both text sizes: what is saved must not change. Then Home under Solid and under Column while
 # ci/simapp navigates and plays music, so the size lint judges the turn panels and the like
 # button too.
 #
@@ -724,13 +725,13 @@ screen_size() { # screen_size <width> <height> <bar|nobar>
     [ "$(applied size)" = "${1}x${2}" ] || fail "the screen is $(applied size), it must be ${1}x${2}"
 }
 
-# layout_shot <name> <layout file> <screen width> <screen height> <shortcuts: yes|no> <log line>...
+# [TEXT_SIZE=large] layout_shot <name> <layout file> <screen width> <screen height> <shortcuts: yes|no> <log line>...
 layout_shot() {
     local name=$1 layout=$2 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
     shift 5
     adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
     adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
-    apply_prefs lang=en
+    apply_prefs lang=en textSize="${TEXT_SIZE:-normal}"
     adb logcat -c >/dev/null 2>&1 || true
     open_app
     check_alive
@@ -762,6 +763,28 @@ FALLBACK="Home layout Column, variant 1, at 1024x600 units, from the built-in fa
 layout_shot solid-1024x600 "$SOLID" 1024 600 no "layout.json is not used at 1024x600 units: it gives turn " "$FALLBACK"
 layout_shot dock-1024x600 "$DOCK" 1024 600 no "layout.json is not used at 1024x600 units: it gives drive " "$FALLBACK"
 layout_shot column-1024x600 "$COLUMN" 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from layout.json"
+
+# No curated layout has the shortcuts card on that screen, but a layout of one's own can. Five of the
+# six slots are saved here, the first left empty: the card must show four of them, and what is saved
+# must stay as it is, the pick that is not shown too.
+log "more saved shortcuts than the card shows, at 1024x600"
+SHORTCUTS="$TMP/shortcuts-layout.json"
+printf '%s\n' '{"format": 2, "name": "Shortcuts", "shell": {"edge": "top", "items": ["home", "apps", "settings"]}, "home": [{"card": "shortcuts", "col": 1, "row": 1, "cols": 4, "rows": 4}]}' > "$SHORTCUTS"
+SAVED_PREFS="$(dirname "$PREFS")/shortcuts.xml"
+mapfile -t picks < <(adb shell cmd package query-activities --brief -a android.intent.action.MAIN \
+    -c android.intent.category.LAUNCHER | tr -d '\r' | grep -oE '[A-Za-z0-9._]+/[A-Za-z0-9._$]+' | grep -v "^$PKG/" | sort -u | head -5)
+[ "${#picks[@]}" = 5 ] || fail "the emulator has ${#picks[@]} apps to pick, the check needs 5"
+prefs_xml "$TMP/shortcuts.xml" s0= "s1=${picks[0]}" "s2=${picks[1]}" "s3=${picks[2]}" "s4=${picks[3]}" "s5=${picks[4]}"
+adb shell am force-stop "$PKG"
+adb push "$TMP/shortcuts.xml" /sdcard/broady-shortcuts.xml >/dev/null || fail "could not push the saved shortcuts"
+adb shell "cat /sdcard/broady-shortcuts.xml > $SAVED_PREFS && chown \$(stat -c %u:%g $PREFS) $SAVED_PREFS && chmod 660 $SAVED_PREFS && restorecon $SAVED_PREFS" ||
+    fail "could not write the saved shortcuts"
+for text in normal large; do
+    TEXT_SIZE=$text layout_shot "shortcuts-1024x600-$text" "$SHORTCUTS" 1024 600 yes "Home layout Shortcuts, variant 0, at 1024x600 units, from layout.json"
+done
+adb shell cat "$SAVED_PREFS" | tr -d '\r' | cmp - "$TMP/shortcuts.xml" || fail "Home changed the saved shortcuts"
+adb shell am force-stop "$PKG"
+adb shell rm -f "$SAVED_PREFS" /sdcard/broady-shortcuts.xml
 screen_size "$WANT_W" "$WANT_H" bar
 
 # ---------- Home while navigating with music on ----------

@@ -7,7 +7,7 @@ import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Prefs;
 
 /**
- * The six shortcuts on home. A slot that was never set uses a matching default app (Maps, Spotify, Phone,
+ * The six saved shortcuts; the card on Home shows the first of them that fit ({@link #shown}). A slot that was never set uses a matching default app (Maps, Spotify, Phone,
  * Radio, Bluetooth, Settings); "" means it was deliberately left empty.
  */
 public final class Shortcuts {
@@ -28,6 +28,19 @@ public final class Shortcuts {
 
     public static void set(Context c, int i, Apps.App a) {
         prefs(c).edit().putString("s" + i, a == null ? "" : a.key()).apply();
+    }
+
+    /** The slots the card on Home shows, in order ({@link ShortcutSlots#shown}). Nothing saved is changed. */
+    static int[] shown(Context c) {
+        int[] holds = new int[N];
+        for (int i = 0; i < N; i++) {
+            String k = prefs(c).getString("s" + i, null);
+            boolean app = get(c, i) != null;
+            if (k == null) holds[i] = app ? ShortcutSlots.DEFAULT : ShortcutSlots.EMPTY;
+            else if (k.isEmpty()) holds[i] = ShortcutSlots.EMPTY;
+            else holds[i] = app ? ShortcutSlots.SAVED : ShortcutSlots.MISSING;
+        }
+        return ShortcutSlots.shown(holds);
     }
 
     private static Apps.App fallback(Apps apps, int i) {

@@ -43,13 +43,13 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
 
     private void showTime() {
         Date now = new Date();
-        time.setText(Clock.time(getContext(), now));
-        date.setText(Clock.date(getContext(), now));
+        Ui.textIn(time, Clock.time(getContext(), now), 100, 370);
+        Ui.textIn(date, Clock.date(getContext(), now), 24, 360);
     }
 
     private void showWeather() {
-        city.setText(Weather.city != null ? Weather.city : getContext().getString(R.string.weather_city));
-        temp.setText(tempText());
+        Ui.textIn(city, Weather.city != null ? Weather.city : getContext().getString(R.string.weather_city), 24, 230);
+        Ui.textIn(temp, tempText(), 46, 230);
         Ui.textIn(cond, condText(getContext()), 24, 230);
         icon.invalidate();
     }
