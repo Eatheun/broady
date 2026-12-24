@@ -258,8 +258,9 @@ body.night {
   background: #171a20;
 }
 #time {
-  font-size: 96px;
+  font-size: 72px;
   font-weight: bold;
+  text-align: center;
   color: var(--accent);
 }
 ```
