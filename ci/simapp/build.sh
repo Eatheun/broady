@@ -9,7 +9,8 @@
 # The package is net.osmand on purpose: Broady's navigation listener
 # picks up that package, so the drive with music and navigation really
 # exercises the navigation path. The simulator itself is one media
-# session with large album art and a navigation notification a second.
+# session with large album art and a navigation notification a second,
+# and a receiver that changes the emulator's language.
 set -euo pipefail
 cd "$(dirname "$0")"
 

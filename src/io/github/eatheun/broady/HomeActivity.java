@@ -275,8 +275,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /**
      * Switch to the theme that should be active, if it differs. The user's files are read again, so a replaced one is
-     * picked up, and, when Home is up, the custom cards its layout names are checked, both off the main thread; then
-     * the background is redrawn and what is shown rebuilt.
+     * picked up, and, when Home is up or waited for, the custom cards its layout names are checked, both off the main
+     * thread; then the background is redrawn and what is shown rebuilt.
      */
     void applyTheme() {
         if (Ui.wantDark(this) == Ui.dark) return;
@@ -421,9 +421,9 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /**
      * Lay the stage out again and show screen {@code s} on it, building only that: once at start, again only if the
-     * size changes, or when a setting changes how the views are built. The other screens are built on first visit.
-     * {@code cards} are the custom cards just checked, or null. While Home waits for a check behind another screen, that
-     * screen is laid out again now, and the cards are checked again for the Home to come.
+     * size or scale changes, or when a setting changes how the views are built. The other screens are built on first
+     * visit. {@code cards} are the custom cards just checked, or null. While Home waits for a check behind another
+     * screen, that screen is laid out again now, and the cards are checked again for the Home to come.
      */
     private void build(int s, Map<String, CardStore.Loaded> cards) {
         if (!ready || isDestroyed()) return;
@@ -810,7 +810,10 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         if (ready) resume();
     }
 
-    /** In front with Home built: follow what changed meanwhile, start the GPS and the media watch, check the grants. */
+    /**
+     * In front with the start files loaded: follow what changed meanwhile, start the GPS and the media watch, check the
+     * grants.
+     */
     private void resume() {
         syncLocale();
         applyThemeIfAuto();
