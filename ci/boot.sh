@@ -95,6 +95,13 @@ restart() {
     adb reboot || fail "the emulator did not take the reboot"
     wait_for 300 booted_again "$before" || fail "the emulator did not boot again"
     wait_for 10 be_root || fail "adb is not root after the boot"
+    set_screen
+}
+# 1280x720 at 160 dpi, set again after each boot, as the size does not outlive one on this image. Turning the upright
+# screen instead does not last either: after each boot the emulator itself switches auto-rotate on.
+set_screen() {
+    adb shell wm size 1280x720 || fail "could not set the screen size"
+    adb shell wm density 160 || fail "could not set the screen density"
 }
 
 user_state() { adb shell am get-started-user-state 0 | tr -d '\r'; }
@@ -187,10 +194,7 @@ if [ "$(prop ro.crypto.type)" != file ]; then
     wait_for 300 booted_again "$before" || fail "the emulator did not boot again with emulated file encryption"
     wait_for 10 be_root || fail "adb is not root after the boot"
 fi
-# Landscape, at a density that makes the screen 1280x720 dp: unlike a forced size, both outlive a boot.
-adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 1
-adb shell wm density 240
+set_screen
 adb shell settings put global stay_on_while_plugged_in 7
 adb shell settings put secure location_mode 0
 # Room for the whole boot in the log.
