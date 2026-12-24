@@ -4,7 +4,8 @@
 # Flow: install the APK (a debug build, so StrictMode is on), grant permissions, check that
 # StrictMode reports no disk or exec violation at start or resume, close the first-run card
 # that the first start shows, then use the Settings buttons the way a user does: choose Light and Dark, save
-# the three screens in the dark theme, and change the language with the Language row.
+# the three screens in the dark theme, tap each Speedometer button, which alone must then be
+# selected (ci/check_choice.py), and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
 # Apps and Settings: its everyday rows, which must be 8 or fewer and fit on one screen with
 # Advanced off (ci/check_settings.py), its Layout and Permissions pages, and its last rows with Advanced
@@ -418,9 +419,20 @@ tap_key nav_apps --exact
 sleep 4
 shot apps-dark tab_nav
 
-log "choosing the language"
+log "choosing the speedometer"
 tap_key nav_settings --exact
 sleep 4
+# km/h first, so that each tap after it is a change: the emulator's own locale starts on mph.
+for key in unit_kmh unit_mph toggle_off unit_kmh; do
+    tap_text "$(label settings_speedo_title), $(label "$key")" --exact
+    sleep 2
+    python3 "$HERE/check_choice.py" "$(label settings_speedo_title)" "$(label "$key")" \
+        "$(label unit_kmh)" "$(label unit_mph)" "$(label toggle_off)" ||
+        fail "the Speedometer row does not show the button just tapped"
+    if [ "$key" = unit_mph ]; then shot settings-speedometer-mph settings_speedo_title; fi
+done
+
+log "choosing the language"
 tap_key lang_follow --exact
 sleep 2
 STRINGS=$ID

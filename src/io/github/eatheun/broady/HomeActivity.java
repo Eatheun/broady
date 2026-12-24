@@ -703,6 +703,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     void changeSpeed(boolean show, boolean kmh) {
         Ui.setShowSpeed(this, show);
         if (show) Ui.setSpeedUnitKmh(this, kmh);
+        refreshSettings();
         rebuildHome();
     }
 

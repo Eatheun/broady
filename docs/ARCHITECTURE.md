@@ -81,7 +81,7 @@ unit's own locale changes, the stage is rebuilt from scratch with only the scree
 others are built on their next visit. A change of Android's display size that leaves the window's pixels as they
 were does the same the next time a screen is opened or Home is built. Showing or hiding the speedometer,
 changing the speed unit and saving a custom card's file rebuild only Home, now if it is up or else on its
-next visit; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
+next visit, and a speedometer choice also refreshes the buttons in Settings; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
 is on the start edge. The Advanced switch rebuilds Settings, and Home on its next visit; opening or
 closing one of its pages, Permissions or Layout, rebuilds only Settings. That is cheap because building a
 screen is only adding views, and it keeps the code free of incremental-update bugs.
