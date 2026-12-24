@@ -82,6 +82,7 @@ ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
 PREFS="/data/data/$PKG/shared_prefs/ui.xml"
 CARD_PREFS="/data/data/$PKG/shared_prefs/cards.xml"
+CARD_MARK="/data/data/$PKG/files/card-loading"
 APK="$ROOT/build/broady.apk"
 EN="$ROOT/res/values/strings.xml"
 ID="$ROOT/res/values-in/strings.xml"
@@ -176,6 +177,7 @@ prefs_xml() { # prefs_xml <file> [name=value ...]
 apply_prefs() { # [RECOVERY=true] apply_prefs [name=value ...]
     local xml="$TMP/ui.xml" cards="$TMP/cards.xml"
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    adb shell rm -f "$CARD_MARK" || fail "could not remove the mark of a loading card"
     case " $* " in *" advanced="*) ;; *) set -- "$@" advanced=false ;; esac
     prefs_xml "$xml" "$@"
     printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
@@ -635,7 +637,7 @@ logged "card hello web view made" || fail "the card in use did not come up after
 # killed outright, so no exception is marked, and all that is left is the mark of the card that was loading.
 # The hello card is approved and on Home now, and its mark must go once it has loaded and stayed up.
 log "custom cards: a kill once a card has stayed up is no crash, and three while it loads turn recovery mode on"
-marked() { adb shell "[ -e /data/data/$PKG/files/card-loading ]"; }
+marked() { adb shell "[ -e $CARD_MARK ]"; }
 wait_log() { # wait_log <text>
     for _ in $(seq 1 30); do
         if logged "$1"; then return 0; fi

@@ -136,9 +136,10 @@ public class RecoveryTest {
     @Test public void aRunThatDiesLoadingCountsWithUncaughtExceptions() {
         assertFalse(run(0, SEC, true));
         assertFalse(diesLoading(10 * SEC));
-        assertFalse(run(5 * MIN, SEC, true));
-        assertFalse(start(5 * MIN + 10 * SEC));
-        assertEquals("1000,301000", saved);
+        assertFalse(start(5 * MIN));
+        saved = Recovery.atCrash(saved, 5 * MIN + SEC);
+        assertEquals("1000,11000,301000", saved);
+        assertTrue(start(5 * MIN + 10 * SEC));
     }
 
     @Test public void aCardThatClosesLeavesNoMark() {
