@@ -1,5 +1,5 @@
-# Performance budgets for ci/perf.sh. One `name=value` per line; ci/perf.sh
-# fails when a measured value is over its budget.
+# Performance budgets for ci/perf.sh and ci/drawer.sh. One `name=value` per
+# line; the script that measures a value fails when it is over its budget.
 #
 # Only the metrics that hold steady on GitHub's runners have a budget:
 # memory on Home and hidden, the view count, the map's frames while parked
@@ -47,6 +47,16 @@
 # until it is opened. ci/perf.sh prints the memory with each game open as
 # report-only.
 #
+# views_drawer and views_drawer_two_pages are the view counts ci/drawer.sh
+# takes with All Apps open on its first page, and after a swipe to the
+# second, in CI's "App drawer checks" job. They are set by the same rule,
+# the worst reading +3, from two runs on main, of the builds at eb9de8f and
+# 23ce8e5, in
+# https://github.com/Eatheun/broady/actions/runs/51644481873 and
+# https://github.com/Eatheun/broady/actions/runs/51651841125:
+#   job 159634942040: views_drawer=179 views_drawer_two_pages=200
+#   job 159659531146: views_drawer=179 views_drawer_two_pages=200
+#
 # A pull request that sets or changes a budget says which runs set it.
 # Tighten a budget in place as a later foundation PR lands and the number
 # really falls; do not loosen one to make a run pass.
@@ -60,5 +70,7 @@
 mem_home_mb=27
 mem_hidden_mb=22
 views=86
+views_drawer=182
+views_drawer_two_pages=203
 map_frames_parked=0
 apk_kb=194

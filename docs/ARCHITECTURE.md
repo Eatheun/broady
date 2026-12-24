@@ -521,48 +521,9 @@ break and needs no device:
   approval prompt says, every permission decision, when a running page is taken off Home, and when recovery
   mode starts.
 
-The screen itself is checked in CI by the emulator screenshots - in English, Indonesian, a
-right-to-left test language, the dark theme, at the largest text size and in high contrast - and by the
-checks that fail on a missing translation or a control without a spoken description, not by unit tests.
-Home, in each of those passes and under each curated layout below, must log that it passed the size
-check (`HomeSizeCheck`), which walks Home's view tree each time it is laid out and fails on a clickable
-under 76 units or text under 24. It must pass too under each curated layout, and under Solid and Dock at
-1024x600, while `ci/simapp` navigates and plays music, with the turn instruction and the player's like
-button among what the check judged.
-The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
-theme and a broken layout, with which Home must still open with the built-in theme and the built-in
-fallback layout; a layout in the `layouts` folder, which a tap in Settings must put on Home and save, and Column must
-take over from once the file is gone; and a damaged
-setting that makes the shortcuts card throw as it is attached, with which Home must still open
-without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
-loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
-lives only while the card is on screen, that Home comes back with its card, and reads no card file on the main
-thread, when the unit's language changes while Broady is hidden, a card's file is saved or Home was dropped behind
-Settings, that no card loads with Advanced off, that an update starts with it on
-for a unit with a card in use, that three kills of Broady while a card loads turn recovery mode on and a kill
-once the card has stayed up does not count, and that recovery mode uses the built-in look and can be turned off
-in Settings with Advanced off. It then hides
-Home behind Android's settings and shows it again: Broady must log that it let go of its app icons, and
-Home below the shell must come back the same, to within a few levels a channel but for a few corner
-pixels of shapes the icons' redraw clips (`ci/samepng.py`). It
-then turns the emulator's location on with the Auto theme and sends geo fixes on the equator where it
-is solar noon and then solar midnight, and Home must turn light, dark and light again. It puts
-made-up tiles in Broady's folder with a `tiles.json` naming them (`ci/maptiles.py`, so no provider is
-used), and takes Home with them by day and by night; then the map must draw no frame for 16 fixes
-that move it by under a pixel, and must draw again for a move of about 11 m. It then opens each curated
-layout, Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
-1280x720 with it, a 1280x672 window: Home must log the layout it used and its variant,
-and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). At 1280x720 it takes each by
-night too, and All Apps with its shell by day and by night. At 1024x600 it takes Solid and Dock by night too, and the
-Layout page, which must offer all three, by day and by night. It opens Solid there with five shortcuts saved, and a
-layout of its own with the shortcuts card and favourites, at both text sizes: the card must show the first four and not
-the fifth, the favourites the same four in the same order, and those saved must not change. Then it installs
-the APK afresh and goes through the first-run card as a driver would: the card must come up, a tap on
-each curated layout must put it on Home, the card must offer all three at 1024x600 too, its three one-tap grants,
-each with Android's own confirmation, and Done must bring up a working Home, and a
-grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's
-own screens. Last, Broady, now the home screen, gets a fix, location goes off and the emulator boots
-again: the Home it comes up on must start from the saved fix and draw the map at that position.
+The screen itself is checked in CI on an emulator, not by unit tests. The header of
+[`ci/screenshots.sh`](../ci/screenshots.sh) is the one list of the screenshots that run takes and of what it
+checks.
 `ci/perf.sh`, with made-up tiles in Broady's folder, counts the map's frames over 60 s parked on Home,
 which must be 0, and fails when Broady, hidden behind Settings, lets go of no map tiles.
 `ci/boot.sh` boots with Broady as the home screen: Android must start it before the unlock and ask nothing, Home

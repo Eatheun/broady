@@ -13,7 +13,8 @@
 #     views           Broady's views with the first page open, and after a swipe to the second.
 #                     The second page's cells must appear only then, so an open that builds
 #                     hidden pages fails. Counted again when Android had Broady reload its app
-#                     list in between, which rebuilds the grid
+#                     list in between, which rebuilds the grid. Both counts are checked against
+#                     their budgets in ci/perf-budgets
 #     recent first    an app opened from the drawer must have the first cell on the next visit,
 #                     with the A to Z part following it on the same row
 #     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
@@ -54,6 +55,13 @@ wait_for() {
     done
     return 1
 }
+
+# ---------- budgets ----------
+budget() { # budget <name>
+    grep -xE "$1=[0-9]+" "$HERE/perf-budgets" | cut -d= -f2 | grep . || fail "no budget for $1 in ci/perf-budgets"
+}
+VIEWS_BUDGET=$(budget views_drawer)
+VIEWS_TWO_BUDGET=$(budget views_drawer_two_pages)
 
 # ---------- GPS ----------
 # A fix a second in the background until the next feed, at a speed in knots: 54 is about 100 km/h.
@@ -102,16 +110,37 @@ adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
-drawn() { # drawn <text>
-    local lines
-    lines=$(adb logcat -d -s Broady:I) || return 1
-    grep -qF "$1" <<<"$lines"
+. "$HERE/applog.sh"
+drawn() { # drawn <process> <text>: that process logged it. Older ones' lines are still in the log.
+    grep -qF "$2" <<<"$(adb logcat -d --pid="$1" -s Broady:I)"
 }
+# Start Broady in a new process and wait until that has drawn Home. Stopping Broady brings the stock launcher to the
+# front, and am start -W now and then waits for that one's first frame instead, so it returns before Broady's process is
+# there. So the process is waited for; what am and Android logged is printed then, and a crash of Broady fails the run.
 new_process() {
+    local old pid said waited=
+    old=$(pid_now)
     adb shell am force-stop "$PKG"
-    adb logcat -c || adb logcat -c || fail "could not clear the log"
-    adb shell am start -W -n "$ACT" >/dev/null || fail "could not start $ACT"
-    wait_for drawn "Home drawn" || fail "Home was not drawn"
+    said=$(adb shell am start -W -n "$ACT" 2>&1) || fail "could not start $ACT: $said"
+    for _ in $(seq 1 30); do
+        pid=$(pid_now)
+        if [ -n "$pid" ] && [ "$pid" != "$old" ]; then break; fi
+        waited=1
+        sleep 0.5
+    done
+    if [ -n "$waited" ]; then
+        echo "no new process right after the start: it was '$old', now '$pid'; am start said: $said"
+        echo "the system server was started $(adb shell getprop sys.system_server.start_count | tr -d '\r') times; the last events:"
+        adb logcat -d -b events | grep -E 'am_(proc|kill|crash|anr|low_memory|finish|create|restart)' | tail -30 || true
+        crashed && fail "Broady crashed at a start"
+    fi
+    [ -n "$pid" ] && [ "$pid" != "$old" ] || fail "Broady is not in a new process: it was '$old', now '$pid'"
+    wait_for drawn "$pid" "Home drawn" || fail "Home was not drawn"
+}
+crashed() { # Java and native crashes since the boot; a log that cannot be read counts as one
+    local lines
+    lines=$(adb logcat -d -b crash) || return 0
+    grep -F -e "Process: $PKG," -e ">>> $PKG <<<" <<<"$lines"
 }
 new_process
 wait_for python3 "$HERE/tapbytext.py" "$(label action_done)" --exact || fail "the first-run card could not be closed"
@@ -133,7 +162,7 @@ last_open() {
     grep 'All Apps drawn, ms: [0-9][0-9]*$' <<<"$lines" | tail -1 || true
 }
 # Open the drawer from Home and print the milliseconds Broady logs for it. Only a line newer than the last one
-# counts: clearing the log is not enough, as an old line can still be there and would be read a second time.
+# counts, as older ones are still in the log.
 open_drawer() {
     local before now
     before=$(last_open) || fail "could not read the log"
@@ -295,5 +324,11 @@ adb shell settings put secure location_mode 3
 # ---------- verdict ----------
 echo "drawer_open_ms=$first_ms report-only"
 echo "drawer_reopen_ms=$again_ms report-only"
-echo "views_drawer=$one, $two after a swipe to the second page"
+over=0
+within() { # within <name> <value> <budget>
+    if [ "$2" -le "$3" ]; then echo "$1=$2 budget=$3 PASS"; else echo "$1=$2 budget=$3 FAIL"; over=1; fi
+}
+within views_drawer "$one" "$VIEWS_BUDGET"
+within views_drawer_two_pages "$two" "$VIEWS_TWO_BUDGET"
+[ "$over" = 0 ] || fail "All Apps is over its view budget"
 echo "drawer: PASS"
