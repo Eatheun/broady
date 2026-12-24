@@ -1047,6 +1047,14 @@ for pick in Dock Column Solid; do
     [ "$pick" = Solid ] || shot "first-run-$(tr '[:upper:]' '[:lower:]' <<<"$pick")" firstrun_title
 done
 
+# The card by night, for the layout previews on it, then by day again. Broady is not the home screen yet,
+# so Android does not start it again before the preferences are written.
+apply_prefs theme=dark
+open_app
+shot first-run-dark firstrun_title
+apply_prefs
+open_app
+
 BROADY_TAPS=0
 ANDROID_TAPS=0
 in_broady() { # in_broady <spoken description of a button on the first-run card>
