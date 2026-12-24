@@ -44,8 +44,10 @@ mkdir -p "$OUT"
 fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
-shot() { adb exec-out screencap -p > "$OUT/$1.png" || fail "could not take the screenshot $1"; }
+shot() { screencap "$OUT/$1.png"; }
 median() { sort -n "$1" | awk '{a[NR]=$1} END {if (NR == 0) exit 1; print a[int((NR + 1) / 2)]}'; }
+
+. "$HERE/applog.sh"
 
 # Try a command up to 30 times, half a second apart.
 wait_for() {
@@ -78,7 +80,7 @@ feed() { # feed <knots>
     (
         while :; do
             [ "$1" -eq 0 ] || LAT=$(awk -v a="$LAT" 'BEGIN { printf "%.6f", a + 0.00025 }')
-            adb emu geo fix "$LON" "$LAT" 40 8 "$1" >/dev/null || exit 1
+            retry adb emu geo fix "$LON" "$LAT" 40 8 "$1" >/dev/null || exit 1
             sleep 1
         done
     ) &
@@ -88,40 +90,34 @@ trap stop_feed EXIT
 
 # ---------- emulator ready ----------
 adb wait-for-device
-booted() { [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; }
+booted() { [ "$(retry adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; }
 for _ in $(seq 1 20); do if wait_for booted; then break; fi; done
 booted || fail "the emulator did not finish booting"
-[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || fail "the device is not an emulator"
-adb root >/dev/null 2>&1 || true
+[ "$(retry adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || fail "the device is not an emulator"
+retry adb root >/dev/null || true
 adb wait-for-device
-[ "$(adb shell id -u | tr -d '\r')" = 0 ] || fail "adb is not root; counting views needs it"
-adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 0
-adb shell wm size 1280x720
-adb shell wm density 160
+[ "$(retry adb shell id -u | tr -d '\r')" = 0 ] || fail "adb is not root; counting views needs it"
+retry adb shell settings put system accelerometer_rotation 0
+retry adb shell settings put system user_rotation 0
+retry adb shell wm size 1280x720
+retry adb shell wm density 160
 # The emulator has a hardware keyboard; show the one on screen as a head unit does.
-adb shell settings put secure show_ime_with_hard_keyboard 1
+retry adb shell settings put secure show_ime_with_hard_keyboard 1
 
 # ---------- install ----------
 [ -f "$APK" ] || bash "$ROOT/build.sh" >/dev/null || fail "build.sh failed"
-adb install -r "$APK" >/dev/null || fail "could not install the APK"
-adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
-adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
-adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
+retry adb install -r "$APK" >/dev/null || fail "could not install the APK"
+retry adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
+retry adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
+retry adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
-. "$HERE/applog.sh"
-drawn() { # drawn <process> <text>: that process logged it. Older ones' lines are still in the log.
-    grep -qF "$2" <<<"$(adb logcat -d --pid="$1" -s Broady:I)"
-}
 # Start Broady in a new process and wait until that has drawn Home. Stopping Broady brings the stock launcher to the
 # front, and am start -W now and then waits for that one's first frame instead, so it returns before Broady's process is
 # there. So the process is waited for; what am and Android logged is printed then, and a crash of Broady fails the run.
 new_process() {
-    local old pid said waited=
-    old=$(pid_now)
-    adb shell am force-stop "$PKG"
-    said=$(adb shell am start -W -n "$ACT" 2>&1) || fail "could not start $ACT: $said"
+    local old pid waited=
+    start_app stop_old
     for _ in $(seq 1 30); do
         pid=$(pid_now)
         if [ -n "$pid" ] && [ "$pid" != "$old" ]; then break; fi
@@ -129,18 +125,17 @@ new_process() {
         sleep 0.5
     done
     if [ -n "$waited" ]; then
-        echo "no new process right after the start: it was '$old', now '$pid'; am start said: $said"
+        echo "no new process right after the start: it was '$old', now '$pid'; am start said: $AM_SAID"
         echo "the system server was started $(adb shell getprop sys.system_server.start_count | tr -d '\r') times; the last events:"
         adb logcat -d -b events | grep -E 'am_(proc|kill|crash|anr|low_memory|finish|create|restart)' | tail -30 || true
-        crashed && fail "Broady crashed at a start"
+        ! crashed || fail "Broady crashed at a start"
     fi
     [ -n "$pid" ] && [ "$pid" != "$old" ] || fail "Broady is not in a new process: it was '$old', now '$pid'"
-    wait_for drawn "$pid" "Home drawn" || fail "Home was not drawn"
+    wait_logged_by "$pid" "Home drawn" || fail "Home was not drawn"
 }
-crashed() { # Java and native crashes since the boot; a log that cannot be read counts as one
-    local lines
-    lines=$(adb logcat -d -b crash) || return 0
-    grep -F -e "Process: $PKG," -e ">>> $PKG <<<" <<<"$lines"
+stop_old() { # stops Broady, and keeps its process in new_process's old
+    old=$(pid_now)
+    retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
 }
 new_process
 wait_for python3 "$HERE/tapbytext.py" "$(label action_done)" --exact || fail "the first-run card could not be closed"
@@ -158,7 +153,7 @@ sleep 1
 # The newest "All Apps drawn" line, with its time and process, or empty.
 last_open() {
     local lines
-    lines=$(adb logcat -d -s Broady:I | tr -d '\r') || return 1
+    lines=$(retry adb logcat -d -s Broady:I | tr -d '\r') || return 1
     grep 'All Apps drawn, ms: [0-9][0-9]*$' <<<"$lines" | tail -1 || true
 }
 # Open the drawer from Home and print the milliseconds Broady logs for it. Only a line newer than the last one
@@ -169,7 +164,7 @@ open_drawer() {
     # shellcheck disable=SC2086
     adb shell input tap $APPS_AT
     for _ in $(seq 1 30); do
-        now=$(last_open) || now=
+        now=$(last_open) || fail "could not read the log"
         if [ -n "$now" ] && [ "$now" != "$before" ]; then
             echo "$now" >> "$OUT/drawer-log.txt"
             echo "${now##*ms: }"
@@ -204,14 +199,17 @@ again_ms=$(median "$OUT/drawer-again.txt") || fail "no second open time"
 # ---------- views ----------
 # After a collection, which SIGUSR1 asks of an app's process, so dropped views do not count.
 views() { # views <out file>
-    adb shell "kill -10 \$(pidof $PKG)" || fail "Broady's process was not found"
+    local pid
+    pid=$(pid_now) || exit 1
+    [ -n "$pid" ] || fail "Broady's process was not found"
+    retry adb shell kill -10 "$pid" >/dev/null || fail "could not make Broady collect its garbage"
     sleep 1
-    adb shell dumpsys meminfo "$PKG" > "$OUT/$1"
+    retry adb shell dumpsys meminfo "$PKG" > "$OUT/$1" || fail "dumpsys meminfo failed"
     awk '$1 == "Views:" {print $2; exit}' "$OUT/$1"
 }
 # The views in Broady's window, shown or not, one a line, each with the identity it keeps while it lives.
 in_window() { # in_window <out file>
-    adb shell dumpsys activity "$ACT" > "$OUT/$1" || fail "could not list the views in Broady's window"
+    retry adb shell dumpsys activity "$ACT" > "$OUT/$1" || fail "could not list the views in Broady's window"
     sed -nE 's/^ *([[:alnum:]_.$]+\{[0-9a-f]+) [VIG][F.].*/\1/p' "$OUT/$1" | LC_ALL=C sort -u | grep . ||
         fail "no views in Broady's window"
 }
@@ -273,7 +271,7 @@ in_front() { # in_front <text>
     grep -qF "$1" <<<"$(grep -F mCurrentFocus <<<"$windows")"
 }
 wait_for in_front deskclock || fail "the Clock app did not open"
-adb shell am start -W -n "$ACT" >/dev/null
+start_app true
 wait_for in_front "$PKG" || fail "Broady did not come back"
 sleep 1
 shot drawer-recent
@@ -282,7 +280,7 @@ clock_leads || fail "the app opened last does not lead the drawer"
 # ---------- search only while parked ----------
 input_shown() { # input_shown <true|false>
     local state
-    state=$(adb shell dumpsys input_method) || return 1
+    state=$(retry adb shell dumpsys input_method) || return 1
     grep -qF "mInputShown=$1" <<<"$state"
 }
 keyboard() { input_shown true; }
@@ -317,9 +315,9 @@ log "speed unknown: search is off"
 feed 0
 wait_for says apps_search_hint || fail "search is not on again while the car is parked"
 stop_feed
-adb shell settings put secure location_mode 0
+retry adb shell settings put secure location_mode 0
 wait_for says apps_search_parked || fail "search stayed on with no speed"
-adb shell settings put secure location_mode 3
+retry adb shell settings put secure location_mode 3
 
 # ---------- verdict ----------
 echo "drawer_open_ms=$first_ms report-only"

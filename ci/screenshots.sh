@@ -103,7 +103,7 @@ mkdir -p "$SHOTS"
 fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 
-# mark_log and since_mark: each check reads only what was logged since its own start.
+# With mark_log and since_mark each check reads only what was logged since its own start.
 . "$HERE/applog.sh"
 
 # ---------- emulator ready ----------
@@ -113,24 +113,24 @@ for _ in $(seq 1 150); do
     if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
     sleep 2
 done
-if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]; then
+if [ "$(retry adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; then
     fail "the emulator did not finish booting"
 fi
 
 # The google_apis image is rooted; the script needs root to write each pass's preferences.
-adb root >/dev/null 2>&1 || true
+retry adb root >/dev/null || true
 adb wait-for-device
 
-adb shell settings put global window_animation_scale 0 >/dev/null
-adb shell settings put global transition_animation_scale 0 >/dev/null
-adb shell settings put global animator_duration_scale 0 >/dev/null
+retry adb shell settings put global window_animation_scale 0 >/dev/null
+retry adb shell settings put global transition_animation_scale 0 >/dev/null
+retry adb shell settings put global animator_duration_scale 0 >/dev/null
 
 # ---------- 1280x720 landscape at 160 dpi ----------
-adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 0
-adb shell wm size "${WANT_W}x${WANT_H}"
-adb shell wm density "$DPI"
-applied() { adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
+retry adb shell settings put system accelerometer_rotation 0
+retry adb shell settings put system user_rotation 0
+retry adb shell wm size "${WANT_W}x${WANT_H}"
+retry adb shell wm density "$DPI"
+applied() { retry adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
 size=$(applied size)
 density=$(applied density)
 [ "$size @ $density" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
@@ -140,17 +140,17 @@ log "screen $size @ ${density}dpi"
 # ---------- install, permissions, no real location ----------
 log "installing the APK"
 [ -f "$APK" ] || fail "the APK is missing at $APK"
-adb install -r "$APK" >/dev/null || fail "could not install the APK"
+retry adb install -r "$APK" >/dev/null || fail "could not install the APK"
 
 log "granting permissions"
-adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
-adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
-adb shell appops set "$PKG" WRITE_SETTINGS allow
-adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener"
+retry adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
+retry adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
+retry adb shell appops set "$PKG" WRITE_SETTINGS allow
+retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener"
 
 log "switching location off"
-adb shell settings put secure location_mode 0
-[ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
+retry adb shell settings put secure location_mode 0
+[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
 
 mark_log
 
@@ -191,17 +191,17 @@ prefs_xml() { # prefs_xml <file> [name=value ...]
 # names it.
 apply_prefs() { # [RECOVERY=true] apply_prefs [name=value ...]
     local xml="$TMP/ui.xml" cards="$TMP/cards.xml"
-    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-    adb shell rm -f "$CARD_MARK" || fail "could not remove the mark of a loading card"
+    retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
+    retry adb shell rm -f "$CARD_MARK" || fail "could not remove the mark of a loading card"
     case " $* " in *" advanced="*) ;; *) set -- "$@" advanced=false ;; esac
     prefs_xml "$xml" "$@"
     printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
         "    <boolean name=\"recovery\" value=\"${RECOVERY:-false}\" />" "</map>" > "$cards"
-    adb push "$xml" /sdcard/broady-pass.xml >/dev/null || fail "could not push the preferences file"
-    adb shell "cat /sdcard/broady-pass.xml > $PREFS" ||
+    retry adb push "$xml" /sdcard/broady-pass.xml >/dev/null || fail "could not push the preferences file"
+    retry adb shell "cat /sdcard/broady-pass.xml > $PREFS" ||
         fail "could not write the preferences; adb root must work on this emulator"
-    adb push "$cards" /sdcard/broady-cards.xml >/dev/null || fail "could not push the custom-card state"
-    adb shell "if [ -f $CARD_PREFS ]; then cat /sdcard/broady-cards.xml > $CARD_PREFS; fi" ||
+    retry adb push "$cards" /sdcard/broady-cards.xml >/dev/null || fail "could not push the custom-card state"
+    retry adb shell "if [ -f $CARD_PREFS ]; then cat /sdcard/broady-cards.xml > $CARD_PREFS; fi" ||
         fail "could not write the custom-card state"
     adb shell rm -f /sdcard/broady-pass.xml /sdcard/broady-cards.xml >/dev/null 2>&1 || true
 }
@@ -219,18 +219,14 @@ check_pref() { # check_pref <name> <value>
 }
 
 open_app() {
-    adb shell am start -n "$ACT" >/dev/null 2>&1 || fail "could not open $ACT"
+    retry adb shell am start -n "$ACT" >/dev/null || fail "could not open $ACT"
     sleep 12
 }
 
 check_alive() {
-    local crash window
-    crash=$(adb logcat -d -b crash)
-    if grep -qF "Process: $PKG," <<<"$crash"; then
-        tail -60 <<<"$crash" >&2
-        fail "the app crashed"
-    fi
-    window=$(adb shell dumpsys window)
+    local window
+    ! crashed || fail "the app crashed"
+    window=$(retry adb shell dumpsys window) || fail "could not read which app is in front"
     if ! grep -qE "mCurrentFocus=.* $PKG/$PKG\.HomeActivity\}" <<<"$window"; then
         grep 'mCurrentFocus' <<<"$window" >&2 || true
         fail "the app is not in front"
@@ -275,7 +271,7 @@ shot() { # shot <name> <string key that only appears on that screen>
     local file="$SHOTS/$1.png"
     check_alive
     python3 "$HERE/expecttext.py" "$(label "$2")" || fail "wrong screen for screenshot $1"
-    adb exec-out screencap -p > "$file"
+    screencap "$file"
     python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot $1 has a problem"
     check_a11y
     log "screenshot $1 ($(stat -c%s "$file") bytes)"
@@ -359,18 +355,19 @@ SIM_APK="$HERE/simapp/build/sim.apk"
 install_sim() {
     [ -f "$SIM_APK" ] || bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
     adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
-    adb install "$SIM_APK" >/dev/null || fail "could not install the simapp"
+    retry adb install -r "$SIM_APK" >/dev/null || fail "could not install the simapp"
 }
 
 put_look() { # put_look <file name> <text>
     mkdir -p "$(dirname "$TMP/$1")"
     printf '%s\n' "$2" > "$TMP/$1"
     adb shell mkdir -p "$(dirname "$LOOK/$1")" >/dev/null 2>&1 || true
-    adb push "$TMP/$1" "$LOOK/$1" >/dev/null || fail "could not put $1 in Broady's folder"
+    retry adb push "$TMP/$1" "$LOOK/$1" >/dev/null || fail "could not put $1 in Broady's folder"
 }
 
 clear_look() {
-    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/layouts" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
+    retry adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/layouts" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null ||
+        fail "could not clear Broady's folder"
 }
 
 # ---------- StrictMode: no disk or exec work on the main thread ----------
@@ -383,7 +380,7 @@ log "StrictMode at start and resume"
 mark_log
 open_app
 check_alive
-adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings for the StrictMode resume check"
+retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings for the StrictMode resume check"
 sleep 4
 open_app
 check_alive
@@ -391,7 +388,7 @@ logged "StrictMode enabled" ||
     fail "StrictMode was not enabled in the debug build"
 pid=$(pid_now)
 [ -n "$pid" ] || fail "Broady's process was not found for the StrictMode check"
-strict=$(adb logcat -d --pid="$pid" -s StrictMode:D)
+strict=$(retry adb logcat -d --pid="$pid" -s StrictMode:D) || fail "could not read what StrictMode logged"
 if grep -qF 'StrictMode policy violation' <<<"$strict"; then
     printf '%s\n' "$strict" >&2
     fail "StrictMode reported a disk or exec violation on the main thread at start or resume"
@@ -518,12 +515,12 @@ sleep 4
 shot home-layout-folder nav_hint
 check_home_sizes
 ! on_screen shortcuts_title || fail "Home did not follow the layout picked from the layouts folder"
-adb shell am force-stop "$PKG"
+retry adb shell am force-stop "$PKG"
 mark_log
 open_app
 logged "units, from layouts/errands.json" || fail "the layout picked from the layouts folder did not outlive a restart"
-adb shell am force-stop "$PKG"
-adb shell rm "$LOOK/layouts/errands.json" || fail "could not remove the picked layout"
+retry adb shell am force-stop "$PKG"
+retry adb shell rm -f "$LOOK/layouts/errands.json" || fail "could not remove the picked layout"
 mark_log
 open_app
 check_alive
@@ -564,7 +561,7 @@ CARDS="$LOOK/cards"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
 printf '{\n  "format": 1,\n  "id": "hello\n}\n' > "$TMP/card.json"
-adb push "$TMP/card.json" "$CARDS/hello/card.json" >/dev/null || fail "could not put a broken card.json"
+retry adb push "$TMP/card.json" "$CARDS/hello/card.json" >/dev/null || fail "could not put a broken card.json"
 apply_prefs lang=en advanced=true
 mark_log
 open_app
@@ -575,7 +572,7 @@ logged "card.json is broken at line" || fail "the broken card.json was not repor
 log "custom cards: a script that throws"
 adb shell rm -rf "$CARDS/hello" >/dev/null 2>&1 || true
 adb shell mkdir -p "$CARDS/crashy" >/dev/null 2>&1 || true
-adb push "$ROOT/examples/cards/crashy/." "$CARDS/crashy/" >/dev/null || fail "could not put the crashy card"
+retry adb push "$ROOT/examples/cards/crashy/." "$CARDS/crashy/" >/dev/null || fail "could not put the crashy card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:crashy", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en advanced=true
 mark_log
@@ -592,7 +589,7 @@ logged "card crashy script error" || fail "the crashing card's script did not ru
 # asks every 10 seconds, and the stuck page does not answer.
 check_loop() { # check_loop <card id> <folder with the card's files>
     adb shell mkdir -p "$CARDS/$1" >/dev/null 2>&1 || true
-    adb push "$2/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
+    retry adb push "$2/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
     put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:'"$1"'", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
     apply_prefs lang=en advanced=true
     mark_log
@@ -625,7 +622,7 @@ mkdir -p "$TMP/sys"
 printf '{"format": 1, "id": "sys", "title": "System test", "permissions": ["speed", "system-commands"]}\n' > "$TMP/sys/card.json"
 printf '<!DOCTYPE html>\n<html><body><p>System test</p></body></html>\n' > "$TMP/sys/index.html"
 adb shell mkdir -p "$CARDS/sys" >/dev/null 2>&1 || true
-adb push "$TMP/sys/." "$CARDS/sys/" >/dev/null || fail "could not put the system test card"
+retry adb push "$TMP/sys/." "$CARDS/sys/" >/dev/null || fail "could not put the system test card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:sys", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en advanced=true
 mark_log
@@ -650,7 +647,7 @@ logged "card sys approved without system commands" ||
 log "custom cards: the web view lives only while the card is on screen"
 adb shell rm -rf "$CARDS/sys" >/dev/null 2>&1 || true
 adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
-adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
+retry adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en theme=dark advanced=true
 mark_log
@@ -673,7 +670,7 @@ tap_key nav_home --exact
 sleep 4
 logged "card hello web view made" || fail "the card did not start again when Home came back"
 mark_log
-adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
 sleep 4
 logged "card hello web view let go" || fail "the card kept its web view with another app in front"
 mark_log
@@ -689,7 +686,7 @@ log "custom cards: every Home build checks them off the main thread"
 card_shot() { # card_shot <name>
     local file="$SHOTS/$1.png"
     check_alive
-    adb exec-out screencap -p > "$file"
+    screencap "$file"
     python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot $1 has a problem"
     log "screenshot $1 ($(stat -c%s "$file") bytes)"
 }
@@ -705,7 +702,7 @@ one_home() { # one_home <after what>
     fi
 }
 unit_language() { # unit_language <tag> <as Android logs it>
-    adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Language" --es tag "$1" >/dev/null || fail "could not send the language"
+    retry adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Language" --es tag "$1" >/dev/null || fail "could not send the language"
     local config
     for _ in $(seq 1 15); do
         config=$(adb shell dumpsys activity | grep -F "mGlobalConfiguration" || true)
@@ -715,9 +712,9 @@ unit_language() { # unit_language <tag> <as Android logs it>
     fail "the unit's language did not change to $1"
 }
 install_sim
-adb shell settings put global hidden_api_policy 1 >/dev/null
-adb shell pm grant "$SIM_PKG" android.permission.CHANGE_CONFIGURATION || fail "could not let the simapp change the language"
-adb shell appops set "$SIM_PKG" WRITE_SETTINGS allow
+retry adb shell settings put global hidden_api_policy 1 >/dev/null
+retry adb shell pm grant "$SIM_PKG" android.permission.CHANGE_CONFIGURATION || fail "could not let the simapp change the language"
+retry adb shell appops set "$SIM_PKG" WRITE_SETTINGS allow
 
 # Broady follows the unit's language here.
 apply_prefs theme=light advanced=true
@@ -727,7 +724,7 @@ logged "StrictMode enabled" || fail "StrictMode was not enabled for the custom c
 tap_key card_approve_button --exact
 sleep 4
 card_shot custom-card-before
-adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
 sleep 4
 mark_log
 unit_language id-ID in_ID
@@ -741,7 +738,7 @@ card_shot custom-card-language-hidden
 mark_log
 printf '#card { border: 12px solid red; }\n' > "$TMP/edit.css"
 cat "$ROOT/examples/cards/hello/style.css" "$TMP/edit.css" > "$TMP/style.css"
-adb push "$TMP/style.css" "$CARDS/hello/style.css" >/dev/null || fail "could not save the card's style"
+retry adb push "$TMP/style.css" "$CARDS/hello/style.css" >/dev/null || fail "could not save the card's style"
 sleep 6
 on_screen card_approve_button || fail "the saved card did not come up, to be approved again"
 one_home "a card's file was saved"
@@ -764,8 +761,8 @@ card_shot custom-card-home-dropped
 
 STRINGS=$EN
 unit_language en-US en_US
-adb shell settings delete global hidden_api_policy >/dev/null
-adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+retry adb shell settings delete global hidden_api_policy >/dev/null
+retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en theme=dark advanced=true
 open_app
 tap_key card_approve_button --exact
@@ -782,7 +779,7 @@ tap_key nav_home --exact
 sleep 4
 on_screen shortcuts_title || fail "Home did not open with Advanced off"
 logged "custom card hello not loaded: Advanced is off" || fail "Home did not leave the card out with Advanced off"
-adb shell am force-stop "$PKG"
+retry adb shell am force-stop "$PKG"
 mark_log
 open_app
 check_alive
@@ -792,10 +789,11 @@ logged "custom card hello not loaded: Advanced is off" || fail "the start with A
 
 # An update from a Broady without the switch: the same saved files, without its value.
 log "an update with a custom card in use: Advanced starts on, and the card is still approved"
-adb shell am force-stop "$PKG"
-adb shell "grep -v 'name=\"advanced\"' $PREFS > /sdcard/broady-pass.xml && cat /sdcard/broady-pass.xml > $PREFS" ||
+retry adb shell am force-stop "$PKG"
+retry adb shell "grep -v 'name=\"advanced\"' $PREFS > /sdcard/broady-pass.xml && cat /sdcard/broady-pass.xml > $PREFS" ||
     fail "could not take the Advanced value out of the preferences"
-! grep -qF 'name="advanced"' <<<"$(adb shell cat "$PREFS")" || fail "the Advanced value is still in the preferences"
+stored=$(retry adb shell cat "$PREFS") || fail "could not read the preferences"
+! grep -qF 'name="advanced"' <<<"$stored" || fail "the Advanced value is still in the preferences"
 mark_log
 open_app
 check_alive
@@ -809,28 +807,19 @@ logged "card hello web view made" || fail "the card in use did not come up after
 # Android starts Broady again by itself as soon as it is killed, so what the killed process logged and what the
 # new one logs are told apart by the process, never by when the log was cleared.
 log "custom cards: a kill once a card has stayed up is no crash, and three while it loads turn recovery mode on"
-marked() { adb shell "[ -e $CARD_MARK ]"; }
+marked() {
+    local there
+    there=$(retry adb shell "[ ! -e $CARD_MARK ] || echo yes") || fail "could not look for the mark of a loading card"
+    grep -q '^yes' <<<"$there"
+}
 RUN=$(pid_now)
 [ -n "$RUN" ] || fail "Broady is not running before the kills"
-run_logged() { # run_logged <text>: the process RUN logged it
-    local lines
-    lines=$(adb logcat -d --pid="$RUN" -s Broady:I) || fail "could not read the log of process $RUN"
-    grep -qF "$1" <<<"$lines"
-}
-wait_run_logged() { # wait_run_logged <text>
-    for _ in $(seq 1 60); do
-        if run_logged "$1"; then return 0; fi
-        sleep 0.5
-    done
-    adb logcat -d -s Broady:I >&2 || true
-    return 1
-}
 kill_and_open() {
     local old=$RUN
-    adb shell kill -9 "$old" || fail "could not kill Broady"
-    for _ in $(seq 1 60); do [ "$(pid_now)" = "$old" ] || break; sleep 0.5; done
+    retry adb shell kill -9 "$old" >/dev/null || fail "could not kill Broady"
+    for _ in $(seq 1 60); do RUN=$(pid_now); [ "$RUN" = "$old" ] || break; sleep 0.5; done
     # Home too, not only the process: Android may start that for the notification listener alone.
-    adb shell am start -n "$ACT" >/dev/null 2>&1 || fail "could not open $ACT"
+    retry adb shell am start -n "$ACT" >/dev/null || fail "could not open $ACT"
     for _ in $(seq 1 60); do
         RUN=$(pid_now)
         if [ -n "$RUN" ] && [ "$RUN" != "$old" ]; then return 0; fi
@@ -841,21 +830,22 @@ kill_and_open() {
 for _ in $(seq 1 30); do marked || break; sleep 1; done
 ! marked || fail "the mark of a loading card is still there after the card stayed up"
 kill_and_open
-wait_run_logged "card hello web view made" || fail "the card did not start again after a kill"
-! run_logged "marked as a crash" || fail "a kill once the card had stayed up was marked as a crash"
+wait_logged_by "$RUN" "card hello web view made" || fail "the card did not start again after a kill"
+! logged_by "$RUN" "marked as a crash" || fail "a kill once the card had stayed up was marked as a crash"
 for n in 1 2 3; do
     marked || fail "no mark while the card is loading, before kill $n"
     kill_and_open
-    wait_run_logged "while a custom card was loading; marked as a crash" || fail "kill $n while the card was loading was not marked as a crash"
-    if [ "$n" -lt 3 ]; then wait_run_logged "card hello web view made" || fail "the card did not start again after kill $n"; fi
+    wait_logged_by "$RUN" "while a custom card was loading; marked as a crash" || fail "kill $n while the card was loading was not marked as a crash"
+    if [ "$n" -lt 3 ]; then wait_logged_by "$RUN" "card hello web view made" || fail "the card did not start again after kill $n"; fi
 done
-wait_run_logged "recovery mode on: all custom files are off" || fail "three kills while a card was loading did not turn recovery mode on"
-wait_run_logged "Home drawn" || fail "Home was not drawn in recovery mode"
+wait_logged_by "$RUN" "recovery mode on: all custom files are off" || fail "three kills while a card was loading did not turn recovery mode on"
+wait_logged_by "$RUN" "Home drawn" || fail "Home was not drawn in recovery mode"
 sleep 8
 check_alive
-[ "$(pid_now)" = "$RUN" ] || fail "Broady did not stay up in recovery mode"
+pid=$(pid_now)
+[ "$pid" = "$RUN" ] || fail "Broady did not stay up in recovery mode"
 on_screen shortcuts_title || fail "Home did not open in recovery mode after three kills"
-! run_logged "card hello web view made" || fail "the card was loaded in recovery mode"
+! logged_by "$RUN" "card hello web view made" || fail "the card was loaded in recovery mode"
 
 log "recovery mode: the built-in look, whatever files are in Broady's folder"
 adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true
@@ -895,9 +885,10 @@ log "Home hidden behind another app, and shown again"
 open_app
 shot home-before-hidden shortcuts_title
 mark_log
-adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
 sleep 4
-grep -qE "hidden: let go of [0-9]+ map tiles and [1-9][0-9]* app icons" <<<"$(since_mark Broady:I)" ||
+lines=$(since_mark Broady:I) || fail "could not read the log"
+grep -qE "hidden: let go of [0-9]+ map tiles and [1-9][0-9]* app icons" <<<"$lines" ||
     fail "Broady did not let go of its app icons when it was hidden"
 open_app
 shot home-after-hidden shortcuts_title
@@ -913,7 +904,7 @@ python3 "$HERE/samepng.py" "$SHOTS/home-before-hidden.png" "$SHOTS/home-after-hi
 # there. Noon, midnight and noon again make both switches the fixes' doing, whatever position the
 # emulator knew before.
 log "the Auto theme follows the sun at a geo fix"
-now=$(adb shell date -u +%s | tr -d '\r')
+now=$(retry adb shell date -u +%s | tr -d '\r')
 case "$now" in ''|*[!0-9]*) fail "could not read the emulator's clock: '$now'" ;; esac
 NOON_LON=$(awk -v t="$now" 'BEGIN { l = (12 - (t % 86400) / 3600) * 15; if (l >= 180) l -= 360; printf "%.4f", l }')
 NIGHT_LON=$(awk -v l="$NOON_LON" 'BEGIN { l += 180; if (l >= 180) l -= 360; printf "%.4f", l }')
@@ -921,7 +912,7 @@ NIGHT_LON=$(awk -v l="$NOON_LON" 'BEGIN { l += 180; if (l >= 180) l -= 360; prin
 sun_theme() { # sun_theme <longitude> <light|dark> <up|down>
     local i
     for i in $(seq 1 90); do
-        adb emu geo fix "$1" 1 40 8 0 >/dev/null || fail "adb emu geo fix $1 1 failed"
+        retry adb emu geo fix "$1" 1 40 8 0 >/dev/null || fail "adb emu geo fix $1 1 failed"
         sleep 1
         if logged "auto theme: $2, from the sun"; then
             log "Auto turned $2 after $i s of fixes"
@@ -932,8 +923,8 @@ sun_theme() { # sun_theme <longitude> <light|dark> <up|down>
 }
 
 apply_prefs lang=en theme=auto
-adb shell settings put secure location_mode 3
-[ "$(adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
+retry adb shell settings put secure location_mode 3
+[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
 mark_log
 open_app
 check_alive
@@ -954,14 +945,14 @@ TILE_LAT=1.0
 TILE_LON=10.0
 python3 "$HERE/maptiles.py" "$TMP/tiles" "$TILE_LAT" "$TILE_LON" || fail "could not draw the test tiles"
 adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
-adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test tiles in Broady's folder"
+retry adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test tiles in Broady's folder"
 put_look tiles.json '{"url": "tiles/{z}/{x}/{y}.png", "attribution": "Test tiles"}'
-adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
+retry adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
 
 fixes_at() { # fixes_at <latitude> <seconds>: a parked car's fix there every second
     local i
     for i in $(seq 1 "$2"); do
-        adb emu geo fix "$TILE_LON" "$1" 40 8 0 >/dev/null || fail "adb emu geo fix $TILE_LON $1 failed"
+        retry adb emu geo fix "$TILE_LON" "$1" 40 8 0 >/dev/null || fail "adb emu geo fix $TILE_LON $1 failed"
         sleep 1
     done
 }
@@ -995,7 +986,7 @@ log "parked: 0 map frames for 16 fixes under a pixel apart; $frames after a move
 check_alive
 clear_look
 adb shell setprop log.tag.BroadyMap "''" >/dev/null 2>&1 || true
-adb shell settings put secure location_mode 0
+retry adb shell settings put secure location_mode 0
 apply_prefs lang=en
 
 # ---------- the curated layouts at the plan's sizes ----------
@@ -1010,11 +1001,11 @@ apply_prefs lang=en
 log "the curated layouts at the plan's sizes"
 STRINGS=$EN
 screen_size() { # screen_size <width> <height> <bar|nobar>
-    adb shell wm size "${1}x${2}"
+    retry adb shell wm size "${1}x${2}"
     if [ "$3" = nobar ]; then
-        adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG"
+        retry adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG"
     else
-        adb shell settings delete global policy_control >/dev/null
+        retry adb shell settings delete global policy_control >/dev/null
     fi
     [ "$(applied size)" = "${1}x${2}" ] || fail "the screen is $(applied size), it must be ${1}x${2}"
 }
@@ -1025,7 +1016,7 @@ layout_shot() {
     shift 5
     adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
     if [ -f "$layout" ]; then
-        adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
+        retry adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
         layout=solid
     fi
     apply_prefs lang=en textSize="${TEXT_SIZE:-normal}" theme="${THEME:-light}" layout="$layout"
@@ -1041,7 +1032,7 @@ layout_shot() {
     else
         ! on_screen shortcuts_title || fail "$name: Home shows the shortcuts card, which this layout has not"
     fi
-    adb exec-out screencap -p > "$file"
+    screencap "$file"
     python3 "$HERE/pngcheck.py" "$file" "$w" "$h" || fail "screenshot layout-$name has a problem"
     check_a11y
     python3 "$HERE/check_overlap.py" "$w" "$h" || fail "$name: controls overlap or leave the screen"
@@ -1103,7 +1094,7 @@ SAVED_PREFS="$(dirname "$PREFS")/shortcuts.xml"
 names=(Chrome Drive Gmail Maps Messages)
 packages=(com.android.chrome com.google.android.apps.docs com.google.android.gm com.google.android.apps.maps
     com.google.android.apps.messaging)
-launchers=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN \
+launchers=$(retry adb shell cmd package query-activities --brief -a android.intent.action.MAIN \
     -c android.intent.category.LAUNCHER | tr -d '\r')
 saved=(s0=)
 for package in "${packages[@]}"; do
@@ -1111,9 +1102,9 @@ for package in "${packages[@]}"; do
     saved+=("s${#saved[@]}=$pick")
 done
 prefs_xml "$TMP/shortcuts.xml" "${saved[@]}"
-adb shell am force-stop "$PKG"
-adb push "$TMP/shortcuts.xml" /sdcard/broady-shortcuts.xml >/dev/null || fail "could not push the saved shortcuts"
-adb shell "cat /sdcard/broady-shortcuts.xml > $SAVED_PREFS && chown \$(stat -c %u:%g $PREFS) $SAVED_PREFS && chmod 660 $SAVED_PREFS && restorecon $SAVED_PREFS" ||
+retry adb shell am force-stop "$PKG"
+retry adb push "$TMP/shortcuts.xml" /sdcard/broady-shortcuts.xml >/dev/null || fail "could not push the saved shortcuts"
+retry adb shell "cat /sdcard/broady-shortcuts.xml > $SAVED_PREFS && chown \$(stat -c %u:%g $PREFS) $SAVED_PREFS && chmod 660 $SAVED_PREFS && restorecon $SAVED_PREFS" ||
     fail "could not write the saved shortcuts"
 first_picks() { # the shortcuts card on screen shows the first four picks and not the fifth
     local name
@@ -1141,9 +1132,10 @@ print("favourites %s, shortcuts card %s" % (bar, card))
 sys.exit(not bar == card == names[:4])
 PY
 done
-adb shell cat "$SAVED_PREFS" | tr -d '\r' | cmp - "$TMP/shortcuts.xml" || fail "Home changed the saved shortcuts"
-adb shell am force-stop "$PKG"
-adb shell rm -f "$SAVED_PREFS" /sdcard/broady-shortcuts.xml
+stored=$(retry adb shell cat "$SAVED_PREFS") || fail "could not read the saved shortcuts"
+tr -d '\r' <<<"$stored" | cmp - "$TMP/shortcuts.xml" || fail "Home changed the saved shortcuts"
+retry adb shell am force-stop "$PKG"
+retry adb shell rm -f "$SAVED_PREFS" /sdcard/broady-shortcuts.xml
 screen_size "$WANT_W" "$WANT_H" bar
 clear_look
 
@@ -1156,7 +1148,8 @@ clear_look
 # The size lint passed a Home that had every one of these texts and controls at once.
 sizes_passed_with() { # sizes_passed_with <text or spoken description>...
     local lines item
-    lines=$(since_mark Broady:I | grep -F "Home size check OK") || return 1
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    lines=$(grep -F "Home size check OK" <<<"$lines") || return 1
     for item in "$@"; do
         lines=$(grep -F "| $item |" <<<"$lines") || return 1
     done
@@ -1179,14 +1172,14 @@ nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
     done
     check_home_sizes
     check_alive
-    adb exec-out screencap -p > "$file"
+    screencap "$file"
     python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot nav-$1 has a problem"
     log "screenshot nav-$1 ($(stat -c%s "$file") bytes)"
 }
 
 log "Home while navigating with music on"
 install_sim
-adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
+retry adb shell "am force-stop $SIM_PKG && am start-foreground-service -n $SIM_PKG/.Sim" >/dev/null ||
     fail "could not start the music and navigation simulator"
 nav_shot solid
 nav_shot dock
@@ -1194,7 +1187,7 @@ nav_shot column
 screen_size 1024 600 nobar
 for layout in solid dock; do WANT_W=1024 WANT_H=600 nav_shot "$layout" -1024x600; done
 screen_size "$WANT_W" "$WANT_H" bar
-adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en
 
 # ---------- a fresh install: the first run ----------
@@ -1208,13 +1201,14 @@ apply_prefs lang=en
 # Broady stays the home screen afterwards, so this check runs last.
 log "a fresh install: the first run"
 STRINGS=$EN
-adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
-adb install "$APK" >/dev/null || fail "could not install the APK again"
+retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
+retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
 mark_log
 open_app
 shot first-run firstrun_title
 # USB debugging is on here, as adb needs it, and a fresh install must still start with Advanced off.
-grep -qF '<boolean name="advanced" value="false" />' <<<"$(adb shell cat "$PREFS")" ||
+stored=$(retry adb shell cat "$PREFS") || fail "could not read the preferences"
+grep -qF '<boolean name="advanced" value="false" />' <<<"$stored" ||
     fail "Advanced is not off after a fresh install"
 
 # Each curated layout goes on Home, behind the card, as it is tapped, and is saved; Solid, the default,
@@ -1262,7 +1256,7 @@ card_shows() { # card_shows <row title key> <button key>: the row's button says 
 }
 # Another app in front, then the Home key: Broady must come back as the home screen.
 back_home() {
-    adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+    retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
     sleep 4
     adb shell input keyevent KEYCODE_HOME
     sleep 6
@@ -1308,7 +1302,7 @@ back_home
 ! on_screen firstrun_title || fail "the first-run card came back with every grant in place"
 
 log "a grant taken back brings the first-run card back"
-adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" ||
+retry adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" ||
     fail "could not take back notification access"
 back_home
 on_screen firstrun_title || fail "the first-run card did not come back when notification access was taken back"
@@ -1326,21 +1320,21 @@ back_home
 # property for the map's frames must outlive the boot, so it is the persist one. The lock screen
 # is switched off before the boot and dismissed after it, so Home is in front.
 log "the position at boot, with GPS off"
-adb shell settings put secure location_mode 3
-[ "$(adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
+retry adb shell settings put secure location_mode 3
+[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
 # Away and back, so Broady asks for fixes again with location on.
 back_home
 for _ in $(seq 1 5); do
-    adb emu geo fix 20.0 1.0 40 8 0 >/dev/null || fail "adb emu geo fix 20.0 1.0 failed"
+    retry adb emu geo fix 20.0 1.0 40 8 0 >/dev/null || fail "adb emu geo fix 20.0 1.0 failed"
     sleep 1
 done
 # Another app in front: Broady saves the fix as it goes to the background, if it has not yet.
-adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
 sleep 4
-adb shell settings put secure location_mode 0
-[ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
-adb shell setprop persist.log.tag.BroadyMap DEBUG || fail "could not set persist.log.tag.BroadyMap"
-boot_id() { adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r'; }
+retry adb shell settings put secure location_mode 0
+[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
+retry adb shell setprop persist.log.tag.BroadyMap DEBUG || fail "could not set persist.log.tag.BroadyMap"
+boot_id() { retry adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r'; }
 before=$(boot_id)
 adb shell locksettings set-disabled true >/dev/null 2>&1 || true
 adb reboot || fail "the emulator did not take the reboot"
@@ -1350,14 +1344,15 @@ for _ in $(seq 1 150); do
     if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
     sleep 2
 done
-[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
-[ "$(boot_id)" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
+[ "$(retry adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
+after=$(boot_id)
+[ "$after" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
 # The log is a new one, without the mark: all of it is read.
 LOG_MARK=
-[ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location is on after the boot"
+[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location is on after the boot"
 # The forced screen size does not outlive the boot on this image (the density does), so both are set again.
-adb shell wm size "${WANT_W}x${WANT_H}"
-adb shell wm density "$DPI"
+retry adb shell wm size "${WANT_W}x${WANT_H}"
+retry adb shell wm density "$DPI"
 [ "$(applied size) @ $(applied density)" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
     fail "screen is $(applied size) @ $(applied density)dpi after the boot, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
@@ -1366,7 +1361,8 @@ adb shell input keyevent 82 >/dev/null 2>&1 || true
 sleep 20
 check_alive
 logged "position: the fix saved before this start" || fail "Broady did not start from the saved fix after the boot"
-grep -qF "map drawn at a position" <<<"$(since_mark BroadyMap:D)" ||
+lines=$(since_mark BroadyMap:D) || fail "could not read the map's frames from the log"
+grep -qF "map drawn at a position" <<<"$lines" ||
     fail "the map did not draw the saved position after the boot"
 shot home-boot-gps-off shortcuts_title
 adb shell setprop persist.log.tag.BroadyMap "''" >/dev/null 2>&1 || true
