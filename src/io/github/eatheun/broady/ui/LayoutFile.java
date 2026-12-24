@@ -63,7 +63,8 @@ public final class LayoutFile {
 
     /**
      * The cards a format 2 layout can place, and the room each needs in units. Each is the size of what the card draws
-     * today; the card keeps that size, centred in its area, except drive, media and custom cards, which fill theirs.
+     * today; the card keeps that size, centred in its area, except drive, media, shortcuts and custom cards, which fill
+     * theirs.
      */
     private static final String[] GRID_CARDS = {"turn", "speed", "drive", "media", "shortcuts", "clock", "volume", "brightness"};
     private static final float[] MIN = {264, 100, 264, 140, 518, 200, 330, 220, 264, 248, 410, 280, 340, 90, 340, 90};
@@ -71,8 +72,8 @@ public final class LayoutFile {
     /** The items every shell holds, since the shell is the only way to Home, All Apps and Settings. */
     private static final String[] NEEDED = {"home", "apps", "settings"};
     /**
-     * The items a shell can hold. {@code favourites} is the first 4 shortcuts, and {@code favourites:<n>} the first n,
-     * 1 to 6.
+     * The items a shell can hold. {@code favourites} is the first 4 saved shortcut slots, and {@code favourites:<n>}
+     * the first n, 1 to 6.
      */
     public static final String[] ITEMS = {"home", "maps", "music", "apps", "settings", "clock", "weather", "volume",
         "brightness", "links", "favourites"};
@@ -116,7 +117,7 @@ public final class LayoutFile {
 
     /** Whether a format 2 card fills its area; any other keeps the size {@link #min} gives, centred in it. */
     public static boolean fills(String id) {
-        return "drive".equals(id) || "media".equals(id) || isCustom(id);
+        return "drive".equals(id) || "media".equals(id) || "shortcuts".equals(id) || isCustom(id);
     }
 
     /** How many favourites a shell item shows, or 0 when it is not a favourites item this reader knows. */

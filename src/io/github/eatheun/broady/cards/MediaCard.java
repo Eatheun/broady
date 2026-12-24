@@ -15,6 +15,7 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -35,7 +36,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private static final float FULL_W = 400, FULL_H = 260;
     /** Room for a time such as 1000:00 at the largest text size; the smallest full card fits two. */
     private static final float TIME_W = 112;
-    private final float textW;
+    /** The width of a line that stops before the like button, and of one across the whole column. */
+    private final float textW, colW;
     private final Handler h = new Handler(Looper.getMainLooper());
     /** The player icon and name are refreshed when an app is installed or removed. */
     private final Apps.Listener appsListener = this::show;
@@ -58,8 +60,9 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         super(c);
         setBackground(Ui.card());
         boolean full = w >= FULL_W && h >= FULL_H;
-        float colX = full ? 132 : 16, colW = w - 24 - colX, top = full ? 72 : 40;
+        float colX = full ? 132 : 16, top = full ? 72 : 40;
         textW = w - 84 - colX;
+        colW = w - 24 - colX;
         art = Ui.add(this, new ImageView(c), 10, 10, 110, 110);
         Ui.clip(art, 14);
         appIcon = Ui.add(this, new ImageView(c), colX, 12, 24, 24);
@@ -119,7 +122,6 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             int pad = Env.px(5);
             appIcon.setPadding(pad, pad, pad, pad);
         }
-        appName.setText(app != null ? app.label : c.getString(R.string.media_music));
         heart.setVisibility(View.GONE);
         boolean allowed = Media.allowed(c);
         if (!allowed) {
@@ -146,6 +148,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             }
             showLike(m);
         }
+        showName(app != null ? app.label : c.getString(R.string.media_music));
         setContentDescription(Ui.spoken(appName.getText(), status.getText(),
                 allowed ? title.getText() : c.getString(R.string.media_allow_notif),
                 allowed ? artist.getText() : c.getString(R.string.media_tap_to_show),
@@ -154,6 +157,17 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         showProgress();
         h.removeCallbacks(tick);
         if (visible && m.playing()) h.postDelayed(tick, 1000);
+    }
+
+    /** Show the player's name, over the like button's place too while that is hidden. Call it after {@link #showLike}. */
+    private void showName(String name) {
+        float w = (heart.getVisibility() == View.VISIBLE ? textW : colW) - 32;
+        ViewGroup.LayoutParams lp = appName.getLayoutParams();
+        if (lp.width != Env.px(w)) {
+            lp.width = Env.px(w);
+            appName.setLayoutParams(lp);
+        }
+        Ui.textIn(appName, name, 24, w);
     }
 
     /** Show the player's state, the track and who it is by. */

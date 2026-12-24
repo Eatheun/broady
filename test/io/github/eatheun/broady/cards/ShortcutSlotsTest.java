@@ -1,0 +1,96 @@
+package io.github.eatheun.broady.cards;
+
+import static io.github.eatheun.broady.cards.ShortcutSlots.DEFAULT;
+import static io.github.eatheun.broady.cards.ShortcutSlots.EMPTY;
+import static io.github.eatheun.broady.cards.ShortcutSlots.SAVED;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+import org.junit.Test;
+
+import io.github.eatheun.broady.ui.LayoutFile;
+import io.github.eatheun.broady.ui.TextFit;
+
+/** Which saved shortcuts the card shows, and that the names of common apps fit its cells. */
+public class ShortcutSlotsTest {
+    private static void shows(int[] holds, int... slots) {
+        assertArrayEquals(slots, ShortcutSlots.shown(holds));
+    }
+
+    @Test public void theFirstOfTheDefaultsAndOfTheSavedPicks() {
+        shows(new int[] {DEFAULT, DEFAULT, DEFAULT, DEFAULT, DEFAULT, DEFAULT}, 0, 1, 2, 3);
+        shows(new int[] {SAVED, SAVED, SAVED, SAVED, SAVED, SAVED}, 0, 1, 2, 3);
+    }
+
+    @Test public void aSavedPickIsShownBeforeADefault() {
+        shows(new int[] {DEFAULT, DEFAULT, DEFAULT, DEFAULT, DEFAULT, SAVED}, 0, 1, 2, 5);
+        shows(new int[] {SAVED, DEFAULT, SAVED, DEFAULT, SAVED, SAVED}, 0, 2, 4, 5);
+    }
+
+    @Test public void aSlotWithNoAppTakesNoCellFromOneWithAnApp() {
+        shows(new int[] {EMPTY, SAVED, EMPTY, SAVED, SAVED, SAVED}, 1, 3, 4, 5);
+        shows(new int[] {DEFAULT, EMPTY, DEFAULT, EMPTY, EMPTY, DEFAULT}, 0, 1, 2, 5);
+    }
+
+    @Test public void theShownSlotsKeepTheirOrder() {
+        shows(new int[] {EMPTY, SAVED, SAVED, SAVED, EMPTY, EMPTY}, 0, 1, 2, 3);
+        shows(new int[] {EMPTY, EMPTY, DEFAULT, EMPTY, EMPTY, SAVED}, 0, 1, 2, 5);
+    }
+
+    @Test public void shortNamesFitWholeOnTheNarrowestCard() {
+        fitWhole(LayoutFile.min("shortcuts")[0], "Settings", "Bluetooth", "Spotify", "YouTube", "Contacts", "Messages");
+    }
+
+    @Test public void longerNamesFitWholeInTheSolidLayout() throws IOException {
+        for (int height : new int[] {720, 672}) {
+            fitWhole(solid(height).w, "Settings", "Bluetooth", "Apple Music", "Pengaturan", "Car Settings",
+                    "Video Player", "Music Player", "File Manager", "Android Auto", "Google Maps", "YouTube Music");
+        }
+    }
+
+    /** The names are 24 units at the normal text size and at least that, still whole, at the large one. */
+    private static void fitWhole(float card, String... names) {
+        float room = ShortcutSlots.labelW(card);
+        for (String name : names) {
+            float w = SpeedPanelTextTest.width(name);
+            assertTrue(name + " is " + w + ", the room is " + room, w <= room);
+            float size = TextFit.size(SpeedPanelTextTest.SIZE, SpeedPanelTextTest.LARGE,
+                    s -> w * s / SpeedPanelTextTest.SIZE <= room);
+            assertTrue(name + " grows, to " + size, size > SpeedPanelTextTest.SIZE);
+            assertTrue(name + " is whole at " + size, w * size / SpeedPanelTextTest.SIZE <= room);
+        }
+    }
+
+    @Test public void theCellsFitTheCard() throws IOException {
+        float[] min = LayoutFile.min("shortcuts");
+        for (float w : new float[] {min[0], solid(720).w, solid(672).w}) {
+            assertTrue("at " + w, 2 * ShortcutSlots.EDGE + ShortcutSlots.COLS * ShortcutSlots.cellW(w) <= w + 0.01f);
+        }
+        int rows = ShortcutSlots.SHOWN / ShortcutSlots.COLS;
+        assertTrue(80 + rows * ShortcutSlots.CELL_H <= min[1]);
+        assertTrue(ShortcutSlots.CELL_H >= 76);
+    }
+
+    @Test public void aCellIsNeverNarrowerThanOnTheNarrowestCard() {
+        assertEquals(126, ShortcutSlots.cellW(LayoutFile.min("shortcuts")[0]), 0);
+        assertEquals(126, ShortcutSlots.cellW(100), 0);
+    }
+
+    /** The shortcuts card's place in Solid, the built-in layout, on a screen 1280 units wide. */
+    private static LayoutFile.Card solid(int height) throws IOException {
+        String text = new String(Files.readAllBytes(Paths.get("res/raw/layout.json")), StandardCharsets.UTF_8);
+        LayoutFile f = LayoutFile.read(text, 1280, height, 1, LayoutFile.CARDS);
+        assertNull(f.error);
+        for (LayoutFile.Card card : f.cards()) if ("shortcuts".equals(card.id)) return card;
+        fail("Solid has no shortcuts card");
+        return null;
+    }
+}

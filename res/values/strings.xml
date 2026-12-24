@@ -37,6 +37,7 @@
     <string name="toast_play_first">Play something in a music app first</string>
     <string name="toast_app_hidden">%1$s hidden (restore it from Manage)</string>
     <string name="toast_added_shortcut">%1$s added to shortcuts</string>
+    <string name="toast_saved_shortcut">%1$s saved as shortcut %2$d, not on the Shortcuts card</string>
     <string name="toast_no_hidden">No hidden apps</string>
     <string name="toast_volume_mcu">Broady cannot set this head unit\'s volume yet. Use the knob or steering wheel buttons.</string>
     <string name="toast_brightness_perm">Allow \"Modify system settings\" so brightness applies in every app</string>
@@ -55,6 +56,7 @@
     <string name="menu_hide">Hide</string>
     <string name="replace_which">Replace which shortcut?</string>
     <string name="shortcut_empty">Empty</string>
+    <string name="shortcut_not_on_card">%1$s (not on the Shortcuts card)</string>
     <string name="sort_az">Sort A-Z</string>
     <string name="sort_most_used">Sort by most used</string>
     <string name="hidden_apps_count">Hidden apps (%1$d)</string>
