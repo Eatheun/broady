@@ -95,6 +95,14 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 - Check All Apps on an emulator of its own with `ci/drawer.sh`: print how long it takes to open, and
   fail when a page is built before it is shown, when an app just opened does not lead the grid or the
   search results, or when search takes text while the car moves or its speed is unknown.
+- Boot an emulator of its own with Broady as the home screen beside two others (`ci/boot.sh`), with a PIN
+  that keeps the user locked and with no lock at all, and fail when Android asks which home app to use, when
+  Broady is not started before the unlock, or when Home does not come up after it with its settings, a file in
+  its folder and its crash record as they were. Fail too when Broady is no longer the default home app after the
+  unlock or after one more HOME press, with only home apps that can run before the unlock. Two more boots have
+  one that cannot, for which Android may drop the default after the unlock, a known limit: they print whether it
+  did, choose Broady and Always when Android asks, and fail when it asks more than once in a boot or before the
+  unlock. The same build without `directBootAware` must fail to be offered, so the check is known to see the fault.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The

@@ -162,7 +162,7 @@ screen size and the Android version, and leave out anything private - see
 ## Build
 
 You need a JDK (17 or newer), an Android SDK with `build-tools` and one `platforms/android-*`
-installed, the `zip` and `openssl` commands, and `adb` on the PATH for installing. Point
+installed, the `zip`, `openssl` and `perl` commands, and `adb` on the PATH for installing. Point
 `ANDROID_HOME` at the SDK.
 
 ```bash
@@ -206,6 +206,9 @@ From a USB stick, without a computer:
 4. Open Settings, Permissions in Broady and use the Change screen brightness row, so the brightness
    control covers the whole system. That page also has a row for each grant you skipped on the card.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
+
+With another home app installed that cannot run before Android unlocks the unit, Android may ask for the
+home app once after each restart: choose Broady and Always. Removing that app avoids the question.
 
 On NWD firmware the unit picks its launcher from the `persist.nwd.launcher.default` property at boot,
 not from Android's Home choice, so until you make Broady the home screen it goes back to the stock

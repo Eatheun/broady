@@ -23,8 +23,10 @@
         android:networkSecurityConfig="@xml/network_security"
         android:hardwareAccelerated="true">
 
+        <!-- directBootAware: Android asks for the home screen before the user is unlocked, and offers only these then -->
         <activity
             android:name=".HomeActivity"
+            android:directBootAware="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
             android:clearTaskOnLaunch="true"

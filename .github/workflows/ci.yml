@@ -130,7 +130,7 @@ jobs:
           retention-days: 14
 
   perf:
-    # Two jobs of their own, each on a fresh emulator: the budgets, and the All Apps checks.
+    # Three jobs of their own, each on a fresh emulator: the budgets, the All Apps checks, and the boots.
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -138,6 +138,7 @@ jobs:
         include:
           - {name: Performance budgets, script: perf.sh, artifact: perf}
           - {name: App drawer checks, script: drawer.sh, artifact: drawer}
+          - {name: Home screen at boot, script: boot.sh, artifact: boot}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -181,6 +182,10 @@ jobs:
       # `adb emu geo fix`, so this job runs on an emulator, as the screenshots job does.
       # ci/drawer.sh times opening All Apps and checks that hidden pages are not built, that
       # recent apps lead and that search is off while the car moves.
+      # ci/boot.sh boots with Broady as the home screen and checks that Android starts it before it
+      # unlocks the user, asking nothing, that Home comes up with its settings after that, and that
+      # Broady stays the default home app; beside one that cannot run before the unlock, that Android
+      # asks for the home app once at most.
       - name: ${{ matrix.name }} on an Android 10 emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:

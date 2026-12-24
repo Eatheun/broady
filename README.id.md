@@ -173,7 +173,7 @@ ukuran layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
 ## Build
 
 Anda butuh JDK (17 atau lebih baru), Android SDK dengan `build-tools` dan satu `platforms/android-*`
-terpasang, perintah `zip` dan `openssl`, serta `adb` di PATH untuk memasang. Arahkan `ANDROID_HOME`
+terpasang, perintah `zip`, `openssl`, dan `perl`, serta `adb` di PATH untuk memasang. Arahkan `ANDROID_HOME`
 ke SDK.
 
 ```bash
@@ -219,6 +219,10 @@ Dari USB stick, tanpa komputer:
    berlaku untuk seluruh sistem. Halaman itu juga punya baris untuk setiap izin yang Anda lewati di
    kartu.
 5. Dengan mobil terparkir, jalankan pemeriksaan di [Sebelum menyetir](#sebelum-menyetir) di bawah.
+
+Bila terpasang aplikasi home lain yang tidak bisa berjalan sebelum Android membuka kunci unit, Android
+mungkin menanyakan aplikasi home sekali setiap kali unit dinyalakan ulang: pilih Broady dan "Always".
+Menghapus aplikasi itu menghindari pertanyaan tersebut.
 
 Pada firmware NWD, unit memilih launcher-nya dari properti `persist.nwd.launcher.default` saat
 boot, bukan dari pilihan Home Android, jadi sampai Anda menjadikan Broady tampilan utama, ia kembali

@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
@@ -13,6 +14,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
@@ -60,6 +62,10 @@ import io.github.eatheun.broady.units.Units;
  * Apps, Settings and the side shell are built on first visit. A setting change drops what it touches and builds again
  * only the part of it that is up; a hidden screen it drops is built fresh when next shown. Every Home goes up through
  * {@link #showHome}, which has the custom cards its layout names checked off the main thread first.
+ *
+ * <p>At boot Android starts this activity before the user is unlocked, when none of those files can be opened: the
+ * plain backdrop stays up, and all of that waits for the unlock ({@link UnlockWait}), and then, up to a limit, for the
+ * shared storage the user's files are on ({@link StorageWait}).
  *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
@@ -113,6 +119,35 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     /** Which check of its custom cards the next Home is built from, and whether it waits for one. */
     private final HomeCards homeCards = new HomeCards();
 
+    /** At boot Android starts Home before the user is unlocked: the plain backdrop stays up, and Home waits. */
+    private final UnlockWait unlock = new UnlockWait() {
+        private final BroadcastReceiver told = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                look();
+            }
+        };
+
+        @Override boolean unlocked() {
+            return getSystemService(UserManager.class).isUserUnlocked();
+        }
+
+        @Override void listen() {
+            Log.i(TAG, "started before the unlock: Home waits for it");
+            registerReceiver(told, new IntentFilter(Intent.ACTION_USER_UNLOCKED));
+        }
+
+        @Override void ignore() {
+            unregisterReceiver(told);
+        }
+
+        @Override void go() {
+            start();
+        }
+    };
+
+    /** From the unlock on: the start files are read once the user's own are there. Null before it. */
+    private StorageWait storage;
+
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -161,13 +196,37 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         });
         // Until the start files are loaded, off this thread, the window shows its plain backdrop: the built-in light
         // theme's window colour, which the manifest theme sets. Then Home is built once, in the theme the files give.
+        unlock.look();
+    }
+
+    /**
+     * Load the start files off this thread, then build Home. Not before the unlock: until then none can be read. When
+     * shared storage came too late for that Home, what was read without it is forgotten, and they are loaded again.
+     */
+    private void start() {
         final Context app = getApplicationContext();
         final int w = windowW(), h = windowH();
         final float s = scale();
-        new Thread(() -> {
-            Map<String, CardStore.Loaded> cards = load(app, w, h, s);
-            runOnUiThread(() -> loaded(cards));
-        }, "start").start();
+        storage = new StorageWait() {
+            @Override boolean mounted() {
+                return CustomCards.storageMounted();
+            }
+
+            @Override void pause(int ms) {
+                SystemClock.sleep(ms);
+            }
+
+            @Override void read(boolean again) {
+                if (again) Look.reload();
+                Map<String, CardStore.Loaded> cards = load(app, w, h, s);
+                runOnUiThread(() -> {
+                    if (isDestroyed()) return;
+                    if (again) customFilesSwitched();
+                    else loaded(cards);
+                });
+            }
+        };
+        new Thread(storage, "start").start();
     }
 
     /**
@@ -191,14 +250,13 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      * resume waited for.
      */
     private void loaded(Map<String, CardStore.Loaded> cards) {
-        if (isDestroyed()) return;
         ready = true;
         // A custom card file changed: rebuild Home so the new version is checked and shown.
         CustomCards.hotReload = this::rebuildHome;
         applyLocale();
         Ui.loadDisplay(this);
         // The theme and the Home layout come from files the user may have replaced, read again only when the day or
-        // night theme changes: nothing looks at a file while a screen is drawn.
+        // night theme changes or shared storage comes late: nothing looks at a file while a screen is drawn.
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
         build(screen, cards);
@@ -209,6 +267,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     @Override protected void onDestroy() {
+        unlock.end();
+        if (storage != null) storage.end();
         if (ready) {
             unregisterReceiver(tick);
             Loc.get(this).remove(firstFix);
@@ -218,7 +278,10 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         super.onDestroy();
     }
 
-    /** Custom files were switched on or off in Settings: read the look again and rebuild what is shown. */
+    /**
+     * Custom files were switched on or off in Settings, or came with shared storage after Home was built: take the look
+     * from them again and rebuild what is shown.
+     */
     void customFilesSwitched() {
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
