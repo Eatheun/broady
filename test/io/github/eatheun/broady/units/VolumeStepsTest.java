@@ -16,26 +16,27 @@ public class VolumeStepsTest {
     /** The "via" values stored in the user preferences, so their numbers must not change. */
     private static final int UNKNOWN = 0, OLD_KEY = 1, OLD_ADJUST = 2, REQUEST = 3;
 
-    /** Before the upper limit has ever been learned, the slider uses a maximum of 40. */
-    @Test public void defaultMaximumIsForty() {
-        assertEquals(40, VolumeSteps.mcuMax(VolumeSteps.DEFAULT_MAX, 0));
+    /** The firmware's request takes 0 to 40, so a maximum it names counts only from 1 to 40; otherwise it is 40. */
+    @Test public void theMaximumIsTheNamedOneInsideTheRangeElseForty() {
+        for (int named : new int[] {1, 30, 40}) assertEquals(named, VolumeSteps.mcuMax(named, 0));
+        for (int named : new int[] {-5, 0, 41, 100}) assertEquals("named " + named, 40, VolumeSteps.mcuMax(named, 0));
     }
 
-    /** mcuMax: the stored maximum, but never below the current level (and at least 1). */
-    @Test public void maxNeverDropsBelowCurrentOrOne() {
-        assertEquals(40, VolumeSteps.mcuMax(40, 0));
-        assertEquals(55, VolumeSteps.mcuMax(40, 55));
-        assertEquals(10, VolumeSteps.mcuMax(10, 5));
-        assertEquals(1, VolumeSteps.mcuMax(0, 0));
-        assertEquals(1, VolumeSteps.mcuMax(-5, -5));
+    /** The slider never reads past its end: a level above the named maximum is the maximum while it lasts. */
+    @Test public void maxNeverDropsBelowTheCurrentLevel() {
+        assertEquals(35, VolumeSteps.mcuMax(30, 35));
+        assertEquals(30, VolumeSteps.mcuMax(30, 5));
+        assertEquals(40, VolumeSteps.mcuMax(0, -1));
     }
 
-    /** The Bluetooth states that are a call, and the MCU states that are the ignition being off. */
-    @Test public void readsTheCallAndIgnitionStates() {
-        for (int state = -1; state <= 7; state++) {
-            assertEquals("bt " + state, state == 3 || state == 4 || state == 5, VolumeSteps.inCall(state));
-            assertEquals("mcu " + state, state == 0 || state == 3, VolumeSteps.ignitionOff(state));
-        }
+    /** The firmware's Bluetooth service stores these in key_bt_state; its volume slider takes 3, 4 and 5 as a call. */
+    @Test public void aCallIsIncomingOutgoingOrActive() {
+        assertTrue("CALL_INCOMING", VolumeSteps.inCall(3));
+        assertTrue("CALL_OUTGOING, dialling", VolumeSteps.inCall(4));
+        assertTrue("CALL_ACTIVE", VolumeSteps.inCall(5));
+        assertFalse("nothing stored", VolumeSteps.inCall(0));
+        assertFalse("CONNECTING", VolumeSteps.inCall(1));
+        assertFalse("CONNECTED, no call", VolumeSteps.inCall(2));
     }
 
     private static VolumeSteps to(int target) {
@@ -44,9 +45,9 @@ public class VolumeStepsTest {
         return s;
     }
 
-    /** One step on a unit with 40 levels that names no maximum, with the ignition on. */
+    /** One step on a unit with 40 levels. */
     private static VolumeSteps.Action step(VolumeSteps s, int cur, int via) {
-        s.step(cur, via, 40, true);
+        s.step(cur, via, 40);
         return s.action;
     }
 
@@ -110,16 +111,14 @@ public class VolumeStepsTest {
             VolumeSteps ignored = to(12);
             step(ignored, 10, old);
             assertEquals(VolumeSteps.Action.GIVE_UP, step(ignored, 10, old));
-            assertEquals(-1, ignored.learnMax);
         }
     }
 
-    /** The request is ignored: give up at once, without learning a maximum, and try again for a new target. */
+    /** The request is ignored and none has ever worked: give up at once, and try again for a new target. */
     @Test public void givesUpWhenTheRequestIsIgnored() {
         VolumeSteps s = to(20);
         step(s, 10, UNKNOWN);
         assertEquals(VolumeSteps.Action.GIVE_UP, step(s, 10, UNKNOWN));
-        assertEquals(-1, s.learnMax);
         assertEquals("the real level, not the one asked for", 10, s.level(10));
         assertEquals(VolumeSteps.Action.DONE, step(s, 10, UNKNOWN));
 
@@ -127,48 +126,26 @@ public class VolumeStepsTest {
         assertEquals(VolumeSteps.Action.SEND, step(s, 10, UNKNOWN));
     }
 
-    /** The request is known to work but the volume stops rising: the upper limit is learned. */
-    @Test public void learnsTheMaximumWhenVolumeStopsRising() {
-        VolumeSteps s = to(30);
-        step(s, 25, REQUEST);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, step(s, 25, REQUEST));
-        assertEquals(25, s.learnMax);
-    }
+    /** The answer comes after the check: the step stops at the real level, and the next target goes on from there. */
+    @Test public void aLateAnswerOnlyEndsThatTarget() {
+        for (int via : new int[] {UNKNOWN, REQUEST}) {
+            VolumeSteps s = to(40);
+            step(s, 20, via);
+            assertEquals(via == REQUEST ? VolumeSteps.Action.DONE : VolumeSteps.Action.GIVE_UP, step(s, 20, via));
+            assertEquals("the real level", 20, s.level(20));
+            assertFalse(s.waiting());
 
-    /** An ignored request teaches nothing when learning was off, as with the ignition off, on sending or on checking. */
-    @Test public void learnsNothingWhileLearningIsOff() {
-        for (int off = 0; off < 3; off++) {
-            VolumeSteps s = to(30);
-            s.step(25, REQUEST, 40, off == 1);
-            s.step(25, REQUEST, 40, off == 2);
-            assertEquals(VolumeSteps.Action.AT_LIMIT, s.action);
-            assertEquals(-1, s.learnMax);
+            s.saw(21);
+            assertEquals("the late answer", 21, s.level(21));
+            s.setTarget(40);
+            assertEquals(VolumeSteps.Action.SEND, step(s, 21, via));
+            assertEquals(22, s.request);
+            assertEquals(VolumeSteps.Action.SEND, step(s, 22, via));
+            assertEquals(23, s.request);
         }
     }
 
-    /** The learning floor: 10 is recorded as the maximum, 9 is not. */
-    @Test public void learnsAMaximumOnlyFromTenUp() {
-        VolumeSteps ten = to(30);
-        step(ten, 10, REQUEST);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, step(ten, 10, REQUEST));
-        assertEquals(10, ten.learnMax);
-
-        VolumeSteps nine = to(30);
-        step(nine, 9, REQUEST);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, step(nine, 9, REQUEST));
-        assertEquals(-1, nine.learnMax);
-    }
-
-    /** A request down that is ignored says nothing about the maximum, even if the target has since moved up. */
-    @Test public void doesNotLearnAMaximumWhenSteppingDown() {
-        VolumeSteps s = to(5);
-        step(s, 20, REQUEST);
-        s.setTarget(30);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, step(s, 20, REQUEST));
-        assertEquals(-1, s.learnMax);
-    }
-
-    /** The knob is turned between two steps: the target ends, nothing more is sent, and nothing is learned from it. */
+    /** The knob is turned between two steps: the target ends, and nothing more is sent. */
     @Test public void aTurnOfTheKnobEndsTheTarget() {
         for (int knob : new int[] {5, 9, 12, 25}) {
             VolumeSteps s = to(20);
@@ -176,21 +153,20 @@ public class VolumeStepsTest {
             assertEquals("to " + knob, VolumeSteps.Action.DONE, step(s, knob, UNKNOWN));
             assertEquals("the real level", knob, s.level(knob));
             assertEquals(UNKNOWN, s.rememberVia);
-            assertEquals(-1, s.learnMax);
             assertFalse(s.waiting());
         }
     }
 
-    /** The request worked and the knob took it back before the check: that is the knob, not the limit. */
-    @Test public void aTurnBackToTheOldLevelIsNotTheLimit() {
+    /** The request worked and the knob took it back before the check: that is the knob, not an ignored request. */
+    @Test public void aTurnBackToTheOldLevelIsNotAnIgnoredRequest() {
         VolumeSteps s = to(20);
-        step(s, 10, REQUEST);
+        step(s, 10, UNKNOWN);
         s.saw(11);
         assertEquals("still on its way", 20, s.level(11));
         s.saw(10);
         assertEquals("the real level at once", 10, s.level(10));
-        assertEquals(VolumeSteps.Action.DONE, step(s, 10, REQUEST));
-        assertEquals(-1, s.learnMax);
+        assertEquals(VolumeSteps.Action.DONE, step(s, 10, UNKNOWN));
+        assertEquals(REQUEST, s.rememberVia);
     }
 
     /** A level asked for in Broady after the knob was turned counts, from where the knob left it. */
@@ -210,15 +186,6 @@ public class VolumeStepsTest {
         assertEquals(VolumeSteps.Action.DONE, step(s, -1, UNKNOWN));
         assertEquals(UNKNOWN, s.rememberVia);
         assertEquals("no target left when it is back", VolumeSteps.Action.DONE, step(s, 10, UNKNOWN));
-    }
-
-    /** Something is pending only while the target is not reached. */
-    @Test public void pendingUntilTheTargetIsReached() {
-        VolumeSteps s = new VolumeSteps();
-        assertFalse(s.pending(10));
-        s.setTarget(12);
-        assertTrue(s.pending(10));
-        assertFalse(s.pending(12));
     }
 
     /**
@@ -242,7 +209,7 @@ public class VolumeStepsTest {
 
         /** One pass of the loop; false once there is nothing left to send. */
         boolean pass() {
-            steps.step(mcu, REQUEST, max, true);
+            steps.step(mcu, REQUEST, max);
             if (steps.action != VolumeSteps.Action.SEND) return false;
             mcu = steps.request;
             return true;
@@ -304,7 +271,7 @@ public class VolumeStepsTest {
         }
     }
 
-    /** Once the unit is there, or stops short at its limit, the level is the one read, so a turn of the knob counts. */
+    /** Once the unit is there, or stops answering, the level is the one read, so a turn of the knob counts. */
     @Test public void aChangeMadeElsewhereIsTakenUpAgain() {
         Knob k = new Knob(40, 10);
         k.tap(true);
@@ -317,8 +284,8 @@ public class VolumeStepsTest {
 
         k.tap(true);
         step(k.steps, 27, REQUEST);
-        assertEquals(VolumeSteps.Action.AT_LIMIT, step(k.steps, 27, REQUEST));
-        assertEquals("the limit, not the level asked for", 27, k.steps.level(27));
+        assertEquals(VolumeSteps.Action.DONE, step(k.steps, 27, REQUEST));
+        assertEquals("the real level, not the one asked for", 27, k.steps.level(27));
     }
 
     /** Reset cancels the step that is waiting. */

@@ -356,8 +356,8 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 User settings live in shared preferences, one file per area: `ui` (theme, picked layout, menu position,
 speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
-app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (the
-learned maximum, and whether the volume request worked), `weather` (the last result), `fix` (the last position, which `Loc`
+app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (whether the
+NWD volume request has worked), `weather` (the last result), `fix` (the last position, which `Loc`
 saves for the next start), `cards` (custom-card approvals, recent crashes and recovery mode;
 developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done, and the
 grants Broady had then and since). Each is opened through the application context (`Prefs.get`), and
@@ -383,8 +383,8 @@ in a debug build only too; a release build gets a class of that name that does n
 - `NwdUnit` extends it and holds everything specific to the NWD K2401 firmware: the
   `persist.nwd.launcher.default` property the firmware reads at boot, the stored volume the
   knob also moves, the broadcast that asks the firmware for another level, and the volume stepping.
-  `VolumeSteps` holds the stepping rules as pure code: one level at a time, and a change made
-  elsewhere ends the target.
+  `VolumeSteps` holds the stepping rules as pure code: one level at a time, up to the maximum the
+  firmware names or 40, and a change made elsewhere or a request that gets no answer ends the target.
 - `UnitChoice` holds the detection rules as pure code with no Android imports, so unit selection is
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
@@ -422,8 +422,9 @@ break and needs no device:
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
   address.
 - `VolumeSteps` - that each volume request is one level from the stored one and inside the range, that a turn
-  of the knob on the way ends the target, what is learned from an ignored request, and that quick taps on the
-  shell's minus and plus add up while the level the unit reports lags behind them.
+  of the knob or a request without an answer ends the target and the next one tries again, which Bluetooth
+  states are a call, and that quick taps on the shell's minus and plus add up while the level the unit
+  reports lags behind them.
 - `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a step
   is whole levels of the unit and at least one, that a press is a tap until it moves past the touch slop, and
   that a drag starts from the current level.

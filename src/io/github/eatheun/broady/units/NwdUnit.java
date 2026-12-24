@@ -12,7 +12,6 @@ import android.content.pm.ResolveInfo;
 import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.provider.Settings;
 import android.widget.Toast;
 
@@ -38,8 +37,6 @@ public final class NwdUnit extends GenericUnit {
     public static final String MCU_VOLUME = "mcu_system_volume";
     /** Asks the firmware's setting service for a volume level, as the stock system bar slider does. */
     private static final String REQUEST_VOLUME = "com.nwd.action.ACTION_REQUEST_SET_SYSTEM_VOLUME";
-    /** How long the message about a call stays up, about a long Toast. */
-    private static final long CALL_WARN_MS = 4000;
     private static final String GOLDENDASH = "com.goldendash.launcher";
     static final String STOCK_HOME = "com.android.launcher";
 
@@ -86,7 +83,6 @@ public final class NwdUnit extends GenericUnit {
             private ContentObserver obs;
             private Runnable onChange;
             private boolean warned;
-            private long callWarned = -CALL_WARN_MS;
 
             private final VolumeSteps steps = new VolumeSteps();
             private final Runnable step = this::step;
@@ -95,14 +91,8 @@ public final class NwdUnit extends GenericUnit {
                 return Settings.System.getInt(cr, MCU_VOLUME, -1);
             }
 
-            /** The maximum the firmware names, or 0 when it names none. */
-            private int namedMax() {
-                return Settings.System.getInt(cr, "mcu_max_volume", 0);
-            }
-
             private int mcuMax() {
-                int max = namedMax();
-                return VolumeSteps.mcuMax(max > 0 ? max : prefs.getInt("max", VolumeSteps.DEFAULT_MAX), mcu());
+                return VolumeSteps.mcuMax(Settings.System.getInt(cr, "mcu_max_volume", 0), mcu());
             }
 
             @Override public float get() {
@@ -129,21 +119,16 @@ public final class NwdUnit extends GenericUnit {
 
             /** One step: check the result of the previous step, then send the next step towards the target. */
             private void step() {
-                int cur = mcu();
                 if (VolumeSteps.inCall(Settings.System.getInt(cr, "key_bt_state", 0))) {
                     // The same request would set the call volume: leave that to the knob.
-                    if (steps.pending(cur)) warnCall();
                     steps.reset();
                     if (onChange != null) onChange.run();
                     return;
                 }
-                boolean learn = namedMax() <= 0
-                        && !VolumeSteps.ignitionOff(Settings.System.getInt(cr, "mcu_state", -1));
-                steps.step(cur, prefs.getInt("via", VolumeSteps.VIA_UNKNOWN), mcuMax(), learn);
+                steps.step(mcu(), prefs.getInt("via", VolumeSteps.VIA_UNKNOWN), mcuMax());
                 if (steps.rememberVia != VolumeSteps.VIA_UNKNOWN) {
                     prefs.edit().putInt("via", steps.rememberVia).apply();
                 }
-                if (steps.learnMax >= 0) prefs.edit().putInt("max", steps.learnMax).apply();
                 if (steps.action == VolumeSteps.Action.GIVE_UP) warn();
                 if (steps.action != VolumeSteps.Action.SEND) {
                     // No target any more: show the real volume, which may not be the one asked for.
@@ -160,14 +145,6 @@ public final class NwdUnit extends GenericUnit {
                 warned = true;
                 Toast.makeText(c, c.getString(R.string.toast_volume_mcu),
                         Toast.LENGTH_LONG).show();
-            }
-
-            /** At most one message at a time, however many levels a drag asks for. */
-            private void warnCall() {
-                long now = SystemClock.uptimeMillis();
-                if (now - callWarned < CALL_WARN_MS) return;
-                callWarned = now;
-                Toast.makeText(c, c.getString(R.string.toast_volume_call), Toast.LENGTH_LONG).show();
             }
 
             /** A bar follows no outside change while it is dragged: show it the real level if the target ended then. */

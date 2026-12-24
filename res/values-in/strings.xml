@@ -38,7 +38,6 @@
     <string name="toast_saved_shortcut">%1$s disimpan sebagai pintasan %2$d, tidak tampil di kartu Pintasan</string>
     <string name="toast_no_hidden">Tidak ada aplikasi tersembunyi</string>
     <string name="toast_volume_mcu">Volume headunit ini belum bisa diatur dari Broady. Pakai knob atau tombol setir.</string>
-    <string name="toast_volume_call">Volume tidak bisa diatur dari Broady selama panggilan. Pakai knob atau tombol setir.</string>
     <string name="toast_brightness_perm">Izinkan \"Ubah setelan sistem\" supaya kecerahan berlaku di semua aplikasi</string>
 
     <!-- All Apps screen -->
