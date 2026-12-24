@@ -454,8 +454,9 @@ break and needs no device:
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
   language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium,
   that both cards show the arrival time of a trip text that does not fit whole, that the turn instruction
-  has two lines on the lowest drive card a layout can ask for (`TurnBox`), and that at the large text size
-  (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows.
+  has two lines on the lowest drive card a layout can ask for (`TurnBox`), that at the large text size
+  (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows, and
+  that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid, and the shorter ones at its least width.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
