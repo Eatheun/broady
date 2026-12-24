@@ -46,10 +46,11 @@
 #   hidden, the view count, the map's frames while parked and APK size
 #   are checked against their budgets in ci/perf-budgets; cold and hot
 #   start, memory in the arcade, all frames while parked, janky frames
-#   and the CPU ticks are printed as report-only, with no budget. The script exits non-zero when a
-#   checked value is over budget, when a measurement cannot be taken at
-#   all, when memory does not settle, or when Broady lets go of no map
-#   tiles as it is hidden.
+#   and the CPU ticks are printed as report-only, with no budget. The
+#   script exits non-zero when a checked value is over budget, when a
+#   measurement cannot be taken at all, when memory does not settle, when
+#   Broady lets go of no map tiles as it is hidden, or when leaving the
+#   arcade keeps a view.
 #
 # Every run starts from the same state: Broady's data is cleared after
 # install, so no saved fix, weather or settings carry over from an

@@ -36,9 +36,10 @@ import io.github.eatheun.broady.core.Sun;
 /**
  * Shared units, colours and view builders. Every position is written in units: one unit is one density-independent
  * pixel, unless the screen would then be smaller than 1024x600 units ({@link LayoutFile#scale}). Home's format 2 layout,
- * and the shell All Apps and Settings carry with it, fill the whole screen in units ({@link #screenW} by
- * {@link #screenH}); All Apps, Settings, the first-run card and a format 1 Home, with its shell, are written for a
- * 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the screen ({@link #stageScale}).
+ * and the shell the other screens carry with it, fill the whole screen in units ({@link #screenW} by
+ * {@link #screenH}), and the arcade fills what the shell leaves of it; All Apps, Settings, the first-run card and a
+ * format 1 Home, with its shell, are written for a 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the
+ * screen ({@link #stageScale}).
  *
  * Colours are theme tokens (Light/Dark, see {@link #theme}). Views read the tokens when they are created, so changing
  * the theme means rebuilding the interface (HomeActivity.applyTheme).

@@ -89,7 +89,7 @@ is also the cheapest to draw; make them differ and it is a gradient.
 | `side-bottom` | `#FFFFFF` | `#171A20` | Read but not used: the shell is `side-top` alone. |
 | `select-top` | `#E4EEFD` | `#262A45` | The mark behind the current screen's icon in the shell. Top. |
 | `select-bottom` | `#E4EEFD` | `#262A45` | The same, bottom. |
-| `select-fg` | `#1A6DEB` | `#A5A9FF` | That icon. |
+| `select-fg` | `#1A6DEB` | `#A5A9FF` | That icon, and the line in the arcade's list that says a game can be carried on. |
 | `chip` | `#E8EBF0` | `#262B34` | The shortcut cells while they are edited, an empty shortcut, the plate of a track without a cover. |
 
 ### Backgrounds and the map

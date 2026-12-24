@@ -1,9 +1,9 @@
 # The arcade
 
 Three small games for passengers, on a screen of their own. The arcade is off until it is switched on in
-Settings, Advanced. Then it has a button in the shell, right after All Apps, or a tile first in All Apps
-when the layout's shell has no room for the button or does not name `arcade`
-([LAYOUTS.md](LAYOUTS.md)). It is never a live panel on Home.
+Settings, Advanced, and it is away while Advanced is off. Switched on, it has a button in the shell, right
+after All Apps, or a tile first in All Apps when the layout's shell has no room for the button or does not
+name `arcade` ([LAYOUTS.md](LAYOUTS.md)). It is never a live panel on Home.
 
 The games are Gem Swap, Brick Break and Liquid Tubes. They were written for Broady from scratch: the names,
 the pieces and the drawing are its own, and a new game must keep to that too.

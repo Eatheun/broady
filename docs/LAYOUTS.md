@@ -13,8 +13,8 @@ blueprint. Format 1, with fixed positions, still works and is [at the end](#form
 | Column | [`res/raw/column.json`](../res/raw/column.json) | Down the driver's side | Drive and media in a solid panel, and a map nothing covers. The fallback. |
 
 Pick one on the first-run card, or later in Settings, Layout. Each is offered with a small drawing of it, and only when
-it fits the screen. Layouts of [your own](#use-your-own) come after them. The bar is the same on Home, All Apps and
-Settings.
+it fits the screen. Layouts of [your own](#use-your-own) come after them. The bar is the same on Home, All Apps,
+Settings and the arcade.
 
 Each has a [variant](#variants) for small screens, so all three fit 1024x600 units. Solid keeps its four cards there, with
 the shortcuts below the turn and the speed below the player. Dock's bar shows three favourite apps there, not four. In

@@ -50,7 +50,7 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 | Pintasan | Empat ikon aplikasi dalam grid 2x2 selebar kartunya, dengan ruang untuk namanya. Ketuk bilah judulnya untuk melipat atau membukanya lagi. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. Enam bisa disimpan: aplikasi yang Anda pilih ditampilkan lebih dulu dari slot yang belum terisi, sesuai urutan penyimpanannya, dan yang tidak muat tetap tersimpan. Kosongkan salah satu yang tampil untuk memunculkannya, atau lihat keenamnya lewat Tambahkan ke Pintasan di Semua Aplikasi, yang menandai pintasan yang tidak ada di kartu Pintasan. |
 | Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada yang diputar, tombol putar dan tombol Musik membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
 
-Semua Aplikasi dan Pengaturan membawa bilah yang sama, di tepi yang sama dengan item yang sama, jadi
+Semua Aplikasi, Pengaturan, dan arcade membawa bilah yang sama, di tepi yang sama dengan item yang sama, jadi
 hanya ada satu cara berpindah. Pengaturan meletakkan bilah di tepi awal di kiri atau kanan.
 
 Semua Aplikasi menampilkan paling banyak enam aplikasi yang terakhir dibuka, lalu sisanya A-Z, dalam
@@ -153,7 +153,7 @@ untuk 1280x720 unit dan diskalakan oleh `Env.px()` agar muat.
 
 | Unit | Status |
 |---|---|
-| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar ketiga layar dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, tema gelap, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. CI juga membuka setiap tata letak Home pilihan pada 1280x720, 1280x672, dan 1024x600, dan gagal bila dua kontrol bertumpuk. |
+| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar Home, Semua Aplikasi, Pengaturan, dan arcade dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, tema gelap, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. CI juga membuka setiap tata letak Home pilihan pada 1280x720, 1280x672, dan 1024x600, dan gagal bila dua kontrol bertumpuk. |
 | Unit dengan firmware NWD K2401 | Firmware tempat kode khusus head unit ditulis. Satu-satunya yang punya penanganan khusus saat ini. |
 | Head unit Android lain | Tidak ada kode khusus unit yang berlaku, jadi ia mendapat jalur Android generik: pilihan Home app standar dan volume Android standar. Belum diuji. |
 

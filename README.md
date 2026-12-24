@@ -47,7 +47,7 @@ described under [Languages and accessibility](#languages-and-accessibility).
 | Shortcuts | Four app icons in a 2x2 grid as wide as the card, with room for their names. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. Six can be saved: the apps you picked are shown before the unset ones, in the order they are saved, and one that does not fit stays saved. Clear a shown one to bring it up, or see all six with Add to Shortcuts in All Apps, which marks the ones not on the Shortcuts card. |
 | Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
 
-All Apps and Settings carry the same shell, on the same edge with the same items, so there is one way
+All Apps, Settings and the arcade carry the same shell, on the same edge with the same items, so there is one way
 around. Settings puts a shell on the start edge on the left or on the right.
 
 All Apps lists up to six apps you opened last, then the rest A-Z, in a paged 6x2 grid. It has All,
@@ -142,7 +142,7 @@ and scaled by `Env.px()` to fit.
 
 | Unit | Status |
 |---|---|
-| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of all three screens in English, Indonesian, a right-to-left test language, the dark theme, at the largest text size and in high contrast on every pull request. It also opens each curated Home layout at 1280x720, 1280x672 and 1024x600 and fails when two controls overlap. |
+| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of Home, All Apps, Settings and the arcade in English, Indonesian, a right-to-left test language, the dark theme, at the largest text size and in high contrast on every pull request. It also opens each curated Home layout at 1280x720, 1280x672 and 1024x600 and fails when two controls overlap. |
 | Units running NWD K2401 firmware | The firmware the head-unit-specific code was written for. It is the only one with special handling today. |
 | Any other Android head unit | Nothing unit-specific applies, so it gets the generic Android paths: the standard Home app choice and the standard Android volume. Not tested yet. |
 
