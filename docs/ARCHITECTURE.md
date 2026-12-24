@@ -75,7 +75,7 @@ When the storage comes, the files are read once more and what is shown is built 
 switched on in Settings. An update that would set where the Advanced switch starts by the card folders leaves it unset
 until they can be seen.
 
-Nothing is updated in place: a change builds again only what it touches. When the screen size, the
+Nothing is updated in place but the choices and statuses Settings shows: a change builds again only what it touches. When the screen size, the
 theme, the picked layout, the language, the text size, high contrast, reduced motion, the custom files switch or the
 unit's own locale changes, the stage is rebuilt from scratch with only the screen that is up, and the
 others are built on their next visit. A change of Android's display size that leaves the window's pixels as they

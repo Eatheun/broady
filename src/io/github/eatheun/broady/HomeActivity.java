@@ -698,7 +698,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /**
      * The speedometer choice from Settings: shown in km/h or mph, or off, which keeps the unit chosen before. Only Home
-     * holds the speed panel, so only Home is built again.
+     * holds the speed panel, so only Home is built again, and Settings, which stays up as it is, must be refreshed to
+     * show the choice.
      */
     void changeSpeed(boolean show, boolean kmh) {
         Ui.setShowSpeed(this, show);
