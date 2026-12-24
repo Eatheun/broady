@@ -266,7 +266,9 @@ and every load, and `Recovery` decides when repeated crashes mean recovery mode.
 place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
 flag, and, while Home's layout names a custom card, watches the folder and its subfolders so saving a file
 reloads Home, even for a card that is not on screen. The cards Home's layout names are checked off the main
-thread at start and when the day or night theme changes, and the folders to watch are listed off it. `CustomCard` creates the web view, and asks for approval,
+thread before every Home that is built (`HomeActivity.showHome`): what was on screen stays up until then, only the
+newest check counts (`HomeCards`), and a layout that names no custom card waits for nothing. The folders to watch are
+listed off it too. `CustomCard` creates the web view, and asks for approval,
 only while the card is on screen - Home shown and Broady in front - and destroys it when Home is hidden,
 another app comes in front, or the card leaves, so a layout without a `custom:` card never loads the engine;
 it serves the page from the snapshot and answers every request the engine asks about through `CardRequests`
@@ -455,6 +457,8 @@ break and needs no device:
   (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that its cells fit it, and that common app names
   are whole at the card's width in Solid, and the shorter ones at its least width.
+- `HomeCards` - that one Home is built, from the newest check of its custom cards, however many are asked for, none
+  once the activity has gone or another screen was opened, and that nothing but that check loads a card.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
@@ -476,7 +480,9 @@ take over from once the file is gone; and a damaged
 setting that makes the shortcuts card throw as it is attached, with which Home must still open
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
-lives only while the card is on screen, that no card loads with Advanced off, that an update starts with it on
+lives only while the card is on screen, that Home comes back with its card, and reads no card file on the main
+thread, when the unit's language changes while Broady is hidden, a card's file is saved or Home was dropped behind
+Settings, that no card loads with Advanced off, that an update starts with it on
 for a unit with a card in use, that three kills of Broady while a card loads turn recovery mode on and a kill
 once the card has stayed up does not count, and that recovery mode uses the built-in look and can be turned off
 in Settings with Advanced off. It then hides

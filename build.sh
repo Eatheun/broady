@@ -44,7 +44,12 @@ fi
 rm -rf build
 mkdir -p build/classes build/dex build/gen
 
-"$BT/aapt2" compile --dir res -o build/res.zip
+# The theme goes in without its comments, which are for whoever reads the source, and the theme and the layouts
+# without their indentation: about 1 KB smaller.
+cp -R res build/res
+sed -e '/^ *\/\*.*\*\/ *$/d' -e '/^ *\/\*/,/\*\/ *$/d' -e 's/^ *//' res/raw/theme.css > build/res/raw/theme.css
+for f in res/raw/*.json; do sed 's/^ *//' "$f" > "build/$f"; done
+"$BT/aapt2" compile --dir build/res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
     --min-sdk-version 24 --target-sdk-version 29 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     --java build/gen build/res.zip
@@ -138,7 +143,7 @@ javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 
 cp build/base.apk build/unaligned.apk
-(cd build/dex && zip -q ../unaligned.apk classes.dex)
+(cd build/dex && zip -qX ../unaligned.apk classes.dex)
 # -z recompresses every deflated entry with Zopfli: about 9 KB smaller than zip's and aapt2's own deflate, with
 # the same files inside. apksigner pads the APK to whole 4 KB pages, so a few bytes can cost a whole page.
 "$BT/zipalign" -f -p -z 4 build/unaligned.apk build/aligned.apk

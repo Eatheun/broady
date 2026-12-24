@@ -19,7 +19,9 @@
 # built-in fallback layout, Column, and Home must still open; and a damaged setting that
 # makes the shortcuts card throw as it is attached must leave that card out, and Home must
 # still open. Then the custom cards: a broken card.json and a card whose script throws
-# must leave Home up, a card whose script loops forever, once its page has loaded or from
+# must leave Home up, Home must come back with its card and read no card file on the main thread
+# when the unit's language changes while Broady is hidden, a card's file is saved or Home was
+# dropped behind Settings, a card whose script loops forever, once its page has loaded or from
 # the start, must be taken off with Home still usable, "Not now" must leave a note that
 # asks again on a tap, "Not now" on the system command warning must still approve the rest
 # of a card, a card's web view must live only while the card is on screen, three kills while a
@@ -338,6 +340,15 @@ check_rtl() { # check_rtl <left|right>
 
 LOOK="/sdcard/Android/data/$PKG/files"
 
+# ci/simapp: the test-only music and navigation simulator, which can also change the unit's language.
+SIM_PKG=net.osmand
+SIM_APK="$HERE/simapp/build/sim.apk"
+install_sim() {
+    [ -f "$SIM_APK" ] || bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
+    adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
+    adb install "$SIM_APK" >/dev/null || fail "could not install the simapp"
+}
+
 put_look() { # put_look <file name> <text>
     mkdir -p "$(dirname "$TMP/$1")"
     printf '%s\n' "$2" > "$TMP/$1"
@@ -646,6 +657,95 @@ adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 logged "card hello web view made" || fail "the card did not start again when Broady came back"
+
+# Every Home build must leave the card's files to a background thread: after the unit's language changes while
+# Broady is hidden, after a card's file is saved while Home is up, and when Home, dropped behind Settings, is
+# opened again. StrictMode names the stack of each read, so any with the card check in it, on the main thread,
+# fails this. Each change must bring up one Home, with the card.
+log "custom cards: every Home build checks them off the main thread"
+card_shot() { # card_shot <name>
+    local file="$SHOTS/$1.png"
+    check_alive
+    adb exec-out screencap -p > "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot $1 has a problem"
+    log "screenshot $1 ($(stat -c%s "$file") bytes)"
+}
+one_home() { # one_home <after what>
+    local built strict
+    built=$(adb logcat -d -s Broady:I | grep -cF "Home built" || true)
+    [ "$built" = 1 ] || fail "$built Homes were built after $1, it must be 1"
+    strict=$(adb logcat -d -s StrictMode:D)
+    if grep -qE 'CustomCards\.load\(|CardStore\.load\(' <<<"$strict"; then
+        printf '%s\n' "$strict" >&2
+        fail "a custom card was checked on the main thread after $1"
+    fi
+}
+unit_language() { # unit_language <tag> <as Android logs it>
+    adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Language" --es tag "$1" >/dev/null || fail "could not send the language"
+    local config
+    for _ in $(seq 1 15); do
+        config=$(adb shell dumpsys activity | grep -F "mGlobalConfiguration" || true)
+        if grep -qF "$2" <<<"$config"; then return 0; fi
+        sleep 1
+    done
+    fail "the unit's language did not change to $1"
+}
+install_sim
+adb shell settings put global hidden_api_policy 1 >/dev/null
+adb shell pm grant "$SIM_PKG" android.permission.CHANGE_CONFIGURATION || fail "could not let the simapp change the language"
+adb shell appops set "$SIM_PKG" WRITE_SETTINGS allow
+
+# Broady follows the unit's language here.
+apply_prefs theme=light advanced=true
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+logged "StrictMode enabled" || fail "StrictMode was not enabled for the custom card builds"
+tap_key card_approve_button --exact
+sleep 4
+card_shot custom-card-before
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
+sleep 4
+adb logcat -c >/dev/null 2>&1 || true
+unit_language id-ID in_ID
+STRINGS=$ID
+open_app
+on_screen shortcuts_title || fail "Home did not follow the unit's language, changed while it was hidden"
+one_home "a language change while hidden"
+logged "card hello web view made" || fail "the card did not come back after a language change while hidden"
+card_shot custom-card-language-hidden
+
+adb logcat -c >/dev/null 2>&1 || true
+printf '#card { border: 12px solid red; }\n' > "$TMP/edit.css"
+cat "$ROOT/examples/cards/hello/style.css" "$TMP/edit.css" > "$TMP/style.css"
+adb push "$TMP/style.css" "$CARDS/hello/style.css" >/dev/null || fail "could not save the card's style"
+sleep 6
+on_screen card_approve_button || fail "the saved card did not come up, to be approved again"
+one_home "a card's file was saved"
+tap_key card_approve_button --exact
+sleep 4
+card_shot custom-card-file-saved
+
+tap_key nav_settings --exact
+sleep 4
+tap_key theme_dark --exact
+check_pref theme dark
+sleep 4
+adb logcat -c >/dev/null 2>&1 || true
+tap_key nav_home --exact
+sleep 6
+on_screen shortcuts_title || fail "Home did not open again after it was dropped"
+one_home "Home was dropped and opened again"
+logged "card hello web view made" || fail "the card did not come back after Home was dropped"
+card_shot custom-card-home-dropped
+
+STRINGS=$EN
+unit_language en-US en_US
+adb shell settings delete global hidden_api_policy >/dev/null
+adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+apply_prefs lang=en theme=dark advanced=true
+open_app
+tap_key card_approve_button --exact
+sleep 4
 
 # The hello card is approved and on Home now. Off, Advanced must take it off and keep it from loading
 # at the next start too, with its files and approval kept.
@@ -969,9 +1069,6 @@ clear_look
 # and the size lint names what it judged, which must hold all of them. The instruction and the
 # elapsed time change every second, so the screen is never idle, which uiautomator waits for: this
 # reads only the log and the picture.
-SIM_PKG=net.osmand
-SIM_APK="$HERE/simapp/build/sim.apk"
-
 # The size lint passed a Home that had every one of these texts and controls at once.
 sizes_passed_with() { # sizes_passed_with <text or spoken description>...
     local lines item
@@ -1004,9 +1101,7 @@ nav_shot() { # nav_shot <curated layout>
 }
 
 log "Home while navigating with music on"
-[ -f "$SIM_APK" ] || bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
-adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
-adb install "$SIM_APK" >/dev/null || fail "could not install the simapp"
+install_sim
 adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
     fail "could not start the music and navigation simulator"
 nav_shot solid
