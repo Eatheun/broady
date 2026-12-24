@@ -106,7 +106,7 @@ scale, the language choice, and opening another screen or app.
 
 `Ui` holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
 takes from the day or night block of the theme file, with the file's contrast blocks on top when high contrast
-is on; the theme file is the only place the look is defined, and `DocsTest` fails on a colour written in the code. Views read the tokens
+is on; the theme file is the only place the look is defined, and `ci/check_colours.py` fails on a colour written in the code. Views read the tokens
 when they are built, which is why changing the theme means rebuilding the interface rather than
 repainting it. The surfaces and ripples are all built in `Ui`, so a card is a
 layout plus a few `Ui` calls. A surface whose top and bottom colours are the same, as all are in the built-in
@@ -426,7 +426,7 @@ break and needs no device:
   `theme.css` shipped in `res/raw` reads cleanly, is flat and solid, and can be read, by day, by night and in
   high contrast.
 - `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
-  card with its size, that their worked examples read, and that no colour is written in the code.
+  card with its size, and that their worked examples read.
 - `Blueprint` - the format 2 layout checker: the grid, the shell, the panels, the card minimums, the
   variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
   1024x600, with none of them overlapping at any size; and the built-in fallback on every screen from

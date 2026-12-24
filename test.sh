@@ -16,8 +16,9 @@ LIB=test/lib
 OUT=test/out
 
 # The string checks first: they are fast, need no device, and fail on a missing or extra
-# translation key or different placeholders.
+# translation key or different placeholders. So is the check that no colour is written in the code.
 python3 ci/check_strings.py
+python3 ci/check_colours.py
 
 mkdir -p "$LIB" "$OUT"
 

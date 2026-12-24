@@ -58,7 +58,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 
 - Build the APK with a pinned JDK, build-tools and platform.
 - Run the unit tests and the string checks: a missing or extra translation key or different
-  placeholders fails the run.
+  placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`).
 - Fail if the APK contains any test class.
 - Take screenshots of the Home, All Apps and Settings screens in English, Indonesian, the
   right-to-left test language `ar-XB`, the dark theme, at the largest text size and in high contrast
