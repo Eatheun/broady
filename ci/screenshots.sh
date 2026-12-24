@@ -7,12 +7,14 @@
 # the three screens in the dark theme, and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
 # Apps and Settings: its everyday rows, which must be 8 or fewer and fit on one screen with
-# Advanced off (ci/check_settings.py), its Permissions page, and its last rows with Advanced
+# Advanced off (ci/check_settings.py), its Layout and Permissions pages, and its last rows with Advanced
 # on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 #
-# Last, the look files. A layout.json put in Broady's own folder must change Home; a
+# Last, the look files. A layout.json put in Broady's own folder must change Home; a layout in the
+# layouts folder there must be offered in Settings, go on Home as it is tapped and be saved as the pick,
+# and give way to Column once its file is gone; a
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the
 # built-in fallback layout, Column, and Home must still open; and a damaged setting that
 # makes the shortcuts card throw as it is attached must leave that card out, and Home must
@@ -37,17 +39,18 @@
 # theme's colours, by day and by night, and the map must draw no frame for a parked car's
 # fixes, which move it by under a pixel, and draw again for a move of a few pixels.
 #
-# Then the curated layouts, Solid, Dock and Column, each at 1280x720 and 1024x600 with the
-# navigation bar hidden and at 1280x720 with it, a 1280x672 window: Home must log the
+# Then the curated layouts, Solid, Dock and Column, picked as Settings saves it, each at 1280x720 and
+# 1024x600 with the navigation bar hidden and at 1280x720 with it, a 1280x672 window, by day and at
+# 1280x720 by night too, with All Apps: Home must log the
 # layout it used, or why it fell back to Column, and no two controls may partly overlap
 # or leave the screen (ci/check_overlap.py). Then the shortcuts card at 1024x600, with five
 # shortcuts saved, at both text sizes: it must show the first four and not the fifth, and what
-# is saved must not change. Then Home under Solid and under Column while ci/simapp navigates
+# is saved must not change. Then Home under each curated layout while ci/simapp navigates
 # and plays music, so the size lint judges the turn panels and the like button too.
 #
 # Finally, a fresh install: the first-run card must come up, one tap each in it must make
-# Broady the home screen, allow location and allow notification access, Done must bring
-# up Home, and a grant taken back must bring the card back. Advanced must start off. The run logs the taps it took
+# Broady the home screen, allow location and allow notification access, a tap on each curated
+# layout must put it on Home, Done must bring up Home, and a grant taken back must bring the card back. Advanced must start off. The run logs the taps it took
 # in Broady and in Android's own screens. After that the emulator boots again with location
 # off, and Home, which Broady now is, must show the position saved before the boot.
 #
@@ -287,11 +290,16 @@ check_settings() { # check_settings <on|off> [label of the row recovery mode add
     python3 "$HERE/check_settings.py" "$(label settings_advanced_title)" "$@" || fail "Settings shows the wrong rows"
 }
 
-# Settings as it opens, with Advanced off: every row, on one screen. Then the Permissions page, and
-# the last rows with Advanced on, which is switched off again. Together the three pictures show every row.
+# Settings as it opens, with Advanced off: every row, on one screen. Then the Layout and Permissions
+# pages, and the last rows with Advanced on, which is switched off again. Together the pictures show every row.
 shot_settings() { # shot_settings <name>
     check_settings off
     shot "settings-$1" settings_advanced_title
+    tap_text "$(label settings_layout_title), Solid" --exact
+    sleep 3
+    shot "settings-layout-$1" settings_menu_pos_title
+    tap_key action_go_back --exact
+    sleep 3
     tap_text "$(label settings_permissions_title), $(label action_open)" --exact
     sleep 3
     shot "settings-permissions-$1" settings_android_title
@@ -331,13 +339,14 @@ check_rtl() { # check_rtl <left|right>
 LOOK="/sdcard/Android/data/$PKG/files"
 
 put_look() { # put_look <file name> <text>
+    mkdir -p "$(dirname "$TMP/$1")"
     printf '%s\n' "$2" > "$TMP/$1"
-    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+    adb shell mkdir -p "$(dirname "$LOOK/$1")" >/dev/null 2>&1 || true
     adb push "$TMP/$1" "$LOOK/$1" >/dev/null || fail "could not put $1 in Broady's folder"
 }
 
 clear_look() {
-    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
+    adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/layouts" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null 2>&1 || true
 }
 
 # ---------- StrictMode: no disk or exec work on the main thread ----------
@@ -405,7 +414,7 @@ STRINGS=$ID
 tap_key language_name --exact
 check_pref lang in
 sleep 4
-python3 "$HERE/expecttext.py" "$(label settings_menu_pos_title)" || fail "the Language row did not change the language"
+python3 "$HERE/expecttext.py" "$(label settings_layout_title)" || fail "the Language row did not change the language"
 check_alive
 
 # ---------- passes ----------
@@ -415,19 +424,19 @@ check_alive
 take_pass en "$EN" lang=en
 take_pass in "$ID" lang=in
 take_pass arxb "$EN" lang=ar-XB
-# The menu position moves a shell on the start edge only, so the side is checked under Column, the
-# built-in layout with that shell.
+# The menu position, on the Layout page, moves a shell on the start edge only, so the side is checked under
+# Column, the curated layout with that shell.
 log "right-to-left menu position, under Column"
-put_look layout.json "$(cat "$ROOT/res/raw/fallback.json")"
-apply_prefs lang=ar-XB
+apply_prefs lang=ar-XB layout=column
 open_app
 tap_key nav_settings --exact
 sleep 4
+tap_text "$(label settings_layout_title), Column" --exact
+sleep 3
 check_rtl left
 tap_key side_right --exact
 sleep 4
 check_rtl right
-clear_look
 take_pass largetext "$EN" lang=en textSize=large
 take_pass contrast "$EN" lang=en highContrast=true
 
@@ -450,6 +459,43 @@ open_app
 check_alive
 on_screen nav_hint || fail "Home does not show the speed panel the layout file names"
 ! on_screen shortcuts_title || fail "Home did not follow the layout file: the shortcuts are still there"
+
+log "a layout in the layouts folder, picked in Settings"
+clear_look
+apply_prefs lang=en
+put_look layouts/errands.json '{"format": 2, "name": "Errands", "shell": {"edge": "bottom", "items": ["home", "apps", "settings"]}, "home": [{"card": "speed", "col": 1, "row": 1, "cols": 3, "rows": 2}]}'
+put_look layouts/broken.json '{"format": 2'
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+on_screen shortcuts_title || fail "a layout in the layouts folder changed Home before it was picked"
+tap_key nav_settings --exact
+sleep 4
+tap_text "$(label settings_layout_title), Solid" --exact
+sleep 3
+logged "layouts/broken.json is not offered: it is not a JSON object" ||
+    fail "the broken file in the layouts folder was not reported in the log"
+tap_text "$(label settings_layout_title), Errands" --exact
+sleep 3
+logged "Home layout Errands, variant 0, at " || fail "a tap on a layout in the layouts folder did not put it on Home"
+check_pref layout layouts/errands.json
+shot settings-layout-folder settings_menu_pos_title
+tap_key nav_home --exact
+sleep 4
+shot home-layout-folder nav_hint
+check_home_sizes
+! on_screen shortcuts_title || fail "Home did not follow the layout picked from the layouts folder"
+adb shell am force-stop "$PKG"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+logged "units, from layouts/errands.json" || fail "the layout picked from the layouts folder did not outlive a restart"
+adb shell am force-stop "$PKG"
+adb shell rm "$LOOK/layouts/errands.json" || fail "could not remove the picked layout"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+logged "layouts/errands.json is not used at " || fail "the missing picked layout was not reported in the log"
+logged "Home layout Column, variant 0, at " || fail "Column did not come up for a picked layout whose file is gone"
+clear_look
 
 log "a broken theme and a broken layout"
 apply_prefs lang=en
@@ -806,19 +852,16 @@ adb shell settings put secure location_mode 0
 apply_prefs lang=en
 
 # ---------- the curated layouts at the plan's sizes ----------
-# Each curated layout goes in Broady's folder as layout.json, and Home opens on screens of
+# Each curated layout is picked, as a tap in Settings saves it, and Home opens on screens of
 # 1280x720 and 1024x600 with the navigation bar hidden, so the window is the whole screen
 # (Broady is preconfirmed, so Android's immersive-mode confirmation does not cover it),
 # and of 1280x720 with the bar, a 1280x672 window. At 160 dpi a unit is a pixel. Home logs
 # the layout it used, its variant and the size in units; at 1024x600 Solid and Dock do not
 # fit, so Home logs why and uses the built-in fallback, Column, in its small-screen variant.
+# At 1280x720 each is shown by night too, and All Apps with its shell by day and by night.
 # The screen size and the bar are put back after, for the fresh install.
 log "the curated layouts at the plan's sizes"
 STRINGS=$EN
-SOLID="$ROOT/res/raw/layout.json"
-DOCK="$ROOT/examples/layouts/dock.json"
-COLUMN="$ROOT/res/raw/fallback.json"
-
 screen_size() { # screen_size <width> <height> <bar|nobar>
     adb shell wm size "${1}x${2}"
     if [ "$3" = nobar ]; then
@@ -829,13 +872,16 @@ screen_size() { # screen_size <width> <height> <bar|nobar>
     [ "$(applied size)" = "${1}x${2}" ] || fail "the screen is $(applied size), it must be ${1}x${2}"
 }
 
-# [TEXT_SIZE=large] layout_shot <name> <layout file> <screen width> <screen height> <shortcuts: yes|no> <log line>...
+# [TEXT_SIZE=large] [THEME=dark] layout_shot <name> <curated layout, or a file for layout.json> <screen width> <screen height> <shortcuts: yes|no> <log line>...
 layout_shot() {
     local name=$1 layout=$2 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
     shift 5
     adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
-    adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
-    apply_prefs lang=en textSize="${TEXT_SIZE:-normal}"
+    if [ -f "$layout" ]; then
+        adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
+        layout=solid
+    fi
+    apply_prefs lang=en textSize="${TEXT_SIZE:-normal}" theme="${THEME:-light}" layout="$layout"
     adb logcat -c >/dev/null 2>&1 || true
     open_app
     check_alive
@@ -858,15 +904,28 @@ layout_shot() {
 for size in "1280 720 nobar 1280x720" "1280 720 bar 1280x672"; do
     set -- $size
     screen_size "$1" "$2" "$3"
-    layout_shot "solid-$4" "$SOLID" "$1" "$2" yes "Home layout Solid, variant 0, at $4 units, from layout.json"
-    layout_shot "dock-$4" "$DOCK" "$1" "$2" no "Home layout Dock, variant 0, at $4 units, from layout.json"
-    layout_shot "column-$4" "$COLUMN" "$1" "$2" no "Home layout Column, variant 0, at $4 units, from layout.json"
+    layout_shot "solid-$4" solid "$1" "$2" yes "Home layout Solid, variant 0, at $4 units, from the built-in solid.json"
+    layout_shot "dock-$4" dock "$1" "$2" no "Home layout Dock, variant 0, at $4 units, from the built-in dock.json"
+    layout_shot "column-$4" column "$1" "$2" no "Home layout Column, variant 0, at $4 units, from the built-in column.json"
+done
+screen_size 1280 720 nobar
+for layout in "solid yes Solid" "dock no Dock" "column no Column"; do
+    set -- $layout
+    THEME=dark layout_shot "$1-night-1280x720" "$1" 1280 720 "$2" "Home layout $3, variant 0, at 1280x720 units, from the built-in $1.json"
+    tap_key nav_apps --exact
+    sleep 4
+    shot "layout-$1-night-apps" tab_nav
+    apply_prefs lang=en layout="$1"
+    open_app
+    tap_key nav_apps --exact
+    sleep 4
+    shot "layout-$1-day-apps" tab_nav
 done
 screen_size 1024 600 nobar
 FALLBACK="Home layout Column, variant 1, at 1024x600 units, from the built-in fallback"
-layout_shot solid-1024x600 "$SOLID" 1024 600 no "layout.json is not used at 1024x600 units: it gives turn " "$FALLBACK"
-layout_shot dock-1024x600 "$DOCK" 1024 600 no "layout.json is not used at 1024x600 units: it gives drive " "$FALLBACK"
-layout_shot column-1024x600 "$COLUMN" 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from layout.json"
+layout_shot solid-1024x600 solid 1024 600 no "the built-in solid.json is not used at 1024x600 units: it gives turn " "$FALLBACK"
+layout_shot dock-1024x600 dock 1024 600 no "the built-in dock.json is not used at 1024x600 units: it gives drive " "$FALLBACK"
+layout_shot column-1024x600 column 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from the built-in column.json"
 
 # No curated layout has the shortcuts card on that screen, but a layout of one's own can. Five of the
 # six slots are saved here, the first left empty: the card must show the first four picks and not the
@@ -902,6 +961,7 @@ adb shell cat "$SAVED_PREFS" | tr -d '\r' | cmp - "$TMP/shortcuts.xml" || fail "
 adb shell am force-stop "$PKG"
 adb shell rm -f "$SAVED_PREFS" /sdcard/broady-shortcuts.xml
 screen_size "$WANT_W" "$WANT_H" bar
+clear_look
 
 # ---------- Home while navigating with music on ----------
 # ci/simapp posts a navigation notification every second and plays a track with a like button, so
@@ -921,10 +981,9 @@ sizes_passed_with() { # sizes_passed_with <text or spoken description>...
     done
 }
 
-nav_shot() { # nav_shot <name> <layout file>
+nav_shot() { # nav_shot <curated layout>
     local file="$SHOTS/nav-$1.png" try
-    adb push "$2" "$LOOK/layout.json" >/dev/null || fail "could not put the $1 layout in Broady's folder"
-    apply_prefs lang=en
+    apply_prefs lang=en layout="$1"
     adb logcat -c >/dev/null 2>&1 || true
     open_app
     for try in $(seq 1 30); do
@@ -950,10 +1009,10 @@ adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
 adb install "$SIM_APK" >/dev/null || fail "could not install the simapp"
 adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
     fail "could not start the music and navigation simulator"
-nav_shot solid "$SOLID"
-nav_shot column "$COLUMN"
+nav_shot solid
+nav_shot dock
+nav_shot column
 adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
-clear_look
 apply_prefs lang=en
 
 # ---------- a fresh install: the first run ----------
@@ -975,6 +1034,18 @@ shot first-run firstrun_title
 # USB debugging is on here, as adb needs it, and a fresh install must still start with Advanced off.
 grep -qF '<boolean name="advanced" value="false" />' <<<"$(adb shell cat "$PREFS")" ||
     fail "Advanced is not off after a fresh install"
+
+# Each curated layout goes on Home, behind the card, as it is tapped, and is saved; Solid, the default,
+# last. These taps are the driver's choice, so they are not counted.
+for pick in Dock Column Solid; do
+    adb logcat -c >/dev/null 2>&1 || true
+    tap_text "$(label settings_layout_title), $pick" --exact
+    sleep 3
+    check_alive
+    logged "Home layout $pick, variant 0, at " || fail "a tap on $pick did not put it on Home"
+    check_pref layout "$(tr '[:upper:]' '[:lower:]' <<<"$pick")"
+    [ "$pick" = Solid ] || shot "first-run-$(tr '[:upper:]' '[:lower:]' <<<"$pick")" firstrun_title
+done
 
 BROADY_TAPS=0
 ANDROID_TAPS=0

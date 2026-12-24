@@ -59,10 +59,10 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
         super(c);
         source = Look.tiles(c);
         tiles = source == null ? null : Tiles.get(c, source);
-        halo.setColor(Ui.ACCENT & 0x00FFFFFF | 0x33000000);
-        ring.setColor(Ui.WHITE);
+        halo.setColor(Ui.alpha(Ui.ACCENT, 0x33));
+        ring.setColor(Ui.ON_ACCENT);
         dot.setColor(Ui.FILL_B);
-        arrow.setColor(Ui.WHITE);
+        arrow.setColor(Ui.ON_ACCENT);
         attr.setColor(Ui.TEXT2);
         attr.setTextSize(Ui.pxf(10) * attrScale);
         attr.setTextAlign(Paint.Align.RIGHT);

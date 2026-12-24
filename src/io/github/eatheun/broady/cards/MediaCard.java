@@ -8,7 +8,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
@@ -117,7 +116,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
             appIcon.setImageDrawable(app.icon.drawable(getResources()));
         } else {
             appIcon.setImageResource(R.drawable.ic_music);
-            appIcon.setImageTintList(ColorStateList.valueOf(Ui.WHITE));
+            appIcon.setImageTintList(ColorStateList.valueOf(Ui.ON_ACCENT));
             appIcon.setBackground(Ui.accent(-1));
             int pad = Env.px(5);
             appIcon.setPadding(pad, pad, pad, pad);
@@ -127,11 +126,11 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         if (!allowed) {
             say(c.getString(R.string.media_player), c.getString(R.string.media_allow_notif_short),
                     c.getString(R.string.media_tap_to_show_short));
-            placeholderArt();
+            placeholderArt(art, 38);
         } else if (!m.has()) {
             say(c.getString(R.string.media_nothing_playing), c.getString(R.string.media_no_music),
                     c.getString(R.string.media_tap_to_open));
-            placeholderArt();
+            placeholderArt(art, 38);
         } else {
             String t = m.title(), a = m.artist();
             say(c.getString(m.playing() ? R.string.media_now_playing : R.string.media_paused),
@@ -144,7 +143,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
                 art.setBackground(null);
                 art.setImageBitmap(b);
             } else {
-                placeholderArt();
+                placeholderArt(art, 38);
             }
             showLike(m);
         }
@@ -191,13 +190,14 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         heart.setImageTintList(ColorStateList.valueOf(Ui.TEXT));
     }
 
-    private void placeholderArt() {
-        art.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Ui.dark ? new int[] {0xFF5A5DA8, 0xFF25263F} : new int[] {0xFFF0D3A8, 0xFFC4936A}));
+    /** A track with no cover: the music icon, {@code pad} units in from the edges of a plain square. */
+    static void placeholderArt(ImageView art, float pad) {
+        art.setBackgroundColor(Ui.CHIP);
         art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = Env.px(38);
-        art.setPadding(pad, pad, pad, pad);
+        int px = Env.px(pad);
+        art.setPadding(px, px, px, px);
         art.setImageResource(R.drawable.ic_music);
-        art.setImageTintList(ColorStateList.valueOf(0xE6FFFFFF));
+        art.setImageTintList(ColorStateList.valueOf(Ui.TEXT3));
     }
 
     private void showProgress() {

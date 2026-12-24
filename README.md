@@ -39,8 +39,8 @@ described under [Languages and accessibility](#languages-and-accessibility).
 
 | Card | What it does |
 |---|---|
-| Shell | Home's one bar, on the edge its layout names, across the top in the built-in layout: Home, Maps, music, All Apps and Settings as icons, the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. A layout may also give it favourites, the apps in the first saved shortcuts. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
-| Volume and brightness | Each shell button shows its level and opens a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. On an NWD head unit the real volume lives in the MCU, so the dialog steps the volume one step at a time like the knob does. |
+| Shell | Home's one bar, on the edge its layout names, across the top in the built-in layout: Home, Maps, music, All Apps and Settings as icons, the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. A layout may also give it favourites, the apps in the first saved shortcuts, and a minus and a plus for the volume, as Dock does. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
+| Volume and brightness | The shell's Volume and Brightness buttons each show their level and open a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. A minus and a plus in the shell move the volume by the same step for each tap. On an NWD head unit the real volume lives in the MCU, so Broady moves the volume one click at a time like the knob does. |
 | Map | The map fills the screen, with no card border; the panels below float over it. It is centred on your position, with a car marker, and the last position is kept, so the map shows it as soon as the unit starts, even with GPS off. Broady ships no map tiles: with no tile source set, the map is a plain backdrop in the theme's map colour with the car marker. With a source you set in `tiles.json` (below), it shows those tiles, muted in the theme's colours. It draws again only when the picture changes, so a parked car costs no map frames. |
 | Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
 | Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
@@ -59,7 +59,8 @@ while the speed is unknown, as in a tunnel or with location off.
 Settings holds the theme: Light, Dark, or Auto, which is dark from sunset to sunrise at the last GPS
 position, worked out on the unit with no network, and from 18:00 to 06:00 until there is a position.
 Auto is also dark whenever Android's night mode is on, which some head units switch on with the
-headlights; no unit has been checked to do so yet. It also holds the menu position (left or right),
+headlights; no unit has been checked to do so yet. It also holds the Home layout, on a
+page with a preview of each and the side its bar is on (left or right) for one with the bar down the side,
 the speedometer (km/h, mph or off), the text size, high contrast, reduced motion and language choices
 described under [Languages and accessibility](#languages-and-accessibility), and Permissions, which
 opens a page with a row for each permission you grant yourself, its current status and a button to
@@ -77,18 +78,20 @@ on that row turns them back on.
 
 After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
-confirmation, and Done closes the card, so Home works after four taps in Broady. The card also shows
-the Home layout with a preview; there is nothing to choose there yet. If
+confirmation, and Done closes the card, so Home works after four taps in Broady. The card also offers
+three Home layouts, each with a preview: Solid, with one bar across the top; Dock, with a bar along the
+bottom and your favourite apps in it; and Column, with everything on the driver's side beside an open map. A
+tap puts one on Home, and Layout in Settings changes it later. If
 Android later takes back one of the three, the card comes back once, and Done lets it be.
 
 The look itself ships as small files rather than as numbers in the code: `res/raw/theme.css` for
-the colours, corners, spacing and fonts, and `res/raw/layout.json` for Home's bar, backdrop and
-cards, placed on a grid that fills the screen. A head unit can be given its own `theme.css` and
-`layout.json` in `Android/data/io.github.eatheun.broady/files`. A theme that is missing or damaged
-falls back to the built-in one, and a layout that is damaged or does not fit the screen falls back to
-the built-in fallback layout, `res/raw/fallback.json`, instead of stopping the launcher.
-`examples/layouts` holds one more layout to copy there. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) for what the files may hold.
+the colours, corners, spacing and fonts, and a layout file for Home's bar, backdrop and cards, placed on a
+grid that fills the screen. A head unit can be given its own `theme.css` in
+`Android/data/io.github.eatheun.broady/files`, and layouts of its own in the `layouts` folder there, which
+Layout in Settings then offers beside the three. A theme that is missing or damaged falls back to the
+built-in one, and a layout that is damaged or does not fit the screen falls back to Column, instead of
+stopping the launcher. [docs/THEMING.md](docs/THEMING.md) and [docs/LAYOUTS.md](docs/LAYOUTS.md) have every rule
+and field, with examples to copy, and show how to add your own CSS and scripts.
 
 The map's tiles come from a third file in that folder, `tiles.json`, which names a tile provider you
 choose, with your own key if it needs one, or tiles you keep on the unit. Broady ships no tile source
@@ -163,7 +166,7 @@ installed, the `zip` and `openssl` commands, and `adb` on the PATH for installin
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 ./build.sh          # -> build/broady.apk
-./test.sh           # run the string checks, download pinned JUnit, then run the unit tests
+./test.sh           # run the string and colour checks, download pinned JUnit, then run the unit tests
 ```
 
 `build.sh` runs aapt2, javac, d8, zip, zipalign and apksigner directly. There is no Gradle and no

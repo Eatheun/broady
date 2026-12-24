@@ -23,8 +23,8 @@ import org.junit.Test;
  * Broady supports.
  */
 public class BlueprintTest {
-    private static final String SOLID = "res/raw/layout.json", COLUMN = "res/raw/fallback.json",
-            DOCK = "examples/layouts/dock.json";
+    private static final String SOLID = "res/raw/solid.json", COLUMN = "res/raw/column.json",
+            DOCK = "res/raw/dock.json";
 
     private static String file(String shell, String home, String extra) {
         return "{\"format\": 2, \"name\": \"Test\", \"shell\": " + shell + ", \"home\": [" + home + "]" + extra + "}";
@@ -287,6 +287,50 @@ public class BlueprintTest {
         assertNull(small.error);
         assertEquals(1, small.variant);
         assertEquals(Arrays.asList("drive", "media"), ids(small));
+    }
+
+    /**
+     * A layout in Broady's layouts folder is picked by its file name there. A curated layout's pick is a bare name, so a
+     * file of the same name is told apart from it, and no pick opens anything outside that folder.
+     */
+    @Test public void aPickNamesAPlainFileInTheLayoutsFolder() {
+        for (String pick : new String[] {"layouts/errands.json", "layouts/solid.json", "layouts/My layout 2.json"}) {
+            assertTrue(pick, LayoutFile.inFolder(pick));
+        }
+        for (String pick : new String[] {"solid", "dock", "column", "", "layout.json", "tiles.json", "layouts/",
+            "layouts/.json", "layouts/errands.css", "layouts/errands", "layouts/../layout.json",
+            "layouts/../../../other/files/x.json", "layouts/more/errands.json", "/layouts/errands.json",
+            "/sdcard/errands.json", "layouts\\errands.json"}) {
+            assertFalse(pick, LayoutFile.inFolder(pick));
+        }
+    }
+
+    /** A picked layout goes by its own name, or its file's when it gives none; a layout.json always by its file's. */
+    @Test public void aLayoutWithNoNameGoesByItsFileName() {
+        LayoutFile named = at(file(TOP, "", ""), 1280, 720);
+        LayoutFile none = at("{\"format\": 2, \"shell\": " + TOP + "}", 1280, 720);
+        LayoutFile blank = at("{\"format\": 2, \"name\": \" \", \"shell\": " + TOP + "}", 1280, 720);
+        LayoutFile format1 = at("{\"format\": 1, \"default\": []}", 1280, 720);
+        for (LayoutFile f : new LayoutFile[] {named, none, blank, format1}) assertNull(f.error);
+        assertEquals("Test", named.title("layouts/errands.json"));
+        assertEquals("Test", named.title("solid"));
+        assertEquals("layout.json", named.title("layout.json"));
+        for (LayoutFile f : new LayoutFile[] {none, blank, format1}) {
+            assertEquals("errands.json", f.title("layouts/errands.json"));
+        }
+    }
+
+    /** Dock has favourites, and a minus and a plus for the volume on either side of its level, each a whole target. */
+    @Test public void dockHasFavouritesAndAMinusAndAPlusForTheVolume() throws IOException {
+        for (int[] size : new int[][] {{1280, 720}, {1280, 672}}) {
+            LayoutFile d = at(read(DOCK), size[0], size[1]);
+            assertNull(d.error);
+            assertTrue(d.items.contains("favourites:4"));
+            int minus = d.items.indexOf("volume-down");
+            assertTrue("no minus", minus >= 0);
+            assertEquals(Arrays.asList("volume-down", "volume", "volume-up"), d.items.subList(minus, minus + 3));
+            for (String item : d.items) assertTrue(item, LayoutFile.length(item, true) >= 76);
+        }
     }
 
     /**

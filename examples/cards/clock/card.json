@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "id": "clock",
+  "title": "Big clock",
+  "permissions": ["theme"]
+}

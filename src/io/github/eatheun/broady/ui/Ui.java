@@ -24,6 +24,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -47,7 +48,6 @@ public final class Ui {
     public static final float W = 1280f, H = 720f;
     /** The whole screen in units, set by {@link #init}. */
     public static float screenW = W, screenH = H;
-    public static final int WHITE = 0xFFFFFFFF;
 
     public static final String LIGHT = "light", DARK = "dark", AUTO = "auto";
 
@@ -60,8 +60,8 @@ public final class Ui {
     public static int SIDE_A, SIDE_B, SELECT_T, SELECT_B, SELECT_FG, CHIP, WINDOW, MAP;
     /** What the dark parts of map tiles are drawn in; its alpha is how strongly tiles are muted (MapRules.muted). */
     public static int MAP_INK;
-    /** The accent as a fill behind white text and icons; ACCENT and ACCENT_LIGHT are for lines, icons and dots. */
-    public static int FILL_T, FILL_B;
+    /** The accent as a fill, and the text and icons on it; ACCENT and ACCENT_LIGHT are for lines, icons and dots. */
+    public static int FILL_T, FILL_B, ON_ACCENT;
     public static int DIALOG;
 
     /** The corners, spacing and fonts of the theme file, set by {@link #theme}. */
@@ -83,11 +83,13 @@ public final class Ui {
 
     /**
      * Take the colours of the day or the night look, and the corners, spacing and fonts, from a theme file; the
-     * built-in look is the theme.css that ships in the app ({@link Look#theme(Context)}). High contrast goes on top.
+     * built-in look is the theme.css that ships in the app ({@link Look#theme(Context)}). With high contrast on, the
+     * file's contrast colours go on top.
      */
     public static void theme(ThemeFile f, boolean d) {
         dark = d;
-        Map<String, Integer> c = d ? f.night : f.day;
+        Map<String, Integer> c = new HashMap<String, Integer>(d ? f.night : f.day);
+        if (contrast) c.putAll(d ? f.nightContrast : f.dayContrast);
         TEXT = c.get("text");
         TEXT2 = c.get("text-2");
         TEXT3 = c.get("text-3");
@@ -119,6 +121,7 @@ public final class Ui {
         WINDOW = c.get("window");
         MAP = c.get("map");
         MAP_INK = c.get("map-ink");
+        ON_ACCENT = c.get("on-accent");
         DIALOG = d ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         cornerCard = f.numbers.get("corner-card");
@@ -127,39 +130,6 @@ public final class Ui {
         familyRegular = f.fonts.get("font-regular");
         familyMedium = f.fonts.get("font-medium");
         familyBold = f.fonts.get("font-bold");
-        if (contrast) boostContrast();
-    }
-
-    /** Make the current theme read with higher contrast, on top of the Light/Dark tokens. */
-    private static void boostContrast() {
-        if (dark) {
-            TEXT = 0xFFFFFFFF;
-            TEXT2 = 0xFFE9E9F2;
-            TEXT3 = 0xFFC9C9DA;
-            ACCENT = 0xFFE4E6FF;
-            ACCENT_LIGHT = 0xFFF1F2FF;
-            FILL_T = 0xFF5F65DE;
-            FILL_B = 0xFF545AD2;
-            TRACK = 0x61FFFFFF;
-            STROKE = 0xA6FFFFFF;
-            CARD_T = 0xF214152A;
-            CARD_B = 0xF20C0D20;
-            WINDOW = 0xFF000000;
-        } else {
-            TEXT = 0xFF000000;
-            TEXT2 = 0xFF2B2721;
-            TEXT3 = 0xFF4C463E;
-            ACCENT = 0xFF0A3480;
-            ACCENT_LIGHT = 0xFF0B3A8C;
-            FILL_T = 0xFF2E6FE0;
-            FILL_B = 0xFF0B4FC0;
-            SELECT_FG = 0xFF0B4FC0;
-            TRACK = 0x70000000;
-            STROKE = 0xB3000000;
-            CARD_T = 0xF5FFFFFF;
-            CARD_B = 0xF0FFFFFF;
-            WINDOW = 0xFFFFFFFF;
-        }
     }
 
     public static String themePref(Context c) {
@@ -444,55 +414,58 @@ public final class Ui {
         return iv;
     }
 
-    /** A glass panel: translucent, brighter at the top, with a thin edge. radius < 0 means a circle. */
-    public static GradientDrawable glass(float radius, int top, int bottom) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {top, bottom});
-        shape(g, radius);
+    /** A colour with another alpha, 0 to 255. */
+    public static int alpha(int color, int alpha) {
+        return color & 0xFFFFFF | alpha << 24;
+    }
+
+    /** A surface from one colour at the top to another at the bottom, flat when they are the same, with a thin edge. */
+    public static GradientDrawable surface(float radius, int top, int bottom) {
+        GradientDrawable g = fill(radius, top, bottom);
         g.setStroke(Math.max(1, Env.px(1.5f)), STROKE);
         return g;
     }
 
     public static GradientDrawable card() {
-        return glass(cornerCard, CARD_T, CARD_B);
+        return surface(cornerCard, CARD_T, CARD_B);
     }
 
     public static GradientDrawable inner() {
-        return glass(cornerInner, INNER_T, INNER_B);
+        return surface(cornerInner, INNER_T, INNER_B);
     }
 
     /** Search fields, tab bars, secondary buttons. */
     public static GradientDrawable field(float radius) {
-        return glass(radius, FIELD_T, FIELD_B);
+        return surface(radius, FIELD_T, FIELD_B);
     }
 
     /** A box sitting on top of the map. */
     public static GradientDrawable over(float radius) {
-        return glass(radius, OVER_T, OVER_B);
+        return surface(radius, OVER_T, OVER_B);
     }
 
     public static GradientDrawable round(int color, float radius) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
-        shape(g, radius);
-        return g;
+        return fill(radius, color, color);
     }
 
-    /** The blue fill of an active button or tab. */
+    /** The accent fill of an active button or tab; what is on it is drawn in {@link #ON_ACCENT}. */
     public static GradientDrawable accent(float radius) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {FILL_T, FILL_B});
-        shape(g, radius);
-        return g;
+        return fill(radius, FILL_T, FILL_B);
     }
 
-    private static void shape(GradientDrawable g, float radius) {
+    /** A shape without an edge; radius < 0 means a circle. One colour is filled plainly, with no gradient to draw. */
+    private static GradientDrawable fill(float radius, int top, int bottom) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {top, bottom});
+        if (top == bottom) g.setColor(top);
         if (radius < 0) g.setShape(GradientDrawable.OVAL);
         else g.setCornerRadius(pxf(radius));
+        return g;
     }
 
     /** The press effect (ripple) over the view's content. Skipped when reduced motion is on. */
     public static void pressable(View v, float radius) {
-        if (!reduceMotion) v.setForeground(new RippleDrawable(ColorStateList.valueOf(RIPPLE), null, round(WHITE, radius)));
+        if (!reduceMotion) v.setForeground(new RippleDrawable(ColorStateList.valueOf(RIPPLE), null,
+                round(alpha(RIPPLE, 255), radius)));
         v.setClickable(true);
     }
 

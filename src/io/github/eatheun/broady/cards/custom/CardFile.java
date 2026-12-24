@@ -14,7 +14,7 @@ import io.github.eatheun.broady.ui.Json;
 /**
  * The {@code card.json} of a custom card: the versioned schema that says what the card is called, what it needs and
  * which sites it may reach. The card always starts from the {@code index.html} next to it. Read by the same
- * hand-written {@link Json} as {@code layout.json}; no library, and nothing here throws.
+ * hand-written {@link Json} as a layout; no library, and nothing here throws.
  *
  * <p>The format number is 1. {@code id} and {@code title} are required, and {@code permissions} and
  * {@code internet} default to empty. A permission that is not one of {@link CardPermissions#ALL}, or a site that is

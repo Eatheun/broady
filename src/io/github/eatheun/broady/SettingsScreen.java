@@ -25,6 +25,8 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.ui.LayoutFile;
+import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.LocalAdb;
 import io.github.eatheun.broady.units.Unit;
@@ -38,10 +40,12 @@ import io.github.eatheun.broady.units.Units;
  * <p>The rows behind Advanced - custom cards, developer mode, USB debugging and the unit report - are built only while
  * it is on, and then the screen scrolls. The Custom cards row, which ends recovery mode, is up without the switch too
  * while that mode is on, and all of it still fits on one screen. The Permissions row opens a page of its own in the
- * same place, with a row for each grant. The activity builds this screen again for the other page and when the switch
- * changes.
+ * same place, with a row for each grant, and the Layout row one with the pick of a Home layout and the menu position.
+ * The activity builds this screen again for another page and when the switch changes.
  */
 final class SettingsScreen extends ScrollView {
+    /** What the screen shows ({@code HomeActivity.page}): its rows, or one of its pages. */
+    static final int ROWS = 0, PERMISSIONS = 1, LAYOUT = 2;
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
     private static final String[] TEXT_SIZES = {"normal", "large"};
 
@@ -62,8 +66,8 @@ final class SettingsScreen extends ScrollView {
     private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, devBtns;
 
     /**
-     * Settings with its rows from {@code edge}, placed by the activity clear of the shell: the Permissions page while
-     * the activity has it up, else the settings themselves.
+     * Settings with its rows from {@code edge}, placed by the activity clear of the shell: the page the activity has
+     * up, else the settings themselves.
      */
     SettingsScreen(HomeActivity a, float startAt, float edge) {
         super(a);
@@ -73,7 +77,7 @@ final class SettingsScreen extends ScrollView {
         rowW = Ui.W - 24 - edge;
         end = rowW - PAD;
         content = new FrameLayout(a);
-        float h = a.permissionsUp ? permissions() : settings();
+        float h = a.page == PERMISSIONS ? permissions() : a.page == LAYOUT ? layout() : settings();
         addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(h)));
         refresh();
     }
@@ -89,8 +93,9 @@ final class SettingsScreen extends ScrollView {
         themeBtns = choices(everyday(i++, R.string.settings_theme_title, 3, SWITCH_W), SWITCH_W, new String[] {
             act.getString(R.string.theme_light), act.getString(R.string.theme_dark), act.getString(R.string.theme_auto)},
                 k -> act.changeTheme(THEMES[k]));
-        sideBtns = choices(everyday(i++, R.string.settings_menu_pos_title, 2, SWITCH_W), SWITCH_W, new String[] {
-            act.getString(R.string.side_left), act.getString(R.string.side_right)}, k -> act.changeShellSide(k == 1));
+        LayoutFile used = act.layoutUsed();
+        value(choices(everyday(i++, R.string.settings_layout_title, 1, LANG_W), LANG_W, new String[] {
+            used == null ? "" : used.title(Look.used())}, k -> act.showPage(LAYOUT))[0]);
         speedBtns = choices(everyday(i++, R.string.settings_speedo_title, 3, SPEED_W), SPEED_W, new String[] {
             act.getString(R.string.unit_kmh), act.getString(R.string.unit_mph), act.getString(R.string.toggle_off)},
                 k -> act.changeSpeed(k < 2, k == 0));
@@ -103,10 +108,9 @@ final class SettingsScreen extends ScrollView {
                 k -> act.changeMotion(k == 0));
         langBtn = choices(everyday(i++, R.string.settings_lang_title, 1, LANG_W), LANG_W,
                 new String[] {languageName(Env.langPref(act))}, k -> pickLanguage())[0];
-        langBtn.setBackground(Ui.field(26));
-        langBtn.setTextColor(Ui.TEXT);
+        value(langBtn);
         permBtn = choices(everyday(i++, R.string.settings_permissions_title, 1, 200), 200,
-                new String[] {act.getString(R.string.action_open)}, k -> act.showPermissions(true))[0];
+                new String[] {act.getString(R.string.action_open)}, k -> act.showPage(PERMISSIONS))[0];
 
         float y = TOP + LINES * STEP;
         advancedBtns = choices(rowBox(y, R.string.settings_advanced_title, R.string.settings_advanced_desc,
@@ -152,14 +156,7 @@ final class SettingsScreen extends ScrollView {
 
     /** The Permissions page: a row for each grant, with its status, and Android's own settings; returns its height. */
     private float permissions() {
-        title(R.string.settings_permissions_title);
-        TextView back = Ui.add(content, Ui.text(act, 24, Ui.medium, Ui.TEXT), edge + end - 200, 12, 200, BTN_H);
-        back.setGravity(Gravity.CENTER);
-        Ui.textIn(back, act.getString(R.string.action_go_back), 24, 200 - 16);
-        back.setBackground(Ui.field(26));
-        Ui.pressable(back, 26);
-        back.setOnClickListener(v -> act.showPermissions(false));
-
+        page(R.string.settings_permissions_title);
         float y = TOP;
         launcherBtn = row(y, R.string.settings_make_home_title, R.string.settings_make_home_desc,
                 v -> {
@@ -182,6 +179,34 @@ final class SettingsScreen extends ScrollView {
                 v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
         state(sys, false, "", act.getString(R.string.action_open));
         return y + ROW_H + 10;
+    }
+
+    /** The Layout page: the layouts to pick from with previews, and the side of a shell down the side; returns its height. */
+    private float layout() {
+        page(R.string.settings_layout_title);
+        float h = LayoutPicker.height(), y = TOP + h + 2 * GAP;
+        Ui.add(content, act.layoutPicker(), edge, TOP, LayoutPicker.width(rowW), h);
+        sideBtns = choices(rowBox(y, R.string.settings_menu_pos_title, R.string.settings_menu_pos_desc,
+                2 * SWITCH_W + GAP), SWITCH_W, new String[] {act.getString(R.string.side_left),
+                    act.getString(R.string.side_right)}, k -> act.changeShellSide(k == 1));
+        return y + ROW_H + 10;
+    }
+
+    /** The title of a page, and the button back to the rows. */
+    private void page(int text) {
+        title(text);
+        TextView back = Ui.add(content, Ui.text(act, 24, Ui.medium, Ui.TEXT), edge + end - 200, 12, 200, BTN_H);
+        back.setGravity(Gravity.CENTER);
+        Ui.textIn(back, act.getString(R.string.action_go_back), 24, 200 - 16);
+        back.setBackground(Ui.field(26));
+        Ui.pressable(back, 26);
+        back.setOnClickListener(v -> act.showPage(ROWS));
+    }
+
+    /** A button that shows the choice made, and opens the others. */
+    private static void value(TextView b) {
+        b.setBackground(Ui.field(26));
+        b.setTextColor(Ui.TEXT);
     }
 
     private void title(int text) {
@@ -268,7 +293,7 @@ final class SettingsScreen extends ScrollView {
     /** A button {@code w} units wide that ends {@code before} units before the row's own end. */
     private TextView button(FrameLayout row, float before, float w, String label, View.OnClickListener click) {
         float rowEnd = row.getLayoutParams().width / Env.s - PAD;
-        TextView b = Ui.add(row, Ui.text(act, 24, Ui.medium, Ui.WHITE), rowEnd - before - w, BTN_Y, w, BTN_H);
+        TextView b = Ui.add(row, Ui.text(act, 24, Ui.medium, Ui.ON_ACCENT), rowEnd - before - w, BTN_Y, w, BTN_H);
         b.setGravity(Gravity.CENTER);
         Ui.textIn(b, label, 24, w - 16);
         describe(b);
@@ -306,7 +331,7 @@ final class SettingsScreen extends ScrollView {
         Ui.textIn(b, ok ? on : off, 24, b.getLayoutParams().width / Env.s - 16);
         describe(b);
         b.setBackground(ok ? Ui.field(26) : Ui.accent(26));
-        b.setTextColor(ok ? Ui.TEXT2 : Ui.WHITE);
+        b.setTextColor(ok ? Ui.TEXT2 : Ui.ON_ACCENT);
     }
 
     /** Highlight the selected button of a choice group and grey out the rest. */
@@ -315,7 +340,7 @@ final class SettingsScreen extends ScrollView {
             boolean on = i == selected;
             btns[i].setSelected(on);
             btns[i].setBackground(on ? Ui.accent(26) : Ui.field(26));
-            btns[i].setTextColor(on ? Ui.WHITE : Ui.TEXT2);
+            btns[i].setTextColor(on ? Ui.ON_ACCENT : Ui.TEXT2);
         }
     }
 
@@ -331,8 +356,11 @@ final class SettingsScreen extends ScrollView {
             state(brightBtn, bright, allowed, allow);
             return;
         }
+        if (sideBtns != null) {
+            select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);
+            return;
+        }
         select(themeBtns, indexOf(THEMES, Ui.themePref(act)));
-        select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);
         select(speedBtns, !Ui.showSpeed(act) ? 2 : Ui.speedKmh(act) ? 0 : 1);
         select(textSizeBtns, indexOf(TEXT_SIZES, Ui.textSizePref(act)));
         select(contrastBtns, Ui.highContrast(act) ? 0 : 1);

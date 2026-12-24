@@ -42,8 +42,8 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 
 | Kartu | Fungsinya |
 |---|---|
-| Bilah | Satu-satunya bilah Home, di tepi yang disebut tata letaknya, di bagian atas pada tata letak bawaan: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon, jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Tata letak juga boleh memberinya favorit, aplikasi dari pintasan tersimpan yang pertama. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
-| Volume dan kecerahan | Setiap tombol di bilah menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Ketukan pada jalur menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Di head unit NWD, volume asli tinggal di MCU, jadi dialog menaikkan atau menurunkan volume selangkah demi selangkah seperti knob. |
+| Bilah | Satu-satunya bilah Home, di tepi yang disebut tata letaknya, di bagian atas pada tata letak bawaan: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon, jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Tata letak juga boleh memberinya favorit, aplikasi dari pintasan tersimpan yang pertama, serta tombol minus dan plus untuk volume, seperti pada Dock. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km. |
+| Volume dan kecerahan | Tombol Volume dan Kecerahan di bilah masing-masing menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Ketukan pada jalur menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Tombol minus dan plus di bilah menggeser volume selangkah yang sama untuk setiap ketukan. Di head unit NWD, volume asli tinggal di MCU, jadi Broady menaikkan atau menurunkan volume klik demi klik seperti knob. |
 | Peta | Peta memenuhi layar, tanpa bingkai kartu; panel-panel di bawah ini melayang di atasnya. Peta berpusat di posisi Anda, dengan penanda mobil, dan posisi terakhir disimpan, sehingga peta menampilkannya begitu unit menyala, bahkan saat GPS mati. Broady tidak membawa tile peta: tanpa sumber tile, peta berupa latar polos dengan warna peta dari tema dan penanda mobil. Dengan sumber yang Anda atur di `tiles.json` (lihat di bawah), peta menampilkan tile itu, diredam dengan warna tema. Peta hanya digambar ulang saat gambarnya berubah, jadi mobil yang parkir tidak memakan frame peta. |
 | Belokan | Petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd, tampil selama navigasi berjalan. Ketuk untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
 | Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Angka turun ke 0 sendiri bila sinyal GPS hilang (terowongan, basement) dan tidak menyimpan angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi. |
@@ -64,7 +64,8 @@ Pengaturan memuat tema: Terang, Gelap, atau Otomatis, yang gelap dari matahari t
 terbit di posisi GPS terakhir, dihitung di headunit tanpa jaringan, dan dari pukul 18.00 sampai
 06.00 selama posisi belum ada. Otomatis juga gelap setiap kali mode malam Android menyala, yang
 dinyalakan sebagian headunit bersama lampu utama; belum ada headunit yang diperiksa melakukannya. Ia
-juga memuat posisi menu (kiri atau kanan), speedometer (km/h, mph, atau mati), pilihan ukuran teks,
+juga memuat tata letak Home, di satu halaman dengan pratinjau masing-masing dan sisi bilahnya (kiri atau
+kanan) untuk tata letak dengan bilah di samping, speedometer (km/h, mph, atau mati), pilihan ukuran teks,
 kontras tinggi, kurangi gerakan, dan bahasa yang dijelaskan di [Bahasa dan
 aksesibilitas](#bahasa-dan-aksesibilitas), serta Izin, yang membuka halaman dengan satu baris untuk
 setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikannya. Semuanya muat di
@@ -84,19 +85,22 @@ peta Anda, dan satu ketukan pada baris itu menyalakannya lagi.
 Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
 tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
 dari Android sendiri, dan Selesai menutup kartu, sehingga Home siap setelah empat ketukan di Broady.
-Kartu itu juga menampilkan tata letak Home beserta pratinjaunya; di sana belum ada yang perlu dipilih.
+Kartu itu juga menawarkan tiga tata letak Home, masing-masing dengan pratinjau: Solid, dengan satu bilah di
+atas; Dock, dengan bilah di bawah berisi aplikasi favorit Anda; dan Column, dengan semuanya di sisi
+pengemudi di samping peta yang terbuka. Satu ketukan memasangnya di Home, dan Tata letak di Pengaturan
+menggantinya nanti.
 Bila kemudian Android mencabut salah satu dari ketiganya,
 kartu itu muncul sekali lagi, dan Selesai membiarkannya.
 
 Tampilan itu sendiri dikirim sebagai berkas-berkas kecil dan bukan sebagai angka di dalam kode:
-`res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan `res/raw/layout.json` untuk bilah, latar,
+`res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan sebuah berkas tata letak untuk bilah, latar,
 dan kartu Home, yang diletakkan pada grid yang memenuhi layar. Setiap head unit dapat diberi
-`theme.css` dan `layout.json` sendiri di `Android/data/io.github.eatheun.broady/files`. Tema yang
+`theme.css` sendiri di `Android/data/io.github.eatheun.broady/files`, dan tata letak sendiri di folder
+`layouts` di dalamnya, yang lalu ditawarkan Tata letak di Pengaturan di samping ketiganya. Tema yang
 hilang atau rusak kembali ke tema bawaan, dan tata letak yang rusak atau tidak muat di layar kembali ke
-tata letak cadangan bawaan, `res/raw/fallback.json`, alih-alih menghentikan peluncur.
-`examples/layouts` berisi satu tata letak lagi untuk disalin ke sana. Lihat
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-theme-and-layout-files) untuk isi yang boleh ada di
-berkas itu.
+Column, alih-alih menghentikan peluncur. [docs/THEMING.md](docs/THEMING.md) dan
+[docs/LAYOUTS.md](docs/LAYOUTS.md) (dalam bahasa Inggris) memuat setiap aturan dan isian beserta contohnya,
+serta cara menambahkan CSS dan skrip Anda sendiri.
 
 Tile peta datang dari berkas ketiga di folder itu, `tiles.json`, yang menyebut penyedia tile pilihan
 Anda, dengan kunci Anda sendiri bila perlu, atau tile yang Anda simpan di unit. Broady tidak membawa
@@ -174,7 +178,7 @@ ke SDK.
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 ./build.sh          # -> build/broady.apk
-./test.sh           # jalankan pemeriksaan string, unduh JUnit yang dipin, lalu jalankan uji unit
+./test.sh           # jalankan pemeriksaan string dan warna, unduh JUnit yang dipin, lalu jalankan uji unit
 ```
 
 `build.sh` menjalankan aapt2, javac, d8, zip, zipalign, dan apksigner langsung. Tanpa Gradle dan

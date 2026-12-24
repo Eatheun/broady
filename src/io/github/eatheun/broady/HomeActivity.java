@@ -89,8 +89,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      */
     private float topClear, bottomClear, contentEdge, off;
     private boolean right, atEnd;
-    /** Settings shows its Permissions page instead of its rows. */
-    boolean permissionsUp;
+    /** What Settings shows: its rows, or its Permissions or Layout page ({@link SettingsScreen}). */
+    int page = SettingsScreen.ROWS;
     /** A custom card file changed while another screen was up; rebuild Home when it comes back. */
     private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
@@ -315,17 +315,17 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     /**
-     * The light themes - beige normally, white with high contrast - have a light navigation bar, and the back, home
-     * and recents icons are white too, so they would vanish into it. Android 8.0 and up can draw dark icons on a
-     * light bar, which keeps the bar colour; older versions cannot, so there both light looks get the black bar that
-     * keeps the white icons readable. The dark themes keep the bar and icons they have, and the other system UI
-     * flags are left alone.
+     * The navigation bar takes the theme's window colour, and the back, home and recents icons are white, so they would
+     * vanish into a light one. Android 8.0 and up can draw dark icons on a light bar, which keeps the bar colour; older
+     * versions cannot, so there the bar is black, which keeps the white icons readable. A dark window colour keeps the
+     * bar and the white icons, by day too, and the other system UI flags are left alone. Whether the colour is light is
+     * read from its green, which carries most of a colour's brightness.
      */
     private void windowColors() {
-        boolean light = !Ui.dark;
+        boolean light = (Ui.WINDOW >> 8 & 0xFF) > 127;
         boolean canDarkenIcons = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
         getWindow().setBackgroundDrawable(new ColorDrawable(Ui.WINDOW));
-        getWindow().setNavigationBarColor(light && !canDarkenIcons ? 0xFF000000 : Ui.WINDOW);
+        getWindow().setNavigationBarColor(light && !canDarkenIcons ? getColor(android.R.color.black) : Ui.WINDOW);
         if (!canDarkenIcons) return;
         View decor = getWindow().getDecorView();
         int flags = decor.getSystemUiVisibility();
@@ -380,7 +380,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      */
     private void showSetup() {
         if (stage == null) return;
-        setup = new FirstRunCard(this, builtW, builtH, atEnd);
+        setup = new FirstRunCard(this);
         root.addView(setup);
         setup.refresh(grants);
     }
@@ -603,10 +603,29 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         rebuildSettings();
     }
 
-    /** Settings goes to its Permissions page, or back to its rows. */
-    void showPermissions(boolean up) {
-        permissionsUp = up;
+    /** Settings goes to one of its pages, or back to its rows. */
+    void showPage(int p) {
+        page = p;
         rebuildSettings();
+    }
+
+    /** The layout Home uses in the window as it is now, or null when none loads. */
+    LayoutFile layoutUsed() {
+        return Look.layout(this, builtW, builtH);
+    }
+
+    /** The picker for a Home layout, for the window as it is now. */
+    LayoutPicker layoutPicker() {
+        return new LayoutPicker(this, builtW, builtH, atEnd);
+    }
+
+    /**
+     * A layout picked on the first-run card or in Settings, as {@link Look#pick} takes it: every screen is laid out
+     * around its shell again.
+     */
+    void changeLayout(String pick) {
+        Look.pick(this, pick);
+        rebuild();
     }
 
     /** Drop Home for a setting only Home shows: it is built again now if it is up, else on the next visit. */
@@ -656,9 +675,9 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         long began = SystemClock.uptimeMillis();
         boolean opened = s == Shell.APPS && screen != s;
         if (s != Shell.APPS && apps != null) apps.hideKeyboard();
-        // Settings opens on its rows, so its Permissions page goes when it is left.
-        if (s != Shell.SETTINGS && permissionsUp) {
-            permissionsUp = false;
+        // Settings opens on its rows, so a page of it goes when it is left.
+        if (s != Shell.SETTINGS && page != SettingsScreen.ROWS) {
+            page = SettingsScreen.ROWS;
             dropSettings();
         }
         // Home carries its shell in its layout; the other screens carry the side shell.
@@ -747,7 +766,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     @Override public void onBackPressed() {
-        if (permissionsUp) showPermissions(false);
+        if (page != SettingsScreen.ROWS) showPage(SettingsScreen.ROWS);
         else if (screen != Shell.HOME) go(Shell.HOME);
     }
 

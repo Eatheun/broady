@@ -7,11 +7,11 @@ import java.util.Map;
 
 /**
  * A very small hand-written JSON reader: objects, arrays, strings, numbers, {@code true}, {@code false} and
- * {@code null}, and nothing else. It exists so {@code layout.json} can be read without a library, and this project
+ * {@code null}, and nothing else. It exists so a layout can be read without a library, and this project
  * uses no libraries.
  *
  * <p>{@link #parse} returns the root value, or {@code null} when the text is not well-formed JSON. A damaged file is
- * therefore simply not used and the caller keeps the built-in layout; nothing here can throw at a caller that has
+ * therefore simply not used and the caller uses the built-in fallback; nothing here can throw at a caller that has
  * not asked for a value. Numbers are read as {@link Double}, and trailing text after the root value is a failure, so
  * a file with two documents in it is rejected rather than half-read.
  */

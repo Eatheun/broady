@@ -22,6 +22,7 @@ import java.util.List;
 
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.cards.LevelSteps;
 import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.core.Env;
 
@@ -57,6 +58,10 @@ public class GenericUnit implements Unit {
             @Override public void set(float v) {
                 int idx = Math.round(v * am.getStreamMaxVolume(st));
                 if (idx != am.getStreamVolume(st)) am.setStreamVolume(st, idx, 0);
+            }
+
+            @Override public float stepSize() {
+                return LevelSteps.step(am.getStreamMaxVolume(st));
             }
 
             @Override public void release() { }
@@ -108,6 +113,10 @@ public class GenericUnit implements Unit {
                 } else {
                     window(val / 255f);
                 }
+            }
+
+            @Override public float stepSize() {
+                return LevelSteps.step(255);
             }
 
             private void window(float b) {

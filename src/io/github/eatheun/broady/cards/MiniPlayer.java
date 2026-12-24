@@ -3,7 +3,6 @@ package io.github.eatheun.broady.cards;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -54,12 +53,7 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
             art.setBackground(null);
             art.setImageBitmap(b);
         } else {
-            art.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, Ui.dark ? new int[] {0xFF5A5DA8, 0xFF25263F} : new int[] {0xFFF0D3A8, 0xFFC4936A}));
-            art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            int pad = Env.px(18);
-            art.setPadding(pad, pad, pad, pad);
-            art.setImageResource(R.drawable.ic_music);
-            art.setImageTintList(ColorStateList.valueOf(0xE6FFFFFF));
+            MediaCard.placeholderArt(art, 18);
         }
         String t = m.has() ? m.title() : null, a = m.has() ? m.artist() : null;
         Ui.textIn(title, t != null ? t : getContext().getString(R.string.media_nothing_playing), 24, TEXT_W);

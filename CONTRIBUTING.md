@@ -41,8 +41,8 @@ launcher. Use `DEVICE=<unit>:5555` when more than one ADB device is attached.
 That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-256, and runs every
 `*Test` class under `test/`. Test code lives outside `src/`, so it is never compiled into the APK, and
 CI fails if a test class does end up in there. The script needs `curl`, `sha256sum` and `python3`.
-Before the unit tests it runs the string checks: every translation must have the same keys and the
-same placeholders as the default.
+Before the unit tests it runs the string checks, that every translation has the same keys and the
+same placeholders as the default, and the colour check, that no colour is written in the code.
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
 turn instructions, GPS speed, the tile cache, the volume stepping, which unit a head unit is, the unit
@@ -58,7 +58,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 
 - Build the APK with a pinned JDK, build-tools and platform.
 - Run the unit tests and the string checks: a missing or extra translation key or different
-  placeholders fails the run.
+  placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`).
 - Fail if the APK contains any test class.
 - Take screenshots of the Home, All Apps and Settings screens in English, Indonesian, the
   right-to-left test language `ar-XB`, the dark theme, at the largest text size and in high contrast
@@ -69,17 +69,17 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   24 units, when Settings shows more than 8 rows before its Advanced switch or does not fit on one
   screen with it off, when the theme or Language buttons in Settings do not store and show the choice, or when
   the right-to-left layout is wrong. Fail too when Home does not follow a `layout.json` put in
-  Broady's folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
+  Broady's folder or a layout picked from its `layouts` folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
   throws, or does not stay up and usable with a custom card that is
   broken, throws or loops forever. Fail too when the Auto theme does not follow the sun at a geo fix,
   when Home does not come back the same after it was hidden behind another app, or when the map,
   given made-up tiles in Broady's folder through a `tiles.json`, draws a frame for a parked car's
   fixes that move it by under a pixel, or none for a move of a few pixels; the tiles are taken by day
-  and by night. Open each curated Home layout, Solid, Dock and Column, at 1280x720, 1280x672 and
-  1024x600, and fail when Home does not log the layout it should use there, or when two controls
+  and by night. Open each curated Home layout, Solid, Dock and Column, at 1280x720, by day and by
+  night, 1280x672 and 1024x600, and fail when Home does not log the layout it should use there, or when two controls
   partly overlap or leave the screen (`ci/check_overlap.py`). Check the sizes on Home again while
   `ci/simapp`, a test-only simulator, navigates and plays music. Then install the APK afresh, and fail
-  unless the first-run card comes up, its three one-tap grants and Done bring up a working Home, and
+  unless the first-run card comes up, a tap on each layout puts it on Home, its three one-tap grants and Done bring up a working Home, and
   a grant taken back brings the card back; the run logs the taps it took in Broady and in Android's
   own screens. Last, boot the emulator again with location off, and fail unless Home comes up drawing
   the map at the fix saved before.

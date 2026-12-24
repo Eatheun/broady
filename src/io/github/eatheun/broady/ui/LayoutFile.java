@@ -24,7 +24,7 @@ import io.github.eatheun.broady.cards.custom.CardFile;
  * its own minimum ({@link #min}): a layout that gives a card less room is not used on that screen. A {@code variants}
  * list may replace the shell, backdrop, panels and cards on narrower screens: the first variant whose {@code maxWidth}
  * the screen is no wider than is used instead. Other keys, such as {@code name} and {@code description}, are notes for
- * people; {@code name} goes to the log.
+ * people; {@code name} goes to the log, and is what the layout is called where the driver picks one ({@link #title}).
  *
  * <p><b>Format 1, absolute positions.</b> {@code "format": 1}, a {@code default} list of cards and, if it likes, a
  * {@code screens} list. Each screen is an object with a {@code width}, a {@code height} and its own {@code cards} list;
@@ -46,6 +46,9 @@ public final class LayoutFile {
     public static final int FORMAT = 1, GRID = 2;
     /** A layout file is refused from this size up, in bytes. */
     public static final int MAX_BYTES = 16 * 1024;
+
+    /** Where a user's own layouts are in Broady's folder: the one that wins over any pick, and the folder to pick from. */
+    public static final String OWN = "layout.json", FOLDER = "layouts/";
 
     /** The cards a format 1 layout can name. An unknown name rejects the file. */
     public static final String[] CARDS = {"map", "clock", "drive", "turn", "speed", "shortcuts", "media", "volume", "brightness"};
@@ -76,7 +79,7 @@ public final class LayoutFile {
      * the first n, 1 to 6.
      */
     public static final String[] ITEMS = {"home", "maps", "music", "apps", "settings", "clock", "weather", "volume",
-        "brightness", "links", "favourites"};
+        "brightness", "links", "favourites", "volume-down", "volume-up"};
     /**
      * One item's length along the shell; the clock's along a top or bottom shell and down a start one; the weather's
      * along a top or bottom shell; and the gap at the ends.
@@ -107,6 +110,22 @@ public final class LayoutFile {
         if (id == null || !id.startsWith(CUSTOM_PREFIX)) return null;
         String rest = id.substring(CUSTOM_PREFIX.length());
         return CardFile.isId(rest) ? rest : null;
+    }
+
+    /**
+     * Whether a saved pick is a file in {@link #FOLDER}: the folder and a plain file name ending in .json, so never a
+     * path that leaves the folder, and never the bare name a curated layout is saved as.
+     */
+    public static boolean inFolder(String pick) {
+        return pick.matches(FOLDER + "[^/]+\\.json");
+    }
+
+    /**
+     * What this layout, read from {@code from}, is called where the driver picks one: its own name, or its file's when
+     * it gives none. A {@link #OWN} always goes by its file name.
+     */
+    public String title(String from) {
+        return name == null || name.trim().isEmpty() || OWN.equals(from) ? from.substring(from.indexOf('/') + 1) : name;
     }
 
     /** The room a format 2 card needs, {width, height} in units, or null for a custom card, which needs none. */

@@ -34,8 +34,9 @@ import io.github.eatheun.broady.units.Units;
  * check counted, so the items never run past the shell. Buttons take the whole depth of the shell as their target.
  *
  * <p>The items are the menu (home, maps, music, apps, settings), the clock, the weather, the volume and brightness
- * levels, which open the step dialog, the WiFi and Bluetooth status, and favourites: the first shortcuts' apps. Every
- * item is one button long but the clock, the weather along the top or bottom, and the favourites.
+ * levels, which open the step dialog, a minus and a plus that move the volume one step for each tap, the WiFi and
+ * Bluetooth status, and favourites: the first shortcuts' apps. Every item is one button long but the clock, the weather
+ * along the top or bottom, and the favourites.
  */
 public final class Shell extends FrameLayout implements Loc.Listener, Apps.Listener, Runnable, View.OnClickListener,
         DialogInterface.OnDismissListener, SharedPreferences.OnSharedPreferenceChangeListener {
@@ -46,12 +47,15 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     public static final int HOME = 0, APPS = 1, SETTINGS = 2;
-    /** What a tap on a box does, kept as its tag: a screen, an app, a level, or the favourite at FAVOURITE + n. */
-    private static final int MAPS = 3, MUSIC = 4, VOLUME = 5, BRIGHTNESS = 6, FAVOURITE = 7;
+    /**
+     * What a tap on a box does, kept as its tag: a screen, an app, a level, a volume step, or the favourite at
+     * FAVOURITE + n.
+     */
+    private static final int MAPS = 3, MUSIC = 4, VOLUME = 5, BRIGHTNESS = 6, DOWN = 7, UP = 8, FAVOURITE = 9;
     /** The menu buttons, in the order of {@link LayoutFile#ITEMS}: what each does, its icon and its label. */
     private static final int[] DOES = {HOME, MAPS, MUSIC, APPS, SETTINGS};
     private static final int[] ICON = {R.drawable.ic_home, R.drawable.ic_pin, R.drawable.ic_music, R.drawable.ic_grid,
-        R.drawable.ic_gear};
+        R.drawable.ic_tune};
     private static final int[] LABEL = {R.string.nav_home, R.string.nav_maps, R.string.nav_music, R.string.nav_apps,
         R.string.nav_settings};
 
@@ -111,7 +115,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         }
         if (!menuBox.isEmpty()) {
             mark = new View(c);
-            mark.setBackground(Ui.glass(22, Ui.SELECT_T, Ui.SELECT_B));
+            mark.setBackground(Ui.surface(22, Ui.SELECT_T, Ui.SELECT_B));
             select(current);
         }
         if (weather != null) Weather.load(c);
@@ -125,6 +129,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
 
     private void item(String item, FrameLayout box, float len) {
         float w = wide ? len : depth, h = wide ? depth : len, mid = h / 2;
+        if (vol == null && item.startsWith("volume")) vol = Units.get(c).volume(c);
         int i = Arrays.asList(LayoutFile.ITEMS).indexOf(item);
         if (i >= 0 && i < DOES.length) {
             // A menu button: the whole box is the target, with the icon in the middle; the current screen's shows as
@@ -158,10 +163,14 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         } else if ("links".equals(item)) {
             wifi = Ui.add(box, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), w / 2 - 28, mid - 12, 24, 24);
             bt = Ui.add(box, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), w / 2 + 4, mid - 12, 24, 24);
+        } else if (item.startsWith("volume-")) {
+            boolean up = "volume-up".equals(item);
+            Ui.add(box, Ui.icon(c, up ? R.drawable.ic_add : R.drawable.ic_remove, Ui.TEXT2), (w - 28) / 2, (h - 28) / 2,
+                    28, 28);
+            tappable(box, c.getString(up ? R.string.cd_volume_up : R.string.cd_volume_down), up ? UP : DOWN);
         } else {
             boolean volume = "volume".equals(item);
-            if (volume) vol = Units.get(c).volume(c);
-            else bri = Units.get(c).brightness((Activity) c);
+            if (!volume) bri = Units.get(c).brightness((Activity) c);
             Ui.add(box, Ui.icon(c, volume ? R.drawable.ic_volume : R.drawable.ic_brightness, Ui.TEXT2), (w - 26) / 2,
                     mid - 26, 26, 26);
             TextView value = Ui.add(box, Ui.text(c, 24, Ui.medium, Ui.TEXT), 0, mid + 4, w, 32);
@@ -199,8 +208,16 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         if (does == MAPS) Menu.maps(c);
         else if (does == MUSIC) Menu.music(c);
         else if (does == VOLUME || does == BRIGHTNESS) open(does == VOLUME);
+        else if (does == DOWN || does == UP) step(does == UP);
         else if (does >= FAVOURITE) Apps.get(c).launch(c, Shortcuts.get(c, does - FAVOURITE));
         else nav.go(does);
+    }
+
+    /** Move the volume as a tap at that end of its slider does: one step from where it is, or is on its way to. */
+    private void step(boolean up) {
+        vol.set(LevelSteps.tap(vol.get(), up ? 1 : 0, vol.stepSize()));
+        vol.release();
+        showLevels();
     }
 
     private void open(boolean volume) {
@@ -221,8 +238,8 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     private void showLevels() {
-        if (vol != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, LayoutFile.SLOT);
-        if (bri != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, LayoutFile.SLOT);
+        if (volValue != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, LayoutFile.SLOT);
+        if (briValue != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, LayoutFile.SLOT);
     }
 
     /** Show the favourites: the app in each of the first shortcut slots, or nothing for an empty one. */

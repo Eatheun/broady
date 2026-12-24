@@ -125,7 +125,7 @@ public final class BroadyBridge {
         BridgeRules.Decision d = allow(CardPermissions.THEME);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
         return "{\"dark\":" + Ui.dark + ",\"setting\":" + json(Ui.themePref(activity))
-                + ",\"accent\":\"#" + String.format("%06X", Ui.ACCENT & 0xFFFFFF) + "\"}";
+                + ",\"accent\":\"#" + String.format("%06X", Ui.alpha(Ui.ACCENT, 0)) + "\"}";
     }
 
     // ---------- actions ----------

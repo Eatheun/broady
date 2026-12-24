@@ -121,11 +121,12 @@
     <string name="side_left">Kiri</string>
     <string name="side_right">Kanan</string>
     <string name="settings_theme_title">Tema</string>
+    <string name="settings_layout_title">Tata letak</string>
     <string name="settings_menu_pos_title">Posisi menu</string>
+    <string name="settings_menu_pos_desc">Untuk tata letak dengan bilah di sisi</string>
     <string name="settings_speedo_title">Speedometer</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
     <string name="firstrun_title">Siapkan Broady</string>
-    <string name="layout_standard">Standar</string>
     <string name="settings_make_home_title">Jadikan tampilan utama</string>
     <string name="settings_make_home_desc">Tampil tiap menyala. NWD perlu USB debugging aktif (tanpa komputer).</string>
     <string name="settings_location_title">Lokasi (GPS)</string>
@@ -163,6 +164,8 @@
     <string name="cd_pause">Jeda</string>
     <string name="cd_next">Berikutnya</string>
     <string name="cd_like">Suka</string>
+    <string name="cd_volume_down">Kecilkan volume</string>
+    <string name="cd_volume_up">Besarkan volume</string>
     <string name="cd_open_player">Buka pemutar</string>
 
     <!-- The unit report: the fixed list of fields it may name, and why a unit was picked -->

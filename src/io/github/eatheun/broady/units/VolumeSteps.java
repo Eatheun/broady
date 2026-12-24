@@ -51,6 +51,11 @@ public final class VolumeSteps {
         return waiting;
     }
 
+    /** The MCU value to show and to step from: the target while there is one, else {@code cur}, the value read now. */
+    public int level(int cur) {
+        return target >= 0 ? target : cur;
+    }
+
     /** Set the target MCU value. */
     public void setTarget(int t) {
         target = t;
