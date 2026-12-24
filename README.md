@@ -50,9 +50,11 @@ described under [Languages and accessibility](#languages-and-accessibility).
 All Apps and Settings carry the same shell, on the same edge with the same items, so there is one way
 around. Settings puts a shell on the start edge on the left or on the right.
 
-All Apps is a searchable list with All, Navigation, Media and System tabs, a paged 6x2 grid, a mini
-player, and a Manage menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
-an icon to add it to a shortcut, open its app info, or hide it.
+All Apps lists the apps A-Z in a paged 6x2 grid, with up to six apps you opened last on a row above.
+It has All, Navigation, Media and System tabs, a mini player, and a Manage menu that can sort by most
+opened instead and brings hidden apps back. Long-press an icon to add it to a shortcut, open its app
+info, or hide it. Search works only while GPS says the car stands still: it is off while the car
+moves and while the speed is unknown, as in a tunnel or with location off.
 
 Settings holds the theme: Light, Dark, or Auto, which is dark from sunset to sunrise at the last GPS
 position, worked out on the unit with no network, and from 18:00 to 06:00 until there is a position.

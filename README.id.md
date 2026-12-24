@@ -53,10 +53,12 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 Semua Aplikasi dan Pengaturan membawa bilah yang sama, di tepi yang sama dengan item yang sama, jadi
 hanya ada satu cara berpindah. Pengaturan meletakkan bilah di tepi awal di kiri atau kanan.
 
-Semua Aplikasi adalah daftar dengan pencarian, tab Semua, Navigasi, Media, dan Sistem, grid 6x2 yang
-bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau menurut paling sering
-dibuka serta mengembalikan aplikasi tersembunyi. Tekan lama sebuah ikon untuk menambahkannya ke
-pintasan, membuka info aplikasi, atau menyembunyikannya.
+Semua Aplikasi menampilkan aplikasi A-Z dalam grid 6x2 yang bisa digeser per halaman, dengan paling
+banyak enam aplikasi yang terakhir dibuka di baris atasnya. Ada tab Semua, Navigasi, Media, dan Sistem,
+mini player, dan menu Atur yang bisa mengurutkan menurut paling sering dibuka serta mengembalikan
+aplikasi tersembunyi. Tekan lama sebuah ikon untuk menambahkannya ke pintasan, membuka info aplikasi,
+atau menyembunyikannya. Pencarian hanya bisa dipakai selama GPS menyatakan mobil diam: pencarian mati
+selama mobil bergerak dan selama kecepatan tidak diketahui, misalnya di terowongan atau saat lokasi mati.
 
 Pengaturan memuat tema: Terang, Gelap, atau Otomatis, yang gelap dari matahari terbenam sampai
 terbit di posisi GPS terakhir, dihitung di headunit tanpa jaringan, dan dari pukul 18.00 sampai

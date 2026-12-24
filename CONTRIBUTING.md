@@ -92,6 +92,9 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   printed as report-only, because the emulator on GitHub's runners is too slow and noisy for a
   timing budget. Run it locally the same way, against a running emulator set up as the header of
   `ci/perf.sh` describes.
+- Check All Apps on an emulator of its own with `ci/drawer.sh`: print how long it takes to open, and
+  fail when a page is built before it is shown, when an app just opened does not lead the grid, or
+  when search takes text while the car moves or its speed is unknown.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The

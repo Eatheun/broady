@@ -1,0 +1,235 @@
+#!/bin/bash
+# Performance and safety checks for All Apps, the app drawer, on an Android 10 (API 29)
+# emulator at 1280x720, 160 dpi. Shell and adb only, about a minute once the emulator is up.
+#
+# Use: bash ci/drawer.sh
+#   Builds the APK first when build/broady.apk is missing, installs it, clears its data, closes
+#   the first-run card, then checks, in order:
+#     open time       median of 5 first visits, each in a new process, and of 5 second visits:
+#                     from the tap's handling to the first frame, the screen's building
+#                     included, from the "All Apps drawn" line Broady logs. Report-only: timing
+#                     on GitHub's runners is too noisy for a budget
+#     views           Broady's views with the first page open, and after a swipe to the second.
+#                     The second page's cells must appear only then, so an open that builds
+#                     hidden pages fails
+#     recent first    an app opened from the drawer must lead it on the next visit, on a row
+#                     above the A to Z part
+#     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
+#                     bring up no keyboard; with fixes that stand still it must take text; when
+#                     the car moves off, the keyboard and the text must go; and with location
+#                     off, so with no speed, it must be off again
+#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default). The script exits
+#   non-zero when a check fails or a measurement cannot be taken.
+#
+# The emulator must already be running, on an image that allows `adb root` (google_apis). It is
+# the setup ci/perf.sh uses; the two run in separate CI jobs, so neither changes the other's state.
+set -euo pipefail
+
+PKG=io.github.eatheun.broady
+ACT="$PKG/.HomeActivity"
+RUNS=5
+LAT=52.5163
+LON=13.3777
+
+HERE=$(dirname "$(readlink -f "$0")")
+ROOT=$(dirname "$HERE")
+OUT=${PERF_OUT:-$ROOT/perf-out}
+APK=$ROOT/build/broady.apk
+mkdir -p "$OUT"
+
+fail() { echo "FAILED: $*" >&2; exit 1; }
+log() { echo "== $*"; }
+label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png" || fail "could not take the screenshot $1"; }
+median() { sort -n "$1" | awk '{a[NR]=$1} END {if (NR == 0) exit 1; print a[int((NR + 1) / 2)]}'; }
+
+# Try a command up to 30 times, half a second apart.
+wait_for() {
+    for _ in $(seq 1 30); do
+        if "$@" >/dev/null 2>&1; then return 0; fi
+        sleep 0.5
+    done
+    return 1
+}
+
+# ---------- GPS ----------
+# A fix a second in the background until the next feed, at a speed in knots: 54 is about 100 km/h.
+FEED=
+stop_feed() {
+    if [ -n "$FEED" ]; then
+        kill "$FEED" 2>/dev/null || true
+        wait "$FEED" 2>/dev/null || true
+    fi
+    FEED=
+}
+feed() { # feed <knots>
+    stop_feed
+    (
+        while :; do
+            [ "$1" -eq 0 ] || LAT=$(awk -v a="$LAT" 'BEGIN { printf "%.6f", a + 0.00025 }')
+            adb emu geo fix "$LON" "$LAT" 40 8 "$1" >/dev/null || exit 1
+            sleep 1
+        done
+    ) &
+    FEED=$!
+}
+trap stop_feed EXIT
+
+# ---------- emulator ready ----------
+adb wait-for-device
+booted() { [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; }
+for _ in $(seq 1 20); do if wait_for booted; then break; fi; done
+booted || fail "the emulator did not finish booting"
+[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || fail "the device is not an emulator"
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+[ "$(adb shell id -u | tr -d '\r')" = 0 ] || fail "adb is not root; counting views needs it"
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 0
+adb shell wm size 1280x720
+adb shell wm density 160
+# The emulator has a hardware keyboard; show the one on screen as a head unit does.
+adb shell settings put secure show_ime_with_hard_keyboard 1
+
+# ---------- install ----------
+[ -f "$APK" ] || bash "$ROOT/build.sh" >/dev/null || fail "build.sh failed"
+adb install -r "$APK" >/dev/null || fail "could not install the APK"
+adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
+adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
+adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
+adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
+
+drawn() { adb logcat -d -s Broady:I | grep -qF "$1"; }
+new_process() {
+    adb shell am force-stop "$PKG"
+    adb logcat -c || adb logcat -c || fail "could not clear the log"
+    adb shell am start -W -n "$ACT" >/dev/null || fail "could not start $ACT"
+    wait_for drawn "Home drawn" || fail "Home was not drawn"
+}
+new_process
+wait_for python3 "$HERE/tapbytext.py" "$(label action_done)" --exact || fail "the first-run card could not be closed"
+sleep 1
+
+# The shell's two buttons, found once, so the timed taps wait for no view dump.
+where() { # where <string key>: tap that button and print where it is
+    python3 "$HERE/tapbytext.py" "$(label "$1")" --exact | sed -n 's/.* at \([0-9]* [0-9]*\)$/\1/p'
+}
+APPS_AT=$(where nav_apps) && [ -n "$APPS_AT" ] || fail "no All Apps button"
+sleep 1
+HOME_AT=$(where nav_home) && [ -n "$HOME_AT" ] || fail "no Home button"
+sleep 1
+
+# Open the drawer from Home and print the milliseconds Broady logs for it.
+open_drawer() {
+    adb logcat -c || adb logcat -c || fail "could not clear the log"
+    # shellcheck disable=SC2086
+    adb shell input tap $APPS_AT
+    wait_for drawn "All Apps drawn" || fail "All Apps was not drawn"
+    adb logcat -d -s Broady:I | tr -d '\r' | sed -n 's/.*All Apps drawn, ms: \([0-9][0-9]*\)$/\1/p' | head -1
+}
+go_home() {
+    # shellcheck disable=SC2086
+    adb shell input tap $HOME_AT
+    sleep 0.5
+}
+
+# ---------- open time ----------
+log "All Apps: $RUNS first and second visits"
+: > "$OUT/drawer-first.txt"
+: > "$OUT/drawer-again.txt"
+for _ in $(seq 1 "$RUNS"); do
+    new_process
+    sleep 1
+    open_drawer >> "$OUT/drawer-first.txt"
+    go_home
+    open_drawer >> "$OUT/drawer-again.txt"
+done
+first_ms=$(median "$OUT/drawer-first.txt") || fail "no open time"
+again_ms=$(median "$OUT/drawer-again.txt") || fail "no second open time"
+
+# ---------- views ----------
+# After a collection, which SIGUSR1 asks of an app's process, so dropped views do not count.
+views() { # views <out file>
+    adb shell "kill -10 \$(pidof $PKG)" || fail "Broady's process was not found"
+    sleep 1
+    adb shell dumpsys meminfo "$PKG" > "$OUT/$1"
+    awk '$1 == "Views:" {print $2; exit}' "$OUT/$1"
+}
+log "views with one page, then two"
+new_process
+sleep 1
+open_drawer >/dev/null
+sleep 1
+one=$(views drawer-page1.txt)
+shot drawer-page1
+adb shell input swipe 1000 430 300 430 200
+sleep 1
+two=$(views drawer-page2.txt)
+shot drawer-page2
+[ -n "$one" ] && [ -n "$two" ] || fail "no view count"
+# A cell is three views.
+[ "$two" -ge $((one + 3)) ] ||
+    fail "the second page added no cells ($one views, then $two): it was built before it was shown, or there is none"
+
+# ---------- recent apps first ----------
+log "an app opened from the drawer leads it"
+go_home
+open_drawer >/dev/null
+python3 "$HERE/tapbytext.py" Clock --exact || fail "no Clock app in the drawer"
+in_front() { adb shell dumpsys window | grep -F mCurrentFocus | grep -qF "$1"; }
+wait_for in_front deskclock || fail "the Clock app did not open"
+adb shell am start -W -n "$ACT" >/dev/null
+wait_for in_front "$PKG" || fail "Broady did not come back"
+sleep 1
+shot drawer-recent
+python3 - "$HERE" <<'PY' || fail "the app opened last does not lead the drawer"
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+at = {v["content-desc"]: v["bounds"] for v in nodes(dump()) if v["content-desc"]}
+clock, calendar = at["Clock"], at["Calendar"]
+print("Clock at %s, Calendar at %s" % (clock, calendar))
+sys.exit(not (clock[3] <= calendar[1] and clock[0] == calendar[0]))
+PY
+
+# ---------- search only while parked ----------
+keyboard() { adb shell dumpsys input_method | grep -q 'mInputShown=true'; }
+no_keyboard() { ! keyboard; }
+says() { python3 "$HERE/expecttext.py" "$(label "$1")"; }
+
+log "moving: search is off"
+feed 54
+sleep 3
+says apps_search_parked || fail "search is not off while the car moves"
+python3 "$HERE/tapbytext.py" "$(label apps_search_parked)" --exact
+sleep 2
+no_keyboard || fail "a tap on search brought up the keyboard while the car moves"
+shot drawer-moving
+
+log "parked: search takes text"
+feed 0
+wait_for says apps_search_hint || fail "search is not on while the car is parked"
+python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
+wait_for keyboard || fail "a tap on search brought up no keyboard while the car is parked"
+adb shell input text map
+wait_for python3 "$HERE/expecttext.py" map || fail "search took no text while the car is parked"
+shot drawer-parked
+
+log "moving off: the keyboard and the text go"
+feed 54
+wait_for no_keyboard || fail "the keyboard stayed up as the car moved off"
+wait_for says apps_search_parked || fail "search stayed on as the car moved off"
+
+log "speed unknown: search is off"
+feed 0
+wait_for says apps_search_hint || fail "search is not on again while the car is parked"
+stop_feed
+adb shell settings put secure location_mode 0
+wait_for says apps_search_parked || fail "search stayed on with no speed"
+adb shell settings put secure location_mode 3
+
+# ---------- verdict ----------
+echo "drawer_open_ms=$first_ms report-only"
+echo "drawer_reopen_ms=$again_ms report-only"
+echo "views_drawer=$one, $two after a swipe to the second page"
+echo "drawer: PASS"

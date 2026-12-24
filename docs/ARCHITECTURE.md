@@ -487,7 +487,8 @@ break and needs no device:
 - `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
   states show as playing.
-- `GpsSpeed` - when a fix counts as a speed.
+- `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
+- `AppOrder` - the order of All Apps: the apps opened last on a row of their own, then A to Z.
 - `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
   when a network comes up, age and disk trimming.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
