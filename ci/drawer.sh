@@ -125,13 +125,29 @@ sleep 1
 HOME_AT=$(where nav_home) && [ -n "$HOME_AT" ] || fail "no Home button"
 sleep 1
 
-# Open the drawer from Home and print the milliseconds Broady logs for it.
+# The newest "All Apps drawn" line, with its time and process, or empty.
+last_open() {
+    local lines
+    lines=$(adb logcat -d -s Broady:I | tr -d '\r') || return 1
+    grep 'All Apps drawn, ms: [0-9][0-9]*$' <<<"$lines" | tail -1 || true
+}
+# Open the drawer from Home and print the milliseconds Broady logs for it. Only a line newer than the last one
+# counts: clearing the log is not enough, as an old line can still be there and would be read a second time.
 open_drawer() {
-    adb logcat -c || adb logcat -c || fail "could not clear the log"
+    local before now
+    before=$(last_open) || fail "could not read the log"
     # shellcheck disable=SC2086
     adb shell input tap $APPS_AT
-    wait_for drawn "All Apps drawn" || fail "All Apps was not drawn"
-    adb logcat -d -s Broady:I | tr -d '\r' | sed -n 's/.*All Apps drawn, ms: \([0-9][0-9]*\)$/\1/p' | head -1
+    for _ in $(seq 1 30); do
+        now=$(last_open) || now=
+        if [ -n "$now" ] && [ "$now" != "$before" ]; then
+            echo "$now" >> "$OUT/drawer-log.txt"
+            echo "${now##*ms: }"
+            return 0
+        fi
+        sleep 0.5
+    done
+    fail "All Apps was not drawn"
 }
 go_home() {
     # shellcheck disable=SC2086
@@ -143,6 +159,7 @@ go_home() {
 log "All Apps: $RUNS first and second visits"
 : > "$OUT/drawer-first.txt"
 : > "$OUT/drawer-again.txt"
+: > "$OUT/drawer-log.txt"
 for _ in $(seq 1 "$RUNS"); do
     new_process
     wait_for python3 "$HERE/expecttext.py" Settings || fail "the app list did not load: Home shows no Settings shortcut"
@@ -185,12 +202,13 @@ clock_leads() { # clock_leads [text]: Clock has the first cell, before Calendar,
 import sys
 sys.path.insert(0, sys.argv[1])
 from tapbytext import dump, nodes
-def size(b):
-    return b[2] - b[0], b[3] - b[1]
+def cell(b):
+    # As big as Clock's cell, but for a pixel of rounding.
+    return abs(b[2] - b[0] - clock[2] + clock[0]) <= 2 and abs(b[3] - b[1] - clock[3] + clock[1]) <= 2
 described = [(v["content-desc"], v["bounds"]) for v in nodes(dump()) if v["content-desc"]]
 at = dict(described)
 clock, calendar = at["Clock"], at["Calendar"]
-cells = [(b[1], b[0], name) for name, b in described if size(b) == size(clock)]
+cells = [(b[1], b[0], name) for name, b in described if cell(b)]
 names = [name for _, _, name in sorted(cells)]
 print("Clock at %s, Calendar at %s, cells: %s" % (clock, calendar, ", ".join(names)))
 sys.exit(not (names[0] == "Clock" and clock[1] == calendar[1] and clock[0] < calendar[0]
