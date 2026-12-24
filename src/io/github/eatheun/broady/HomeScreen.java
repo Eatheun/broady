@@ -122,7 +122,7 @@ final class HomeScreen extends FrameLayout {
 
     /** Build one part of Home and place it; one that throws is left out, and the rest still go up. */
     private void put(String id, float x, float y, float w, float h) {
-        if (!watching && LayoutFile.isCustom(id)) {
+        if (!watching && LayoutFile.isCustom(id) && Ui.advanced(a)) {
             watching = true;
             CustomCards.startWatching(a);
         }

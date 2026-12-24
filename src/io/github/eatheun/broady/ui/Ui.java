@@ -224,6 +224,18 @@ public final class Ui {
         prefs(c).edit().putBoolean("highContrast", on).apply();
     }
 
+    /**
+     * The Advanced switch in Settings: custom cards, and the rows for them, developer mode and USB debugging. Off until
+     * it is switched on; {@code CustomCards.startup} settles where it starts.
+     */
+    public static boolean advanced(Context c) {
+        return Env.saved(c, "advanced", false);
+    }
+
+    public static void setAdvanced(Context c, boolean on) {
+        prefs(c).edit().putBoolean("advanced", on).apply();
+    }
+
     /** Reduced motion: no ripple or page animation. */
     public static boolean reducedMotion(Context c) {
         return Env.saved(c, "reducedMotion", false);

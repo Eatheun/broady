@@ -88,6 +88,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      */
     private float topClear, bottomClear, contentEdge, off;
     private boolean right, atEnd;
+    /** Settings shows its Permissions page instead of its rows. */
+    boolean permissionsUp;
     /** A custom card file changed while another screen was up; rebuild Home when it comes back. */
     private boolean customDirty;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
@@ -560,17 +562,32 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         go(screen);
     }
 
-    /** The show/hide speedometer choice from Settings. Only Home holds the speed panel, so only Home is built again. */
-    void changeSpeed(boolean show) {
-        if (show == Ui.showSpeed(this)) return;
+    /**
+     * The speedometer choice from Settings: shown in km/h or mph, or off, which keeps the unit chosen before. Only Home
+     * holds the speed panel, so only Home is built again.
+     */
+    void changeSpeed(boolean show, boolean kmh) {
         Ui.setShowSpeed(this, show);
+        if (show) Ui.setSpeedUnitKmh(this, kmh);
         rebuildHome();
     }
 
-    /** The speed unit choice from Settings: build Home again so the speedometer reads in the new unit. */
-    void changeSpeedUnit(boolean kmh) {
-        Ui.setSpeedUnitKmh(this, kmh);
-        rebuildHome();
+    /**
+     * The Advanced switch in Settings. Off, it ends developer mode, and Home is built without its custom cards; their
+     * files, approvals and settings stay for when it is on again.
+     */
+    void changeAdvanced(boolean on) {
+        if (on == Ui.advanced(this)) return;
+        Ui.setAdvanced(this, on);
+        if (!on) CustomCards.setDeveloperMode(false);
+        dropHome();
+        rebuildSideScreens();
+    }
+
+    /** Settings goes to its Permissions page, or back to its rows. */
+    void showPermissions(boolean up) {
+        permissionsUp = up;
+        rebuildSideScreens();
     }
 
     /** Drop Home for a setting only Home shows: it is built again now if it is up, else on the next visit. */
@@ -618,6 +635,12 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             return;
         }
         if (s != Shell.APPS && apps != null) apps.hideKeyboard();
+        // Settings opens on its rows, so its Permissions page goes when it is left.
+        if (s != Shell.SETTINGS && permissionsUp) {
+            permissionsUp = false;
+            if (settings != null) stage.removeView(settings);
+            settings = null;
+        }
         // Home carries its shell in its layout; the other screens carry the side shell.
         if (s == Shell.HOME) {
             if (home == null) customDirty = false;
@@ -703,7 +726,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     @Override public void onBackPressed() {
-        if (screen != Shell.HOME) go(Shell.HOME);
+        if (permissionsUp) showPermissions(false);
+        else if (screen != Shell.HOME) go(Shell.HOME);
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {

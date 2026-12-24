@@ -119,14 +119,9 @@
     <string name="theme_auto">Otomatis</string>
     <string name="side_left">Kiri</string>
     <string name="side_right">Kanan</string>
-    <string name="speed_show">Tampilkan</string>
-    <string name="speed_hide">Sembunyikan</string>
     <string name="settings_theme_title">Tema</string>
-    <string name="settings_theme_desc">Terang keemasan, gelap, atau otomatis (gelap saat malam).</string>
     <string name="settings_menu_pos_title">Posisi menu</string>
-    <string name="settings_menu_pos_desc">Sisi shell saat shell berada di sisi awal.</string>
     <string name="settings_speedo_title">Speedometer</string>
-    <string name="settings_speedo_desc">Sembunyikan bila mobil punya; info perjalanan mengisinya.</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
     <string name="firstrun_title">Siapkan Broady</string>
     <string name="layout_standard">Standar</string>
@@ -147,18 +142,15 @@
 
     <!-- Settings screen: language, units, accessibility -->
     <string name="settings_lang_title">Bahasa</string>
-    <string name="settings_lang_desc">Bahasa antarmuka. Ikuti headunit, atau pilih satu.</string>
     <string name="lang_follow">Ikuti headunit</string>
-    <string name="settings_speedunit_title">Satuan kecepatan</string>
-    <string name="settings_speedunit_desc">Kilometer atau mil per jam pada speedometer.</string>
     <string name="settings_textsize_title">Ukuran teks</string>
-    <string name="settings_textsize_desc">Besarkan teks di layar.</string>
     <string name="text_normal">Normal</string>
     <string name="text_large">Besar</string>
     <string name="settings_contrast_title">Kontras tinggi</string>
-    <string name="settings_contrast_desc">Warna dan teks lebih kuat untuk sinar matahari terang.</string>
     <string name="settings_motion_title">Kurangi gerakan</string>
-    <string name="settings_motion_desc">Matikan efek riak dan animasi halaman.</string>
+    <string name="settings_permissions_title">Izin</string>
+    <string name="settings_advanced_title">Lanjutan</string>
+    <string name="settings_advanced_desc">Kartu kustom, mode pengembang, debugging USB, dan laporan unit.</string>
 
     <!-- Content descriptions for controls that have no readable text -->
     <string name="cd_edit">Ubah</string>

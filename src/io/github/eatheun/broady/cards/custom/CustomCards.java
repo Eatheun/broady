@@ -17,8 +17,10 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Advanced;
 import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.ui.Look;
+import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.LocalAdb;
 
 /**
@@ -30,7 +32,8 @@ import io.github.eatheun.broady.units.LocalAdb;
  * fingerprint of the files that were approved, plus the recovery and developer-mode state.
  *
  * <p>Nothing here loads a web view. {@code HomeScreen} asks {@link #load} for a checked card and only then creates a
- * {@link CustomCard}, so a layout without a {@code custom:} card costs nothing. Developer mode is a process-wide flag
+ * {@link CustomCard}, so a layout without a {@code custom:} card costs nothing, and while the Advanced switch in
+ * Settings is off no card is read, watched or shown, whatever the layout names. Developer mode is a process-wide flag
  * that is never saved, so it is off again at every start.
  */
 public final class CustomCards {
@@ -115,9 +118,28 @@ public final class CustomCards {
     public static void startup(Context c) {
         markCrashes(c);
         SharedPreferences p = prefs(c);
+        settleAdvanced(c, p);
         Recovery.Start start = Recovery.atStart(p.getString(CRASHES, ""), System.currentTimeMillis());
         if (start.recovery) setRecovery(c, true);
         p.edit().putString(CRASHES, start.saved).apply();
+    }
+
+    /**
+     * The first start with the Advanced switch: save where it starts ({@link Advanced#startsOn}). Every earlier start
+     * saved something in {@code p} or in the {@code ui} preferences, so both are empty only after a fresh install. This
+     * must come before this start saves anything there.
+     */
+    private static void settleAdvanced(Context c, SharedPreferences p) {
+        SharedPreferences ui = Ui.prefs(c);
+        if (ui.contains("advanced")) return;
+        boolean approvals = false;
+        for (String key : p.getAll().keySet()) if (key.startsWith("appr:")) approvals = true;
+        File root = cardsRoot(c);
+        File[] folders = root == null ? null : root.listFiles(File::isDirectory);
+        boolean on = Advanced.startsOn(!p.getAll().isEmpty() || !ui.getAll().isEmpty(),
+                folders != null && folders.length > 0, approvals, recoveryOn(c), debuggingOn(c));
+        Ui.setAdvanced(c, on);
+        Log.i(TAG, "Advanced starts " + (on ? "on: this unit already uses something behind it" : "off"));
     }
 
     /**
@@ -178,13 +200,18 @@ public final class CustomCards {
     // ---------- loading ----------
 
     /**
-     * The checked card for {@code id}, or null when there is no such folder, recovery mode is on, the files are
+     * The checked card for {@code id}, or null when Advanced is off, which reads no file, there is no such folder,
+     * recovery mode is on, the files are
      * broken and there is no last working version to fall back to, or the version to show stopped responding. When a
      * new version is broken, the last working one is returned and a message says which file and line is wrong. A
      * card that loads here is not yet approved: {@link CustomCard} asks, and {@link #state} decides every call from
      * then on.
      */
     public static synchronized CardStore.Loaded load(Context c, String id) {
+        if (!Ui.advanced(c)) {
+            Log.i(TAG, "custom card " + id + " not loaded: Advanced is off");
+            return null;
+        }
         if (recoveryOn(c)) {
             Log.i(TAG, "custom card " + id + " not loaded: recovery mode is on");
             return null;
