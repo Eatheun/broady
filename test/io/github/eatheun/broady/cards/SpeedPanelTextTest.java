@@ -18,6 +18,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import io.github.eatheun.broady.core.NotifText;
+import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.TextFit;
 
 /**
@@ -27,7 +28,9 @@ import io.github.eatheun.broady.ui.TextFit;
  * it; the drive card's footer, 244 by 42 at the card's least width of 518; and the conditions in a top or bottom
  * shell, 134 by 32. While the navigation app says something about the trip, the speed card's hint makes room for it,
  * 106 by 106, and what does not fit a card is left out, but never the arrival time. At the large text size, 1.2 times
- * the normal one, the turn card's instruction, 178 by 58, and the distance over it, 178 wide, are held back to fit.
+ * the normal one, a box of two lines grows, and a text in it is held back only when it still does not fit: the turn
+ * card's instruction, 178 by 58, the drive card's, 196 by 58, and the speed card's destination. The distance over the
+ * turn card's instruction, 178 wide, is held back the same way.
  *
  * <p>The widths are the advance widths of Roboto Medium, the font Android 10 draws sans-serif-medium with, from the
  * hmtx table of Roboto-Medium.ttf in AOSP platform/external/roboto-fonts (android10-release): 2048 units to the em,
@@ -81,10 +84,29 @@ public class SpeedPanelTextTest {
 
     @Test public void theTurnCardShowsTheWholeInstructionAtTheLargeSize() {
         String text = "Turn right onto Example Street";
-        assertTrue("it is cut at the full large size", linesAt(SIZE * LARGE, text, 178) > linesIn(SIZE * LARGE, 58));
-        float size = TextFit.size(SIZE, LARGE, s -> linesAt(s, text, 178) <= linesIn(s, 58));
-        assertTrue("whole at " + size, linesAt(size, text, 178) <= linesIn(size, 58));
+        float box = grown(58);
+        assertTrue("it is cut at the full large size", linesAt(SIZE * LARGE, text, 178) > linesIn(SIZE * LARGE, box));
+        float size = sizeIn(text, 178, box);
+        assertTrue("whole at " + size, linesAt(size, text, 178) <= linesIn(size, box));
         assertTrue("larger than normal, at " + size, size > SIZE);
+    }
+
+    @Test public void aTextOfTwoLinesKeepsTheFullLargeSize() {
+        assertEquals("turn card", SIZE * LARGE, sizeIn("Turn left onto Elm Street", 178, grown(58)), 0);
+        float drive = new TurnBox(LayoutFile.min("drive")[1]).textH;
+        assertEquals("drive card", SIZE * LARGE, sizeIn("Turn left onto Elm Street", 196, grown(drive)), 0);
+        assertEquals("speed card", SIZE * LARGE, sizeIn("Allow access", 254 - 148, grown(86 - 28)), 0);
+    }
+
+    @Test public void theLowestDriveCardShowsTheWholeInstruction() {
+        float card = LayoutFile.min("drive")[1];
+        TurnBox box = new TurnBox(card);
+        assertTrue("two lines in " + box.textH,
+                linesAt(SIZE, "Turn right onto Example Street", 196) <= linesIn(SIZE, box.textH));
+        assertTrue("the instruction ends in the box", box.textY + box.textH <= box.h);
+        assertTrue("the distance starts in the box, at " + box.titleY, box.titleY >= 0);
+        assertTrue("the instruction is under the distance", box.titleY + TurnBox.TITLE_H <= box.textY);
+        assertTrue("the box ends over the footer", TurnBox.Y + box.h <= card - 74);
     }
 
     @Test public void theTurnCardTitleIsHeldBackOnlyWhenItIsTooWide() {
@@ -124,6 +146,17 @@ public class SpeedPanelTextTest {
     /** What a card shows of a trip text in a box of this size. */
     private static String trip(String text, float width, float height) {
         return NotifText.trip(text, t -> wrap(t, width).size() <= lines(height));
+    }
+
+    /** The height of a box of two lines placed this high, once it has grown for the large text size. */
+    private static float grown(float height) {
+        float size = SIZE * LARGE;
+        return TextFit.grow(height, -ASCENDER / UPEM * size, -DESCENDER / UPEM * size, 2, LARGE)[1];
+    }
+
+    /** The size a text is shown at in a box of this size, with the large text size chosen. */
+    private static float sizeIn(String text, float width, float height) {
+        return TextFit.size(SIZE, LARGE, s -> linesAt(s, text, width) <= linesIn(s, height));
     }
 
     /** How many lines a text of this size takes in a box of this width. */

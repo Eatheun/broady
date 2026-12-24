@@ -35,7 +35,7 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     private static final float TRIP_H = 106;
     private final SpeedGauge gauge;
     private final TextView place, hint;
-    private final float placeW, hintW;
+    private final float placeW, placeH, hintW;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean visible;
 
@@ -65,6 +65,7 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
         place.setSingleLine(false);
         place.setMaxLines(2);
         Ui.add(this, place, x + 26, PLACE_Y, placeW, PLACE_H);
+        placeH = Ui.boxH(place);
         place.getLayoutParams().height += Env.px(TRIP_H - PLACE_H);
         hintW = RIGHT - x;
         hint = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), x, 86, hintW, 48);
@@ -88,7 +89,7 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
             foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
             spoken = c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif);
         }
-        Ui.textIn(place, foot, 24, placeW, trip ? TRIP_H : PLACE_H);
+        Ui.textIn(place, foot, 24, placeW, trip ? Ui.boxH(place) : placeH);
         hint.setVisibility(trip ? GONE : VISIBLE);
         Ui.textIn(hint, c.getString(R.string.nav_hint), 24, hintW, 48);
         setContentDescription(spoken);

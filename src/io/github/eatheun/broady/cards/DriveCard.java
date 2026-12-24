@@ -29,7 +29,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     private final FrameLayout turnBox;
     private final ImageView turnIcon;
     private final TextView turnBig, turnSmall, footText;
-    private final float footW, turnSmallH;
+    private final float footW;
     /** The navigation panel: the map with the turn instruction, which is tapped to open the navigation app. */
     private final FrameLayout navPanel;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -64,17 +64,16 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         // The live map shows the theme's map colour until there is a position.
         navPanel.addView(new LiveMap(c), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        float boxH = Math.min(128, h - 94);
-        turnSmallH = boxH - 66;
-        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, 12, 300, boxH);
+        TurnBox turn = new TurnBox(h);
+        turnBox = Ui.add(navPanel, new FrameLayout(c), 12, TurnBox.Y, 300, turn.h);
         turnBox.setBackground(Ui.over(18));
         turnIcon = Ui.add(turnBox, new ImageView(c), 14, 19, 66, 66);
         turnIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        turnBig = Ui.add(turnBox, Ui.text(c, 30, Ui.bold, Ui.TEXT), 92, 14, 196, 36);
+        turnBig = Ui.add(turnBox, Ui.text(c, 30, Ui.bold, Ui.TEXT), 92, turn.titleY, 196, TurnBox.TITLE_H);
         turnSmall = Ui.text(c, 24, Ui.medium, Ui.TEXT);
         turnSmall.setSingleLine(false);
         turnSmall.setMaxLines(2);
-        Ui.add(turnBox, turnSmall, 92, 54, 196, turnSmallH);
+        Ui.add(turnBox, turnSmall, 92, turn.textY, 196, turn.textH);
 
         FrameLayout footer = Ui.add(navPanel, new FrameLayout(c), 12, h - 74, mapW - 24, 42);
         footer.setBackground(Ui.over(21));
@@ -101,7 +100,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             // The turn icon from Maps/Waze is tinted blue so it matches the theme.
             turnIcon.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
             Ui.textIn(turnBig, Nav.primary, 30, 196);
-            Ui.textIn(turnSmall, Nav.secondary != null ? Nav.secondary : "", 24, 196, turnSmallH);
+            Ui.textIn(turnSmall, Nav.secondary != null ? Nav.secondary : "", 24, 196, Ui.boxH(turnSmall));
             foot = Nav.footer != null ? NotifText.trip(Nav.footer, t -> Ui.fits(footText, t, 24, footW, 42))
                     : c.getString(R.string.nav_active_short);
             spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, c.getString(R.string.nav_active_footer));

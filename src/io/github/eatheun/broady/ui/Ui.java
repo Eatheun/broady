@@ -341,15 +341,17 @@ public final class Ui {
         if (fontScale > 1f && v instanceof TextView) {
             TextView t = (TextView) v;
             Paint.FontMetrics m = t.getPaint().getFontMetrics();
-            float need = (m.descent - m.ascent) * t.getMaxLines() / Env.s + 1;
-            if (need > h) {
-                float lift = (need - m.descent / Env.s) * (1 - 1 / fontScale);
-                y -= lift;
-                h = Math.max(h + lift, need);
-            }
+            float[] box = TextFit.grow(h, m.ascent / Env.s, m.descent / Env.s, t.getMaxLines(), fontScale);
+            y -= box[0];
+            h = box[1];
         }
         parent.addView(v, at(x, y, w, h));
         return v;
+    }
+
+    /** The height in design units of the box {@link #add} gave a view, with what it grew for a larger text size. */
+    public static float boxH(View v) {
+        return v.getLayoutParams().height / Env.s;
     }
 
     /** The width of a one-line text in design units. */
@@ -369,14 +371,16 @@ public final class Ui {
     /**
      * Show a text of the given size wrapped onto as many lines as fit in a box w by h; a larger text size is held back
      * as far as needed for all of it to fit. A text that does not fit even at the normal size ends in an ellipsis.
+     * For a text already placed, h is the room in the box it really has: {@link #boxH}.
      */
     public static void textIn(TextView t, String text, float size, float w, float h) {
+        int room = Env.px(h);
         t.setText(text);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, TextFit.size(pxf(size), fontScale, px -> {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-            return height(text, t.getPaint(), w) <= pxf(h);
+            return height(text, t.getPaint(), w) <= room;
         }));
-        t.setMaxLines(Math.max(1, (int) (pxf(h) / t.getLineHeight())));
+        t.setMaxLines(Math.max(1, room / t.getLineHeight()));
     }
 
     /** Whether a text of the given size, in the font of t, wraps into a box w by h at the normal text size. */
