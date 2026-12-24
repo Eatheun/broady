@@ -110,8 +110,10 @@ is on; the theme file is the only place the look is defined, and `ci/check_colou
 when they are built, which is why changing the theme means rebuilding the interface rather than
 repainting it. The surfaces and ripples are all built in `Ui`, so a card is a
 layout plus a few `Ui` calls. A surface whose top and bottom colours are the same, as all are in the built-in
-look, is filled plainly, with no gradient. The icons are one set of vector line icons in `res/drawable`, 2 wide on a
-24x24 grid and tinted with the theme's colours; `WeatherIcon` draws its shapes the same way.
+look, is filled plainly, with no gradient. The interface's icons are vectors in `res/drawable`, on a 24x24 grid and
+tinted with the theme's colours. They are lines 2 wide, with these exceptions: pause is a line 3.2 wide, play, next
+and previous are filled as well as outlined, and the Bluetooth mark is a filled shape with no outline. `WeatherIcon`
+draws its shapes as lines 2 wide on the same grid.
 
 The whole-screen background is the theme's `window` colour, set as the window background by
 `HomeActivity.windowColors()`: no bitmap is drawn behind the screens. Where a map has no tiles

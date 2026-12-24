@@ -203,7 +203,8 @@ A few things to keep in mind:
 - Aim for a contrast of 4.5 to 1 between `text`, `text-2` and the surfaces under them, and look at the night colours
   in the dark, not on a desk.
 - Opaque colours cost nothing extra. A translucent card makes the unit draw the map under it as well.
-- Icons have no colour of their own. They are one set of line icons, drawn in the colour of the text they go with.
+- Icons have no colour of their own. Most are line icons and a few are filled, all drawn in the colour of the text they
+  go with.
 - The icons of other apps, album covers and the turn arrow a map app sends are theirs; the turn arrow is tinted with
   `accent`.
 
