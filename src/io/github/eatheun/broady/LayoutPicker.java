@@ -101,9 +101,10 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
     }
 
     /**
-     * The next tile, a layout drawn to scale and in Home's order: the map in the map colour, the panels and shell in
-     * their colours, every other card as a card, mirrored when Home is. A format 2 layout fills the screen; a format 1
-     * layout, the stage, under the shell Home puts across its top.
+     * The next tile, a layout drawn to scale and in Home's order: the map and the panels in their colours, and the shell
+     * and every other card in theirs by day. By night those are nearly the map's, so both are drawn in the faintest text
+     * colour, which stands out from it. The drawing is mirrored when Home is. A format 2 layout fills the screen; a
+     * format 1 layout, the stage, under the shell Home puts across its top.
      */
     private View tile(LayoutFile f, String pick) {
         boolean grid = f.format == LayoutFile.GRID, used = pick.equals(Look.used());
@@ -119,13 +120,14 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
         preview.setBackground(Ui.round(Ui.WINDOW, 8));
         Ui.clip(preview, 8);
         float mirror = f.mirrored(menuAtEnd) ? Ui.screenW : 0;
+        int card = Ui.dark ? Ui.TEXT3 : Ui.CARD_T, shell = Ui.dark ? Ui.TEXT3 : Ui.SIDE_A;
         if (grid) {
             if (f.map) box(preview, f.area, k, mirror, Ui.MAP);
             for (LayoutFile.Card c : f.panels) box(preview, c, k, mirror, Ui.WINDOW);
         }
-        for (LayoutFile.Card c : f.cards()) box(preview, c, k, mirror, "map".equals(c.id) ? Ui.MAP : Ui.CARD_T);
-        if (grid) box(preview, f.shell, k, mirror, Ui.SIDE_A);
-        else Ui.add(preview, new View(act), 0, 0, PREVIEW_W, LayoutFile.TOP_DEPTH * k).setBackgroundColor(Ui.SIDE_A);
+        for (LayoutFile.Card c : f.cards()) box(preview, c, k, mirror, "map".equals(c.id) ? Ui.MAP : card);
+        if (grid) box(preview, f.shell, k, mirror, shell);
+        else Ui.add(preview, new View(act), 0, 0, PREVIEW_W, LayoutFile.TOP_DEPTH * k).setBackgroundColor(shell);
         TextView t = Ui.add(tile, Ui.text(act, 24, Ui.medium, used ? Ui.ON_ACCENT : Ui.TEXT), 8, ph + 14, PREVIEW_W, 32);
         t.setGravity(Gravity.CENTER);
         Ui.textIn(t, name, 24, PREVIEW_W);
