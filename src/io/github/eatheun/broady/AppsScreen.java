@@ -201,7 +201,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     /** Every 2 s while shown: fixes can stop arriving, as in a tunnel, and then nothing says the car is parked. */
     @Override public void run() {
         onLocation(null);
-        if (visible) postDelayed(this, 2000);
+        postDelayed(this, 2000);
     }
 
     /** The first frame of a visit logs how long the visit took to show; CI times it. */
@@ -315,12 +315,13 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
         if (v == visible) return;
-        visible = v;
         if (v) {
             Loc.get(getContext()).add(this);
-            run();
+            visible = true;
+            postDelayed(this, 2000);
             refilter(true);
         } else {
+            visible = false;
             removeCallbacks(this);
             Loc.get(getContext()).remove(this);
         }

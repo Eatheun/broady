@@ -96,9 +96,9 @@ public final class AppGrid extends FrameLayout {
         if (pageListener != null) pageListener.onPage(page, pages);
     }
 
-    /** Give a page its cells as it comes into view, unless it has them or is one past the last. */
+    /** Give a page its cells as it comes into view, unless it has them or is past the last. */
     private void buildPage(int p) {
-        if (p == pages || built[p]) return;
+        if (p >= pages || built[p]) return;
         built[p] = true;
         for (int i = p * PER; i < Math.min(apps.size(), (p + 1) * PER); i++) {
             strip.addView(cell(apps.get(i)),
