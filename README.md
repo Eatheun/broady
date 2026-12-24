@@ -139,18 +139,19 @@ and scaled by `Env.px()` to fit.
 | Units running NWD K2401 firmware | The firmware the head-unit-specific code was written for. It is the only one with special handling today. |
 | Any other Android head unit | Nothing unit-specific applies, so it gets the generic Android paths: the standard Home app choice and the standard Android volume. Not tested yet. |
 
-These reports were made for GoldenDash, before the fork. Broady itself has not been tested on these
-units yet:
+Broady itself has been tried on one head unit so far, the first row below. The other reports were
+made for GoldenDash, before the fork:
 
-| Unit | Report for GoldenDash |
-|---|---|
-| Audioteq AQ-A9 (NWD K2401) | Home, player, turn hints and brightness tested. Volume not tested. |
-| Peerless AI Box (Cello Audio) | Reported working by a user. |
+| Unit | Tried with | Report |
+|---|---|---|
+| NWD K2401, 1280x720 | Broady 0.3.0, 2026-12-25 | Home, All Apps and Settings open, brightness changes the screen, and Home brings Broady back from another app. The new volume request is not tested on the unit yet. |
+| Audioteq AQ-A9 (NWD K2401) | GoldenDash | Home, player, turn hints and brightness tested. Volume not tested. |
+| Peerless AI Box (Cello Audio) | GoldenDash | Reported working by a user. |
 
 The NWD handling covers two things: choosing the launcher at boot and setting the unit's real
-volume through the firmware's own volume request (not tested on the unit yet). Unit-specific
-code lives in one package, `units`, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) says where
-each part is; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) is the guide for another unit.
+volume through the firmware's own volume request. Unit-specific code lives in one package, `units`,
+and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) says where each part is;
+[docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) is the guide for another unit.
 
 Reports from other head units are welcome. Settings, Advanced has a "Copy unit report" button that puts a plain
 summary of the head unit on the clipboard, with no location, accounts or network details in it.

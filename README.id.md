@@ -150,19 +150,19 @@ untuk 1280x720 unit dan diskalakan oleh `Env.px()` agar muat.
 | Unit dengan firmware NWD K2401 | Firmware tempat kode khusus head unit ditulis. Satu-satunya yang punya penanganan khusus saat ini. |
 | Head unit Android lain | Tidak ada kode khusus unit yang berlaku, jadi ia mendapat jalur Android generik: pilihan Home app standar dan volume Android standar. Belum diuji. |
 
-Semua laporan ini dibuat untuk GoldenDash, sebelum fork. Broady sendiri belum diuji di unit-unit
-ini:
+Broady sendiri sejauh ini sudah dicoba di satu head unit, yaitu baris pertama di bawah. Laporan
+lainnya dibuat untuk GoldenDash, sebelum fork:
 
-| Unit | Laporan untuk GoldenDash |
-|---|---|
-| Audioteq AQ-A9 (NWD K2401) | Home, pemutar, petunjuk belokan, dan kecerahan diuji. Volume belum diuji. |
-| Peerless AI Box (Cello Audio) | Dilaporkan berfungsi oleh pengguna. |
+| Unit | Dicoba dengan | Laporan |
+|---|---|---|
+| NWD K2401, 1280x720 | Broady 0.3.0, 2026-12-25 | Home, Semua Aplikasi, dan Pengaturan terbuka, kecerahan mengubah layar, dan Home membawa kembali Broady dari aplikasi lain. Permintaan volume yang baru belum diuji di unitnya. |
+| Audioteq AQ-A9 (NWD K2401) | GoldenDash | Home, pemutar, petunjuk belokan, dan kecerahan diuji. Volume belum diuji. |
+| Peerless AI Box (Cello Audio) | GoldenDash | Dilaporkan berfungsi oleh pengguna. |
 
 Penanganan NWD mencakup dua hal: memilih launcher saat boot dan mengatur volume asli unit
-lewat permintaan volume milik firmware (belum diuji di unitnya). Kode khusus head unit
-berada di satu paket, `units`, dan [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) menyebut di
-mana masing-masing bagian berada; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) adalah panduan untuk
-unit lain.
+lewat permintaan volume milik firmware. Kode khusus head unit berada di satu paket, `units`, dan
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) menyebut di mana masing-masing bagian berada;
+[docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) adalah panduan untuk unit lain.
 
 Laporan dari head unit lain diterima. Pengaturan, Lanjutan punya tombol "Salin laporan unit" yang menaruh
 ringkasan headunit sebagai teks biasa di papan klip, tanpa lokasi, akun, atau detail jaringan di
