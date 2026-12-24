@@ -44,11 +44,11 @@ fi
 rm -rf build
 mkdir -p build/classes build/dex build/gen
 
-# The theme goes in without its comments, which are for whoever reads the source, and the theme and the layouts
-# without their indentation: about 1 KB smaller.
+# The theme goes in without its comments and the layouts without their descriptions, which are for whoever reads the
+# source, the theme without its indentation and the layouts without theirs and their line breaks: about 1 KB smaller.
 cp -R res build/res
 sed -e '/^ *\/\*.*\*\/ *$/d' -e '/^ *\/\*/,/\*\/ *$/d' -e 's/^ *//' res/raw/theme.css > build/res/raw/theme.css
-for f in res/raw/*.json; do sed 's/^ *//' "$f" > "build/$f"; done
+for f in res/raw/*.json; do sed -e '/^ *"description":/d' -e 's/^ *//' "$f" | tr -d '\n' > "build/$f"; done
 "$BT/aapt2" compile --dir build/res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
     --min-sdk-version 24 --target-sdk-version 29 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \

@@ -13,8 +13,13 @@ blueprint. Format 1, with fixed positions, still works and is [at the end](#form
 | Column | [`res/raw/column.json`](../res/raw/column.json) | Down the driver's side | Drive and media in a solid panel, and a map nothing covers. The fallback. |
 
 Pick one on the first-run card, or later in Settings, Layout. Each is offered with a small drawing of it, and only when
-it fits the screen: at 1024x600 that is Column alone. Layouts of [your own](#use-your-own) come after them. The bar is
-the same on Home, All Apps and Settings.
+it fits the screen. Layouts of [your own](#use-your-own) come after them. The bar is the same on Home, All Apps and
+Settings.
+
+Each has a [variant](#variants) for small screens, so all three fit 1024x600 units. Solid keeps its four cards there, with
+the shortcuts below the turn and the speed below the player. Dock's bar shows three favourite apps there, not four. In
+both, the player is under 260 units high, so it leaves out the cover and the times. On a screen more than 1134 units
+wide, Solid needs 640 units of height.
 
 ## Use your own
 
@@ -266,7 +271,8 @@ Settings; the log says that too.
 A layout for your own unit goes in [the folder](#use-your-own). One that should ship for everyone is a pull request, and
 still needs no drawing code:
 
-1. Add the file to `res/raw/`, with a `name`.
+1. Add the file to `res/raw/`, with a `name`. A `description` needs a line of its own, with another field after it:
+   `build.sh` leaves that line out of the APK.
 2. Add it to `CURATED` and `CURATED_RAW` in `ui/Look.java`, which is the list the picker offers. The first is the default.
    The picker shows three on the first-run card, and is swiped sideways for more.
 3. Add it to the sizes `BlueprintTest` checks, and to the curated layouts in `ci/screenshots.sh`, so every pull request

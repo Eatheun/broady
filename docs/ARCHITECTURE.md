@@ -189,8 +189,9 @@ file, and so does, for the variant the window uses, a card given less room than 
 items longer than the shell. A refused layout is logged with the reason (tag `Broady`, `adb logcat -s Broady`), and
 every layout used is logged with its name, its variant (0 for none) and the window size in units. Column loads on
 every screen of 1024x600 units or more, which `BlueprintTest` checks; below 1200 units wide it switches to its
-variant. Format 1, absolute positions on the 1280x720 stage under a shell across the top that holds design A's menu, is
-still read.
+variant. Solid and Dock switch to theirs only where the layout itself no longer fits, at 1134 and 1083 units wide.
+Format 1, absolute positions on the 1280x720 stage under a shell across the top that holds design A's menu, is still
+read.
 
 A card that is named but throws while it is built, attached or measured, or while Home draws it, is
 left out and the rest are still placed. A card that throws later, when it redraws itself alone, is
@@ -446,8 +447,9 @@ break and needs no device:
   card with its size, that their worked examples read, and that the window's first colour is the day `window`.
 - `Blueprint` - the format 2 layout checker: the grid, the shell, the panels, the card minimums, the
   variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
-  1024x600, with none of them overlapping at any size; the built-in fallback on every screen from
-  1024x600 to 2560x1600; and which saved picks are a file in the `layouts` folder.
+  1024x600, with none of them overlapping at any size; that Solid and Dock use their variant only where
+  the layout itself no longer fits, and leave the car on the map in sight at 1024x600; the built-in fallback
+  on every screen from 1024x600 to 2560x1600; and which saved picks are a file in the `layouts` folder.
 - `Advanced` - where the Advanced switch starts: off, but on after an update for a unit that already has a
   card folder or an approved card.
 - `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
@@ -461,7 +463,8 @@ break and needs no device:
   (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows, and
   that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
-  fit it, and that common app names are whole at the card's width in Solid, and the shorter ones at its least width.
+  fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
+  shorter ones at its least width.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
@@ -476,8 +479,9 @@ right-to-left test language, the dark theme, at the largest text size and in hig
 checks that fail on a missing translation or a control without a spoken description, not by unit tests.
 Home, in each of those passes and under each curated layout below, must log that it passed the size
 check (`HomeSizeCheck`), which walks Home's view tree each time it is laid out and fails on a clickable
-under 76 units or text under 24. It must pass too under each curated layout while `ci/simapp` navigates and
-plays music, with the turn instruction and the player's like button among what the check judged.
+under 76 units or text under 24. It must pass too under each curated layout, and under Solid and Dock at
+1024x600, while `ci/simapp` navigates and plays music, with the turn instruction and the player's like
+button among what the check judged.
 The same run puts look files in Broady's folder: a layout of its own, which Home must follow; a broken
 theme and a broken layout, with which Home must still open with the built-in theme and the built-in
 fallback layout; a layout in the `layouts` folder, which a tap in Settings must put on Home and save, and Column must
@@ -500,13 +504,15 @@ made-up tiles in Broady's folder with a `tiles.json` naming them (`ci/maptiles.p
 used), and takes Home with them by day and by night; then the map must draw no frame for 16 fixes
 that move it by under a pixel, and must draw again for a move of about 11 m. It then opens each curated
 layout, Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
-1280x720 with it, a 1280x672 window: Home must log the layout it used, or why it fell back to Column,
+1280x720 with it, a 1280x672 window: Home must log the layout it used and its variant,
 and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). At 1280x720 it takes each by
-night too, and All Apps with its shell by day and by night. It opens the shortcuts
-card at 1024x600 with five shortcuts saved: the card must show the first four and not the fifth, the
-favourites in its shell the same four in the same order, and those saved must not change. Then it installs
+night too, and All Apps with its shell by day and by night. At 1024x600 it takes Solid and Dock by night too, and the
+Layout page, which must offer all three, by day and by night. It opens Solid there with five shortcuts saved, and a
+layout of its own with the shortcuts card and favourites, at both text sizes: the card must show the first four and not
+the fifth, the favourites the same four in the same order, and those saved must not change. Then it installs
 the APK afresh and goes through the first-run card as a driver would: the card must come up, a tap on
-each curated layout must put it on Home, its three one-tap grants, each with Android's own confirmation, and Done must bring up a working Home, and a
+each curated layout must put it on Home, the card must offer all three at 1024x600 too, its three one-tap grants,
+each with Android's own confirmation, and Done must bring up a working Home, and a
 grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's
 own screens. Last, Broady, now the home screen, gets a fix, location goes off and the emulator boots
 again: the Home it comes up on must start from the saved fix and draw the map at that position.

@@ -33,8 +33,6 @@ import io.github.eatheun.broady.ui.Ui;
  */
 public final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     private static final int ZOOM = 16, TILE = 256;
-    /** The car position in the box (a fraction of width/height, from the start edge): slightly low and away from the instruction box. */
-    private static final float CAR_X = 0.62f, CAR_Y = 0.56f;
     /** With {@code adb shell setprop log.tag.BroadyMap DEBUG} before Broady starts, each map frame is logged; CI counts them. */
     private static final String TRACE = "BroadyMap";
     private static final boolean TRACING = Log.isLoggable(TRACE, Log.DEBUG);
@@ -98,7 +96,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
         if (TRACING) Log.d(TRACE, hasFix ? "map drawn at a position" : "map drawn with no position");
         if (!hasFix) return;
         float w = getWidth(), h = getHeight(), ts = Ui.pxf(TILE);
-        float cx = w * (Ui.layoutRtl ? 1 - CAR_X : CAR_X), cy = h * CAR_Y;
+        float cx = w * (Ui.layoutRtl ? 1 - MapRules.CAR_X : MapRules.CAR_X), cy = h * MapRules.CAR_Y;
 
         if (tiles != null) {
             int n = 1 << ZOOM;
@@ -118,7 +116,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
 
         // The car marker: a blue circle with a white edge and an arrow for the direction of travel.
         c.drawCircle(cx, cy, Ui.pxf(24), halo);
-        c.drawCircle(cx, cy, Ui.pxf(14), ring);
+        c.drawCircle(cx, cy, Ui.pxf(MapRules.CAR_RADIUS), ring);
         c.drawCircle(cx, cy, Ui.pxf(11), dot);
         if (hasBearing) {
             float r = Ui.pxf(7);

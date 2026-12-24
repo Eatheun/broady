@@ -1,11 +1,15 @@
 package io.github.eatheun.broady.core;
 
 /**
- * The map's rules, pure with no Android so they are tested without a device: where a position falls on the map, when
- * it has moved far enough to draw again, when a fix is worth saving for the next start, and the muted colours tiles
- * are drawn in. {@code LiveMap} draws the map, and {@link Loc} saves the fix.
+ * The map's rules, pure with no Android so they are tested without a device: where the car is drawn, where a position
+ * falls on the map, when it has moved far enough to draw again, when a fix is worth saving for the next start, and the
+ * muted colours tiles are drawn in. {@code LiveMap} draws the map, and {@link Loc} saves the fix.
  */
 public final class MapRules {
+    /** The car position in the box (a fraction of width/height, from the start edge): slightly low and away from the instruction box. */
+    public static final float CAR_X = 0.62f, CAR_Y = 0.56f;
+    /** The radius of the car marker with its white edge, in units. */
+    public static final float CAR_RADIUS = 14;
     /** A new fix is saved once it is this far from the saved one, and no sooner than this after the last save. */
     static final double SAVE_METRES = 50;
     static final long SAVE_MS = 30_000L;

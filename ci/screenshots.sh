@@ -43,16 +43,18 @@
 #
 # Then the curated layouts, Solid, Dock and Column, picked as Settings saves it, each at 1280x720 and
 # 1024x600 with the navigation bar hidden and at 1280x720 with it, a 1280x672 window, by day and at
-# 1280x720 by night too, with All Apps: Home must log the
-# layout it used, or why it fell back to Column, and no two controls may partly overlap
-# or leave the screen (ci/check_overlap.py). Then the shortcuts card at 1024x600, with five
-# shortcuts saved, at both text sizes: it must show the first four and not the fifth, and what
-# is saved must not change. Then Home under each curated layout while ci/simapp navigates
-# and plays music, so the size lint judges the turn panels and the like button too.
+# 1280x720 by night too, with All Apps; Solid and Dock also by night at 1024x600: Home must log the
+# layout it used and its variant, and no two controls may partly overlap or leave the screen
+# (ci/check_overlap.py). At 1024x600 the Layout page must offer all three. Then the shortcuts card
+# there, in Solid and in a layout of one's own that has favourites too, with five shortcuts saved, at
+# both text sizes: it must show the first four and not the fifth, the favourites must be the same
+# four, and what is saved must not change. Then Home under each curated layout, and under Solid and
+# Dock at 1024x600 too, while ci/simapp navigates and plays music, so the size lint judges the turn
+# panels and the like button too.
 #
 # Finally, a fresh install: the first-run card must come up, one tap each in it must make
 # Broady the home screen, allow location and allow notification access, a tap on each curated
-# layout must put it on Home, Done must bring up Home, and a grant taken back must bring the card back. Advanced must start off. The run logs the taps it took
+# layout must put it on Home, the card must offer all three at 1024x600 too, Done must bring up Home, and a grant taken back must bring the card back. Advanced must start off. The run logs the taps it took
 # in Broady and in Android's own screens. After that the emulator boots again with location
 # off, and Home, which Broady now is, must show the position saved before the boot.
 #
@@ -969,9 +971,9 @@ apply_prefs lang=en
 # 1280x720 and 1024x600 with the navigation bar hidden, so the window is the whole screen
 # (Broady is preconfirmed, so Android's immersive-mode confirmation does not cover it),
 # and of 1280x720 with the bar, a 1280x672 window. At 160 dpi a unit is a pixel. Home logs
-# the layout it used, its variant and the size in units; at 1024x600 Solid and Dock do not
-# fit, so Home logs why and uses the built-in fallback, Column, in its small-screen variant.
-# At 1280x720 each is shown by night too, and All Apps with its shell by day and by night.
+# the layout it used, its variant and the size in units; at 1024x600 that is the small-screen
+# variant of each. At 1280x720 each is shown by night too, and All Apps with its shell by day
+# and by night; at 1024x600 Solid and Dock are, and the Layout page, which must offer all three.
 # The screen size and the bar are put back after, for the fresh install.
 log "the curated layouts at the plan's sizes"
 STRINGS=$EN
@@ -1035,16 +1037,33 @@ for layout in "solid yes Solid" "dock no Dock" "column no Column"; do
     shot "layout-$1-day-apps" tab_nav
 done
 screen_size 1024 600 nobar
-FALLBACK="Home layout Column, variant 1, at 1024x600 units, from the built-in fallback"
-layout_shot solid-1024x600 solid 1024 600 no "the built-in solid.json is not used at 1024x600 units: it gives turn " "$FALLBACK"
-layout_shot dock-1024x600 dock 1024 600 no "the built-in dock.json is not used at 1024x600 units: it gives drive " "$FALLBACK"
+offers_all() { # the layout picker on screen has a tile for each curated layout
+    local name
+    for name in Solid Dock Column; do
+        python3 "$HERE/expecttext.py" "$(label settings_layout_title), $name" --desc ||
+            fail "$name is not offered at 1024x600"
+    done
+}
+SOLID="Home layout Solid, variant 1, at 1024x600 units, from the built-in solid.json"
+DOCK="Home layout Dock, variant 1, at 1024x600 units, from the built-in dock.json"
 layout_shot column-1024x600 column 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from the built-in column.json"
+for theme in light dark; do
+    night=; [ "$theme" = light ] || night=-night
+    THEME=$theme layout_shot "solid$night-1024x600" solid 1024 600 yes "$SOLID"
+    THEME=$theme layout_shot "dock$night-1024x600" dock 1024 600 no "$DOCK"
+    # The Layout page, with a tile and a drawing for each layout that fits the window.
+    tap_key nav_settings --exact
+    sleep 4
+    tap_text "$(label settings_layout_title), Dock" --exact
+    sleep 3
+    offers_all
+    WANT_W=1024 WANT_H=600 shot "settings-layout$night-1024x600" settings_menu_pos_title
+done
 
-# No curated layout has the shortcuts card on that screen, but a layout of one's own can. Five of the
-# six slots are saved here, the first left empty: the card must show the first four picks and not the
-# fifth, the favourites in the shell the same four in the same order, and what is saved must stay as it
-# is, the pick that is not shown too. The picks are apps of the
-# emulator's image, with the names Android gives them.
+# Five of the six slots are saved here, the first left empty: the card must show the first four picks and not
+# the fifth, in Solid and in a layout of one's own, which can have favourites in its shell too: those must be
+# the same four in the same order. What is saved must stay as it is, the pick that is not shown too. The picks
+# are apps of the emulator's image, with the names Android gives them.
 log "more saved shortcuts than the card shows, at 1024x600"
 SHORTCUTS="$TMP/shortcuts-layout.json"
 printf '%s\n' '{"format": 2, "name": "Shortcuts", "shell": {"edge": "top", "items": ["home", "apps", "settings", "favourites"]}, "home": [{"card": "shortcuts", "col": 1, "row": 1, "cols": 4, "rows": 4}]}' > "$SHORTCUTS"
@@ -1064,12 +1083,20 @@ adb shell am force-stop "$PKG"
 adb push "$TMP/shortcuts.xml" /sdcard/broady-shortcuts.xml >/dev/null || fail "could not push the saved shortcuts"
 adb shell "cat /sdcard/broady-shortcuts.xml > $SAVED_PREFS && chown \$(stat -c %u:%g $PREFS) $SAVED_PREFS && chmod 660 $SAVED_PREFS && restorecon $SAVED_PREFS" ||
     fail "could not write the saved shortcuts"
-for text in normal large; do
-    TEXT_SIZE=$text layout_shot "shortcuts-1024x600-$text" "$SHORTCUTS" 1024 600 yes "Home layout Shortcuts, variant 0, at 1024x600 units, from layout.json"
+first_picks() { # the shortcuts card on screen shows the first four picks and not the fifth
+    local name
     for name in "${names[@]:0:4}"; do
         python3 "$HERE/expecttext.py" "$name" || fail "the shortcuts card does not show $name, one of its first four picks"
     done
     ! python3 "$HERE/expecttext.py" "${names[4]}" 2>/dev/null || fail "the shortcuts card shows ${names[4]}, its fifth pick"
+}
+for text in normal large; do
+    TEXT_SIZE=$text layout_shot "solid-shortcuts-1024x600-$text" solid 1024 600 yes "$SOLID"
+    first_picks
+done
+for text in normal large; do
+    TEXT_SIZE=$text layout_shot "shortcuts-1024x600-$text" "$SHORTCUTS" 1024 600 yes "Home layout Shortcuts, variant 0, at 1024x600 units, from layout.json"
+    first_picks
     PYTHONPATH="$HERE" python3 - "${names[@]}" <<'PY' || fail "the favourites are not the shortcuts card's apps in its order"
 import sys
 from tapbytext import dump, nodes
@@ -1103,8 +1130,8 @@ sizes_passed_with() { # sizes_passed_with <text or spoken description>...
     done
 }
 
-nav_shot() { # nav_shot <curated layout>
-    local file="$SHOTS/nav-$1.png" try
+nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
+    local file="$SHOTS/nav-$1${2:-}.png" try
     apply_prefs lang=en layout="$1"
     adb logcat -c >/dev/null 2>&1 || true
     open_app
@@ -1132,6 +1159,9 @@ adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
 nav_shot solid
 nav_shot dock
 nav_shot column
+screen_size 1024 600 nobar
+for layout in solid dock; do WANT_W=1024 WANT_H=600 nav_shot "$layout" -1024x600; done
+screen_size "$WANT_W" "$WANT_H" bar
 adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en
 
@@ -1172,6 +1202,13 @@ done
 apply_prefs theme=dark
 open_app
 shot first-run-dark firstrun_title
+# And at 1024x600, where the card must offer all three layouts too.
+screen_size 1024 600 nobar
+apply_prefs
+open_app
+offers_all
+WANT_W=1024 WANT_H=600 shot first-run-1024x600 firstrun_title
+screen_size "$WANT_W" "$WANT_H" bar
 apply_prefs
 open_app
 
