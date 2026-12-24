@@ -4,7 +4,10 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.location.Location;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
@@ -28,13 +31,16 @@ import java.util.Locale;
 import io.github.eatheun.broady.cards.AppGrid;
 import io.github.eatheun.broady.cards.MiniPlayer;
 import io.github.eatheun.broady.cards.Shortcuts;
+import io.github.eatheun.broady.core.AppOrder;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.ui.Ui;
 
 /** The All Apps screen: search, category tabs, a paged grid and the mini player, under the shell the layout places.
- *  The shell is the one navigation, so there is no button back to Home here: the shell carries it. */
-final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host {
+ *  The shell is the one navigation, so there is no button back to Home here: the shell carries it.
+ *  Nothing is typed while the car moves: search works only while GPS says it stands still ({@link Loc#parked}). */
+final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host, Loc.Listener {
     private static final int[] TAB_CAT = {-1, Apps.NAV, Apps.MEDIA, Apps.SYSTEM};
     private static final float TAB_W = 164;
 
@@ -44,7 +50,19 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private final AppGrid grid;
     private final AppGrid.Dots dots;
     private final TextView empty;
+    private final Handler h = new Handler(Looper.getMainLooper());
     private int tab;
+    /** {@link Apps#opens} when the list was last put in order. */
+    private int opens;
+    private boolean visible;
+
+    /** Fixes can stop arriving, as in a tunnel: then nothing says the car is parked any more. */
+    private final Runnable stale = new Runnable() {
+        @Override public void run() {
+            allowSearch(Loc.get(getContext()).parked());
+            if (visible) h.postDelayed(this, 2000);
+        }
+    };
 
     /** The content runs from {@code edge} to 24 short of the far edge. {@code topClear} and {@code bottomClear} are
      *  what a shell along the top or the bottom covers of the screen, else 0: the content is laid out below or above
@@ -78,12 +96,12 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         search.setTypeface(Ui.regular);
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.TEXT3);
-        search.setHint(c.getString(R.string.apps_search_hint));
         search.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Without this the landscape keyboard covers the whole screen with its own text box.
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         Ui.add(box, search, 64, 0, 300, 76);
+        setSearch(Loc.get(c).parked());
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
 
@@ -153,7 +171,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private void refilter(boolean resetPage) {
         Apps apps = Apps.get(getContext());
         String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
-        int cat = TAB_CAT[tab];
+        int cat = TAB_CAT[tab], recent = 0;
         final List<Apps.App> out = new ArrayList<>();
         for (Apps.App a : apps.visible()) {
             if (cat >= 0 && a.cat != cat) continue;
@@ -163,9 +181,30 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         if (apps.prefs().getBoolean("byUse", false)) {
             // Stable order: apps with the same open count stay in alphabetical order.
             Collections.sort(out, (x, y) -> Integer.compare(apps.count(y), apps.count(x)));
+        } else if (q.isEmpty()) {
+            recent = AppOrder.recentFirst(out, Apps.App::key, apps.recent(), AppGrid.COLS);
         }
-        grid.setApps(out, resetPage);
+        opens = apps.opens();
+        grid.setApps(out, recent, resetPage);
         empty.setVisibility(out.isEmpty() && apps.loaded() ? View.VISIBLE : View.GONE);
+    }
+
+    /** Switch search on or off when that changes; switched off, the keyboard goes and the whole list is back. */
+    private void allowSearch(boolean on) {
+        if (on == search.isEnabled()) return;
+        setSearch(on);
+        if (on) return;
+        hideKeyboard();
+        if (search.length() > 0) search.setText("");
+    }
+
+    private void setSearch(boolean on) {
+        search.setEnabled(on);
+        search.setHint(getContext().getString(on ? R.string.apps_search_hint : R.string.apps_search_parked));
+    }
+
+    @Override public void onLocation(Location l) {
+        allowSearch(Loc.get(getContext()).parked());
     }
 
     void hideKeyboard() {
@@ -265,7 +304,21 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         Apps.get(getContext()).add(this);
-        refilter(false);
+    }
+
+    /** Follow the speed only while the screen shows; back from an app opened here or on Home, that app now leads. */
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        if (v == visible) return;
+        visible = v;
+        if (v) {
+            Loc.get(getContext()).add(this);
+            stale.run();
+            if (opens != Apps.get(getContext()).opens()) refilter(true);
+        } else {
+            h.removeCallbacks(stale);
+            Loc.get(getContext()).remove(this);
+        }
     }
 
     @Override protected void onDetachedFromWindow() {

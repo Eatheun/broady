@@ -13,15 +13,17 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.eatheun.broady.core.AppOrder;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
-/** A 6x2 app grid per page; swipe left/right to change page. */
+/** A 6x2 app grid per page; swipe left/right to change page. A page's cells are built when the page first shows. */
 public final class AppGrid extends FrameLayout {
     public interface Host {
         public void open(Apps.App a);
@@ -49,6 +51,10 @@ public final class AppGrid extends FrameLayout {
     private PageListener pageListener;
     private VelocityTracker vt;
     private int page, pages = 1;
+    /** The apps on the grid, how many at their start are recent, and which pages have their cells. */
+    private List<Apps.App> apps = Collections.emptyList();
+    private int head;
+    private boolean[] built = new boolean[1];
     private float downX, downY, startTx;
     private boolean dragging;
 
@@ -77,26 +83,33 @@ public final class AppGrid extends FrameLayout {
         cells.clear();
     }
 
-    public void setApps(List<Apps.App> list, boolean reset) {
+    /** Show these apps, the first {@code recent} of them on a row of their own: only the page in view gets its cells. */
+    public void setApps(List<Apps.App> list, int recent, boolean reset) {
         strip.removeAllViews();
-        Map<String, View> keep = new HashMap<>();
-        pages = Math.max(1, (list.size() + PER - 1) / PER);
+        apps = list;
+        head = recent;
+        pages = list.isEmpty() ? 1 : AppOrder.cell(list.size() - 1, head, COLS) / PER + 1;
+        built = new boolean[pages];
         LayoutParams lp = (LayoutParams) strip.getLayoutParams();
         lp.width = Env.px(pageDesign) * pages;
         strip.setLayoutParams(lp);
-        for (int i = 0; i < list.size(); i++) {
-            Apps.App a = list.get(i);
-            int p = i / PER, r = (i % PER) / COLS, col = i % COLS;
-            View v = cell(a);
-            keep.put(a.key(), v);
-            strip.addView(v, Ui.at(p * pageDesign + col * cellW, top + r * rowStep, cellW, cellH));
-        }
-        cells.clear();
-        cells.putAll(keep);
         if (reset || page >= pages) page = reset ? 0 : pages - 1;
         strip.animate().cancel();
         strip.setTranslationX(-page * pageWidth() * dir);
+        buildPage(page);
         if (pageListener != null) pageListener.onPage(page, pages);
+    }
+
+    /** Give a page its cells as it comes into view, if it exists and has none yet. */
+    private void buildPage(int p) {
+        if (p < 0 || p >= pages || built[p]) return;
+        built[p] = true;
+        for (int i = 0; i < apps.size(); i++) {
+            int at = AppOrder.cell(i, head, COLS);
+            if (at / PER != p) continue;
+            strip.addView(cell(apps.get(i)),
+                    Ui.at(p * pageDesign + at % COLS * cellW, top + at % PER / COLS * rowStep, cellW, cellH));
+        }
     }
 
     private View cell(final Apps.App a) {
@@ -117,6 +130,7 @@ public final class AppGrid extends FrameLayout {
             host.menu(a);
             return true;
         });
+        cells.put(a.key(), f);
         return f;
     }
 
@@ -126,6 +140,7 @@ public final class AppGrid extends FrameLayout {
 
     private void snap(int target) {
         page = Math.max(0, Math.min(pages - 1, target));
+        buildPage(page);
         strip.animate().translationX(-page * pageWidth() * dir).setDuration(Ui.reduceMotion ? 0 : 220)
                 .setInterpolator(new DecelerateInterpolator()).start();
         if (pageListener != null) pageListener.onPage(page, pages);
@@ -178,6 +193,10 @@ public final class AppGrid extends FrameLayout {
                     if (tx > 0) tx /= 3f;
                     else if (tx < min) tx = min + (tx - min) / 3f;
                     strip.setTranslationX(tx * dir);
+                    // The one or two pages in view.
+                    int first = (int) Math.floor(-tx / pageWidth());
+                    buildPage(first);
+                    buildPage(first + 1);
                 }
                 return true;
             }
