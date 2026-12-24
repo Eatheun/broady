@@ -19,7 +19,7 @@ AndroidManifest.xml        the HOME activity and the notification listener servi
 build.sh                   build, and optionally install over ADB
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance budgets on GitHub Actions
+ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance checks on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
                            HomeActivity, the three screens, NotifListener
@@ -89,8 +89,9 @@ pixels either. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or above does the same,
 only once the process has dropped to the background, and the notification listener, once it has
 access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
 the disk cache or Broady's folder, and each icon is decoded again, on a background thread, from its PNG copy as it is drawn.
-Android drops the drawn frames of a hidden window itself, and the cards' own timers - the player's 1 s
-progress and the speedometer's check for a fix that stopped - stop whenever their card is not seen.
+Android drops the drawn frames of a hidden window itself, and the timers of the cards and All Apps - the
+player's 1 s progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
+their card or screen is not seen.
 
 ## Layout and theme
 
