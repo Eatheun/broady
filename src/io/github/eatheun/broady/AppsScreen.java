@@ -167,7 +167,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         if (!visible) return;
         Apps apps = Apps.get(getContext());
         String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
-        int cat = TAB_CAT[tab], recent = 0;
+        int cat = TAB_CAT[tab];
         final List<Apps.App> out = new ArrayList<>();
         for (Apps.App a : apps.visible()) {
             if (cat >= 0 && a.cat != cat) continue;
@@ -178,9 +178,9 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             // Stable order: apps with the same open count stay in alphabetical order.
             Collections.sort(out, (x, y) -> Integer.compare(apps.count(y), apps.count(x)));
         } else if (q.isEmpty()) {
-            recent = AppOrder.recentFirst(out, apps.recent(), AppGrid.COLS);
+            AppOrder.recentFirst(out, apps.recent(), AppGrid.COLS);
         }
-        grid.setApps(out, recent, resetPage);
+        grid.setApps(out, resetPage);
         empty.setVisibility(out.isEmpty() && apps.loaded() ? View.VISIBLE : View.GONE);
     }
 

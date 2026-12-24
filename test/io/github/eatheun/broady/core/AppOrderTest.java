@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** The All Apps order: the apps opened last first, on a row of their own, then the rest A to Z. */
+/** The All Apps order: the apps opened last first, then the rest A to Z. */
 public class AppOrderTest {
     private static List<String> apps(String... keys) {
         return new ArrayList<>(Arrays.asList(keys));
@@ -32,36 +32,25 @@ public class AppOrderTest {
 
     @Test public void recentAppsLeadAndTheRestStaysAToZ() {
         List<String> a = apps("calendar", "camera", "maps", "radio", "waze");
-        assertEquals(2, AppOrder.recentFirst(a, "radio\ncamera", 6));
+        AppOrder.recentFirst(a, "radio\ncamera", 6);
         assertEquals(apps("radio", "camera", "calendar", "maps", "waze"), a);
     }
 
     @Test public void withNothingOpenedTheListIsAToZ() {
         List<String> a = apps("calendar", "camera", "maps");
-        assertEquals(0, AppOrder.recentFirst(a, "", 6));
+        AppOrder.recentFirst(a, "", 6);
         assertEquals(apps("calendar", "camera", "maps"), a);
     }
 
     @Test public void aRemovedOrFilteredAppTakesNoPlace() {
         List<String> a = apps("calendar", "maps", "waze");
-        assertEquals(1, AppOrder.recentFirst(a, "gone\nwaze", 6));
+        AppOrder.recentFirst(a, "gone\nwaze", 6);
         assertEquals(apps("waze", "calendar", "maps"), a);
     }
 
-    @Test public void noMoreThanARowOfRecentApps() {
+    @Test public void noMoreThanTheMostAllowedLead() {
         List<String> a = apps("a", "b", "c", "d");
-        assertEquals(2, AppOrder.recentFirst(a, "d\nc\nb", 2));
+        AppOrder.recentFirst(a, "d\nc\nb", 2);
         assertEquals(apps("d", "c", "a", "b"), a);
-    }
-
-    @Test public void theAToZPartStartsOnItsOwnRow() {
-        // Two recent apps: cells 0 and 1, then the rest from the second row.
-        assertEquals(1, AppOrder.cell(1, 2, 6));
-        assertEquals(6, AppOrder.cell(2, 2, 6));
-        assertEquals(7, AppOrder.cell(3, 2, 6));
-        // A full row leaves no gap, and with no recent app the list starts in the first cell.
-        assertEquals(6, AppOrder.cell(6, 6, 6));
-        assertEquals(0, AppOrder.cell(0, 0, 6));
-        assertEquals(13, AppOrder.cell(13, 0, 6));
     }
 }

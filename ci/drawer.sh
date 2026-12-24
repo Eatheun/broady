@@ -12,8 +12,8 @@
 #     views           Broady's views with the first page open, and after a swipe to the second.
 #                     The second page's cells must appear only then, so an open that builds
 #                     hidden pages fails
-#     recent first    an app opened from the drawer must lead it on the next visit, on a row
-#                     above the A to Z part
+#     recent first    an app opened from the drawer must have the first cell on the next visit,
+#                     with the A to Z part following it on the same row
 #     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
 #                     bring up no keyboard; with fixes that stand still it must take text; when
 #                     the car moves off, the keyboard and the text must go; and with location
@@ -99,7 +99,11 @@ adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
-drawn() { adb logcat -d -s Broady:I | grep -qF "$1"; }
+drawn() { # drawn <text>
+    local lines
+    lines=$(adb logcat -d -s Broady:I) || return 1
+    grep -qF "$1" <<<"$lines"
+}
 new_process() {
     adb shell am force-stop "$PKG"
     adb logcat -c || adb logcat -c || fail "could not clear the log"
@@ -176,7 +180,11 @@ log "an app opened from the drawer leads it"
 go_home
 open_drawer >/dev/null
 python3 "$HERE/tapbytext.py" Clock --exact || fail "no Clock app in the drawer"
-in_front() { adb shell dumpsys window | grep -F mCurrentFocus | grep -qF "$1"; }
+in_front() { # in_front <text>
+    local windows
+    windows=$(adb shell dumpsys window) || return 1
+    grep -qF "$1" <<<"$(grep -F mCurrentFocus <<<"$windows")"
+}
 wait_for in_front deskclock || fail "the Clock app did not open"
 adb shell am start -W -n "$ACT" >/dev/null
 wait_for in_front "$PKG" || fail "Broady did not come back"
@@ -186,15 +194,25 @@ python3 - "$HERE" <<'PY' || fail "the app opened last does not lead the drawer"
 import sys
 sys.path.insert(0, sys.argv[1])
 from tapbytext import dump, nodes
-at = {v["content-desc"]: v["bounds"] for v in nodes(dump()) if v["content-desc"]}
+def size(b):
+    return b[2] - b[0], b[3] - b[1]
+described = [(v["content-desc"], v["bounds"]) for v in nodes(dump()) if v["content-desc"]]
+at = dict(described)
 clock, calendar = at["Clock"], at["Calendar"]
-print("Clock at %s, Calendar at %s" % (clock, calendar))
-sys.exit(not (clock[3] <= calendar[1] and clock[0] == calendar[0]))
+cells = [b for _, b in described if size(b) == size(clock)]
+first = min(cells, key=lambda b: (b[1], b[0]))
+print("first cell at %s, Clock at %s, Calendar at %s" % (first, clock, calendar))
+sys.exit(not (clock == first and clock[1] == calendar[1] and clock[0] < calendar[0]))
 PY
 
 # ---------- search only while parked ----------
-keyboard() { adb shell dumpsys input_method | grep -q 'mInputShown=true'; }
-no_keyboard() { ! keyboard; }
+input_shown() { # input_shown <true|false>
+    local state
+    state=$(adb shell dumpsys input_method) || return 1
+    grep -qF "mInputShown=$1" <<<"$state"
+}
+keyboard() { input_shown true; }
+no_keyboard() { input_shown false; }
 says() { python3 "$HERE/expecttext.py" "$(label "$1")"; }
 
 log "moving: search is off"
@@ -203,7 +221,7 @@ sleep 3
 says apps_search_parked || fail "search is not off while the car moves"
 python3 "$HERE/tapbytext.py" "$(label apps_search_parked)" --exact
 sleep 2
-no_keyboard || fail "a tap on search brought up the keyboard while the car moves"
+no_keyboard || fail "a tap on search while the car moves: the keyboard is up, or its state is unknown"
 shot drawer-moving
 
 log "parked: search takes text"
@@ -217,7 +235,7 @@ shot drawer-parked
 
 log "moving off: the keyboard and the text go"
 feed 54
-wait_for no_keyboard || fail "the keyboard stayed up as the car moved off"
+wait_for no_keyboard || fail "the keyboard stayed up as the car moved off, or its state is unknown"
 wait_for says apps_search_parked || fail "search stayed on as the car moved off"
 
 log "speed unknown: search is off"

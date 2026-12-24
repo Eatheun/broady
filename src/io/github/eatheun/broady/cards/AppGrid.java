@@ -17,7 +17,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.eatheun.broady.core.AppOrder;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
@@ -50,9 +49,8 @@ public final class AppGrid extends FrameLayout {
     private PageListener pageListener;
     private VelocityTracker vt;
     private int page, pages = 1;
-    /** From {@link #setApps}: the apps on the grid, how many at their start are recent, and which pages have cells. */
+    /** From {@link #setApps}: the apps on the grid, and which pages have cells. */
     private List<Apps.App> apps;
-    private int head;
     private boolean[] built;
     private float downX, downY, startTx;
     private boolean dragging;
@@ -82,12 +80,11 @@ public final class AppGrid extends FrameLayout {
         cells.clear();
     }
 
-    /** Show these apps, the first {@code recent} of them on a row of their own: only the page in view gets its cells. */
-    public void setApps(List<Apps.App> list, int recent, boolean reset) {
+    /** Show these apps in this order: only the page in view gets its cells. */
+    public void setApps(List<Apps.App> list, boolean reset) {
         strip.removeAllViews();
         apps = list;
-        head = recent;
-        pages = list.isEmpty() ? 1 : AppOrder.cell(list.size() - 1, head, COLS) / PER + 1;
+        pages = Math.max(1, (list.size() + PER - 1) / PER);
         built = new boolean[pages];
         LayoutParams lp = (LayoutParams) strip.getLayoutParams();
         lp.width = Env.px(pageDesign) * pages;
@@ -103,11 +100,9 @@ public final class AppGrid extends FrameLayout {
     private void buildPage(int p) {
         if (p == pages || built[p]) return;
         built[p] = true;
-        for (int i = 0; i < apps.size(); i++) {
-            int at = AppOrder.cell(i, head, COLS);
-            if (at / PER != p) continue;
+        for (int i = p * PER; i < Math.min(apps.size(), (p + 1) * PER); i++) {
             strip.addView(cell(apps.get(i)),
-                    Ui.at(p * pageDesign + at % COLS * cellW, top + at % PER / COLS * rowStep, cellW, cellH));
+                    Ui.at(p * pageDesign + i % COLS * cellW, top + i % PER / COLS * rowStep, cellW, cellH));
         }
     }
 

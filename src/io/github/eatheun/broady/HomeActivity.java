@@ -496,8 +496,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private void ensureApps() {
         if (apps != null) return;
         apps = new AppsScreen(this, contentEdge, topClear, bottomClear);
-        stage.addView(apps, 0, Ui.at(off, 0, Ui.W, Ui.H));
         apps.setVisibility(View.GONE);
+        stage.addView(apps, 0, Ui.at(off, 0, Ui.W, Ui.H));
     }
 
     /**

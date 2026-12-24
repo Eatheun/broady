@@ -430,14 +430,14 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 
 User settings live in shared preferences, one file per area: `ui` (theme, menu position,
 speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, and the previous NWD
-launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
-each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
-method), `weather` (the last result), `fix` (the last position, which `Loc` saves for the next
-start), `cards` (custom-card approvals, recent crashes and recovery mode; developer mode is never
-saved), and `firstrun` (whether the first-run card was closed with Done, and the grants Broady had
-then and since). Each is opened through the application context (`Prefs.get`), and `HomeActivity`
-loads them on its start thread before it builds Home, so the main thread never waits for one to be
-read from disk.
+launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
+app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (the
+learned MCU maximum and method), `weather` (the last result), `fix` (the last position, which `Loc`
+saves for the next start), `cards` (custom-card approvals, recent crashes and recovery mode;
+developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done, and the
+grants Broady had then and since). Each is opened through the application context (`Prefs.get`), and
+`HomeActivity` loads them on its start thread before it builds Home, so the main thread never waits for
+one to be read from disk.
 
 ## Units
 
@@ -488,7 +488,7 @@ break and needs no device:
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
   states show as playing.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
-- `AppOrder` - the order of All Apps: the apps opened last on a row of their own, then A to Z.
+- `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
 - `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
   when a network comes up, age and disk trimming.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at

@@ -7,7 +7,7 @@ import java.util.List;
  * can be tested; {@link Apps} keeps the list of apps opened last.
  */
 public final class AppOrder {
-    /** How many opened apps are remembered: more than a row, so a tab or a hidden app still leaves a row to show. */
+    /** How many opened apps are remembered: more than lead the grid, so a tab or a hidden app still leaves enough. */
     static final int KEEP = 18;
 
     private AppOrder() { }
@@ -27,9 +27,9 @@ public final class AppOrder {
 
     /**
      * Move the apps opened last to the front of {@code apps}, newest first and at most {@code max} of them; the others
-     * keep their order. An app's {@code toString} is its key. Returns how many were moved.
+     * keep their order. An app's {@code toString} is its key.
      */
-    public static <T> int recentFirst(List<T> apps, String recent, int max) {
+    public static <T> void recentFirst(List<T> apps, String recent, int max) {
         int head = 0;
         for (String k : recent.split("\n")) {
             if (head == max) break;
@@ -39,11 +39,5 @@ public final class AppOrder {
                 break;
             }
         }
-        return head;
-    }
-
-    /** The cell of app {@code i}: the {@code head} recent apps have their row or rows to themselves. */
-    public static int cell(int i, int head, int cols) {
-        return i < head ? i : i - head + (head + cols - 1) / cols * cols;
     }
 }
