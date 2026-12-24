@@ -93,8 +93,11 @@ Developer mode). Recovery mode turns every custom file off - custom cards, and t
 `layout.json` and `tiles.json`, so the built-in look is used and the map has no tiles - until a tap on the Custom
 cards row in Settings, which shows while recovery mode is on even with Advanced off, switches them back on. It
 comes on at the start after Broady crashed three times within ten minutes, or with a long press on the Custom cards
-row in Settings, Advanced. Only a real crash, an uncaught exception, counts: a run that ends without one, however
-short, such as a short trip or Android closing Broady for memory, counts for nothing.
+row in Settings, Advanced. Two things count as a crash: an uncaught exception, and Broady ending while a custom card
+is loading, which takes in what Broady cannot see itself, such as a page that takes Broady down with it on Android 7 or
+Android closing Broady for not responding. A card counts as loading until 10 seconds after its page has loaded; a
+crash after that counts only as an uncaught exception. Any other end counts for nothing, however short the run: a
+short trip, a restart of the unit, or Android closing Broady for memory while it is hidden.
 
 ## The `broady` interface
 

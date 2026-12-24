@@ -358,7 +358,8 @@ renderer is stopped. A page that keeps throwing uncaught errors is taken off too
 the main thread. System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their
 separate approval, or while developer mode is on, and only while USB debugging is on. Developer mode skips
 approvals for one run only. Three crashes within ten minutes - an uncaught exception handler that `CustomCards`
-puts in place at start marks each one, so a short run that ends without a crash counts for nothing - or a long
+puts in place at start marks each one, and a run that dies while a custom card loads leaves a mark on disk, which
+counts as one at the next start unless the unit restarted in between; any other run counts for nothing - or a long
 press on the Custom cards row in Settings, Advanced, turns every custom file off - custom cards, and `Look` then reads
 only the built-in theme and layout - until the user turns them back on with a tap on that row.
 
