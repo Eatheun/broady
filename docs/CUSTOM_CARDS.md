@@ -19,7 +19,8 @@ Android/data/io.github.eatheun.broady/files/
       app.js
 ```
 
-Put a card there from a USB stick or a computer, then name it in a `layout.json` as `custom:<id>`:
+Put a card there from a USB stick or a computer, name it in a `layout.json` as `custom:<id>`, and switch on
+Advanced in Settings, which is off by default and without which no card loads:
 
 ```json
 { "format": 1, "default": [
@@ -87,10 +88,10 @@ still send them off the unit (see [What a card can reach](#what-a-card-can-reach
 
 `system-commands` is a second approval with its own plain warning, separate from the permission list. "Not now"
 on that warning approves the card without system commands: its other permissions work, and every system command
-is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Developer
-mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css` and
+is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Advanced,
+Developer mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css` and
 `layout.json`, so the built-in look is used - until it is switched back on. It comes on at the start after Broady
-crashed three times within ten minutes, or with a long press on the Custom cards row in Settings. Only a real crash,
+crashed three times within ten minutes, or with a long press on the Custom cards row in Settings, Advanced. Only a real crash,
 an uncaught exception, counts: a run that ends without one, however short, such as a short trip or Android closing
 Broady for memory, counts for nothing.
 

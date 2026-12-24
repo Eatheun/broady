@@ -98,7 +98,7 @@ checked.
 
 ## The unit report
 
-Settings has a "Copy unit report" button.
+Settings, Advanced has a "Copy unit report" button.
 It puts plain text on the clipboard and says so; it sends nothing anywhere.
 Ask a reporter to press it and paste the result into an issue.
 

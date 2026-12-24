@@ -6,8 +6,9 @@
 # that the first start shows, then use the Settings buttons the way a user does: choose Light and Dark, save
 # the three screens in the dark theme, and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
-# Apps and Settings. Settings is taller than the screen, so it is saved three times: at the
-# first row, in the middle and at the last row. The passes are English, Indonesian, the
+# Apps and Settings: its everyday rows, which must be 8 or fewer and fit on one screen with
+# Advanced off (ci/check_settings.py), its Permissions page, and its last rows with Advanced
+# on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 #
@@ -20,7 +21,9 @@
 # the start, must be taken off with Home still usable, "Not now" must leave a note that
 # asks again on a tap, "Not now" on the system command warning must still approve the rest
 # of a card, a card's web view must live only while the card is on screen, and recovery
-# mode must use the built-in look whatever files are in Broady's folder.
+# mode must use the built-in look whatever files are in Broady's folder. With Advanced off, an
+# approved card must not load, and an update from a Broady without that switch must start with it on
+# for a unit that has a card, with the card still approved.
 #
 # Then Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
@@ -42,7 +45,7 @@
 #
 # Finally, a fresh install: the first-run card must come up, one tap each in it must make
 # Broady the home screen, allow location and allow notification access, Done must bring
-# up Home, and a grant taken back must bring the card back. The run logs the taps it took
+# up Home, and a grant taken back must bring the card back. Advanced must start off. The run logs the taps it took
 # in Broady and in Android's own screens. After that the emulator boots again with location
 # off, and Home, which Broady now is, must show the position saved before the boot.
 #
@@ -154,8 +157,8 @@ prefs_xml() { # prefs_xml <file> [name=value ...]
         for kv in "$@"; do
             name=${kv%%=*} value=${kv#*=}
             case $name in
-                highContrast|reducedMotion) printf '    <boolean name="%s" value="%s" />\n' "$name" "$value" ;;
-                *)                          printf '    <string name="%s">%s</string>\n' "$name" "$value" ;;
+                highContrast|reducedMotion|advanced) printf '    <boolean name="%s" value="%s" />\n' "$name" "$value" ;;
+                *) printf '    <string name="%s">%s</string>\n' "$name" "$value" ;;
             esac
         done
         printf '%s\n' "</map>"
@@ -166,10 +169,12 @@ prefs_xml() { # prefs_xml <file> [name=value ...]
 # file is the one the app made itself when a Settings button was tapped, written in place
 # so it keeps its owner and the app can still store settings. Needs adb root; the
 # google_apis image has it. The custom-card state is reset the same way: no approvals, no
-# recent crashes, and recovery mode only when RECOVERY=true.
+# recent crashes, and recovery mode only when RECOVERY=true. Advanced is off unless the pass
+# names it.
 apply_prefs() { # [RECOVERY=true] apply_prefs [name=value ...]
     local xml="$TMP/ui.xml" cards="$TMP/cards.xml"
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    case " $* " in *" advanced="*) ;; *) set -- "$@" advanced=false ;; esac
     prefs_xml "$xml" "$@"
     printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
         "    <boolean name=\"recovery\" value=\"${RECOVERY:-false}\" />" "</map>" > "$cards"
@@ -267,15 +272,31 @@ scroll_to() { # scroll_to <string key> <swipe from y> <swipe to y> [swipe ms]
     fail "the Settings row '$row' is not on screen after 3 swipes"
 }
 
-# Settings from the top, the middle and the end; together the three pictures show every row. The top
-# one must reach the text size row, the middle one, after a slow swipe that is not flung on, must hold
-# the next row, high contrast, down to notification access, and the end one the rows from there to the last.
+# Switch Advanced with its row in Settings, and check the rows that leaves.
+set_advanced() { # set_advanced <on|off>
+    tap_text "$(label settings_advanced_title), $(label "toggle_$1")" --exact
+    sleep 3
+    check_settings "$1"
+}
+
+check_settings() { # check_settings <on|off>
+    python3 "$HERE/check_settings.py" "$(label settings_advanced_title)" "$1" || fail "Settings shows the wrong rows"
+}
+
+# Settings as it opens, with Advanced off: every row, on one screen. Then the Permissions page, and
+# the last rows with Advanced on, which is switched off again. Together the three pictures show every row.
 shot_settings() { # shot_settings <name>
-    shot "settings-$1" settings_textsize_title
-    scroll_to settings_notif_title 600 120 2000
-    shot "settings-middle-$1" settings_contrast_title
-    scroll_to settings_devmode_title 600 120
-    shot "settings-end-$1" settings_brightness_title
+    check_settings off
+    shot "settings-$1" settings_advanced_title
+    tap_text "$(label settings_permissions_title), $(label action_open)" --exact
+    sleep 3
+    shot "settings-permissions-$1" settings_android_title
+    tap_key action_go_back --exact
+    sleep 3
+    set_advanced on
+    scroll_to settings_report_title 600 120
+    shot "settings-advanced-$1" settings_devmode_title
+    set_advanced off
 }
 
 take_pass() { # take_pass <name> <strings file> [preference name=value ...]
@@ -453,13 +474,14 @@ apply_prefs lang=en
 
 # Custom cards: a broken card.json and a card whose script throws must both leave Home up, with the
 # rest of the layout standing. The cards come from examples/cards, as a user would put them in.
+# Every one of these runs with Advanced on; without it no card loads, which is checked after them.
 log "custom cards: a broken card.json"
 CARDS="$LOOK/cards"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
 printf '{\n  "format": 1,\n  "id": "hello\n}\n' > "$TMP/card.json"
 adb push "$TMP/card.json" "$CARDS/hello/card.json" >/dev/null || fail "could not put a broken card.json"
-apply_prefs lang=en
+apply_prefs lang=en advanced=true
 adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
@@ -471,7 +493,7 @@ adb shell rm -rf "$CARDS/hello" >/dev/null 2>&1 || true
 adb shell mkdir -p "$CARDS/crashy" >/dev/null 2>&1 || true
 adb push "$ROOT/examples/cards/crashy/." "$CARDS/crashy/" >/dev/null || fail "could not put the crashy card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:crashy", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
-apply_prefs lang=en
+apply_prefs lang=en advanced=true
 adb logcat -c >/dev/null 2>&1 || true
 open_app
 # The card asks first; once it is allowed, its script runs, is denied the volume it never
@@ -488,7 +510,7 @@ check_loop() { # check_loop <card id> <folder with the card's files>
     adb shell mkdir -p "$CARDS/$1" >/dev/null 2>&1 || true
     adb push "$2/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
     put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:'"$1"'", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
-    apply_prefs lang=en
+    apply_prefs lang=en advanced=true
     adb logcat -c >/dev/null 2>&1 || true
     open_app
     tap_key card_approve_button --exact
@@ -521,7 +543,7 @@ printf '<!DOCTYPE html>\n<html><body><p>System test</p></body></html>\n' > "$TMP
 adb shell mkdir -p "$CARDS/sys" >/dev/null 2>&1 || true
 adb push "$TMP/sys/." "$CARDS/sys/" >/dev/null || fail "could not put the system test card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:sys", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
-apply_prefs lang=en
+apply_prefs lang=en advanced=true
 adb logcat -c >/dev/null 2>&1 || true
 open_app
 tap_key card_deny_button --exact
@@ -546,7 +568,7 @@ adb shell rm -rf "$CARDS/sys" >/dev/null 2>&1 || true
 adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
 adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
-apply_prefs lang=en theme=dark
+apply_prefs lang=en theme=dark advanced=true
 adb logcat -c >/dev/null 2>&1 || true
 open_app
 tap_key card_approve_button --exact
@@ -574,6 +596,38 @@ adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 logged "card hello web view made" || fail "the card did not start again when Broady came back"
+
+# The hello card is approved and on Home now. Off, Advanced must take it off and keep it from loading
+# at the next start too, with its files and approval kept.
+log "Advanced off: no custom card loads"
+tap_key nav_settings --exact
+sleep 4
+adb logcat -c >/dev/null 2>&1 || true
+set_advanced off
+tap_key nav_home --exact
+sleep 4
+on_screen shortcuts_title || fail "Home did not open with Advanced off"
+logged "custom card hello not loaded: Advanced is off" || fail "Home did not leave the card out with Advanced off"
+adb shell am force-stop "$PKG"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+on_screen shortcuts_title || fail "Home did not open at a start with Advanced off"
+logged "custom card hello not loaded: Advanced is off" || fail "the start with Advanced off did not leave the card out"
+! logged "card hello web view made" || fail "the card's web view was made with Advanced off"
+
+# An update from a Broady without the switch: the same saved files, without its value.
+log "an update with a custom card in use: Advanced starts on, and the card is still approved"
+adb shell am force-stop "$PKG"
+adb shell "grep -v 'name=\"advanced\"' $PREFS > /sdcard/broady-pass.xml && cat /sdcard/broady-pass.xml > $PREFS" ||
+    fail "could not take the Advanced value out of the preferences"
+! grep -qF 'name="advanced"' <<<"$(adb shell cat "$PREFS")" || fail "the Advanced value is still in the preferences"
+adb logcat -c >/dev/null 2>&1 || true
+open_app
+check_alive
+logged "Advanced starts on" || fail "Advanced did not start on for a unit that uses a custom card"
+logged "card hello web view made" || fail "the card in use did not come up after the update"
+! on_screen card_approve_button || fail "the card in use asked for approval again after the update"
 
 log "recovery mode: the built-in look, whatever files are in Broady's folder"
 adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true
@@ -868,6 +922,9 @@ adb install "$APK" >/dev/null || fail "could not install the APK again"
 adb logcat -c >/dev/null 2>&1 || true
 open_app
 shot first-run firstrun_title
+# USB debugging is on here, as adb needs it, and a fresh install must still start with Advanced off.
+grep -qF '<boolean name="advanced" value="false" />' <<<"$(adb shell cat "$PREFS")" ||
+    fail "Advanced is not off after a fresh install"
 
 BROADY_TAPS=0
 ANDROID_TAPS=0

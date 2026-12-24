@@ -62,13 +62,18 @@ Pengaturan memuat tema: Terang, Gelap, atau Otomatis, yang gelap dari matahari t
 terbit di posisi GPS terakhir, dihitung di headunit tanpa jaringan, dan dari pukul 18.00 sampai
 06.00 selama posisi belum ada. Otomatis juga gelap setiap kali mode malam Android menyala, yang
 dinyalakan sebagian headunit bersama lampu utama; belum ada headunit yang diperiksa melakukannya. Ia
-juga memuat posisi menu (kiri atau kanan), apakah speedometer ditampilkan, pilihan bahasa, satuan
-kecepatan, ukuran teks, kontras tinggi, dan kurangi gerakan yang dijelaskan di [Bahasa dan
-aksesibilitas](#bahasa-dan-aksesibilitas), serta satu baris untuk setiap izin yang Anda berikan
-sendiri, dengan statusnya dan tombol untuk memberikannya. Untuk [kartu kustom](docs/CUSTOM_CARDS.md)
-ada baris Kartu kustom, yang bila ditekan lama mematikan semua berkas kustom, baris Mode pengembang
-yang melewati persetujuan kartu sampai mulai ulang berikutnya, dan baris Debugging USB yang memberi
-peringatan selama USB debugging menyala.
+juga memuat posisi menu (kiri atau kanan), speedometer (km/h, mph, atau mati), pilihan ukuran teks,
+kontras tinggi, kurangi gerakan, dan bahasa yang dijelaskan di [Bahasa dan
+aksesibilitas](#bahasa-dan-aksesibilitas), serta Izin, yang membuka halaman dengan satu baris untuk
+setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikannya. Semuanya muat di
+satu layar.
+
+Sakelar Lanjutan di bawahnya mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
+yang bila ditekan lama mematikan semua berkas kustom, baris Mode pengembang yang melewati persetujuan
+kartu sampai mulai ulang berikutnya, baris Debugging USB yang memberi peringatan selama USB debugging
+menyala, dan laporan unit. Selama mati, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
+berkas dan persetujuannya tetap disimpan. Unit yang sudah memakai salah satunya sebelum sakelar ini
+ada mulai dengan sakelar menyala.
 
 Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
 tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
@@ -148,7 +153,7 @@ berada di satu paket, `units`, dan [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#u
 mana masing-masing bagian berada; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) adalah panduan untuk
 unit lain.
 
-Laporan dari head unit lain diterima. Pengaturan punya tombol "Salin laporan unit" yang menaruh
+Laporan dari head unit lain diterima. Pengaturan, Lanjutan punya tombol "Salin laporan unit" yang menaruh
 ringkasan headunit sebagai teks biasa di papan klip, tanpa lokasi, akun, atau detail jaringan di
 dalamnya. [Buka issue](https://github.com/Eatheun/broady/issues) dengan laporan itu, model unit,
 ukuran layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
@@ -199,8 +204,8 @@ Dari USB stick, tanpa komputer:
 3. Di kartu awal, ketuk tombol di setiap baris dan konfirmasi di layar Android sendiri: Jadikan
    tampilan utama, supaya Broady tampil setiap kali unit menyala; Lokasi; dan Akses notifikasi, untuk
    kartu pemutar dan petunjuk belokan. Lalu ketuk Selesai.
-4. Buka Pengaturan di Broady dan gunakan baris Ubah kecerahan layar, supaya pengatur kecerahan
-   berlaku untuk seluruh sistem. Pengaturan juga punya baris untuk setiap izin yang Anda lewati di
+4. Buka Pengaturan, Izin di Broady dan gunakan baris Ubah kecerahan layar, supaya pengatur kecerahan
+   berlaku untuk seluruh sistem. Halaman itu juga punya baris untuk setiap izin yang Anda lewati di
    kartu.
 5. Dengan mobil terparkir, jalankan pemeriksaan di [Sebelum menyetir](#sebelum-menyetir) di bawah.
 
@@ -211,7 +216,7 @@ properti itu lewat ADB unit sendiri, tanpa komputer:
 
 1. Nyalakan USB debugging: Pengaturan Android, Tentang perangkat, ketuk Nomor build tujuh kali,
    lalu Opsi pengembang, USB debugging.
-2. Ketuk tombol di baris itu di Pengaturan Broady.
+2. Ketuk tombol di baris itu di Pengaturan Broady, Izin.
 3. Saat "Allow USB debugging?" muncul, centang "Always allow", lalu ketuk OK.
 
 Bila pesan menyebut port 5555 (umum di Android 11 dan setelahnya), unit belum membuka ADB-nya untuk
@@ -285,7 +290,7 @@ adb uninstall io.github.eatheun.broady
 
 Ketiga izin ini Anda berikan sendiri: lokasi, ubah setelan sistem, dan akses notifikasi. Masing-
 masing opsional: layar tetap berfungsi tanpanya, dan hanya fitur yang membutuhkannya yang terbatas
-atau tidak tersedia. Pengaturan punya satu baris untuk masing-masing, dengan statusnya dan tombol
+atau tidak tersedia. Pengaturan, Izin punya satu baris untuk masing-masing, dengan statusnya dan tombol
 untuk memberikannya: Lokasi (GPS), Ubah kecerahan layar, dan Akses notifikasi. Android memberi
 Internet, status jaringan, dan Bluetooth saat Broady terpasang, jadi ketiganya tidak punya baris di
 sana.

@@ -81,12 +81,12 @@ final class SettingsScreen extends ScrollView {
         title(R.string.settings_title);
         String[] onOff = {act.getString(R.string.toggle_on), act.getString(R.string.toggle_off)};
         int i = 0;
-        themeBtns = choices(everyday(i++, R.string.settings_theme_title, 3, 112), 112, new String[] {
+        themeBtns = choices(everyday(i++, R.string.settings_theme_title, 3, SWITCH_W), SWITCH_W, new String[] {
             act.getString(R.string.theme_light), act.getString(R.string.theme_dark), act.getString(R.string.theme_auto)},
                 k -> act.changeTheme(THEMES[k]));
         sideBtns = choices(everyday(i++, R.string.settings_menu_pos_title, 2, SWITCH_W), SWITCH_W, new String[] {
             act.getString(R.string.side_left), act.getString(R.string.side_right)}, k -> act.changeShellSide(k == 1));
-        speedBtns = choices(everyday(i++, R.string.settings_speedo_title, 3, 100), 100, new String[] {
+        speedBtns = choices(everyday(i++, R.string.settings_speedo_title, 3, 108), 108, new String[] {
             act.getString(R.string.unit_kmh), act.getString(R.string.unit_mph), act.getString(R.string.toggle_off)},
                 k -> act.changeSpeed(k < 2, k == 0));
         textSizeBtns = choices(everyday(i++, R.string.settings_textsize_title, 2, SWITCH_W), SWITCH_W, new String[] {
@@ -99,6 +99,7 @@ final class SettingsScreen extends ScrollView {
         langBtn = choices(everyday(i++, R.string.settings_lang_title, 1, LANG_W), LANG_W,
                 new String[] {languageName(Env.langPref(act))}, k -> pickLanguage())[0];
         langBtn.setBackground(Ui.field(26));
+        langBtn.setTextColor(Ui.TEXT);
         permBtn = choices(everyday(i++, R.string.settings_permissions_title, 1, 200), 200,
                 new String[] {act.getString(R.string.action_open)}, k -> act.showPermissions(true))[0];
 
