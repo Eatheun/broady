@@ -10,8 +10,8 @@ import io.github.eatheun.broady.ui.LayoutFile;
 /**
  * Which check of custom cards the next Home is built from. A Home whose layout names custom cards waits until they are
  * checked off the main thread, and only the newest check asked for counts: however many are asked for while one runs,
- * one Home is built, from the last. Used on the main thread only, and nothing here touches Android, so the order of
- * things is a unit test.
+ * one Home is built, from the last. Used on the main thread only, and nothing here touches Android, so which
+ * check counts is a unit test.
  */
 final class HomeCards {
     /** Changes each time a check is asked for or no longer waited for. A check is the newest only while it is as it was. */

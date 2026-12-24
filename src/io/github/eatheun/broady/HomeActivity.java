@@ -416,7 +416,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /** Whether the stage is laid out, for the window as it is now, and up to date. */
     private boolean fits() {
-        return stage != null && !stale && builtW == windowW() && builtH == windowH();
+        return stage != null && !stale && builtW == windowW() && builtH == windowH() && Env.s == scale();
     }
 
     /**
@@ -651,8 +651,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         if (on == Ui.advanced(this)) return;
         Ui.setAdvanced(this, on);
         if (!on) CustomCards.setDeveloperMode(false);
-        rebuildHome();
         rebuildSettings();
+        rebuildHome();
     }
 
     /** Settings goes to one of its pages, or back to its rows. */

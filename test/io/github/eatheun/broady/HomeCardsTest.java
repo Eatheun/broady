@@ -2,14 +2,12 @@ package io.github.eatheun.broady;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -19,100 +17,44 @@ import org.junit.Test;
 import io.github.eatheun.broady.cards.custom.CardStore;
 import io.github.eatheun.broady.ui.LayoutFile;
 
-/**
- * The custom cards are checked off the main thread before every Home, and one Home comes of it, whatever is asked for
- * while a check runs. The two threads are queues here, so a test decides what ends first.
- */
+/** Which check of custom cards counts, whether Home waits for one, and which cards a layout needs checked. */
 public class HomeCardsTest {
-    private final ArrayDeque<Runnable> background = new ArrayDeque<>(), main = new ArrayDeque<>();
     private final HomeCards cards = new HomeCards();
-    /** What was checked, and what a Home was built with, in order. */
-    private final List<String> checked = new ArrayList<>(), built = new ArrayList<>();
 
-    private void ask(String name) {
-        // As HomeActivity.checkCards and showHome do it.
-        int mark = cards.ask();
-        background.add(() -> {
-            checked.add(name);
-            main.add(() -> {
-                if (mark != cards.mark) return;
-                built.add(name);
-                cards.end();
-            });
-        });
-    }
-
-    private static void run(ArrayDeque<Runnable> thread) {
-        while (!thread.isEmpty()) thread.poll().run();
-    }
-
-    @Test public void theCheckRunsInTheBackgroundAndHomeIsBuiltOnTheMainThread() {
-        ask("a");
-        assertTrue(checked.isEmpty());
+    @Test public void homeWaitsFromTheFirstCheckAskedForUntilTheWaitEnds() {
+        assertFalse(cards.waiting);
+        cards.ask();
         assertTrue(cards.waiting);
-        run(background);
-        assertEquals(Arrays.asList("a"), checked);
-        assertTrue("built on the background thread", built.isEmpty());
+        cards.ask();
         assertTrue(cards.waiting);
-        run(main);
-        assertEquals(Arrays.asList("a"), built);
+        cards.end();
         assertFalse(cards.waiting);
     }
 
-    @Test public void askedAgainWhileACheckRunsOneHomeIsBuiltFromTheLatest() {
-        ask("a");
-        ask("b");
-        run(background);
-        run(main);
-        assertEquals(Arrays.asList("b"), built);
-
-        // The older check ends last.
-        ask("c");
-        ask("d");
-        Runnable older = background.poll();
-        run(background);
-        run(main);
-        older.run();
-        run(main);
-        assertEquals(Arrays.asList("b", "d"), built);
-
-        // The older check is done, but not handed over yet.
-        ask("e");
-        run(background);
-        ask("f");
-        run(main);
-        assertTrue("the newer check is still waited for", cards.waiting);
-        run(background);
-        run(main);
-        assertEquals(Arrays.asList("b", "d", "f"), built);
-        assertFalse(cards.waiting);
+    @Test public void onlyTheNewestCheckAskedForCounts() {
+        int older = cards.ask();
+        assertEquals(older, cards.mark);
+        int newer = cards.ask();
+        assertNotEquals(older, cards.mark);
+        assertEquals(newer, cards.mark);
     }
 
-    @Test public void nothingIsBuiltOnceTheActivityIsGoneOrAnotherScreenWasOpened() {
-        ask("a");
+    @Test public void aCheckNoLongerCountsOnceTheWaitEnded() {
+        int ended = cards.ask();
         cards.end();
-        assertFalse(cards.waiting);
-        run(background);
-        run(main);
-        ask("b");
-        run(background);
-        cards.end();
-        run(main);
-        assertTrue(built.isEmpty());
-        ask("c");
-        run(background);
-        run(main);
-        assertEquals(Arrays.asList("c"), built);
+        assertNotEquals(ended, cards.mark);
+        int next = cards.ask();
+        assertNotEquals(ended, cards.mark);
+        assertEquals(next, cards.mark);
     }
 
-    @Test public void cardsCheckedElsewhereAreOnlyAsNewWhileNoCheckWasAskedForOrEnded() {
-        int mark = cards.mark;
-        assertEquals(mark, cards.mark);
-        ask("a");
-        assertFalse(mark == cards.mark);
-        mark = cards.mark;
+    @Test public void aCheckHomeDoesNotWaitForCountsUntilOneIsAskedForOrTheWaitEnds() {
+        int unasked = cards.mark;
         cards.end();
-        assertFalse(mark == cards.mark);
+        assertNotEquals(unasked, cards.mark);
+        unasked = cards.mark;
+        cards.ask();
+        assertNotEquals(unasked, cards.mark);
     }
 
     private static LayoutFile layout(String... ids) {

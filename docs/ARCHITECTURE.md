@@ -457,8 +457,8 @@ break and needs no device:
   (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that its cells fit it, and that common app names
   are whole at the card's width in Solid, and the shorter ones at its least width.
-- `HomeCards` - that one Home is built, from the newest check of its custom cards, however many are asked for, and
-  none once the activity has gone or another screen was opened.
+- `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
+  Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
