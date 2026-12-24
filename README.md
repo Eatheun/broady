@@ -258,6 +258,7 @@ brightness, or to run system commands, can change more (see
 | Modify system settings permission | When you allow it, or `./build.sh install` | Android Settings, Apps, Broady, Modify system settings |
 | Notification access | When you allow it, or `./build.sh install` | Android Settings, Notification access, Broady |
 | System screen brightness | When you change the brightness level | Change it again, or set it in Android Settings |
+| Volume | When you change the volume level | Change it again, in Broady or with the knob or the steering wheel buttons |
 
 **Switch back to the stock launcher before you uninstall Broady**, and before you revoke the ADB key.
 On NWD firmware the property otherwise keeps naming an app that is no longer there.

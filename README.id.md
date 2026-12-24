@@ -274,6 +274,7 @@ mengatur volume atau kecerahan, atau menjalankan perintah sistem, bisa mengubah 
 | Izin ubah setelan sistem | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Apps, Broady, Modify system settings |
 | Akses notifikasi | Saat Anda izinkan, atau `./build.sh install` | Pengaturan Android, Notification access, Broady |
 | Kecerahan layar sistem | Saat Anda mengubah level kecerahan | Ubah lagi, atau atur di Pengaturan Android |
+| Volume | Saat Anda mengubah level volume | Ubah lagi, di Broady atau dengan knob atau tombol setir |
 
 **Kembalikan ke launcher bawaan sebelum Anda mencopot Broady**, dan sebelum Anda mencabut kunci ADB.
 Pada firmware NWD, properti itu akan terus menyebut aplikasi yang sudah tidak ada lagi.
