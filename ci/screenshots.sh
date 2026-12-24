@@ -20,7 +20,8 @@
 # must leave Home up, a card whose script loops forever, once its page has loaded or from
 # the start, must be taken off with Home still usable, "Not now" must leave a note that
 # asks again on a tap, "Not now" on the system command warning must still approve the rest
-# of a card, a card's web view must live only while the card is on screen, and recovery
+# of a card, a card's web view must live only while the card is on screen, three kills while a
+# card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and recovery
 # mode must use the built-in look whatever files are in Broady's folder, with the row that ends it in
 # Settings while Advanced is off. With Advanced off, an
 # approved card must not load, and an update from a Broady without that switch must start with it on
@@ -81,6 +82,7 @@ ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
 PREFS="/data/data/$PKG/shared_prefs/ui.xml"
 CARD_PREFS="/data/data/$PKG/shared_prefs/cards.xml"
+CARD_MARK="/data/data/$PKG/files/card-loading"
 APK="$ROOT/build/broady.apk"
 EN="$ROOT/res/values/strings.xml"
 ID="$ROOT/res/values-in/strings.xml"
@@ -175,6 +177,7 @@ prefs_xml() { # prefs_xml <file> [name=value ...]
 apply_prefs() { # [RECOVERY=true] apply_prefs [name=value ...]
     local xml="$TMP/ui.xml" cards="$TMP/cards.xml"
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    adb shell rm -f "$CARD_MARK" || fail "could not remove the mark of a loading card"
     case " $* " in *" advanced="*) ;; *) set -- "$@" advanced=false ;; esac
     prefs_xml "$xml" "$@"
     printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
@@ -629,6 +632,41 @@ check_alive
 logged "Advanced starts on" || fail "Advanced did not start on for a unit that uses a custom card"
 logged "card hello web view made" || fail "the card in use did not come up after the update"
 ! on_screen card_approve_button || fail "the card in use asked for approval again after the update"
+
+# A crash Java never sees, such as a page that takes Broady's own process down on Android 7: the process is
+# killed outright, so no exception is marked, and all that is left is the mark of the card that was loading.
+# The hello card is approved and on Home now, and its mark must go once it has loaded and stayed up.
+log "custom cards: a kill once a card has stayed up is no crash, and three while it loads turn recovery mode on"
+marked() { adb shell "[ -e $CARD_MARK ]"; }
+wait_log() { # wait_log <text>
+    for _ in $(seq 1 30); do
+        if logged "$1"; then return 0; fi
+        sleep 1
+    done
+    return 1
+}
+kill_and_open() {
+    adb logcat -c >/dev/null 2>&1 || true
+    adb shell "kill -9 \$(pidof $PKG)" || fail "could not kill Broady"
+    sleep 1
+    adb shell am start -n "$ACT" >/dev/null 2>&1 || fail "could not open $ACT"
+}
+for _ in $(seq 1 30); do marked || break; sleep 1; done
+! marked || fail "the mark of a loading card is still there after the card stayed up"
+kill_and_open
+wait_log "card hello web view made" || fail "the card did not start again after a kill"
+! logged "marked as a crash" || fail "a kill once the card had stayed up was marked as a crash"
+for n in 1 2 3; do
+    marked || fail "no mark while the card is loading, before kill $n"
+    kill_and_open
+    wait_log "while a custom card was loading; marked as a crash" || fail "kill $n while the card was loading was not marked as a crash"
+    if [ "$n" -lt 3 ]; then wait_log "card hello web view made" || fail "the card did not start again after kill $n"; fi
+done
+wait_log "recovery mode on: all custom files are off" || fail "three kills while a card was loading did not turn recovery mode on"
+sleep 8
+check_alive
+on_screen shortcuts_title || fail "Home did not open in recovery mode after three kills"
+! logged "card hello web view made" || fail "the card was loaded in recovery mode"
 
 log "recovery mode: the built-in look, whatever files are in Broady's folder"
 adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true

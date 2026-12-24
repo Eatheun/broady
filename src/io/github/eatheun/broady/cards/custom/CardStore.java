@@ -283,7 +283,8 @@ public final class CardStore {
         f.delete();
     }
 
-    private static String readText(File f) {
+    /** The whole file as text, or null when it is missing or cannot be read. */
+    static String readText(File f) {
         InputStream in = null;
         try {
             in = new FileInputStream(f);

@@ -358,7 +358,8 @@ renderer is stopped. A page that keeps throwing uncaught errors is taken off too
 the main thread. System commands go through `Unit.systemCommand` (the unit's own ADB) and work only with their
 separate approval, or while developer mode is on, and only while USB debugging is on. Developer mode skips
 approvals for one run only. Three crashes within ten minutes - an uncaught exception handler that `CustomCards`
-puts in place at start marks each one, so a short run that ends without a crash counts for nothing - or a long
+puts in place at start marks each one, and a run that dies while a custom card loads leaves a mark on disk, which
+counts as one at the next start unless the unit restarted in between; any other run counts for nothing - or a long
 press on the Custom cards row in Settings, Advanced, turns every custom file off - custom cards, and `Look` then reads
 only the built-in theme and layout - until the user turns them back on with a tap on that row.
 
@@ -548,8 +549,9 @@ setting that makes the shortcuts card throw as it is attached, with which Home m
 without it. It then puts custom cards there: a broken `card.json`, a script that throws and scripts that
 loop forever must leave Home up and usable, and the run checks the approval prompts, that a card's web view
 lives only while the card is on screen, that no card loads with Advanced off, that an update starts with it on
-for a unit with a card in use, and that recovery mode uses the built-in look and can be turned off in Settings
-with Advanced off. It then hides
+for a unit with a card in use, that three kills of Broady while a card loads turn recovery mode on and a kill
+once the card has stayed up does not count, and that recovery mode uses the built-in look and can be turned off
+in Settings with Advanced off. It then hides
 Home behind Android's settings and shows it again: Broady must log that it let go of its app icons, and
 Home below the shell must come back the same, to within a few levels a channel but for a few corner
 pixels of shapes the icons' redraw clips (`ci/samepng.py`). It

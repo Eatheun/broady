@@ -54,11 +54,18 @@ import io.github.eatheun.broady.ui.Ui;
  * stuck script runs on until Broady restarts, and every custom card after it is stuck behind it until then. A card
  * that was alone on screen when it stopped, with a renderer that was not already stuck, is kept off until its files
  * change.
+ *
+ * <p>A page can also take Broady down with it where Java sees nothing: on Android 7 it renders inside Broady's own
+ * process, and Broady can be killed for not responding. So a mark is on disk from before the web view is made until the
+ * card closes, or has loaded and stayed up for {@link #STEADY_MS}; {@link Recovery} counts one left behind as a crash.
  */
 public final class CustomCard extends FrameLayout {
     private static final String TAG = "Broady";
     /** How long a page has to answer the watchdog. */
     private static final long WATCH_MS = 10_000L;
+    /** How long Broady has to stay up after a page has loaded for the card to count as loaded. Short, because a unit that
+     *  ends every app as the ignition goes off, without a restart, looks the same as a crash while the mark is there. */
+    private static final long STEADY_MS = 10_000L;
     private static boolean engineLogged;
     /** Custom cards with a web view now. They share one renderer, so a hang cannot be told apart between them. */
     private static int withWeb;
@@ -80,9 +87,14 @@ public final class CustomCard extends FrameLayout {
     /** On screen now, as {@link #onVisibilityAggregated} last said. */
     private boolean shown;
     private PageWatch page;
+    /** Stands for this card's part in the load mark, from just before it loads; null once it needs none. */
+    private Object mark;
+    /** The page has loaded, so {@link #steady} is waiting or done. */
+    private boolean finished;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable watchdog = this::watch;
     private final Runnable appear = this::appear;
+    private final Runnable steady = this::unmark;
 
     /** A card for a version {@link CustomCards#load} has checked. */
     public CustomCard(Activity activity, CardStore.Loaded loaded) {
@@ -207,9 +219,26 @@ public final class CustomCard extends FrameLayout {
 
     // ---------- the web view ----------
 
-    /** Show the page. A web view that cannot be made, such as on a unit whose WebView is missing or updating, takes
-     *  the card off Home; the rest of the dash stays. */
+    /** Show the page, once the load mark is on disk and if the card is still on screen then. */
     private void start() {
+        if (web != null || mark != null) return;
+        Object mine = new Object();
+        mark = mine;
+        CustomCards.loadStarts(activity, () -> {
+            if (mark == mine) show();
+        });
+    }
+
+    /** The card closed, or has loaded and stayed up: it needs the load mark no more. Safe to call twice. */
+    private void unmark() {
+        if (mark == null) return;
+        mark = null;
+        CustomCards.loadEnds(activity);
+    }
+
+    /** Make the web view. One that cannot be made, such as on a unit whose WebView is missing or updating, takes the
+     *  card off Home; the rest of the dash stays. */
+    private void show() {
         try {
             buildWeb();
         } catch (RuntimeException e) {
@@ -220,7 +249,6 @@ public final class CustomCard extends FrameLayout {
     }
 
     private void buildWeb() {
-        if (web != null) return;
         web = new WebView(activity);
         withWeb++;
         page = new PageWatch();
@@ -262,6 +290,12 @@ public final class CustomCard extends FrameLayout {
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return serve(request);
+            }
+
+            @Override public void onPageFinished(WebView view, String url) {
+                if (view != web || finished) return;
+                finished = true;
+                main.postDelayed(steady, STEADY_MS);
             }
 
             @Override public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
@@ -386,5 +420,8 @@ public final class CustomCard extends FrameLayout {
             web = null;
             Log.i(TAG, "card " + id + " web view let go");
         }
+        main.removeCallbacks(steady);
+        finished = false;
+        unmark();
     }
 }
