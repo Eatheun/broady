@@ -5,16 +5,21 @@ import android.content.SharedPreferences;
 import android.os.FileObserver;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Advanced;
@@ -112,16 +117,31 @@ public final class CustomCards {
     /**
      * Start marking crashes, settle where the Advanced switch starts the first time there is one, and enter recovery
      * mode when Broady has crashed again and again. Called once, before the first build, so a crashing custom file
-     * cannot lock the user out of the dash. Only a crash counts: a run that ends without one, however short, leaves
-     * nothing behind, so short trips and Android closing Broady for memory never turn the custom files off.
+     * cannot lock the user out of the dash. Only a crash counts, or a run that died while a custom card was loading
+     * ({@link Recovery#atLeftover}): any other run, however short, leaves nothing behind, so short trips and Android
+     * closing Broady for memory never turn the custom files off.
      */
     public static void startup(Context c) {
-        markCrashes(c);
+        // Only the first start in a process finds a mark left behind; after that it is of a card loading now.
+        String mark = markCrashes(c) ? CardStore.readText(markFile(c)) : null;
         SharedPreferences p = prefs(c);
         settleAdvanced(c, p);
-        Recovery.Start start = Recovery.atStart(p.getString(CRASHES, ""), System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        String saved = p.getString(CRASHES, ""), crashes = saved;
+        if (mark != null) {
+            crashes = Recovery.atLeftover(saved, mark, bootCount(c), now);
+            Log.w(TAG, "the last run ended while a custom card was loading; "
+                    + (crashes.equals(saved) ? "not a crash of its own" : "marked as a crash") + "; recent crashes: " + crashes);
+        }
+        Recovery.Start start = Recovery.atStart(crashes, now);
         if (start.recovery) setRecovery(c, true);
-        p.edit().putString(CRASHES, start.saved).apply();
+        SharedPreferences.Editor e = p.edit().putString(CRASHES, start.saved);
+        if (mark == null) e.apply();
+        else {
+            // On disk before the mark goes, so a crash right after this cannot lose it.
+            e.commit();
+            markFile(c).delete();
+        }
     }
 
     /**
@@ -144,10 +164,10 @@ public final class CustomCards {
 
     /**
      * Mark every uncaught exception as a crash, on disk before the process ends, then hand it on to the handler that
-     * was there before, which reports it and ends the process as usual. Once per process.
+     * was there before, which reports it and ends the process as usual. Once per process: true the first time.
      */
-    private static synchronized void markCrashes(Context c) {
-        if (markingCrashes) return;
+    private static synchronized boolean markCrashes(Context c) {
+        if (markingCrashes) return false;
         markingCrashes = true;
         Context app = c.getApplicationContext();
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
@@ -159,6 +179,7 @@ public final class CustomCards {
             }
             previous.uncaughtException(thread, e);
         });
+        return true;
     }
 
     /** Save a crash now, with the earlier ones still inside the window. */
@@ -168,6 +189,58 @@ public final class CustomCards {
         p.edit().putString(CRASHES, crashes).commit();
         Log.w(TAG, "crash marked; recent crashes: " + crashes + " (" + Recovery.MAX_CRASHES
                 + " turn recovery mode on)");
+    }
+
+    /** The custom cards loading now. Used on the {@link #marker} thread only. */
+    private static final Recovery.Loads loads = new Recovery.Loads();
+    /** Saves and removes the mark of a card that is loading, one step after another. Its thread starts with the first
+     *  custom card. */
+    private static final ExecutorService marker = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "card-mark");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** Where the mark is: there only while a custom card is loading, or after a run that died then. */
+    private static File markFile(Context c) {
+        return new File(c.getFilesDir(), "card-loading");
+    }
+
+    /**
+     * A custom card is about to load: save the mark off the main thread, then run {@code marked}, which loads the
+     * page, on it. So no page can end Broady before the mark is there. Each call needs one {@link #loadEnds}.
+     */
+    static void loadStarts(Context c, Runnable marked) {
+        Context app = c.getApplicationContext();
+        marker.execute(() -> {
+            saveMark(app, loads.starts(bootCount(app), System.currentTimeMillis()));
+            main.post(marked);
+        });
+    }
+
+    /** That card closed, or loaded and stayed up: the mark goes, unless another card is still loading. */
+    static void loadEnds(Context c) {
+        Context app = c.getApplicationContext();
+        marker.execute(() -> saveMark(app, loads.ends()));
+    }
+
+    /** Not forced to the disk: Broady dying does not lose it, and a power cut, which may, is not a crash. */
+    private static void saveMark(Context c, String mark) {
+        File file = markFile(c);
+        if (mark.isEmpty()) {
+            file.delete();
+            return;
+        }
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(mark.getBytes());
+        } catch (IOException e) {
+            Log.w(TAG, "the mark of a loading card could not be saved", e);
+        }
+    }
+
+    /** How often the unit has started, so a mark from before a reboot or a power cut is told apart; 0 if unknown. */
+    private static int bootCount(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
     }
 
     // ---------- approvals ----------
