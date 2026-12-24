@@ -35,10 +35,10 @@
 # Then the curated layouts, Solid, Dock and Column, each at 1280x720 and 1024x600 with the
 # navigation bar hidden and at 1280x720 with it, a 1280x672 window: Home must log the
 # layout it used, or why it fell back to Column, and no two controls may partly overlap
-# or leave the screen (ci/check_overlap.py). Then the shortcuts card at 1024x600, with more saved
-# shortcuts than it shows, at both text sizes: what is saved must not change. Then Home under Solid and under Column while
-# ci/simapp navigates and plays music, so the size lint judges the turn panels and the like
-# button too.
+# or leave the screen (ci/check_overlap.py). Then the shortcuts card at 1024x600, with five
+# shortcuts saved, at both text sizes: it must show the first four and not the fifth, and what
+# is saved must not change. Then Home under Solid and under Column while ci/simapp navigates
+# and plays music, so the size lint judges the turn panels and the like button too.
 #
 # Finally, a fresh install: the first-run card must come up, one tap each in it must make
 # Broady the home screen, allow location and allow notification access, Done must bring
@@ -765,22 +765,34 @@ layout_shot dock-1024x600 "$DOCK" 1024 600 no "layout.json is not used at 1024x6
 layout_shot column-1024x600 "$COLUMN" 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from layout.json"
 
 # No curated layout has the shortcuts card on that screen, but a layout of one's own can. Five of the
-# six slots are saved here, the first left empty: the card must show four of them, and what is saved
-# must stay as it is, the pick that is not shown too.
+# six slots are saved here, the first left empty: the card must show the first four picks and not the
+# fifth, and what is saved must stay as it is, the pick that is not shown too. The picks are apps of the
+# emulator's image, with the names Android gives them.
 log "more saved shortcuts than the card shows, at 1024x600"
 SHORTCUTS="$TMP/shortcuts-layout.json"
 printf '%s\n' '{"format": 2, "name": "Shortcuts", "shell": {"edge": "top", "items": ["home", "apps", "settings"]}, "home": [{"card": "shortcuts", "col": 1, "row": 1, "cols": 4, "rows": 4}]}' > "$SHORTCUTS"
 SAVED_PREFS="$(dirname "$PREFS")/shortcuts.xml"
-mapfile -t picks < <(adb shell cmd package query-activities --brief -a android.intent.action.MAIN \
-    -c android.intent.category.LAUNCHER | tr -d '\r' | grep -oE '[A-Za-z0-9._]+/[A-Za-z0-9._$]+' | grep -v "^$PKG/" | sort -u | head -5)
-[ "${#picks[@]}" = 5 ] || fail "the emulator has ${#picks[@]} apps to pick, the check needs 5"
-prefs_xml "$TMP/shortcuts.xml" s0= "s1=${picks[0]}" "s2=${picks[1]}" "s3=${picks[2]}" "s4=${picks[3]}" "s5=${picks[4]}"
+names=(Chrome Drive Gmail Maps Messages)
+packages=(com.android.chrome com.google.android.apps.docs com.google.android.gm com.google.android.apps.maps
+    com.google.android.apps.messaging)
+launchers=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN \
+    -c android.intent.category.LAUNCHER | tr -d '\r')
+saved=(s0=)
+for package in "${packages[@]}"; do
+    pick=$(grep -m1 -oE "$package/[A-Za-z0-9._$]+" <<<"$launchers") || fail "the emulator has no $package to pick"
+    saved+=("s${#saved[@]}=$pick")
+done
+prefs_xml "$TMP/shortcuts.xml" "${saved[@]}"
 adb shell am force-stop "$PKG"
 adb push "$TMP/shortcuts.xml" /sdcard/broady-shortcuts.xml >/dev/null || fail "could not push the saved shortcuts"
 adb shell "cat /sdcard/broady-shortcuts.xml > $SAVED_PREFS && chown \$(stat -c %u:%g $PREFS) $SAVED_PREFS && chmod 660 $SAVED_PREFS && restorecon $SAVED_PREFS" ||
     fail "could not write the saved shortcuts"
 for text in normal large; do
     TEXT_SIZE=$text layout_shot "shortcuts-1024x600-$text" "$SHORTCUTS" 1024 600 yes "Home layout Shortcuts, variant 0, at 1024x600 units, from layout.json"
+    for name in "${names[@]:0:4}"; do
+        python3 "$HERE/expecttext.py" "$name" || fail "the shortcuts card does not show $name, one of its first four picks"
+    done
+    ! python3 "$HERE/expecttext.py" "${names[4]}" 2>/dev/null || fail "the shortcuts card shows ${names[4]}, its fifth pick"
 done
 adb shell cat "$SAVED_PREFS" | tr -d '\r' | cmp - "$TMP/shortcuts.xml" || fail "Home changed the saved shortcuts"
 adb shell am force-stop "$PKG"

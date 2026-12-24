@@ -35,6 +35,7 @@
     <string name="toast_play_first">Putar musik dari aplikasi pemutar dulu</string>
     <string name="toast_app_hidden">%1$s disembunyikan (kembalikan lewat Atur)</string>
     <string name="toast_added_shortcut">%1$s ditambahkan ke pintasan</string>
+    <string name="toast_saved_shortcut">%1$s disimpan sebagai pintasan %2$d, tidak tampil di Home</string>
     <string name="toast_no_hidden">Tidak ada aplikasi tersembunyi</string>
     <string name="toast_volume_mcu">Volume headunit ini belum bisa diatur dari Broady. Pakai knob atau tombol setir.</string>
     <string name="toast_brightness_perm">Izinkan \"Ubah setelan sistem\" supaya kecerahan berlaku di semua aplikasi</string>
@@ -53,6 +54,7 @@
     <string name="menu_hide">Sembunyikan</string>
     <string name="replace_which">Ganti pintasan mana?</string>
     <string name="shortcut_empty">Kosong</string>
+    <string name="shortcut_not_on_home">%1$s (tidak di Home)</string>
     <string name="sort_az">Urutkan A-Z</string>
     <string name="sort_most_used">Urutkan paling sering dibuka</string>
     <string name="hidden_apps_count">Aplikasi tersembunyi (%1$d)</string>

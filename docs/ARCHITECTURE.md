@@ -220,8 +220,8 @@ blueprint, fills the screen:
   a panel reaches into the margin and gutters around its area, so the cards on it sit inside it.
 - **The cards.** Each `home` card takes the area of `col`, `row`, `cols` and `rows`, counted from 1 at the
   start edge and the top: `turn`, `speed`, `drive`, `media`, `shortcuts`, `clock`, `volume`,
-  `brightness` or `custom:<id>`. `drive`, `media` and a custom card fill their area; each other card keeps
-  the size it draws at, centred in its area. Each needs at least this much room: turn 264x100, speed
+  `brightness` or `custom:<id>`. `drive`, `media`, `shortcuts` and a custom card fill their area; each other
+  card keeps the size it draws at, centred in its area. Each needs at least this much room: turn 264x100, speed
   264x140, drive 518x200, media 330x220, shortcuts 264x248, clock 410x280, volume and brightness 340x90
   units (`LayoutFile.min`). Media below 400x260 is the compact card: no cover, player state or times.
 - **Variants.** Each entry in `variants` has a `maxWidth`; the first whose `maxWidth` the window is no
@@ -510,7 +510,8 @@ break and needs no device:
   that both cards show the arrival time of a trip text that does not fit whole, that the turn instruction
   has two lines on the lowest drive card a layout can ask for (`TurnBox`), and that at the large text size
   (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows.
-- `ShortcutSlots` - which of the saved shortcuts the card shows, and that common app names fit its cells.
+- `ShortcutSlots` - which of the saved shortcuts the card shows, that its cells fit it, and that common app names
+  are whole at the card's width in Solid, and the shorter ones at its least width.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
@@ -543,7 +544,8 @@ that move it by under a pixel, and must draw again for a move of about 11 m. It 
 layout, Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
 1280x720 with it, a 1280x672 window: Home must log the layout it used, or why it fell back to Column,
 and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). It opens the shortcuts
-card at 1024x600 with more shortcuts saved than it shows, and those saved must not change. Then it installs
+card at 1024x600 with five shortcuts saved: the card must show the first four and not the fifth, and those
+saved must not change. Then it installs
 the APK afresh and goes through the first-run card as a driver would: the card must come up, its three
 one-tap grants, each with Android's own confirmation, and Done must bring up a working Home, and a
 grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's

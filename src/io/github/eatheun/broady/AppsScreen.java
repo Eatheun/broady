@@ -201,11 +201,13 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         String[] slots = new String[Shortcuts.N];
         for (int i = 0; i < slots.length; i++) {
             Apps.App cur = Shortcuts.get(c, i);
-            slots[i] = (i + 1) + ". " + (cur != null ? cur.label : c.getString(R.string.shortcut_empty));
+            String name = cur != null ? cur.label : c.getString(R.string.shortcut_empty);
+            slots[i] = (i + 1) + ". " + (Shortcuts.isShown(c, i) ? name : c.getString(R.string.shortcut_not_on_home, name));
         }
         new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.replace_which)).setItems(slots, (d, w) -> {
             Shortcuts.set(c, w, a);
-            Toast.makeText(c, c.getString(R.string.toast_added_shortcut, a.label), Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, Shortcuts.isShown(c, w) ? c.getString(R.string.toast_added_shortcut, a.label)
+                    : c.getString(R.string.toast_saved_shortcut, a.label, w + 1), Toast.LENGTH_SHORT).show();
         }).setNegativeButton(c.getString(R.string.action_cancel), null).show();
     }
 
