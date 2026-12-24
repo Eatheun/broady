@@ -14,8 +14,9 @@
 #                     frame (reportFullyDrawn). `am start -W` TotalTime
 #                     ends at the window's first frame, which on a cold
 #                     start is the plain backdrop shown while Home's files
-#                     load. When `am start -W` fails, that whole cold
-#                     start is made again, twice at most over the run.
+#                     load. When `am start -W` fails, that whole start is
+#                     made again, here and in every phase below, twice at
+#                     most over the run.
 #                     Taken before notification access is allowed:
 #                     Home starts without it, so Media.start neither
 #                     watches media sessions nor scans notifications
@@ -190,12 +191,12 @@ janky_pct() {
 # CPU ticks (utime + stime, in clock ticks) of one process, from /proc/<pid>/stat, or empty when
 # it is not running: after the comm in parentheses, utime is the 12th field and stime the 13th.
 cpu_ticks() { # cpu_ticks <pid>
-    adb shell cat "/proc/$1/stat" 2>/dev/null | tr -d '\r' | awk -F') ' '{split($2, a, " "); print a[12] + a[13]}' || true
+    retry adb shell cat "/proc/$1/stat" | tr -d '\r' | awk -F') ' '{split($2, a, " "); print a[12] + a[13]}' || true
 }
 
 # First pid of a process name, or empty when it is not running.
 pid_of() {
-    adb shell pidof "$1" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true
+    retry adb shell "pidof $1 || true" | tr -d '\r' | awk '{print $1}' || fail "could not ask for the process of $1"
 }
 
 # Ticks per minute from two samples taken <seconds> apart.
@@ -226,18 +227,6 @@ duration_ms() { # duration_ms <duration>
     }'
 }
 
-# Run an adb command, a few tries at most: on a busy emulator one call fails now and then. Only for commands
-# that can be run twice.
-retry() { # retry <command...>
-    local out
-    for _ in 1 2 3 4 5; do
-        if out=$("$@" 2>&1); then return 0; fi
-        sleep 2
-    done
-    printf '%s\n' "$out" >&2
-    return 1
-}
-
 # mark_log and since_mark: each phase reads only what was logged since its own start.
 . "$HERE/applog.sh"
 
@@ -248,9 +237,9 @@ settled_meminfo() { # settled_meminfo <out file> <where Broady is>
     for _ in $(seq 1 "$SETTLE_READINGS"); do
         pid=$(pid_of "$PKG")
         [ -n "$pid" ] || fail "Broady is not running $2"
-        adb shell kill -USR1 "$pid" || fail "could not make Broady collect its garbage $2"
+        retry adb shell kill -USR1 "$pid" >/dev/null || fail "could not make Broady collect its garbage $2"
         sleep 5
-        adb shell dumpsys meminfo "$PKG" > "$1" || fail "dumpsys meminfo failed $2"
+        retry adb shell dumpsys meminfo "$PKG" > "$1" || fail "dumpsys meminfo failed $2"
         now=$(mem_total_kb "$1")
         echo "memory $2: $now KB" >> "$OUT/meminfo-readings.txt"
         if [ -n "$before" ] && [ $((now - before)) -le "$SETTLED_KB" ] && [ $((before - now)) -le "$SETTLED_KB" ]; then
@@ -264,9 +253,10 @@ settled_meminfo() { # settled_meminfo <out file> <where Broady is>
 # The time from the launch to the first frame that draws Home, from the "Fully drawn" line Android logs when
 # Broady calls reportFullyDrawn, since the mark put in the log before the launch.
 drawn_ms() {
-    local line=
+    local lines line=
     for _ in $(seq 1 30); do
-        line=$(since_mark ActivityTaskManager:I ActivityManager:I | grep -F "Fully drawn $ACT: " | tail -1) || true
+        lines=$(since_mark ActivityTaskManager:I ActivityManager:I) || fail "could not read the log after a cold start"
+        line=$(grep -F "Fully drawn $ACT: " <<<"$lines" | tail -1) || true
         [ -z "$line" ] || break
         sleep 1
     done
@@ -274,49 +264,38 @@ drawn_ms() {
     duration_ms "${line##*Fully drawn $ACT: }" || fail "could not read the time in: $line"
 }
 
+# Before a cold start: Broady stopped and the page cache dropped.
+ready_cold() {
+    adb shell input keyevent KEYCODE_HOME >/dev/null || true
+    sleep 3
+    stop_app
+    retry adb shell 'sync; echo 3 > /proc/sys/vm/drop_caches' >/dev/null || fail "could not drop the page cache"
+    sleep 1
+    mark_log
+}
+
+# Before a hot start: Broady behind Settings.
+ready_hot() {
+    retry adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
+    sleep 3
+}
+
 # Start Broady, check that the launch was of the expected kind, and keep its time: to the first
 # frame that draws Home for a COLD launch, and `am start -W` TotalTime for a HOT one, where Home
-# is already built. Returns 1, with what am said, only when am start -W itself failed: nothing is
-# measured then. Everything after that, a launch of the wrong kind or no Home drawn, fails the run.
+# is already built. A launch of the wrong kind or no Home drawn fails the run.
 start_timed() { # start_timed <COLD|HOT> <out file>
-    local out state t
-    if [ "$1" = COLD ]; then mark_log; fi
-    out=$(adb shell am start -W -n "$ACT" 2>&1 | tr -d '\r') || { echo "am start -W failed: $out" >&2; return 1; }
-    state=$(printf '%s\n' "$out" | awk -F': ' '/^LaunchState:/ {print $2; exit}')
+    local state t
+    if [ "$1" = COLD ]; then start_app ready_cold; else start_app ready_hot; fi
+    state=$(printf '%s\n' "$AM_SAID" | awk -F': ' '/^LaunchState:/ {print $2; exit}')
     [ "$state" = "$1" ] ||
         fail "expected a $1 launch, am start -W reported '${state:-no LaunchState}' (COLD needs Broady's process gone before the launch, HOT needs Home still alive behind Settings)"
     if [ "$1" = COLD ]; then
         t=$(drawn_ms) || exit 1
     else
-        t=$(printf '%s\n' "$out" | awk -F': ' '/^TotalTime:/ {print $2; exit}')
+        t=$(printf '%s\n' "$AM_SAID" | awk -F': ' '/^TotalTime:/ {print $2; exit}')
     fi
     case "$t" in ''|0|*[!0-9]*) fail "no $1 start time, or 0: '$t'" ;; esac
     echo "$t" >> "$2"
-}
-
-# One cold start, from Broady stopped and the page cache dropped to Home drawn. When am start -W fails, all of it is
-# done again: the failed one may have started Broady, so a second launch alone would not be cold. Not when Broady
-# crashed, which fails the run, and at most COLD_RETRIES times over the whole run.
-COLD_RETRIES=2
-cold_start() { # cold_start <out file>
-    local crash
-    while :; do
-        adb shell input keyevent KEYCODE_HOME >/dev/null || true
-        sleep 3
-        stop_app
-        adb shell 'sync; echo 3 > /proc/sys/vm/drop_caches' >/dev/null || fail "could not drop the page cache"
-        sleep 1
-        if start_timed COLD "$1"; then return 0; fi
-        adb wait-for-device
-        crash=$(adb logcat -d -b crash) || fail "could not read the crash log after am start -W failed"
-        if grep -qF "Process: $PKG," <<<"$crash"; then
-            tail -60 <<<"$crash" >&2
-            fail "Broady crashed on a cold start"
-        fi
-        [ "$COLD_RETRIES" -gt 0 ] || fail "am start -W failed again, with no cold start left to repeat"
-        COLD_RETRIES=$((COLD_RETRIES - 1))
-        log "am start -W failed; the whole cold start is repeated ($COLD_RETRIES more allowed)"
-    done
 }
 
 # Force-stop Broady and confirm its process is gone, a few tries at most.
@@ -325,23 +304,23 @@ stop_app() {
     for _ in 1 2 3 4 5; do
         adb shell am force-stop "$PKG" >/dev/null || true
         sleep 1
-        pid=$(adb shell pidof "$PKG" | tr -d '\r') || true
+        pid=$(pid_of "$PKG")
         if [ -z "$pid" ]; then return 0; fi
     done
     fail "Broady's process survived 5 force-stops (pid $pid): something starts it again, such as the HOME key when Broady is the default Home; make the stock launcher the default"
 }
 
-fresh_start() {
-    adb shell am force-stop "$PKG" >/dev/null || true
+ready_fresh() {
+    retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
     sleep 2
-    adb shell am start -W -n "$ACT" >/dev/null || fail "could not start $ACT"
 }
+fresh_start() { start_app ready_fresh; }
 
 # `adb emu` talks to the emulator console on the host; there is no `emu`
 # command on the device itself. The speed is in knots: 54 is about
 # 100 km/h, and 0 is parked.
 geo_fix() { # geo_fix <lon> <lat> [knots]
-    adb emu geo fix "$1" "$2" 40 8 "${3:-54}" >/dev/null || fail "adb emu geo fix $1 $2 failed"
+    retry adb emu geo fix "$1" "$2" 40 8 "${3:-54}" >/dev/null || fail "adb emu geo fix $1 $2 failed"
 }
 
 # A parked car: a fix a second at the start point that jitters by 0.5 m
@@ -376,42 +355,42 @@ for _ in $(seq 1 150); do
     if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
     sleep 2
 done
-[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] ||
+[ "$(retry adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] ||
     fail "the emulator did not finish booting"
-[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = "1" ] ||
+[ "$(retry adb shell getprop ro.kernel.qemu | tr -d '\r')" = "1" ] ||
     fail "the device is not an emulator; ci/perf.sh runs only on the API 29 emulator"
 
-adb root >/dev/null 2>&1 || true
+retry adb root >/dev/null || true
 adb wait-for-device
-[ "$(adb shell id -u | tr -d '\r')" = "0" ] ||
+[ "$(retry adb shell id -u | tr -d '\r')" = "0" ] ||
     fail "adb is not root; the cache drop, the log property and the huge pages need an image that allows adb root"
-ram_kb=$(adb shell cat /proc/meminfo | tr -d '\r' | awk '/^MemTotal:/ {print $2}')
+ram_kb=$(retry adb shell cat /proc/meminfo | tr -d '\r' | awk '/^MemTotal:/ {print $2}')
 [ "${ram_kb:-0}" -ge "$MIN_RAM_KB" ] ||
     fail "the emulator has ${ram_kb:-no known} KB of memory; it must have 4 GB (-memory 4096), or it swaps and the memory readings differ by the run"
 # Before Broady starts: a page that is already huge stays so.
 HUGE=/sys/kernel/mm/transparent_hugepage/enabled
-adb shell "echo never > $HUGE" || fail "could not turn off transparent huge pages"
-case "$(adb shell cat "$HUGE" | tr -d '\r')" in
+retry adb shell "echo never > $HUGE" || fail "could not turn off transparent huge pages"
+case "$(retry adb shell cat "$HUGE" | tr -d '\r')" in
     *"[never]"*) ;;
     *) fail "transparent huge pages are still on" ;;
 esac
 # LiveMap reads this once, as Broady starts: from then on it logs each frame the map draws.
-adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
-adb shell settings put global window_animation_scale 1 >/dev/null
-adb shell settings put global transition_animation_scale 1 >/dev/null
-adb shell settings put global animator_duration_scale 1 >/dev/null
+retry adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
+retry adb shell settings put global window_animation_scale 1 >/dev/null
+retry adb shell settings put global transition_animation_scale 1 >/dev/null
+retry adb shell settings put global animator_duration_scale 1 >/dev/null
 
 log "setting ${WANT_W}x${WANT_H} at ${DPI} dpi"
-adb shell settings put system accelerometer_rotation 0 >/dev/null
-adb shell settings put system user_rotation 0 >/dev/null
-adb shell wm size "${WANT_W}x${WANT_H}"
-adb shell wm density "$DPI"
-applied() { adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
+retry adb shell settings put system accelerometer_rotation 0 >/dev/null
+retry adb shell settings put system user_rotation 0 >/dev/null
+retry adb shell wm size "${WANT_W}x${WANT_H}"
+retry adb shell wm density "$DPI"
+applied() { retry adb shell wm "$1" | tr -d '\r' | sed -n '$s/.*: //p'; }
 size=$(applied size); density=$(applied density)
 [ "$size @ $density" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
     fail "screen is $size @ ${density}dpi, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
 
-adb shell dumpsys SurfaceFlinger > "$OUT/surfaceflinger.txt" || fail "dumpsys SurfaceFlinger failed"
+retry adb shell dumpsys SurfaceFlinger > "$OUT/surfaceflinger.txt" || fail "dumpsys SurfaceFlinger failed"
 gles=$(grep -E '^[[:space:]]*GLES:' "$OUT/surfaceflinger.txt" | tr -d '\r' | head -1) || true
 case "$gles" in
     *SwiftShader*) ;;
@@ -429,15 +408,15 @@ apk_kb=$(decimal "$apk_bytes" 1000)
 record apk_kb "$apk_kb"
 
 log "installing the APK and clearing its data"
-retry adb install -r "$APK" || fail "could not install the APK"
-adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
-adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
-adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
-adb shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow WRITE_SETTINGS"
+retry adb install -r "$APK" >/dev/null || fail "could not install the APK"
+retry adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
+retry adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
+retry adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
+retry adb shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow WRITE_SETTINGS"
 # Notification access is allowed only after the cold starts, below; an earlier run's is
 # taken back first.
 LISTENER="$PKG/$PKG.NotifListener"
-adb shell cmd notification disallow_listener "$LISTENER" || fail "could not disallow the notification listener"
+retry adb shell cmd notification disallow_listener "$LISTENER" || fail "could not disallow the notification listener"
 # Ahead-of-time, as build.sh install does: background dexopt waits for the device to be idle.
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
@@ -449,9 +428,9 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 python3 "$HERE/maptiles.py" "$TMP/tiles" "$START_LAT" "$START_LON" >/dev/null || fail "could not draw the test tiles"
 printf '%s\n' '{"url": "tiles/{z}/{x}/{y}.png", "attribution": "Test tiles"}' > "$TMP/tiles.json"
-adb shell mkdir -p "$LOOK" >/dev/null || fail "could not make Broady's folder: $LOOK"
-adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test tiles in Broady's folder"
-adb push "$TMP/tiles.json" "$LOOK/tiles.json" >/dev/null || fail "could not put tiles.json in Broady's folder"
+retry adb shell mkdir -p "$LOOK" >/dev/null || fail "could not make Broady's folder: $LOOK"
+retry adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test tiles in Broady's folder"
+retry adb push "$TMP/tiles.json" "$LOOK/tiles.json" >/dev/null || fail "could not put tiles.json in Broady's folder"
 
 # ---------- the same starting state on every run ----------
 # With its data cleared, Broady starts on the first-run card over Home. Done closes it, as
@@ -485,19 +464,17 @@ sleep 5
 log "cold starts: $COLD_RUNS runs, without notification access"
 : > "$OUT/cold.txt"
 for _ in $(seq 1 "$COLD_RUNS"); do
-    cold_start "$OUT/cold.txt"
+    start_timed COLD "$OUT/cold.txt"
     sleep 4
 done
-adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener"
+retry adb shell cmd notification allow_listener "$LISTENER" || fail "could not allow the notification listener"
 cold_ms=$(median "$OUT/cold.txt")
 record cold_start_ms "$cold_ms"
 
 log "hot starts: $HOT_RUNS runs"
 : > "$OUT/hot.txt"
 for _ in $(seq 1 "$HOT_RUNS"); do
-    adb shell am start -n com.android.settings/.Settings >/dev/null || true
-    sleep 3
-    start_timed HOT "$OUT/hot.txt" || fail "a hot start failed"
+    start_timed HOT "$OUT/hot.txt"
     sleep 2
 done
 hot_ms=$(median "$OUT/hot.txt")
@@ -517,7 +494,7 @@ record views "$views"
 
 log "hidden behind Settings for ${HIDDEN_SECONDS} s"
 mark_log
-adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
+retry adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
 sleep "$HIDDEN_SECONDS"
 settled_meminfo "$OUT/meminfo-bg.txt" "hidden"
 hidden_kb=$(mem_total_kb "$OUT/meminfo-bg.txt")
@@ -542,7 +519,7 @@ sleep "$WARM_SECONDS"
 mark_log
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
 park
-adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-parked.txt" || fail "dumpsys gfxinfo failed while parked"
+retry adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-parked.txt" || fail "dumpsys gfxinfo failed while parked"
 since_mark BroadyMap:D > "$OUT/map-parked.txt" || fail "could not read the map's frames from the log"
 record parked_frames_per_min "$(frames_total "$OUT/gfx-parked.txt")"
 record map_frames_parked "$(grep -c 'map drawn' "$OUT/map-parked.txt" || true)"
@@ -556,19 +533,19 @@ fi
 [ -f "$SIM_APK" ] || fail "the simapp APK is missing at $SIM_APK"
 # Each simapp build has a new key, so an earlier run's copy cannot be updated in place.
 adb uninstall "$SIM_PKG" >/dev/null 2>&1 || true
-retry adb install -r "$SIM_APK" || fail "could not install the simapp"
+retry adb install -r "$SIM_APK" >/dev/null || fail "could not install the simapp"
 
 log "drive for ${DRIVE_SECONDS} s"
 fresh_start
 sleep "$WARM_SECONDS"
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
 drive
-adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive.txt" || fail "dumpsys gfxinfo failed on the drive"
+retry adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive.txt" || fail "dumpsys gfxinfo failed on the drive"
 janky_drive=$(janky_pct "$OUT/gfx-drive.txt")
 record janky_drive_pct "$janky_drive"
 
 log "drive with music and navigation for ${DRIVE_SECONDS} s"
-adb shell am start-foreground-service -n "$SIM_PKG/.Sim" >/dev/null ||
+retry adb shell "am force-stop $SIM_PKG && am start-foreground-service -n $SIM_PKG/.Sim" >/dev/null ||
     fail "could not start the music and navigation simulator"
 sleep 5
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
@@ -591,11 +568,11 @@ elapsed=$((end_s - start_s))
 [ "$elapsed" -gt 0 ] || fail "the music and navigation drive took ${elapsed} s"
 record cpu_app_ticks_per_min "$(cpu_ticks_per_min "$app_ticks_before" "$app_ticks_after" "$elapsed")"
 record cpu_system_server_ticks_per_min "$(cpu_ticks_per_min "$sys_ticks_before" "$sys_ticks_after" "$elapsed")"
-adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive-music-nav.txt" ||
+retry adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-drive-music-nav.txt" ||
     fail "dumpsys gfxinfo failed on the drive with music and navigation"
 janky_music_nav=$(janky_pct "$OUT/gfx-drive-music-nav.txt")
 record janky_drive_music_nav_pct "$janky_music_nav"
-adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 
 # ---------- verdict ----------
 log "raw output in $OUT"
