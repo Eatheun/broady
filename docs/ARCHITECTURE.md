@@ -212,7 +212,8 @@ blueprint, fills the screen:
 - **The shell.** One bar on the `top` (96 units deep), the `bottom` or the `start` edge (104 deep). It
   holds the `items` it lists, in order: `home`, `maps`, `music`, `apps`, `settings`, `clock`,
   `weather`, `volume`, `brightness`, `links` (the WiFi and Bluetooth status) and `favourites`, the
-  first 4 shortcuts, or `favourites:<n>` for the first 1 to 6. The shell is the only way between Home,
+  first 4 saved shortcut slots, or `favourites:<n>` for the first 1 to 6; the shortcuts card may show
+  others. The shell is the only way between Home,
   All Apps and Settings, so every shell, a variant's too, must hold `home`, `apps` and `settings`. A
   start shell follows the menu position:
   on the right, the whole grid is mirrored so the shell stays beside the cards it was placed by.
