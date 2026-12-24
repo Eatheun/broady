@@ -199,6 +199,16 @@ duration_ms() { # duration_ms <duration>
     }'
 }
 
+# Clear the log, a few tries at most: `logcat -c` fails now and then on a busy emulator. What is read from the log
+# afterwards must not hold lines from an earlier phase, so a log that stays uncleared fails the run.
+clear_log() {
+    for _ in 1 2 3 4 5; do
+        if adb logcat -c >/dev/null 2>&1; then return 0; fi
+        sleep 1
+    done
+    fail "could not clear the log in 5 tries"
+}
+
 # The time from the launch to the first frame that draws Home, from the "Fully drawn" line Android logs when
 # Broady calls reportFullyDrawn. The log must be cleared before the launch.
 drawn_ms() {
@@ -217,7 +227,7 @@ drawn_ms() {
 # is already built.
 start_timed() { # start_timed <COLD|HOT> <out file>
     local out state t
-    if [ "$1" = COLD ]; then adb logcat -c >/dev/null 2>&1 || fail "could not clear the log"; fi
+    if [ "$1" = COLD ]; then clear_log; fi
     out=$(adb shell am start -W -n "$ACT" | tr -d '\r') || fail "am start -W failed"
     state=$(printf '%s\n' "$out" | awk -F': ' '/^LaunchState:/ {print $2; exit}')
     [ "$state" = "$1" ] ||
@@ -422,7 +432,7 @@ views=$(views_count "$OUT/meminfo.txt")
 record views "$views"
 
 log "hidden behind Settings for ${HIDDEN_SECONDS} s"
-adb logcat -c >/dev/null 2>&1 || true
+clear_log
 adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
 sleep "$HIDDEN_SECONDS"
 adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo-bg.txt" || fail "dumpsys meminfo failed while hidden"
@@ -445,7 +455,7 @@ sleep 3
 log "parked on Home for ${PARKED_SECONDS} s"
 fresh_start
 sleep "$WARM_SECONDS"
-adb logcat -c >/dev/null 2>&1 || true
+clear_log
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null || true
 park
 adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-parked.txt" || fail "dumpsys gfxinfo failed while parked"
