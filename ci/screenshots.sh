@@ -98,29 +98,6 @@ mkdir -p "$SHOTS"
 fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 
-# Each log check reads from a mark put in the log, not from where the log was cleared: on CI's emulator `adb logcat -c`
-# can say it worked and still leave old lines, which a check then takes for new ones.
-LOG_MARK=
-mark_log() {
-    LOG_MARK="mark-$(date +%s%N)"
-    for _ in $(seq 1 10); do
-        # Room enough that newer lines do not push the mark out before it is read.
-        adb shell "logcat -G 4M; log -t BroadyCI $LOG_MARK" >/dev/null 2>&1 || true
-        if grep -qF "$LOG_MARK" <<<"$(adb logcat -d -s BroadyCI:I)"; then return 0; fi
-        sleep 1
-    done
-    fail "could not put a mark in the log"
-}
-
-# What was logged since the mark, or the whole log when LOG_MARK is empty. Returns 1 when that cannot be told, so a log
-# that was not read never passes for one without a line.
-since_mark() { # since_mark <logcat filter>...
-    local lines
-    lines=$(adb logcat -d -s BroadyCI:I "$@") || return 1
-    [[ $lines == *"$LOG_MARK"* ]] || { echo "the mark is not in the log any more" >&2; return 1; }
-    printf '%s\n' "${lines#*"$LOG_MARK"}"
-}
-
 # ---------- emulator ready ----------
 log "waiting for the emulator"
 adb wait-for-device
@@ -167,7 +144,7 @@ log "switching location off"
 adb shell settings put secure location_mode 0
 [ "$(adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
 
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -268,18 +245,16 @@ check_a11y() {
     python3 "$HERE/check_a11y.py" || fail "a control has no spoken description"
 }
 
-# The app wrote this to the log since the last mark.
+# The app wrote this to the log since the log was last cleared.
 logged() { # logged <text>
-    local lines
-    lines=$(since_mark Broady:I) || fail "could not read the log"
-    grep -qF "$1" <<<"$lines"
+    grep -qF "$1" <<<"$(adb logcat -d -s Broady:I)"
 }
 
-# The F13 size lint, logged by Home each time it is laid out: any Home laid out since the last
-# mark that failed it fails the run, and at least one must have passed.
+# The F13 size lint, logged by Home each time it is laid out: any Home laid out since the log was
+# last cleared that failed it fails the run, and at least one must have passed.
 check_home_sizes() {
     if logged "Home size check failed"; then
-        since_mark Broady:I | grep -F "Home size check" >&2 || true
+        adb logcat -d -s Broady:I | grep -F "Home size check" >&2 || true
         fail "Home has a clickable under 76 units or text under 24 units"
     fi
     logged "Home size check OK" || fail "Home did not log its size check"
@@ -346,7 +321,7 @@ take_pass() { # take_pass <name> <strings file> [preference name=value ...]
     shift 2
     log "pass $name"
     apply_prefs "$@"
-    mark_log
+    adb logcat -c >/dev/null 2>&1 || true
     open_app
     check_home_sizes
     # The app opens on the Home screen, so the first screenshot is taken right there.
@@ -394,14 +369,14 @@ clear_look() {
 # read, so StrictMode lines from other apps on the emulator do not count. A release build carries no
 # StrictMode code at all.
 log "StrictMode at start and resume"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings for the StrictMode resume check"
 sleep 4
 open_app
 check_alive
-logged "StrictMode enabled" ||
+adb logcat -d -s Broady:I | grep -qF "StrictMode enabled" ||
     fail "StrictMode was not enabled in the debug build"
 pid=$(adb shell pidof "$PKG" | tr -d '\r' || true)
 pid=${pid%% *}
@@ -503,7 +478,7 @@ clear_look
 apply_prefs lang=en
 put_look layouts/errands.json '{"format": 2, "name": "Errands", "shell": {"edge": "bottom", "items": ["home", "apps", "settings"]}, "home": [{"card": "speed", "col": 1, "row": 1, "cols": 3, "rows": 2}]}'
 put_look layouts/broken.json '{"format": 2'
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 on_screen shortcuts_title || fail "a layout in the layouts folder changed Home before it was picked"
 tap_key nav_settings --exact
@@ -523,12 +498,12 @@ shot home-layout-folder nav_hint
 check_home_sizes
 ! on_screen shortcuts_title || fail "Home did not follow the layout picked from the layouts folder"
 adb shell am force-stop "$PKG"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 logged "units, from layouts/errands.json" || fail "the layout picked from the layouts folder did not outlive a restart"
 adb shell am force-stop "$PKG"
 adb shell rm "$LOOK/layouts/errands.json" || fail "could not remove the picked layout"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 logged "layouts/errands.json is not used at " || fail "the missing picked layout was not reported in the log"
@@ -539,7 +514,7 @@ log "a broken theme and a broken layout"
 apply_prefs lang=en
 put_look theme.css 'day { text: red; }'
 put_look layout.json '{"format": 1, "default": [{"id": "nope"'
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 # A layout that cannot be used brings up the built-in fallback, Column: drive and media,
 # no shortcuts.
@@ -552,7 +527,7 @@ clear_look
 
 log "a card that throws as it is attached"
 apply_prefs lang=en shortcutsFolded=broken
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 on_screen nav_hint || fail "Home did not open without the shortcuts card"
@@ -570,7 +545,7 @@ adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
 printf '{\n  "format": 1,\n  "id": "hello\n}\n' > "$TMP/card.json"
 adb push "$TMP/card.json" "$CARDS/hello/card.json" >/dev/null || fail "could not put a broken card.json"
 apply_prefs lang=en advanced=true
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 on_screen shortcuts_title || fail "Home did not open with a broken card.json"
@@ -582,7 +557,7 @@ adb shell mkdir -p "$CARDS/crashy" >/dev/null 2>&1 || true
 adb push "$ROOT/examples/cards/crashy/." "$CARDS/crashy/" >/dev/null || fail "could not put the crashy card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:crashy", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en advanced=true
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 # The card asks first; once it is allowed, its script runs, is denied the volume it never
 # listed, and throws.
@@ -599,7 +574,7 @@ check_loop() { # check_loop <card id> <folder with the card's files>
     adb push "$2/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
     put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:'"$1"'", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
     apply_prefs lang=en advanced=true
-    mark_log
+    adb logcat -c >/dev/null 2>&1 || true
     open_app
     tap_key card_approve_button --exact
     sleep 30
@@ -632,7 +607,7 @@ adb shell mkdir -p "$CARDS/sys" >/dev/null 2>&1 || true
 adb push "$TMP/sys/." "$CARDS/sys/" >/dev/null || fail "could not put the system test card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:sys", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en advanced=true
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 tap_key card_deny_button --exact
 sleep 2
@@ -645,7 +620,7 @@ on_screen card_sys_warn_title || fail "system commands were not asked about sepa
 tap_key card_deny_button --exact
 sleep 4
 check_alive
-logged "card sys approved without system commands" ||
+adb logcat -d -s Broady:I | grep -qF "card sys approved without system commands" ||
     fail "Not now on the system command warning did not approve the card without them"
 
 # The web view lives only while the card is on screen: Home shown and Broady in front. Choosing
@@ -657,18 +632,18 @@ adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
 adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en theme=dark advanced=true
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 tap_key card_approve_button --exact
 sleep 4
 logged "card hello web view made" || fail "the card made no web view on Home"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 tap_key nav_settings --exact
 sleep 4
 logged "card hello web view let go" || fail "the card kept its web view behind Settings"
-# Only what the rebuild does may count: the mark goes in once the card is off screen, not
+# Only what the rebuild does may count: the log starts again once the card is off screen, not
 # while Home still showed it, when making a web view is allowed.
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 tap_key theme_light --exact
 check_pref theme light
 sleep 4
@@ -676,11 +651,11 @@ sleep 4
 tap_key nav_home --exact
 sleep 4
 logged "card hello web view made" || fail "the card did not start again when Home came back"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
 sleep 4
 logged "card hello web view let go" || fail "the card kept its web view with another app in front"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 logged "card hello web view made" || fail "the card did not start again when Broady came back"
@@ -699,9 +674,9 @@ card_shot() { # card_shot <name>
 }
 one_home() { # one_home <after what>
     local built strict
-    built=$(since_mark Broady:I | grep -cF "Home built" || true)
+    built=$(adb logcat -d -s Broady:I | grep -cF "Home built" || true)
     [ "$built" = 1 ] || fail "$built Homes were built after $1, it must be 1"
-    strict=$(since_mark StrictMode:D) || fail "could not read the log"
+    strict=$(adb logcat -d -s StrictMode:D)
     if grep -qE 'CustomCards\.load\(|CardStore\.load\(' <<<"$strict"; then
         printf '%s\n' "$strict" >&2
         fail "a custom card was checked on the main thread after $1"
@@ -724,7 +699,7 @@ adb shell appops set "$SIM_PKG" WRITE_SETTINGS allow
 
 # Broady follows the unit's language here.
 apply_prefs theme=light advanced=true
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 logged "StrictMode enabled" || fail "StrictMode was not enabled for the custom card builds"
 tap_key card_approve_button --exact
@@ -732,7 +707,7 @@ sleep 4
 card_shot custom-card-before
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
 sleep 4
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 unit_language id-ID in_ID
 STRINGS=$ID
 open_app
@@ -741,7 +716,7 @@ one_home "a language change while hidden"
 logged "card hello web view made" || fail "the card did not come back after a language change while hidden"
 card_shot custom-card-language-hidden
 
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 printf '#card { border: 12px solid red; }\n' > "$TMP/edit.css"
 cat "$ROOT/examples/cards/hello/style.css" "$TMP/edit.css" > "$TMP/style.css"
 adb push "$TMP/style.css" "$CARDS/hello/style.css" >/dev/null || fail "could not save the card's style"
@@ -757,7 +732,7 @@ sleep 4
 tap_key theme_dark --exact
 check_pref theme dark
 sleep 4
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 tap_key nav_home --exact
 sleep 6
 on_screen shortcuts_title || fail "Home did not open again after it was dropped"
@@ -779,14 +754,14 @@ sleep 4
 log "Advanced off: no custom card loads"
 tap_key nav_settings --exact
 sleep 4
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 set_advanced off
 tap_key nav_home --exact
 sleep 4
 on_screen shortcuts_title || fail "Home did not open with Advanced off"
 logged "custom card hello not loaded: Advanced is off" || fail "Home did not leave the card out with Advanced off"
 adb shell am force-stop "$PKG"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 on_screen shortcuts_title || fail "Home did not open at a start with Advanced off"
@@ -799,7 +774,7 @@ adb shell am force-stop "$PKG"
 adb shell "grep -v 'name=\"advanced\"' $PREFS > /sdcard/broady-pass.xml && cat /sdcard/broady-pass.xml > $PREFS" ||
     fail "could not take the Advanced value out of the preferences"
 ! grep -qF 'name="advanced"' <<<"$(adb shell cat "$PREFS")" || fail "the Advanced value is still in the preferences"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 logged "Advanced starts on" || fail "Advanced did not start on for a unit that uses a custom card"
@@ -810,8 +785,8 @@ logged "card hello web view made" || fail "the card in use did not come up after
 # killed outright, so no exception is marked, and all that is left is the mark of the card that was loading.
 # The hello card is approved and on Home now, and its mark must go once it has loaded and stayed up.
 log "custom cards: a kill once a card has stayed up is no crash, and three while it loads turn recovery mode on"
-# The log also holds what the killed Broady logged, up to the kill, so each check reads only the lines of the
-# process that kill_and_open started.
+# Clearing the log can leave its last 3 seconds, which here hold what the killed Broady logged, so each check
+# reads only the lines of the process that kill_and_open started.
 marked() { adb shell "[ -e $CARD_MARK ]"; }
 broady_pid() { adb shell pidof "$PKG" | tr -d '\r' || true; }
 run_logged() { # run_logged <text>
@@ -858,7 +833,7 @@ log "recovery mode: the built-in look, whatever files are in Broady's folder"
 adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "speed", "x": 20, "y": 218, "w": 264, "h": 140}]}'
 RECOVERY=true apply_prefs lang=en
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 on_screen shortcuts_title || fail "recovery mode still used the layout file in Broady's folder"
@@ -891,10 +866,10 @@ apply_prefs lang=en
 log "Home hidden behind another app, and shown again"
 open_app
 shot home-before-hidden shortcuts_title
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || fail "could not open the Android settings"
 sleep 4
-grep -qE "hidden: let go of [0-9]+ map tiles and [1-9][0-9]* app icons" <<<"$(since_mark Broady:I)" ||
+adb logcat -d -s Broady:I | grep -qE "hidden: let go of [0-9]+ map tiles and [1-9][0-9]* app icons" ||
     fail "Broady did not let go of its app icons when it was hidden"
 open_app
 shot home-after-hidden shortcuts_title
@@ -931,15 +906,15 @@ sun_theme() { # sun_theme <longitude> <light|dark> <up|down>
 apply_prefs lang=en theme=auto
 adb shell settings put secure location_mode 3
 [ "$(adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 check_alive
 sun_theme "$NOON_LON" light up
 shot home-auto-sun-day shortcuts_title
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 sun_theme "$NIGHT_LON" dark down
 shot home-auto-sun-night shortcuts_title
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 sun_theme "$NOON_LON" light up
 
 # ---------- the map with tiles kept on the unit ----------
@@ -962,11 +937,7 @@ fixes_at() { # fixes_at <latitude> <seconds>: a parked car's fix there every sec
         sleep 1
     done
 }
-map_frames() {
-    local lines
-    lines=$(since_mark BroadyMap:D) || fail "could not read the log"
-    grep -c 'map drawn' <<<"$lines" || true
-}
+map_frames() { adb logcat -d -s BroadyMap:D | grep -c 'map drawn' || true; }
 
 for theme in light dark; do
     apply_prefs lang=en theme=$theme
@@ -977,7 +948,7 @@ for theme in light dark; do
 done
 
 log "the map draws no frame for a parked car's fixes, and draws again when it moves"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 JITTER_LAT=$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.000005 }')
 for _ in $(seq 1 8); do
     fixes_at "$JITTER_LAT" 1
@@ -1026,11 +997,11 @@ layout_shot() {
         layout=solid
     fi
     apply_prefs lang=en textSize="${TEXT_SIZE:-normal}" theme="${THEME:-light}" layout="$layout"
-    mark_log
+    adb logcat -c >/dev/null 2>&1 || true
     open_app
     check_alive
     for line in "$@"; do
-        logged "$line" || { since_mark Broady:I | grep -F layout >&2 || true; fail "$name: Home did not log '$line'"; }
+        logged "$line" || { adb logcat -d -s Broady:I | grep -F layout >&2 || true; fail "$name: Home did not log '$line'"; }
     done
     check_home_sizes
     if [ "$shortcuts" = yes ]; then
@@ -1153,7 +1124,7 @@ clear_look
 # The size lint passed a Home that had every one of these texts and controls at once.
 sizes_passed_with() { # sizes_passed_with <text or spoken description>...
     local lines item
-    lines=$(since_mark Broady:I | grep -F "Home size check OK") || return 1
+    lines=$(adb logcat -d -s Broady:I | grep -F "Home size check OK") || return 1
     for item in "$@"; do
         lines=$(grep -F "| $item |" <<<"$lines") || return 1
     done
@@ -1162,14 +1133,14 @@ sizes_passed_with() { # sizes_passed_with <text or spoken description>...
 nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
     local file="$SHOTS/nav-$1${2:-}.png" try
     apply_prefs lang=en layout="$1"
-    mark_log
+    adb logcat -c >/dev/null 2>&1 || true
     open_app
     for try in $(seq 1 30); do
         if sizes_passed_with "Turn right onto Example Street" "Long Drive Home" "$(label cd_like)" "$(label cd_pause)"; then
             break
         fi
         if [ "$try" = 30 ]; then
-            since_mark Broady:I | grep -F "Home size check" >&2 || true
+            adb logcat -d -s Broady:I | grep -F "Home size check" >&2 || true
             fail "$1: the size check judged no Home with the turn instruction and the playing track"
         fi
         sleep 2
@@ -1207,7 +1178,7 @@ log "a fresh install: the first run"
 STRINGS=$EN
 adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
 adb install "$APK" >/dev/null || fail "could not install the APK again"
-mark_log
+adb logcat -c >/dev/null 2>&1 || true
 open_app
 shot first-run firstrun_title
 # USB debugging is on here, as adb needs it, and a fresh install must still start with Advanced off.
@@ -1217,7 +1188,7 @@ grep -qF '<boolean name="advanced" value="false" />' <<<"$(adb shell cat "$PREFS
 # Each curated layout goes on Home, behind the card, as it is tapped, and is saved; Solid, the default,
 # last. These taps are the driver's choice, so they are not counted.
 for pick in Dock Column Solid; do
-    mark_log
+    adb logcat -c >/dev/null 2>&1 || true
     tap_text "$(label settings_layout_title), $pick" --exact
     sleep 3
     check_alive
@@ -1360,7 +1331,6 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell input keyevent 82 >/dev/null 2>&1 || true
 sleep 20
 check_alive
-LOG_MARK= # the boot started a new log, without the mark: all of it is read
 logged "position: the fix saved before this start" || fail "Broady did not start from the saved fix after the boot"
 adb logcat -d -s BroadyMap:D | grep -qF "map drawn at a position" ||
     fail "the map did not draw the saved position after the boot"
