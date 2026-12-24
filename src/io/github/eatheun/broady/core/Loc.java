@@ -128,6 +128,13 @@ public final class Loc implements LocationListener {
         return GpsSpeed.kmh(l.hasSpeed(), gps, ageMs(l), l.getSpeed());
     }
 
+    /** Whether the last GPS fix says the car stands still ({@link GpsSpeed#parked}); false while the speed is unknown. */
+    public boolean parked() {
+        Location l = last;
+        return l != null && GpsSpeed.parked(l.hasSpeed(), LocationManager.GPS_PROVIDER.equals(l.getProvider()), ageMs(l),
+                l.getSpeed());
+    }
+
     private static long ageMs(Location l) {
         return (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1_000_000L;
     }

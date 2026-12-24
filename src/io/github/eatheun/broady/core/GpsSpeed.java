@@ -16,4 +16,12 @@ public final class GpsSpeed {
         float kmh = metresPerSecond * 3.6f;
         return kmh < 2f ? 0 : Math.round(kmh);
     }
+
+    /**
+     * Whether the car is known to stand still: a recent GPS fix with a speed, and that speed reads 0. With no such fix the
+     * speed is unknown, as in a tunnel, and the car counts as moving.
+     */
+    public static boolean parked(boolean hasSpeed, boolean gps, long ageMs, float metresPerSecond) {
+        return hasSpeed && gps && ageMs <= MAX_AGE_MS && kmh(true, true, ageMs, metresPerSecond) == 0;
+    }
 }
