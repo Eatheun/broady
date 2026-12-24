@@ -76,7 +76,7 @@ public final class LayoutFile {
     private static final String[] NEEDED = {"home", "apps", "settings"};
     /**
      * The items a shell can hold. {@code favourites} is the 4 apps of the Shortcuts card, and {@code favourites:<n>}
-     * the first n of the saved ones, 1 to 6, the card's before the rest.
+     * the first n of all six shortcuts' apps, 1 to 6, the card's before the rest.
      */
     public static final String[] ITEMS = {"home", "maps", "music", "apps", "settings", "clock", "weather", "volume",
         "brightness", "links", "favourites", "volume-down", "volume-up"};
