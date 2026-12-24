@@ -102,8 +102,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   unlock or after one more HOME press, with only home apps that can run before the unlock. Two more boots have
   one that cannot, for which Android may drop the default after the unlock, a known limit: they print whether it
   did, choose Broady and Always when Android asks, and fail when it asks more than once in a boot or before the
-  unlock. The same build without `directBootAware` must fail to be
-  offered, so the check is known to see the fault.
+  unlock. The same build without `directBootAware` must fail to be offered, so the check is known to see the fault.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The

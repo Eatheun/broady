@@ -19,7 +19,7 @@ AndroidManifest.xml        the HOME activity and the notification listener servi
 build.sh                   build, and optionally install over ADB
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests, string and colour checks, emulator screenshots and performance checks on GitHub Actions
+ci/, .github/workflows/    build, unit tests, string and colour checks, emulator screenshots, performance and boot checks on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
                            HomeActivity, the three screens, NotifListener
@@ -57,10 +57,10 @@ their first visit.
 At boot Android asks for the home screen before it unlocks the user, on a unit with no screen lock too, and offers
 only activities that are `directBootAware`; without that it leaves Broady out, default or not, and asks which home app
 to use. So `HomeActivity` is, and nothing else in Broady is. Until the unlock the preferences and Broady's folders
-cannot be opened, so `onCreate` puts up the plain backdrop and no more, and `UnlockWait` holds back everything above
-until `ACTION_USER_UNLOCKED`. Nothing is read, saved or counted as a crash before that, and no setting is kept outside the
-storage the unlock opens. Started when the user is unlocked already, as at every start but the one at boot, it goes on
-at once and listens for nothing.
+cannot be opened, so `onCreate` puts up the plain backdrop and has the system properties read (see [Units](#units)), and
+`UnlockWait` holds back everything above until `ACTION_USER_UNLOCKED`. No file is read, nothing is saved or counted as a
+crash before that, and no setting is kept outside the storage the unlock opens. Started when the user is unlocked
+already, as at every start but the one at boot, it goes on at once and listens for nothing.
 
 One limit is left. Beside a home app that is not `directBootAware`, Android offers more home apps after the unlock than
 before it, and may drop Broady as the default for that. It may then ask for the home app once after each restart, and the
