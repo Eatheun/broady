@@ -98,8 +98,9 @@ Settings also holds the accessibility choices: text size (normal or larger), a h
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
 spoken description, the volume and brightness level tracks are exposed as proper adjustable
 controls with their value, and Broady lays its own screens out with text of at least 24 units and
-touch targets of at least 76 units (Android's dialogs keep the system's sizes), a unit being a pixel
-on a 1280x720 screen at 160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
+touch targets of at least 76 units (Android's dialogs keep the system's sizes, and the map's credit
+line for its tile provider stays small fine print), a unit being a pixel on a 1280x720 screen at
+160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
 its shell keep those sizes on any screen. All Apps, Settings and a format 1 Home are laid out for
 1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.
 The automated checks cover translations, spoken descriptions and the text and target sizes on Home

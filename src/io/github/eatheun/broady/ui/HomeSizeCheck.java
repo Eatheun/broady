@@ -10,7 +10,8 @@ import io.github.eatheun.broady.core.Env;
 /**
  * The F13 lint for Home: walk Home's view tree after it is laid out and fail, in the log, on any clickable
  * view under {@link CarSizes#MIN_TARGET} units in either dimension, or any text under {@link CarSizes#MIN_TEXT}
- * units. CI's screenshot job asserts the pass line on Home, so a regression stops the run.
+ * units, each judged at the pixels Broady draws that many units with ({@link CarSizes}). CI's screenshot job asserts
+ * the pass line on Home, so a regression stops the run.
  *
  * <p>Anything not visible is skipped. The check reads laid-out sizes ({@code getWidth}), so it runs once, after the
  * first layout, on a Home that has been built.
@@ -32,15 +33,15 @@ public final class HomeSizeCheck {
     private static void walk(View v, java.util.List<String> bad) {
         if (v.getVisibility() != View.VISIBLE) return;
         if (v.isClickable() && !CarSizes.targetOk(v.getWidth(), v.getHeight(), Env.s)) {
-            bad.add("clickable " + v.getClass().getSimpleName() + " is " + Math.round(CarSizes.units(v.getWidth(), Env.s))
-                    + "x" + Math.round(CarSizes.units(v.getHeight(), Env.s)) + " units, under " + (int) CarSizes.MIN_TARGET);
+            bad.add("clickable " + v.getClass().getSimpleName() + " is " + v.getWidth() + "x" + v.getHeight()
+                    + " px, under " + CarSizes.minTargetPx(Env.s) + " px (" + (int) CarSizes.MIN_TARGET + " units)");
         }
         if (v instanceof TextView) {
             TextView t = (TextView) v;
             if (!CarSizes.textOk(t.getTextSize(), Env.s)) {
                 bad.add("text " + (t.getText() == null || t.getText().length() == 0 ? "" : "\"" + t.getText() + "\" ")
-                        + "is " + Math.round(CarSizes.units(t.getTextSize(), Env.s)) + " units, under "
-                        + (int) CarSizes.MIN_TEXT);
+                        + "is " + t.getTextSize() + " px, under " + CarSizes.minTextPx(Env.s) + " px ("
+                        + (int) CarSizes.MIN_TEXT + " units)");
             }
         }
         if (v instanceof ViewGroup) {

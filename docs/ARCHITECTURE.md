@@ -125,7 +125,9 @@ first translation. `build.sh` writes the list of languages into `build/gen` as `
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws; Android's own
-dialogs, such as the app menus All Apps opens, keep the system's sizes. They hold on screen on a format 2
+dialogs, such as the app menus All Apps opens, keep the system's sizes. The one smaller text Broady draws is
+the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
+rather than text to read while driving. The sizes hold on screen on a format 2
 Home and in its shell, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
@@ -477,8 +479,9 @@ break and needs no device:
 - `VolumeSteps` - the order of the volume methods and what is learned from them.
 - `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a press
   is a tap until it moves past the touch slop, and that a drag starts from the current level.
-- `ClockFormats` - the time in 12 and 24 hours, and that the one time and date formatter follows a
-  change of the locale or the 24-hour setting.
+- `ClockFormats` - the time in 12 and 24 hours, that the time formatter and the one date formatter for
+  each pattern follow a change of the locale or the 24-hour setting, and that two date patterns shown
+  together each keep their own formatter.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
@@ -494,7 +497,8 @@ break and needs no device:
   1024x600, with none of them overlapping at any size; and the built-in fallback on every screen from
   1024x600 to 2560x1600.
 - `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
-  dimensions and text of 24 units, judged in units whatever the density.
+  dimensions and text of 24 units, judged at the pixels Broady lays that many units out at, so a
+  76-unit target passes on a scale where 76 units rounds down to fewer pixels.
 - `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
   language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium.
