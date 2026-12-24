@@ -48,7 +48,7 @@ mkdir -p build/classes build/dex build/gen
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
     --min-sdk-version 24 --target-sdk-version 29 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     --java build/gen build/res.zip
-# Inside the APK only: every resource keeps its ID, but the files get short paths (res/drawable/ic_gear.xml becomes
+# Inside the APK only: every resource keeps its ID, but the files get short paths (res/drawable/ic_home.xml becomes
 # res/3T.xml) and the names in the resource table, stored uncompressed, become one shared name. About 6 KB smaller.
 # Broady looks up no resource by name or path, and its own views have no resource-ids; ci/ reads res/ from the source.
 "$BT/aapt2" optimize --shorten-resource-paths --collapse-resource-names --deduplicate-entry-values \

@@ -24,7 +24,7 @@ import io.github.eatheun.broady.cards.custom.CardFile;
  * its own minimum ({@link #min}): a layout that gives a card less room is not used on that screen. A {@code variants}
  * list may replace the shell, backdrop, panels and cards on narrower screens: the first variant whose {@code maxWidth}
  * the screen is no wider than is used instead. Other keys, such as {@code name} and {@code description}, are notes for
- * people; {@code name} goes to the log.
+ * people; {@code name} goes to the log, and is what the layout is called where the driver picks one ({@link #title}).
  *
  * <p><b>Format 1, absolute positions.</b> {@code "format": 1}, a {@code default} list of cards and, if it likes, a
  * {@code screens} list. Each screen is an object with a {@code width}, a {@code height} and its own {@code cards} list;

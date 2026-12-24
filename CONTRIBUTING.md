@@ -41,8 +41,8 @@ launcher. Use `DEVICE=<unit>:5555` when more than one ADB device is attached.
 That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-256, and runs every
 `*Test` class under `test/`. Test code lives outside `src/`, so it is never compiled into the APK, and
 CI fails if a test class does end up in there. The script needs `curl`, `sha256sum` and `python3`.
-Before the unit tests it runs the string checks: every translation must have the same keys and the
-same placeholders as the default.
+Before the unit tests it runs the string checks, that every translation has the same keys and the
+same placeholders as the default, and the colour check, that no colour is written in the code.
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
 turn instructions, GPS speed, the tile cache, the volume stepping, which unit a head unit is, the unit

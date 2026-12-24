@@ -42,6 +42,8 @@ translated labels with an untranslated unit name.
 
 `SliderCard.Source` is reused for volume and brightness so a unit changes the value a slider works
 with without touching the slider view.
+Its `get()` gives the level asked for while the unit is still on its way there, and its `stepSize()` is one step in
+whole levels of the unit (`LevelSteps.step`), so quick taps on a slider or on the shell's minus and plus add up.
 A unit that keeps a preference file of its own, as `NwdUnit` keeps `volume`, opens it with
 `Prefs.get`, and adds its name to `HomeActivity.START_PREFS` when Home reads it while it is built, so
 it is loaded off the main thread at start.

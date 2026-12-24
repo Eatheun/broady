@@ -19,7 +19,7 @@ AndroidManifest.xml        the HOME activity and the notification listener servi
 build.sh                   build, and optionally install over ADB
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance checks on GitHub Actions
+ci/, .github/workflows/    build, unit tests, string and colour checks, emulator screenshots and performance checks on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
                            HomeActivity, the three screens, NotifListener
@@ -415,9 +415,11 @@ break and needs no device:
   least a pixel, when a fix is saved, and the muted tile colours from the theme.
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
   address.
-- `VolumeSteps` - the order of the volume methods and what is learned from them.
-- `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a press
-  is a tap until it moves past the touch slop, and that a drag starts from the current level.
+- `VolumeSteps` - the order of the volume methods and what is learned from them, and that quick taps on the
+  shell's minus and plus add up while the level the unit reports lags behind them.
+- `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a step
+  is whole levels of the unit and at least one, that a press is a tap until it moves past the touch slop, and
+  that a drag starts from the current level.
 - `ClockFormats` - the time in 12 and 24 hours, that the time formatter and the one date formatter for
   each pattern follow a change of the locale or the 24-hour setting, and that two date patterns shown
   together each keep their own formatter.
@@ -433,7 +435,7 @@ break and needs no device:
   `theme.css` shipped in `res/raw` reads cleanly, is flat and solid, and can be read, by day, by night and in
   high contrast.
 - `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
-  card with its size, and that their worked examples read.
+  card with its size, that their worked examples read, and that the window's first colour is the day `window`.
 - `Blueprint` - the format 2 layout checker: the grid, the shell, the panels, the card minimums, the
   variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
   1024x600, with none of them overlapping at any size; the built-in fallback on every screen from

@@ -40,7 +40,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
     private final FrameLayout grid;
     private boolean editing;
     private boolean folded;
-    private int openH;        // the height layout.json gave this card, so folding can put it back
+    private int openH;        // the height the layout gave this card, so folding can put it back
 
     /**
      * A shortcuts card filling its area of {@code w} by {@code h} units, at least the 264 by 248 the layout guards: the
