@@ -1,14 +1,15 @@
 #!/bin/bash
 # Performance and safety checks for All Apps, the app drawer, on an Android 10 (API 29)
-# emulator at 1280x720, 160 dpi. Shell and adb only, about a minute once the emulator is up.
+# emulator at 1280x720, 160 dpi. Shell and adb only, a minute or two once the emulator is up.
 #
 # Use: bash ci/drawer.sh
 #   Builds the APK first when build/broady.apk is missing, installs it, clears its data, closes
 #   the first-run card, then checks, in order:
 #     open time       median of 5 first visits, each in a new process, and of 5 second visits:
 #                     from the tap's handling to the first frame, the screen's building
-#                     included, from the "All Apps drawn" line Broady logs. Report-only: timing
-#                     on GitHub's runners is too noisy for a budget
+#                     included, from the "All Apps drawn" line Broady logs. The tap waits until
+#                     Home's Settings shortcut has its name, which comes from the loaded app list.
+#                     Report-only: timing on GitHub's runners is too noisy for a budget
 #     views           Broady's views with the first page open, and after a swipe to the second.
 #                     The second page's cells must appear only then, so an open that builds
 #                     hidden pages fails
@@ -143,6 +144,7 @@ log "All Apps: $RUNS first and second visits"
 : > "$OUT/drawer-again.txt"
 for _ in $(seq 1 "$RUNS"); do
     new_process
+    wait_for python3 "$HERE/expecttext.py" Settings || fail "the app list did not load: Home shows no Settings shortcut"
     sleep 1
     open_drawer >> "$OUT/drawer-first.txt"
     go_home
@@ -163,6 +165,7 @@ log "views with one page, then two"
 new_process
 sleep 1
 open_drawer >/dev/null
+wait_for python3 "$HERE/expecttext.py" Calendar || fail "the app list did not load: All Apps shows no Calendar app"
 sleep 1
 one=$(views drawer-page1.txt)
 shot drawer-page1
