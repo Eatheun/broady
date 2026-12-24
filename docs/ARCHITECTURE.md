@@ -54,6 +54,14 @@ that draws Home, and Broady reports that frame to Android with `reportFullyDrawn
 `Fully drawn`; `ci/perf.sh` times cold starts to it. All Apps, Settings and their shell are built on
 their first visit.
 
+At boot Android asks for the home screen before it unlocks the user, on a unit with no screen lock too, and offers
+only activities that are `directBootAware`; without that it leaves Broady out, default or not, and asks which home app
+to use. So `HomeActivity` is, and nothing else in Broady is. Until the unlock the preferences and Broady's folders
+cannot be opened, so `onCreate` puts up the plain backdrop and no more, and `UnlockWait` holds back everything above
+until `ACTION_USER_UNLOCKED`. Nothing is read, saved or counted as a crash before that, and no setting is kept outside the
+storage the unlock opens. Started when the user is unlocked already, as at every start but the one at boot, it goes on
+at once and listens for nothing.
+
 Nothing is updated in place: a change builds again only what it touches. When the screen size, the
 theme, the picked layout, the language, the text size, high contrast, reduced motion, the custom files switch or the
 unit's own locale changes, the stage is rebuilt from scratch with only the screen that is up, and the
@@ -461,6 +469,8 @@ break and needs no device:
   fit it, and that common app names are whole at the card's width in Solid, and the shorter ones at its least width.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
+- `UnlockWait` - that a start with the user unlocked goes on at once and listens for nothing, that one before the unlock
+  goes on once and only after it, also when the unlock comes as it starts to listen, and never once its activity is gone.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
@@ -509,6 +519,8 @@ own screens. Last, Broady, now the home screen, gets a fix, location goes off an
 again: the Home it comes up on must start from the saved fix and draw the map at that position.
 `ci/perf.sh`, with made-up tiles in Broady's folder, counts the map's frames over 60 s parked on Home,
 which must be 0, and fails when Broady, hidden behind Settings, lets go of no map tiles.
+`ci/boot.sh` boots with Broady as the home screen: Android must start it before the unlock and ask nothing, and Home
+must come up after it as it was saved.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

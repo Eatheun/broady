@@ -160,7 +160,7 @@ screen size and the Android version, and leave out anything private - see
 ## Build
 
 You need a JDK (17 or newer), an Android SDK with `build-tools` and one `platforms/android-*`
-installed, the `zip` and `openssl` commands, and `adb` on the PATH for installing. Point
+installed, the `zip`, `openssl` and `perl` commands, and `adb` on the PATH for installing. Point
 `ANDROID_HOME` at the SDK.
 
 ```bash

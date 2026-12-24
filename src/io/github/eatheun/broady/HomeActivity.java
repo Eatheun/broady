@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
@@ -13,6 +14,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
@@ -60,6 +62,9 @@ import io.github.eatheun.broady.units.Units;
  * Apps, Settings and the side shell are built on first visit. A setting change drops what it touches and builds again
  * only the part of it that is up; a hidden screen it drops is built fresh when next shown. Every Home goes up through
  * {@link #showHome}, which has the custom cards its layout names checked off the main thread first.
+ *
+ * <p>At boot Android starts this activity before the user is unlocked, when none of those files can be opened: the
+ * plain backdrop stays up, and all of that waits for the unlock ({@link UnlockWait}).
  *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
@@ -113,6 +118,32 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     /** Which check of its custom cards the next Home is built from, and whether it waits for one. */
     private final HomeCards homeCards = new HomeCards();
 
+    /** At boot Android starts Home before the user is unlocked: the plain backdrop stays up, and Home waits. */
+    private final UnlockWait unlock = new UnlockWait() {
+        private final BroadcastReceiver told = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                look();
+            }
+        };
+
+        @Override boolean unlocked() {
+            return getSystemService(UserManager.class).isUserUnlocked();
+        }
+
+        @Override void listen() {
+            Log.i(TAG, "started before the unlock: Home waits for it");
+            registerReceiver(told, new IntentFilter(Intent.ACTION_USER_UNLOCKED));
+        }
+
+        @Override void ignore() {
+            unregisterReceiver(told);
+        }
+
+        @Override void go() {
+            start();
+        }
+    };
+
     /** The Auto theme: check every minute whether it is time to switch between light and dark. */
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -161,6 +192,11 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         });
         // Until the start files are loaded, off this thread, the window shows its plain backdrop: the built-in light
         // theme's window colour, which the manifest theme sets. Then Home is built once, in the theme the files give.
+        unlock.look();
+    }
+
+    /** Load the start files off this thread, then build Home. Not before the unlock: until then none can be read. */
+    private void start() {
         final Context app = getApplicationContext();
         final int w = windowW(), h = windowH();
         final float s = scale();
@@ -209,6 +245,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     @Override protected void onDestroy() {
+        unlock.end();
         if (ready) {
             unregisterReceiver(tick);
             Loc.get(this).remove(firstFix);

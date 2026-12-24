@@ -172,7 +172,7 @@ ukuran layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
 ## Build
 
 Anda butuh JDK (17 atau lebih baru), Android SDK dengan `build-tools` dan satu `platforms/android-*`
-terpasang, perintah `zip` dan `openssl`, serta `adb` di PATH untuk memasang. Arahkan `ANDROID_HOME`
+terpasang, perintah `zip`, `openssl`, dan `perl`, serta `adb` di PATH untuk memasang. Arahkan `ANDROID_HOME`
 ke SDK.
 
 ```bash
