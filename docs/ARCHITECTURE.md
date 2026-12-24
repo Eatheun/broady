@@ -376,8 +376,10 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 
 ## Where the data comes from
 
-- `Loc` reads GPS fixes and is only running while home is in front. `GpsSpeed` turns a fix into a
+- `Loc` reads GPS fixes and is only running while Broady is in front. `GpsSpeed` turns a fix into a
   speed and treats a fix older than four seconds, or one that is not from GPS, as no speed at all.
+  The car counts as parked only while a fix with a speed reads 0 (`GpsSpeed.parked`), so with no
+  speed search in All Apps is off.
   `Loc` saves the last fix in Broady's private data: the first fix of a run at once, then when one is
   at least 50 m from the saved one and 30 s have passed (`MapRules.saveDue`), and as Home goes to the
   background. The next start, with GPS still off or not fixed yet, begins from it, while location is
