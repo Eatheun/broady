@@ -8,5 +8,16 @@
     { "card": "speed", "col": 1, "row": 3, "cols": 3, "rows": 2 },
     { "card": "media", "col": 9, "row": 1, "cols": 4, "rows": 3 },
     { "card": "shortcuts", "col": 9, "row": 4, "cols": 4, "rows": 3 }
+  ],
+  "variants": [
+    {
+      "maxWidth": 1134,
+      "home": [
+        { "card": "turn", "col": 1, "row": 1, "cols": 4, "rows": 2 },
+        { "card": "speed", "col": 9, "row": 5, "cols": 4, "rows": 2 },
+        { "card": "media", "col": 8, "row": 1, "cols": 5, "rows": 3 },
+        { "card": "shortcuts", "col": 1, "row": 3, "cols": 4, "rows": 4 }
+      ]
+    }
   ]
 }

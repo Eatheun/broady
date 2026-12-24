@@ -259,9 +259,8 @@ public class BlueprintTest {
     }
 
     /**
-     * The three curated layouts at the plan's sizes. Solid, the built-in Home, and Dock load at 1280x720 and at
-     * 1280x672; at 1024x600 their cards do not fit, so the fallback is used. Column, the fallback, loads at all three,
-     * with its small-screen variant at 1024x600.
+     * The three curated layouts at the plan's sizes: each loads as it is at 1280x720 and at 1280x672, and in its
+     * small-screen variant at 1024x600, with the same shell edge, backdrop and cards.
      */
     @Test public void theCuratedLayoutsAtThePlansSizes() throws IOException {
         String solid = read(SOLID), dock = read(DOCK), column = read(COLUMN);
@@ -271,7 +270,7 @@ public class BlueprintTest {
             assertNull("Solid" + where, s.error);
             assertNull("Dock" + where, d.error);
             assertNull("Column" + where, c.error);
-            assertEquals("Column uses no variant" + where, 0, c.variant);
+            for (LayoutFile f : new LayoutFile[] {s, d, c}) assertEquals(f.name + " uses no variant" + where, 0, f.variant);
             assertEquals("Solid", s.name);
             assertEquals(Arrays.asList("turn", "speed", "media", "shortcuts"), ids(s));
             assertEquals("top", s.shell.id);
@@ -281,12 +280,45 @@ public class BlueprintTest {
             assertEquals("start", c.shell.id);
             assertEquals(1, c.panels.size());
         }
-        assertEquals("gives turn 236x147, under its 264x100", at(solid, 1024, 600).error);
-        assertEquals("gives drive 488x224, under its 518x200", at(dock, 1024, 600).error);
-        LayoutFile small = at(column, 1024, 600);
-        assertNull(small.error);
-        assertEquals(1, small.variant);
-        assertEquals(Arrays.asList("drive", "media"), ids(small));
+        for (String text : new String[] {solid, dock, column}) {
+            LayoutFile big = at(text, 1280, 720), small = at(text, 1024, 600);
+            assertNull(big.name + ": " + small.error, small.error);
+            assertEquals(big.name, 1, small.variant);
+            assertEquals(big.name, ids(big), ids(small));
+            assertEquals(big.name, big.shell.id, small.shell.id);
+            assertEquals(big.name, big.map, small.map);
+        }
+    }
+
+    /**
+     * Solid and Dock switch to their small-screen variant only where the layout itself no longer fits, so a screen that
+     * had one keeps it as it was, and the variant loads on every screen that narrow.
+     */
+    @Test public void aSmallScreenVariantStartsWhereTheLayoutStopsFitting() throws IOException {
+        for (String path : new String[] {SOLID, DOCK}) {
+            String text = read(path), alone = text.substring(0, text.indexOf(",\n  \"variants\"")) + "}";
+            for (int w = 1024; w <= 1280; w++) {
+                String where = path + " at " + w + " wide";
+                LayoutFile f = at(text, w, 720);
+                assertNull(where + ": " + f.error, f.error);
+                // The last width of the variant is the first at which the layout fits, for the widths between the two.
+                if (f.variant == 0) assertNull(where, at(alone, w, 720).error);
+                else assertFalse(where, at(alone, w - 1, 720).error == null);
+                if (f.variant == 1) for (int h = 600; h <= 1600; h += 8) assertNull(where + ", " + h, at(text, w, h).error);
+            }
+        }
+    }
+
+    /** Neither Solid nor Dock covers the car on the map at 1024x600: it is drawn at 62% and 56% of the map's area. */
+    @Test public void theCarOnTheMapIsInSightOnASmallScreen() throws IOException {
+        for (String path : new String[] {SOLID, DOCK}) {
+            LayoutFile f = at(read(path), 1024, 600);
+            float x = f.area.x + f.area.w * 0.62f, y = f.area.y + f.area.h * 0.56f, r = 14;
+            for (LayoutFile.Card c : f.cards()) {
+                assertTrue(path + ": " + c.id + " covers the car",
+                        x + r <= c.x || x - r >= c.x + c.w || y + r <= c.y || y - r >= c.y + c.h);
+            }
+        }
     }
 
     /**
@@ -320,11 +352,15 @@ public class BlueprintTest {
         }
     }
 
-    /** Dock has favourites, and a minus and a plus for the volume on either side of its level, each a whole target. */
+    /**
+     * Dock has favourites, and a minus and a plus for the volume on either side of its level, each a whole target, at
+     * 1024x600 too, where its shell has no room for the brightness.
+     */
     @Test public void dockHasFavouritesAndAMinusAndAPlusForTheVolume() throws IOException {
-        for (int[] size : new int[][] {{1280, 720}, {1280, 672}}) {
+        for (int[] size : new int[][] {{1280, 720}, {1280, 672}, {1024, 600}}) {
             LayoutFile d = at(read(DOCK), size[0], size[1]);
             assertNull(d.error);
+            assertEquals(size[0] == 1280, d.items.contains("brightness"));
             assertTrue(d.items.contains("favourites:4"));
             int minus = d.items.indexOf("volume-down");
             assertTrue("no minus", minus >= 0);

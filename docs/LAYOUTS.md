@@ -13,8 +13,13 @@ blueprint. Format 1, with fixed positions, still works and is [at the end](#form
 | Column | [`res/raw/column.json`](../res/raw/column.json) | Down the driver's side | Drive and media in a solid panel, and a map nothing covers. The fallback. |
 
 Pick one on the first-run card, or later in Settings, Layout. Each is offered with a small drawing of it, and only when
-it fits the screen: at 1024x600 that is Column alone. Layouts of [your own](#use-your-own) come after them. The bar is
-the same on Home, All Apps and Settings.
+it fits the screen. Layouts of [your own](#use-your-own) come after them. The bar is the same on Home, All Apps and
+Settings.
+
+Each has a [variant](#variants) for small screens, so all three fit 1024x600 units. Solid keeps its four cards there, with
+the shortcuts below the turn and the speed below the player. Dock's bar has no room for the brightness there; it is still
+in Android's own settings. In both, the player is under 260 units high, so it leaves out the cover and the times. On a
+screen more than 1134 units wide, Solid needs 640 units of height.
 
 ## Use your own
 

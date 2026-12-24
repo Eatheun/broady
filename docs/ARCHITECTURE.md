@@ -189,8 +189,9 @@ file, and so does, for the variant the window uses, a card given less room than 
 items longer than the shell. A refused layout is logged with the reason (tag `Broady`, `adb logcat -s Broady`), and
 every layout used is logged with its name, its variant (0 for none) and the window size in units. Column loads on
 every screen of 1024x600 units or more, which `BlueprintTest` checks; below 1200 units wide it switches to its
-variant. Format 1, absolute positions on the 1280x720 stage under a shell across the top that holds design A's menu, is
-still read.
+variant. Solid and Dock switch to theirs only where the layout itself no longer fits, at 1134 and 1083 units wide.
+Format 1, absolute positions on the 1280x720 stage under a shell across the top that holds design A's menu, is still
+read.
 
 A card that is named but throws while it is built, attached or measured, or while Home draws it, is
 left out and the rest are still placed. A card that throws later, when it redraws itself alone, is
@@ -497,11 +498,12 @@ made-up tiles in Broady's folder with a `tiles.json` naming them (`ci/maptiles.p
 used), and takes Home with them by day and by night; then the map must draw no frame for 16 fixes
 that move it by under a pixel, and must draw again for a move of about 11 m. It then opens each curated
 layout, Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the navigation bar hidden and of
-1280x720 with it, a 1280x672 window: Home must log the layout it used, or why it fell back to Column,
+1280x720 with it, a 1280x672 window: Home must log the layout it used and its variant,
 and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). At 1280x720 it takes each by
-night too, and All Apps with its shell by day and by night. It opens the shortcuts
-card at 1024x600 with five shortcuts saved: the card must show the first four and not the fifth, the
-favourites in its shell the same four in the same order, and those saved must not change. Then it installs
+night too, and All Apps with its shell by day and by night. At 1024x600 it takes Solid and Dock by night too, and the
+Layout page, which must offer all three, by day and by night. It opens Solid there with five shortcuts saved, and a
+layout of its own with the shortcuts card and favourites, at both text sizes: the card must show the first four and not
+the fifth, the favourites the same four in the same order, and those saved must not change. Then it installs
 the APK afresh and goes through the first-run card as a driver would: the card must come up, a tap on
 each curated layout must put it on Home, its three one-tap grants, each with Android's own confirmation, and Done must bring up a working Home, and a
 grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's
