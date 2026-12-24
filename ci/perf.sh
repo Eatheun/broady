@@ -528,8 +528,11 @@ arcade_mem() { # arcade_mem <metric> <where Broady is>
 log "the arcade"
 tap "$(label nav_settings)"
 tap "$(label settings_advanced_title), $(label toggle_on)"
-adb shell input swipe 640 600 640 250 300
-sleep 2
+for _ in 1 2 3; do
+    adb shell input swipe 640 600 640 250 300
+    sleep 2
+    if python3 "$HERE/expecttext.py" "$(label settings_arcade_title), $(label toggle_on)" --desc 2>/dev/null; then break; fi
+done
 tap "$(label settings_arcade_title), $(label toggle_on)"
 fresh_start
 sleep "$WARM_SECONDS"

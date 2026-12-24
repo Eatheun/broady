@@ -114,19 +114,24 @@ shot() { # shot <name>: a picture of a screen that does not scroll, whose contro
     python3 "$HERE/check_overlap.py" "$W" "$H" || fail "$1: controls overlap or leave the screen"
 }
 
-# Tap the field of the open game, at two shares of its width and height in thousandths. The field is
-# the one view described by the game's name alone.
-tap_field() { # tap_field <game> <x> <y>
-    python3 - "$HERE" "$(label "$1_name")" "$2" "$3" <<'PY' || fail "could not tap the field of $1"
+# Where to tap the field of the open game, as "x y", at two shares of its width and height in thousandths. The field
+# is the one view described by the game's name alone.
+field_at() { # field_at <game> <x> <y>
+    python3 - "$HERE" "$(label "$1_name")" "$2" "$3" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
-from tapbytext import adb, dump, nodes
+from tapbytext import dump, nodes
 at = [v["bounds"] for v in nodes(dump()) if v["content-desc"] == sys.argv[2] and not v["text"]]
 if len(at) != 1:
     sys.exit("%d fields of %r" % (len(at), sys.argv[2]))
 l, t, r, b = at[0]
-adb("shell", "input", "tap", str(l + (r - l) * int(sys.argv[3]) // 1000), str(t + (b - t) * int(sys.argv[4]) // 1000))
+print(l + (r - l) * int(sys.argv[3]) // 1000, t + (b - t) * int(sys.argv[4]) // 1000)
 PY
+}
+tap_field() { # tap_field <game> <x> <y>
+    local at
+    at=$(field_at "$@") || fail "could not find the field of $1"
+    adb shell input tap $at
 }
 
 # ---------- preferences ----------
@@ -266,27 +271,34 @@ frames() { # frames: how many Broady draws in 5 s
     adb shell dumpsys gfxinfo "$PKG" > "$OUT/arcade-gfxinfo.txt"
     awk '/^Total frames rendered:/ {print $4; exit}' "$OUT/arcade-gfxinfo.txt"
 }
-fly() { # Brick Break with its ball flying
+# A ball flies for two seconds or so before it is lost, and reading the screen waits for it to rest. So what leaves the
+# game is found before the ball is sent off, and tapped while it flies.
+fly() { # fly [control]: Brick Break with its ball flying, left by a tap on the control
+    local ball leave=
     tap "$(label nav_arcade)"
     sleep 1
     adb logcat -c || fail "could not clear the log"
     open_game breakout
-    tap_field breakout 300 900
+    ball=$(field_at breakout 300 900) || fail "could not find the field of breakout"
+    if [ $# -gt 0 ]; then
+        leave=$(python3 "$HERE/tapbytext.py" "$(label "$1")" --exact --where) || fail "could not find $1"
+        leave="; input tap $leave"
+    fi
+    adb shell "input tap $ball$leave"
 }
 
 log "leaving a flying ball for Home, All Apps and another app"
 start_with "$WIDE_BOARD" lang=en
-fly
-tap "$(label nav_home)"
+fly nav_home
 gone "Home"
 tap "$(label nav_arcade)"
 sleep 1
-on_screen "$(label arcade_carry_score | sed "s/%1\$s/230/")" || fail "the game that was left does not wait in the list"
+# Its score may have grown by a brick, so only the words are looked for.
+python3 "$HERE/tapbytext.py" "$(label arcade_carry_score | sed 's/%1.*//')" --where >/dev/null || fail "the game that was left does not wait in the list"
 shot waiting
 tap "$(label nav_home)"
 sleep 1
-fly
-tap "$(label nav_apps)"
+fly nav_apps
 gone "All Apps"
 fly
 adb shell am start -W -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
@@ -307,10 +319,9 @@ echo "frames in 5 s of a Gem Swap in which nothing moves: $still"
 [ "$still" -le 5 ] || fail "Gem Swap draws while nothing moves"
 tap "$(label arcade_all)"
 sleep 1
-adb logcat -c || fail "could not clear the log"
-open_game breakout
-tap_field breakout 300 900
-tap "$(label nav_settings)"
+tap "$(label nav_home)"
+sleep 1
+fly nav_settings
 gone "Settings"
 left=$(frames)
 echo "frames in 5 s of Settings after a ball was left flying: $left"
