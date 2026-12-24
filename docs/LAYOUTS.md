@@ -118,7 +118,7 @@ mirrored with it, so the shell stays beside the same cards.
 | `volume-up` | A plus. Each tap moves it one step up. | 76 | 76 |
 | `brightness` | The screen brightness. A tap opens its bar. | 76 | 76 |
 | `links` | Whether WiFi and Bluetooth are on. | 76 | 76 |
-| `favourites` | The first 4 saved shortcuts. `favourites:1` to `favourites:6` for another number. | 76 each | 76 each |
+| `favourites` | The 4 apps of the Shortcuts card, in its order. `favourites:1` to `favourites:6` for another number: the card's apps come first, then those of the other shortcuts. | 76 each | 76 each |
 
 The numbers are the units each item takes. Add 16 at each end: the sum must fit the edge, 1280 along the top of a
 1280x720 screen and 600 down the side of a 1024x600 one.

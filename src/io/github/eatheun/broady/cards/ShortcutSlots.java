@@ -1,8 +1,10 @@
 package io.github.eatheun.broady.cards;
 
+import java.util.Arrays;
+
 /**
- * Which of the saved shortcuts the Shortcuts card shows, and the size of its cells. Pure rules with no Android, so
- * they are unit-tested.
+ * Which of the saved shortcuts the Shortcuts card and the shell's favourites show, and the size of the card's cells.
+ * Pure rules with no Android, so they are unit-tested.
  */
 public final class ShortcutSlots {
     /** The card's columns, and how many shortcuts it shows: fewer than are saved, so that each has room for its name. */
@@ -42,6 +44,20 @@ public final class ShortcutSlots {
         }
         int[] out = new int[n];
         for (int i = 0, k = 0; k < n; i++) if (in[i]) out[k++] = i;
+        return out;
+    }
+
+    /**
+     * The slots of the shell's first {@code n} favourites: those with an app that the card shows, in the card's
+     * order, then the others with an app, then the empty ones, which leave their room at the end blank.
+     */
+    public static int[] favourites(int[] holds, int n) {
+        int[] card = shown(holds), out = new int[Math.min(n, holds.length)];
+        for (int i = 0, k = 0; k < out.length; i++) {
+            int slot = i % holds.length;
+            int turn = holds[slot] == EMPTY ? 2 : Arrays.binarySearch(card, slot) < 0 ? 1 : 0;
+            if (turn == i / holds.length) out[k++] = slot;
+        }
         return out;
     }
 }

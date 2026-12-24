@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -22,7 +23,8 @@ import io.github.eatheun.broady.ui.Ui;
  * <p>The whole title bar is the fold target, not only the little chevron, so it is easy to hit with
  * a thumb while driving. The pencil sits outside that bar and keeps its own meaning.</p>
  */
-public final class ShortcutsCard extends FrameLayout implements Apps.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
+public final class ShortcutsCard extends FrameLayout implements Apps.Listener, View.OnClickListener,
+        SharedPreferences.OnSharedPreferenceChangeListener {
 
     /** How high the card is when folded away: the title bar and nothing else, at the 76-unit target. */
     private static final float FOLD_H = 76f;
@@ -63,13 +65,13 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         Ui.textIn(title, c.getString(R.string.shortcuts_title), 24, titleW);
         chevron = Ui.add(head, Ui.icon(c, R.drawable.ic_chevron, Ui.TEXT2), inW - 118, 22, 32, 32);
         chevron.setPadding(Env.px(3), Env.px(3), Env.px(3), Env.px(3));
-        head.setOnClickListener(v -> setFolded(!folded));
+        head.setOnClickListener(this);
 
         edit = Ui.add(this, Ui.icon(c, R.drawable.ic_edit, Ui.TEXT2), inW - 76, 0, 76, 76);
         edit.setPadding(Env.px(20), Env.px(20), Env.px(20), Env.px(20));
         edit.setContentDescription(c.getString(R.string.cd_edit));
         Ui.pressable(edit, -1);
-        edit.setOnClickListener(v -> setEditing(!editing));
+        edit.setOnClickListener(this);
 
         grid = Ui.add(this, new FrameLayout(c), 0, 0, inW, 264);
         for (int i = 0; i < cells.length; i++) {
@@ -81,7 +83,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
             labels[i] = Ui.add(cell, Ui.text(c, 24, Ui.medium, Ui.TEXT), (cw - labelW) / 2, 50, labelW, 32);
             labels[i].setGravity(Gravity.CENTER_HORIZONTAL);
             Ui.pressable(cell, 16);
-            cell.setOnClickListener(v -> tap(slots[n]));
+            cell.setOnClickListener(this);
             cell.setOnLongClickListener(v -> {
                 pick(slots[n]);
                 return true;
@@ -89,6 +91,13 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
             cells[i] = cell;
         }
         refresh();
+    }
+
+    /** A tap on the pencil, a cell or the title bar. One listener for them all keeps the APK small. */
+    @Override public void onClick(View v) {
+        if (v == edit) setEditing(!editing);
+        else if (v.getParent() == grid) tap(slots[grid.indexOfChild(v)]);
+        else setFolded(!folded);
     }
 
     private void tap(int slot) {
@@ -140,24 +149,26 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         slots = Shortcuts.shown(getContext());
         for (int i = 0; i < cells.length; i++) {
             Apps.App a = Shortcuts.get(getContext(), slots[i]);
-            ImageView iv = icons[i];
-            if (a != null && a.icon != null) {
-                iv.setImageTintList(null);
-                iv.setImageDrawable(a.icon.drawable(getResources()));
-                iv.setBackground(null);
-                iv.setPadding(0, 0, 0, 0);
-                Ui.textIn(labels[i], a.label, 24, labelW);
-                cells[i].setContentDescription(a.label);
-            } else {
-                iv.setImageResource(R.drawable.ic_add);
-                iv.setImageTintList(ColorStateList.valueOf(Ui.TEXT3));
-                iv.setBackground(Ui.round(Ui.CHIP, 16));
-                int pad = Env.px(14);
-                iv.setPadding(pad, pad, pad, pad);
-                String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
-                Ui.textIn(labels[i], label, 24, labelW);
-                cells[i].setContentDescription(label);
-            }
+            showIcon(icons[i], a);
+            String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
+            Ui.textIn(labels[i], label, 24, labelW);
+            cells[i].setContentDescription(label);
+        }
+    }
+
+    /** Show the icon of {@code a}, or a plus on a chip when there is no app or its icon could not be drawn. */
+    static void showIcon(ImageView iv, Apps.App a) {
+        if (a != null && a.icon != null) {
+            iv.setImageTintList(null);
+            iv.setImageDrawable(a.icon.drawable(iv.getResources()));
+            iv.setBackground(null);
+            iv.setPadding(0, 0, 0, 0);
+        } else {
+            iv.setImageResource(R.drawable.ic_add);
+            iv.setImageTintList(ColorStateList.valueOf(Ui.TEXT3));
+            iv.setBackground(Ui.round(Ui.CHIP, 16));
+            int pad = Env.px(14);
+            iv.setPadding(pad, pad, pad, pad);
         }
     }
 

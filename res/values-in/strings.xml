@@ -130,7 +130,7 @@
     <string name="settings_make_home_title">Jadikan tampilan utama</string>
     <string name="settings_make_home_desc">Tampil tiap menyala. NWD perlu USB debugging aktif (tanpa komputer).</string>
     <string name="settings_location_title">Lokasi (GPS)</string>
-    <string name="settings_location_desc">Untuk speedometer, peta, dan cuaca.</string>
+    <string name="settings_location_desc">Untuk kecepatan, peta, cuaca, cari aplikasi.</string>
     <string name="settings_notif_title">Akses notifikasi</string>
     <string name="settings_notif_desc">Untuk pemutar dan petunjuk Maps/Waze. Notifikasi lain tidak dibaca.</string>
     <string name="settings_brightness_title">Ubah kecerahan layar</string>

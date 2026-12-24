@@ -132,7 +132,7 @@
     <string name="settings_make_home_title">Make home screen</string>
     <string name="settings_make_home_desc">Shows at every start. NWD needs USB debugging on (no computer).</string>
     <string name="settings_location_title">Location (GPS)</string>
-    <string name="settings_location_desc">For the speedometer, map and weather.</string>
+    <string name="settings_location_desc">For speed, map, weather and app search.</string>
     <string name="settings_notif_title">Notification access</string>
     <string name="settings_notif_desc">For the player and Maps/Waze directions. Other notifications are not read.</string>
     <string name="settings_brightness_title">Change screen brightness</string>

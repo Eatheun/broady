@@ -35,7 +35,7 @@ import io.github.eatheun.broady.units.Units;
  *
  * <p>The items are the menu (home, maps, music, apps, settings), the clock, the weather, the volume and brightness
  * levels, which open the step dialog, a minus and a plus that move the volume one step for each tap, the WiFi and
- * Bluetooth status, and favourites: the first shortcuts' apps. Every item is one button long but the clock, the weather
+ * Bluetooth status, and favourites: the Shortcuts card's apps. Every item is one button long but the clock, the weather
  * along the top or bottom, and the favourites.
  */
 public final class Shell extends FrameLayout implements Loc.Listener, Apps.Listener, Runnable, View.OnClickListener,
@@ -48,8 +48,8 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
 
     public static final int HOME = 0, APPS = 1, SETTINGS = 2;
     /**
-     * What a tap on a box does, kept as its tag: a screen, an app, a level, a volume step, or the favourite at
-     * FAVOURITE + n.
+     * What a tap on a box does, kept as its tag: a screen, an app, a level, a volume step, or the app in
+     * the shortcut slot n at FAVOURITE + n.
      */
     private static final int MAPS = 3, MUSIC = 4, VOLUME = 5, BRIGHTNESS = 6, DOWN = 7, UP = 8, FAVOURITE = 9;
     /** The menu buttons, in the order of {@link LayoutFile#ITEMS}: what each does, its icon and its label. */
@@ -242,18 +242,18 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         if (briValue != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, LayoutFile.SLOT);
     }
 
-    /** Show the favourites: the app in each of the first shortcut slots, or nothing for an empty one. */
+    /** Show the Shortcuts card's apps in its order ({@link ShortcutSlots#favourites}), then blank room. */
     private void showFavourites() {
         float w = wide ? LayoutFile.SLOT : depth, h = wide ? depth : LayoutFile.SLOT;
-        for (int i = 0; i < favourites.size(); i++) {
+        int[] slots = ShortcutSlots.favourites(Shortcuts.holds(c), favourites.size());
+        for (int i = 0; i < slots.length; i++) {
             FrameLayout box = favourites.get(i);
             box.removeAllViews();
-            Apps.App a = Shortcuts.get(c, i);
-            box.setVisibility(a != null && a.icon != null ? VISIBLE : INVISIBLE);
-            if (a == null || a.icon == null) continue;
-            ImageView iv = Ui.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44);
-            iv.setImageDrawable(a.icon.drawable(getResources()));
-            tappable(box, a.label, FAVOURITE + i);
+            Apps.App a = Shortcuts.get(c, slots[i]);
+            box.setVisibility(a != null ? VISIBLE : INVISIBLE);
+            if (a == null) continue;
+            ShortcutsCard.showIcon(Ui.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44), a);
+            tappable(box, a.label, FAVOURITE + slots[i]);
         }
     }
 

@@ -454,10 +454,11 @@ break and needs no device:
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
   language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium,
   that both cards show the arrival time of a trip text that does not fit whole, that the turn instruction
-  has two lines on the lowest drive card a layout can ask for (`TurnBox`), and that at the large text size
-  (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows.
-- `ShortcutSlots` - which of the saved shortcuts the card shows, that its cells fit it, and that common app names
-  are whole at the card's width in Solid, and the shorter ones at its least width.
+  has two lines on the lowest drive card a layout can ask for (`TurnBox`), that at the large text size
+  (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows, and
+  that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
+- `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
+  fit it, and that common app names are whole at the card's width in Solid, and the shorter ones at its least width.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
@@ -499,8 +500,8 @@ layout, Solid, Dock and Column, on screens of 1280x720 and 1024x600 with the nav
 1280x720 with it, a 1280x672 window: Home must log the layout it used, or why it fell back to Column,
 and no two controls may partly overlap or leave the screen (`ci/check_overlap.py`). At 1280x720 it takes each by
 night too, and All Apps with its shell by day and by night. It opens the shortcuts
-card at 1024x600 with five shortcuts saved: the card must show the first four and not the fifth, and those
-saved must not change. Then it installs
+card at 1024x600 with five shortcuts saved: the card must show the first four and not the fifth, the
+favourites in its shell the same four in the same order, and those saved must not change. Then it installs
 the APK afresh and goes through the first-run card as a driver would: the card must come up, a tap on
 each curated layout must put it on Home, its three one-tap grants, each with Android's own confirmation, and Done must bring up a working Home, and a
 grant taken back must bring the card back. The run logs the taps it took in Broady and in Android's
