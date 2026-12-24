@@ -19,7 +19,7 @@ AndroidManifest.xml        the HOME activity and the notification listener servi
 build.sh                   build, and optionally install over ADB
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance budgets on GitHub Actions
+ci/, .github/workflows/    build, unit tests, string checks, emulator screenshots and performance checks on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
                            HomeActivity, the three screens, NotifListener
@@ -89,8 +89,9 @@ pixels either. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or above does the same,
 only once the process has dropped to the background, and the notification listener, once it has
 access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
 the disk cache or Broady's folder, and each icon is decoded again, on a background thread, from its PNG copy as it is drawn.
-Android drops the drawn frames of a hidden window itself, and the cards' own timers - the player's 1 s
-progress and the speedometer's check for a fix that stopped - stop whenever their card is not seen.
+Android drops the drawn frames of a hidden window itself, and the timers of the cards and All Apps - the
+player's 1 s progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
+their card or screen is not seen.
 
 ## Layout and theme
 
@@ -376,8 +377,10 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 
 ## Where the data comes from
 
-- `Loc` reads GPS fixes and is only running while home is in front. `GpsSpeed` turns a fix into a
+- `Loc` reads GPS fixes and is only running while Broady is in front. `GpsSpeed` turns a fix into a
   speed and treats a fix older than four seconds, or one that is not from GPS, as no speed at all.
+  The car counts as parked only while a fix with a speed reads 0 (`GpsSpeed.parked`), so with no
+  speed search in All Apps is off.
   `Loc` saves the last fix in Broady's private data: the first fix of a run at once, then when one is
   at least 50 m from the saved one and 30 s have passed (`MapRules.saveDue`), and as Home goes to the
   background. The next start, with GPS still off or not fixed yet, begins from it, while location is
@@ -431,14 +434,14 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 
 User settings live in shared preferences, one file per area: `ui` (theme, menu position,
 speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, and the previous NWD
-launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order and how often
-each app was opened), `media` (the app that played last), `volume` (the learned MCU maximum and
-method), `weather` (the last result), `fix` (the last position, which `Loc` saves for the next
-start), `cards` (custom-card approvals, recent crashes and recovery mode; developer mode is never
-saved), and `firstrun` (whether the first-run card was closed with Done, and the grants Broady had
-then and since). Each is opened through the application context (`Prefs.get`), and `HomeActivity`
-loads them on its start thread before it builds Home, so the main thread never waits for one to be
-read from disk.
+launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
+app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (the
+learned MCU maximum and method), `weather` (the last result), `fix` (the last position, which `Loc`
+saves for the next start), `cards` (custom-card approvals, recent crashes and recovery mode;
+developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done, and the
+grants Broady had then and since). Each is opened through the application context (`Prefs.get`), and
+`HomeActivity` loads them on its start thread before it builds Home, so the main thread never waits for
+one to be read from disk.
 
 ## Units
 
@@ -488,7 +491,8 @@ break and needs no device:
 - `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
   states show as playing.
-- `GpsSpeed` - when a fix counts as a speed.
+- `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
+- `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
 - `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
   when a network comes up, age and disk trimming.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at

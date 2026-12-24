@@ -16,11 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * GPS for the speedometer, the map, the weather and the Auto theme. Only active while home is in front (see
- * HomeActivity.onResume/onPause). The last fix is saved on the unit, in Broady's private data, so the next start has a
- * position before GPS has one, or with GPS off; {@link MapRules#saveDue} says when, and going to the background saves
- * it too. The saved fix is used only while location is allowed, and is never a speed; its provider is {@link #SAVED}, and
- * the weather does not use it.
+ * GPS for the speedometer, the map, the weather, the Auto theme and search in All Apps. Only active while Broady is in
+ * front (see HomeActivity.onResume/onPause). The last fix is saved on the unit, in Broady's private data, so the next
+ * start has a position before GPS has one, or with GPS off; {@link MapRules#saveDue} says when, and going to the
+ * background saves it too. The saved fix is used only while location is allowed, and is never a speed; its provider is
+ * {@link #SAVED}, and the weather does not use it.
  */
 public final class Loc implements LocationListener {
     public interface Listener {
@@ -126,6 +126,13 @@ public final class Loc implements LocationListener {
         if (l == null) return 0;
         boolean gps = LocationManager.GPS_PROVIDER.equals(l.getProvider());
         return GpsSpeed.kmh(l.hasSpeed(), gps, ageMs(l), l.getSpeed());
+    }
+
+    /** Whether the last GPS fix says the car stands still ({@link GpsSpeed#parked}); false while the speed is unknown. */
+    public boolean parked() {
+        Location l = last;
+        return l != null && GpsSpeed.parked(l.hasSpeed(), LocationManager.GPS_PROVIDER.equals(l.getProvider()), ageMs(l),
+                l.getSpeed());
     }
 
     private static long ageMs(Location l) {

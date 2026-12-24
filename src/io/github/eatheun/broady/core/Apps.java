@@ -29,7 +29,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * The installed app list with icons, category (Navigation/Media/System), hidden apps and open counts.
+ * The installed app list with icons, category (Navigation/Media/System), hidden apps, open counts and the apps opened
+ * last.
  * Loaded on a background thread, including the PNG copy each icon keeps, and reloaded automatically when an app
  * is installed, updated or removed. While Broady is hidden the icons keep no pixels ({@link #letGo}); each is
  * decoded again, on a background thread, when it is next drawn.
@@ -51,16 +52,23 @@ public final class Apps {
         public final int cat;
         /** Null when the app's icon could not be drawn. */
         public final AppIcon icon;
+        private final String key;
 
         public App(ComponentName cn, String label, int cat, AppIcon icon) {
             this.cn = cn;
             this.label = label;
             this.cat = cat;
             this.icon = icon;
+            key = cn.flattenToShortString();
         }
 
         public String key() {
-            return cn.flattenToShortString();
+            return key;
+        }
+
+        /** The key, which {@link AppOrder} knows an app by. */
+        @Override public String toString() {
+            return key;
         }
 
         public String pkg() {
@@ -179,6 +187,11 @@ public final class Apps {
         return prefs.getInt("n:" + a.key(), 0);
     }
 
+    /** The apps opened last, for {@link AppOrder}. */
+    public String recent() {
+        return prefs.getString("recent", "");
+    }
+
     /** The first app from a list of installed packages. */
     public App find(String... pkgs) {
         for (String p : pkgs) {
@@ -208,7 +221,7 @@ public final class Apps {
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(a.cn)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         if (!Env.start(c, i)) return false;
-        prefs.edit().putInt("n:" + a.key(), count(a) + 1).apply();
+        prefs.edit().putInt("n:" + a.key(), count(a) + 1).putString("recent", AppOrder.opened(recent(), a.key())).apply();
         return true;
     }
 

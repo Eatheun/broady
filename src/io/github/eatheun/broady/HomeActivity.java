@@ -12,6 +12,7 @@ import android.location.Location;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -495,8 +496,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private void ensureApps() {
         if (apps != null) return;
         apps = new AppsScreen(this, contentEdge, topClear, bottomClear);
-        stage.addView(apps, 0, Ui.at(off, 0, Ui.W, Ui.H));
         apps.setVisibility(View.GONE);
+        stage.addView(apps, 0, Ui.at(off, 0, Ui.W, Ui.H));
     }
 
     /**
@@ -652,6 +653,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             screen = s;
             return;
         }
+        long began = SystemClock.uptimeMillis();
+        boolean opened = s == Shell.APPS && screen != s;
         if (s != Shell.APPS && apps != null) apps.hideKeyboard();
         // Settings opens on its rows, so its Permissions page goes when it is left.
         if (s != Shell.SETTINGS && permissionsUp) {
@@ -677,6 +680,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         }
         if (s == Shell.SETTINGS) settings.refresh();
         if (s == Shell.HOME && customDirty) refreshCustomCards();
+        if (opened) apps.began = began;
     }
 
     @Override protected void onStart() {
@@ -706,8 +710,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      * Free what only showing needs while Broady is hidden: the map tiles in memory and the map's waiting tile requests,
      * and the pixels of the app icons. When Home is shown again, the map asks for its tiles again from the disk cache
      * or Broady's folder, and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a
-     * hidden window, and the cards stop their timers when they are no longer seen (onVisibilityAggregated): the
-     * player's 1 s progress and the speedometer's check for a fix that stopped.
+     * hidden window, and the cards and All Apps stop their own timers when they are no longer seen
+     * (onVisibilityAggregated).
      */
     private void letGo() {
         int tiles = Tiles.letGo(), icons = Apps.letGo();

@@ -53,10 +53,12 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 Semua Aplikasi dan Pengaturan membawa bilah yang sama, di tepi yang sama dengan item yang sama, jadi
 hanya ada satu cara berpindah. Pengaturan meletakkan bilah di tepi awal di kiri atau kanan.
 
-Semua Aplikasi adalah daftar dengan pencarian, tab Semua, Navigasi, Media, dan Sistem, grid 6x2 yang
-bisa digeser per halaman, mini player, dan menu Atur yang mengurutkan A-Z atau menurut paling sering
-dibuka serta mengembalikan aplikasi tersembunyi. Tekan lama sebuah ikon untuk menambahkannya ke
-pintasan, membuka info aplikasi, atau menyembunyikannya.
+Semua Aplikasi menampilkan paling banyak enam aplikasi yang terakhir dibuka, lalu sisanya A-Z, dalam
+grid 6x2 yang bisa digeser per halaman. Ada tab Semua, Navigasi, Media, dan Sistem, mini player, dan
+menu Atur yang bisa mengurutkan menurut paling sering dibuka serta mengembalikan aplikasi tersembunyi.
+Tekan lama sebuah ikon untuk menambahkannya ke pintasan, membuka info aplikasi, atau menyembunyikannya.
+Pencarian hanya bisa dipakai selama GPS menyatakan mobil diam: pencarian mati selama mobil bergerak
+dan selama kecepatan tidak diketahui, misalnya di terowongan atau saat lokasi mati.
 
 Pengaturan memuat tema: Terang, Gelap, atau Otomatis, yang gelap dari matahari terbenam sampai
 terbit di posisi GPS terakhir, dihitung di headunit tanpa jaringan, dan dari pukul 18.00 sampai
@@ -285,7 +287,7 @@ adb uninstall io.github.eatheun.broady
 
 | Izin | Mengapa |
 |---|---|
-| Lokasi (fine dan coarse) | Speedometer, peta, cuaca, dan tema Otomatis semuanya butuh posisi Anda. Posisi dibaca hanya saat Broady di depan. Speedometer, tema Otomatis, dan peta menggunakannya di unit saja; cuaca, dan sumber tile peta di internet bila Anda mengaturnya, mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
+| Lokasi (fine dan coarse) | Speedometer, peta, cuaca, dan tema Otomatis semuanya butuh posisi Anda, dan pencarian di Semua Aplikasi butuh kecepatan dari GPS. Posisi dibaca hanya saat Broady di depan. Speedometer, tema Otomatis, peta, dan pencarian menggunakannya di unit saja; cuaca, dan sumber tile peta di internet bila Anda mengaturnya, mengirimkannya sesuai yang dijelaskan di [Privasi](#privasi). |
 | Internet | Untuk mengunduh cuaca saat ini dari Open-Meteo, dan tile peta dari sumber tile yang Anda atur, bila sumber itu ada di internet; dan bagi kartu kustom yang Anda tambahkan, untuk menjangkau situs yang tercantum di `card.json`-nya. |
 | Status jaringan | Untuk menggambar ikon status WiFi di bilah, dan mengunduh tile peta hanya saat unit online. |
 | Bluetooth | Untuk menggambar ikon status Bluetooth di bilah. |
@@ -302,10 +304,10 @@ sana.
 ## Privasi
 
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server Broady. Tidak ada yang dikumpulkan.
-- Speedometer, tema Otomatis, dan peta memakai lokasi Anda di unit saja. Cuaca, dan sumber tile peta
-  di internet bila Anda mengaturnya, mengirimkannya ke layanan di bawah. Keduanya mulai saat Anda
-  mengizinkan lokasi, dan tidak ada sakelar terpisah untuk mereka; bila Anda tidak mengizinkan
-  lokasi, tidak ada yang dikirim.
+- Speedometer, tema Otomatis, peta, dan pencarian di Semua Aplikasi memakai lokasi Anda di unit saja.
+  Cuaca, dan sumber tile peta di internet bila Anda mengaturnya, mengirimkannya ke layanan di bawah.
+  Keduanya mulai saat Anda mengizinkan lokasi, dan tidak ada sakelar terpisah untuk mereka; bila Anda
+  tidak mengizinkan lokasi, tidak ada yang dikirim.
 - Posisi terakhir disimpan di data pribadi Broady di unit, supaya peta dan tema Otomatis sudah
   memilikinya saat Broady dibuka lagi, bahkan saat GPS mati. Posisi itu hanya dipakai selama lokasi
   diizinkan, dan hanya di unit oleh peta dan tema Otomatis: cuaca menunggu posisi langsung yang baru.

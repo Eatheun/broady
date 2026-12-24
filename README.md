@@ -50,9 +50,11 @@ described under [Languages and accessibility](#languages-and-accessibility).
 All Apps and Settings carry the same shell, on the same edge with the same items, so there is one way
 around. Settings puts a shell on the start edge on the left or on the right.
 
-All Apps is a searchable list with All, Navigation, Media and System tabs, a paged 6x2 grid, a mini
-player, and a Manage menu that sorts A-Z or by most opened and brings hidden apps back. Long-press
-an icon to add it to a shortcut, open its app info, or hide it.
+All Apps lists up to six apps you opened last, then the rest A-Z, in a paged 6x2 grid. It has All,
+Navigation, Media and System tabs, a mini player, and a Manage menu that can sort by most opened
+instead and brings hidden apps back. Long-press an icon to add it to a shortcut, open its app info,
+or hide it. Search works only while GPS says the car stands still: it is off while the car moves and
+while the speed is unknown, as in a tunnel or with location off.
 
 Settings holds the theme: Light, Dark, or Auto, which is dark from sunset to sunrise at the last GPS
 position, worked out on the unit with no network, and from 18:00 to 06:00 until there is a position.
@@ -270,7 +272,7 @@ adb uninstall io.github.eatheun.broady
 
 | Permission | Why |
 |---|---|
-| Fine and coarse location | The speedometer, the map, the weather and the Auto theme all need your position. It is read only while Broady is in front. The speedometer, the Auto theme and the map use it on the unit only; the weather, and a map tile source on the internet if you set one, send it out as described in [Privacy](#privacy). |
+| Fine and coarse location | The speedometer, the map, the weather and the Auto theme all need your position, and search in All Apps needs the GPS speed. It is read only while Broady is in front. The speedometer, the Auto theme, the map and search use it on the unit only; the weather, and a map tile source on the internet if you set one, send it out as described in [Privacy](#privacy). |
 | Internet | To download current weather from Open-Meteo, and map tiles from the tile source you set, if it is on the internet; and for a custom card you add, to reach the sites its `card.json` lists. |
 | Network state | To draw the WiFi status icon in the shell, and to download map tiles only when the unit is online. |
 | Bluetooth | To draw the Bluetooth status icon in the shell. |
@@ -286,10 +288,10 @@ Bluetooth when Broady is installed, so they have no row there.
 ## Privacy
 
 - No account, no ads, no analytics, and no Broady server. Nothing is collected.
-- The speedometer, the Auto theme and the map use your location on the unit only. The weather, and
-  a map tile source on the internet if you set one, send it to the services below. They start once
-  you allow location, and there is no separate switch for them; if you do not allow location, none
-  of it is sent.
+- The speedometer, the Auto theme, the map and search in All Apps use your location on the unit only.
+  The weather, and a map tile source on the internet if you set one, send it to the services below.
+  They start once you allow location, and there is no separate switch for them; if you do not allow
+  location, none of it is sent.
 - The last position is kept in Broady's private data on the unit, so the map and the Auto theme have
   it at the next start, even with GPS off. It is used only while location is allowed, and only on the
   unit by the map and the Auto theme: the weather waits for a live fix. If you set a tile source on
