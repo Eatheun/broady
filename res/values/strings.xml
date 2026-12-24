@@ -166,6 +166,8 @@
     <string name="cd_pause">Pause</string>
     <string name="cd_next">Next</string>
     <string name="cd_like">Like</string>
+    <string name="cd_volume_down">Volume down</string>
+    <string name="cd_volume_up">Volume up</string>
     <string name="cd_open_player">Open player</string>
 
     <!-- The unit report: the fixed list of fields it may name, and why a unit was picked -->

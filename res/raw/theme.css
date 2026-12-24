@@ -94,7 +94,8 @@ night {
   map-ink: #B5BAC5E6;
 }
 
-/* What high contrast changes, on top of the day and the night. */
+/* What high contrast changes, on top of the day and the night: every surface with the text on it, so it can be read
+ * whatever the colours above are. */
 day-contrast {
   text: #000000;
   text-2: #22262E;
@@ -103,10 +104,26 @@ day-contrast {
   accent-light: #0A3480;
   fill-top: #0B4FC0;
   fill-bottom: #0B4FC0;
-  select-fg: #0A3480;
+  on-accent: #FFFFFF;
   track: #8F96A3;
   off: #7A8190;
   stroke: #4A5160;
+  card-top: #FFFFFF;
+  card-bottom: #FFFFFF;
+  inner-top: #F1F3F6;
+  inner-bottom: #F1F3F6;
+  field-top: #E8EBF0;
+  field-bottom: #E8EBF0;
+  over-top: #FFFFFF;
+  over-bottom: #FFFFFF;
+  button-top: #E4EEFD;
+  button-bottom: #E4EEFD;
+  side-top: #FFFFFF;
+  side-bottom: #FFFFFF;
+  select-top: #E4EEFD;
+  select-bottom: #E4EEFD;
+  select-fg: #0A3480;
+  chip: #E8EBF0;
   window: #FFFFFF;
 }
 
@@ -119,11 +136,24 @@ night-contrast {
   fill-top: #C3C6FF;
   fill-bottom: #C3C6FF;
   on-accent: #000000;
-  select-fg: #E4E6FF;
   track: #6B7280;
   off: #8C929E;
   stroke: #A3A9B5;
   card-top: #0D0F13;
   card-bottom: #0D0F13;
+  inner-top: #20242C;
+  inner-bottom: #20242C;
+  field-top: #262B34;
+  field-bottom: #262B34;
+  over-top: #171A20;
+  over-bottom: #171A20;
+  button-top: #262A45;
+  button-bottom: #262A45;
+  side-top: #171A20;
+  side-bottom: #171A20;
+  select-top: #262A45;
+  select-bottom: #262A45;
+  select-fg: #E4E6FF;
+  chip: #262B34;
   window: #000000;
 }

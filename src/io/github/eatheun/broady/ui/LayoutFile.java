@@ -76,7 +76,7 @@ public final class LayoutFile {
      * the first n, 1 to 6.
      */
     public static final String[] ITEMS = {"home", "maps", "music", "apps", "settings", "clock", "weather", "volume",
-        "brightness", "links", "favourites"};
+        "brightness", "links", "favourites", "volume-down", "volume-up"};
     /**
      * One item's length along the shell; the clock's along a top or bottom shell and down a start one; the weather's
      * along a top or bottom shell; and the gap at the ends.

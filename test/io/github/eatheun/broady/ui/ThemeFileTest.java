@@ -164,15 +164,30 @@ public class ThemeFileTest {
     }
 
     /**
-     * on-accent came with the flat look, so a theme.css written before it reads too and takes the built-in one.
+     * on-accent came with the flat look; until then what is written on the accent fill was always white. A theme.css
+     * without it reads too: it keeps white on a fill of its own, in the night's contrast block too, and takes the
+     * built-in on-accent on the built-in fill. A file that sets on-accent keeps its own.
      */
-    @Test public void aUserThemeWrittenBeforeOnAccentTakesTheBuiltInOne() {
-        ThemeFile builtIn = ThemeFile.parse(complete() + "day { on-accent: #FFFFFF; }\nnight { on-accent: #0D0F13; }\n");
+    @Test public void aUserThemeWrittenBeforeOnAccentKeepsWhiteOnItsOwnFill() {
+        ThemeFile builtIn = ThemeFile.parse(complete() + "day { on-accent: #FFFFFF; }\nnight { on-accent: #0D0F13; }\n"
+                + "night-contrast { fill-top: #C3C6FF; fill-bottom: #C3C6FF; on-accent: #000000; }\n");
         String older = drop(drop(complete(), "  on-accent: #102030;\n"), "  on-accent: #102030;\n");
-        ThemeFile t = ThemeFile.parse(older, builtIn);
-        assertNotNull(t);
-        assertEquals(Integer.valueOf(0xFFFFFFFF), t.day.get("on-accent"));
-        assertEquals(Integer.valueOf(0xFF0D0F13), t.night.get("on-accent"));
+        ThemeFile same = ThemeFile.parse(older, builtIn);
+        assertNotNull(same);
+        assertEquals(Integer.valueOf(0xFFFFFFFF), same.day.get("on-accent"));
+        assertEquals(Integer.valueOf(0xFF0D0F13), same.night.get("on-accent"));
+        assertEquals(Integer.valueOf(0xFF000000), same.nightContrast.get("on-accent"));
+        for (String fill : new String[] {"fill-top", "fill-bottom"}) {
+            String own = older + "both { " + fill + ": #8B0000; }\n";
+            ThemeFile t = ThemeFile.parse(own, builtIn);
+            assertEquals(fill, Integer.valueOf(0xFFFFFFFF), t.day.get("on-accent"));
+            assertEquals(fill, Integer.valueOf(0xFFFFFFFF), t.night.get("on-accent"));
+            assertEquals("the built-in contrast fill", Integer.valueOf(0xFF000000), t.nightContrast.get("on-accent"));
+            t = ThemeFile.parse(older + "night-contrast { " + fill + ": #8B0000; }\n", builtIn);
+            assertEquals(fill, Integer.valueOf(0xFFFFFFFF), t.nightContrast.get("on-accent"));
+            t = ThemeFile.parse(own + "night { on-accent: #FFEEDD; }\n", builtIn);
+            assertEquals(fill, Integer.valueOf(0xFFFFEEDD), t.night.get("on-accent"));
+        }
         assertNull(ThemeFile.parse(older));
     }
 
@@ -197,13 +212,43 @@ public class ThemeFileTest {
     }
 
     /**
+     * High contrast goes on top of whatever a user's theme sets, so what it writes must be readable over any colours.
+     * Each theme here has one colour for everything, so any surface or text high contrast left to it would show.
+     */
+    @Test public void highContrastCanBeReadOverAnyUserTheme() throws IOException {
+        ThemeFile builtIn = ThemeFile.parse(shipped());
+        for (String colour : new String[] {"#000000", "#102030", "#F2C200", "#FFFFFF"}) {
+            ThemeFile t = ThemeFile.parse(complete().replace("#102030", colour), builtIn);
+            for (boolean night : new boolean[] {false, true}) {
+                Map<String, Integer> c = new HashMap<String, Integer>(night ? t.night : t.day);
+                c.putAll(night ? t.nightContrast : t.dayContrast);
+                String where = " over " + colour + (night ? " by night" : " by day");
+                for (String s : new String[] {"card-top", "card-bottom", "inner-top", "inner-bottom", "field-top",
+                    "field-bottom", "over-top", "over-bottom", "button-top", "button-bottom", "side-top", "side-bottom",
+                    "chip", "window"}) {
+                    for (String text : new String[] {"text", "text-2", "text-3", "accent"}) {
+                        assertTrue(text + " on " + s + where, contrast(c.get(text), c.get(s)) >= 4.5);
+                    }
+                }
+                for (String end : new String[] {"-top", "-bottom"}) {
+                    assertTrue("on-accent" + where, contrast(c.get("on-accent"), c.get("fill" + end)) >= 4.5);
+                    assertTrue("select-fg" + where, contrast(c.get("select-fg"), c.get("select" + end)) >= 4.5);
+                }
+            }
+        }
+    }
+
+    private static String shipped() throws IOException {
+        return new String(Files.readAllBytes(Paths.get("res/raw/theme.css")), StandardCharsets.UTF_8);
+    }
+
+    /**
      * The theme.css shipped in the app is the built-in look, so it must read. It is flat and solid: every surface is one
      * opaque colour, by day and by night and with high contrast, so nothing under a card is drawn through it. And what
      * is written on the accent and in the first two text colours can be read, at 4.5 to 1 or more.
      */
     @Test public void theShippedThemeIsFlatSolidAndReadable() throws IOException {
-        String text = new String(Files.readAllBytes(Paths.get("res/raw/theme.css")), StandardCharsets.UTF_8);
-        ThemeFile t = ThemeFile.parse(text);
+        ThemeFile t = ThemeFile.parse(shipped());
         assertNotNull(t);
         for (int look = 0; look < 4; look++) {
             Map<String, Integer> c = new HashMap<String, Integer>(look % 2 == 0 ? t.day : t.night);
@@ -220,6 +265,7 @@ public class ThemeFileTest {
             assertTrue("on-accent in look " + look, contrast(c.get("on-accent"), c.get("fill-top")) >= 4.5);
         }
         assertEquals(Integer.valueOf(0xFF1A6DEB), t.day.get("accent"));
+        assertEquals("the white an older file keeps on its own fill", Integer.valueOf(0xFFFFFFFF), t.day.get("on-accent"));
         assertEquals(Float.valueOf(108f), t.numbers.get("sidebar-width"));
         assertEquals(Float.valueOf(128f), t.numbers.get("content-edge"));
     }

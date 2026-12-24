@@ -9,7 +9,7 @@ blueprint. Format 1, with fixed positions, still works and is [at the end](#form
 | Layout | File | Bar | Home |
 |---|---|---|---|
 | Solid | [`res/raw/solid.json`](../res/raw/solid.json) | Across the top, with everything in it | Turn, speed, media and shortcuts around the map. The default. |
-| Dock | [`res/raw/dock.json`](../res/raw/dock.json) | Along the bottom, with four favourite apps | Drive and media, large, beside the map |
+| Dock | [`res/raw/dock.json`](../res/raw/dock.json) | Along the bottom, with four favourite apps, and a minus and a plus for the volume | Drive and media, large, beside the map |
 | Column | [`res/raw/column.json`](../res/raw/column.json) | Down the driver's side | Drive and media in a solid panel, and a map nothing covers. The fallback. |
 
 Pick one on the first-run card, or later in Settings, Layout. Each is offered with a small drawing of it, and only when
@@ -69,7 +69,7 @@ The smallest file that loads is a shell and nothing else. This one adds a single
 | Field | Required | Value |
 |---|---|---|
 | `format` | yes | `2`. |
-| `name` | no | A name for the log and for Settings. |
+| `name` | no | A name for the log. Settings and the first-run card show it for the three that ship; your own file shows as `layout.json`. |
 | `shell` | yes | The bar: [The shell](#the-shell). |
 | `backdrop` | no | `map`, or `plain`, the default: the theme's `window` colour. |
 | `panels` | no | A list of solid areas under the cards: [Panels](#panels). |
@@ -97,13 +97,18 @@ mirrored with it, so the shell stays beside the same cards.
 | `music` | Opens the music app. | 76 | 76 |
 | `clock` | The time, and the date along the top or bottom. | 180 | 64 |
 | `weather` | The weather now. | 200 | 76 |
-| `volume` | The volume, and its steps on a tap. | 76 | 76 |
-| `brightness` | The screen brightness, and its steps on a tap. | 76 | 76 |
+| `volume` | The volume. A tap opens its bar. | 76 | 76 |
+| `volume-down` | A minus. Each tap moves the volume one step down, about a twentieth of its range. | 76 | 76 |
+| `volume-up` | A plus. Each tap moves it one step up. | 76 | 76 |
+| `brightness` | The screen brightness. A tap opens its bar. | 76 | 76 |
 | `links` | Whether WiFi and Bluetooth are on. | 76 | 76 |
 | `favourites` | The first 4 saved shortcuts. `favourites:1` to `favourites:6` for another number. | 76 each | 76 each |
 
 The numbers are the units each item takes. Add 16 at each end: the sum must fit the edge, 1280 along the top of a
 1280x720 screen and 600 down the side of a 1024x600 one.
+
+`volume-down` and `volume-up` show no level of their own, so put `volume` between them, as Dock does:
+`"volume-down", "volume", "volume-up"`.
 
 ### Panels
 

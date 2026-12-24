@@ -34,7 +34,8 @@ It looks like CSS, but it is not CSS: there are no selectors, no units and no `v
 - **Later rules win.** A block may appear more than once, so you can leave the copy as it is and add your changes at the end.
 - **All or nothing.** A name Broady does not know, a value that does not read, a corner or font outside `both`, or a
   missing rule, and the whole file is left unread. The rules marked *may be left out* came later, so an older file
-  without them still reads and takes the built-in value; the same goes for anything in the two contrast blocks.
+  without them still reads and takes the built-in value; the same goes for anything in the two contrast blocks. The
+  exception is `on-accent`: beside a `fill-top` or `fill-bottom` of your own it is white, as it was before the rule came.
 
 ## Every rule
 
@@ -57,7 +58,7 @@ is also the cheapest to draw; make them differ and it is a gradient.
 | `accent-light` | `#1A6DEB` | `#7C82FF` | The start of a volume or brightness bar's fill, which runs to `accent`. The same as `accent` is flat. |
 | `fill-top` | `#1A6DEB` | `#7C82FF` | The top of the accent where it is a fill: the active button or tab, Done. |
 | `fill-bottom` | `#1A6DEB` | `#7C82FF` | The bottom of that fill, and the dot at the car's position. |
-| `on-accent` | `#FFFFFF` | `#0D0F13` | Text and icons on that fill, and the ring and the arrow of the car's dot. *May be left out.* |
+| `on-accent` | `#FFFFFF` | `#0D0F13` | Text and icons on that fill, and the ring and the arrow of the car's dot. *May be left out*, and is then white on a fill of your own. |
 
 ### Lines and effects
 
@@ -117,8 +118,9 @@ look. Settings has a larger text size.
 
 ## High contrast
 
-High contrast in Settings puts these on top of the day or the night colours, whatever your theme sets. To change them,
-set them in your own `day-contrast` and `night-contrast` blocks, which may hold any colour rule.
+High contrast in Settings puts these on top of the day or the night colours, whatever your theme sets: the texts and
+every surface under them, so they can be read over any theme. To change them, set them in your own `day-contrast` and
+`night-contrast` blocks, which may hold any colour rule. Set a text and the surface under it together.
 
 | Rule | `day-contrast` | `night-contrast` |
 |---|---|---|
@@ -129,13 +131,26 @@ set them in your own `day-contrast` and `night-contrast` blocks, which may hold 
 | `accent-light` | `#0A3480` | `#C3C6FF` |
 | `fill-top` | `#0B4FC0` | `#C3C6FF` |
 | `fill-bottom` | `#0B4FC0` | `#C3C6FF` |
-| `on-accent` | - | `#000000` |
+| `on-accent` | `#FFFFFF` | `#000000` |
 | `track` | `#8F96A3` | `#6B7280` |
 | `off` | `#7A8190` | `#8C929E` |
 | `stroke` | `#4A5160` | `#A3A9B5` |
-| `card-top` | - | `#0D0F13` |
-| `card-bottom` | - | `#0D0F13` |
+| `card-top` | `#FFFFFF` | `#0D0F13` |
+| `card-bottom` | `#FFFFFF` | `#0D0F13` |
+| `inner-top` | `#F1F3F6` | `#20242C` |
+| `inner-bottom` | `#F1F3F6` | `#20242C` |
+| `field-top` | `#E8EBF0` | `#262B34` |
+| `field-bottom` | `#E8EBF0` | `#262B34` |
+| `over-top` | `#FFFFFF` | `#171A20` |
+| `over-bottom` | `#FFFFFF` | `#171A20` |
+| `button-top` | `#E4EEFD` | `#262A45` |
+| `button-bottom` | `#E4EEFD` | `#262A45` |
+| `side-top` | `#FFFFFF` | `#171A20` |
+| `side-bottom` | `#FFFFFF` | `#171A20` |
+| `select-top` | `#E4EEFD` | `#262A45` |
+| `select-bottom` | `#E4EEFD` | `#262A45` |
 | `select-fg` | `#0A3480` | `#E4E6FF` |
+| `chip` | `#E8EBF0` | `#262B34` |
 | `window` | `#FFFFFF` | `#000000` |
 
 ## Worked examples

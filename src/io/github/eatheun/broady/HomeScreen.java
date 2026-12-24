@@ -51,7 +51,8 @@ import io.github.eatheun.broady.ui.Ui;
  */
 final class HomeScreen extends FrameLayout {
     private static final String TAG = "Broady";
-    /** The shell a format 1 layout gets across the top of the stage: design A's menu, every item but favourites. */
+    /** The shell a format 1 layout gets across the top of the stage: design A's menu, every item but favourites and the
+     *  volume's minus and plus. */
     static final List<String> MENU = Arrays.asList(LayoutFile.ITEMS).subList(0, 10);
     private final Activity a;
     private final LayoutFile layout;

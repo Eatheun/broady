@@ -109,11 +109,8 @@ public class DocsTest {
         CardFile card = CardFile.parse(read(dir + "card.json"));
         assertNotNull(card);
         assertEquals("clock", card.id);
-        assertEquals(CardCheck.checkFile("index.html", read("examples/cards/hello/index.html")),
-                CardCheck.checkFile("index.html", read(dir + "index.html")));
-        for (String name : new String[] {"style.css", "app.js"}) {
-            assertEquals(name, CardCheck.checkFile(name, read("examples/cards/hello/" + name)),
-                    CardCheck.checkFile(name, read(dir + name)));
+        for (String name : new String[] {"index.html", "style.css", "app.js"}) {
+            assertEquals("the first line with a problem in " + name, 0, CardCheck.checkFile(name, read(dir + name)));
         }
     }
 

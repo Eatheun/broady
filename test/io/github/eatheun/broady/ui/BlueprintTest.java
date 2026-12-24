@@ -289,6 +289,19 @@ public class BlueprintTest {
         assertEquals(Arrays.asList("drive", "media"), ids(small));
     }
 
+    /** Dock has favourites, and a minus and a plus for the volume on either side of its level, each a whole target. */
+    @Test public void dockHasFavouritesAndAMinusAndAPlusForTheVolume() throws IOException {
+        for (int[] size : new int[][] {{1280, 720}, {1280, 672}}) {
+            LayoutFile d = at(read(DOCK), size[0], size[1]);
+            assertNull(d.error);
+            assertTrue(d.items.contains("favourites:4"));
+            int minus = d.items.indexOf("volume-down");
+            assertTrue("no minus", minus >= 0);
+            assertEquals(Arrays.asList("volume-down", "volume", "volume-up"), d.items.subList(minus, minus + 3));
+            for (String item : d.items) assertTrue(item, LayoutFile.length(item, true) >= 76);
+        }
+    }
+
     /**
      * Solid loads on a unit a little short or narrow, as it did before the shell changed: 1280x660 and 1200x675 give
      * its media card less than 400 by 260, so it is the compact card there.

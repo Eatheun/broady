@@ -173,7 +173,8 @@ the only definition of the look, so it has to read; `ThemeFileTest` checks that 
 `night`, `day-contrast` and `night-contrast`, with `name: value;` rules in them. Unknown rule names, a rule in the
 wrong block, a missing rule or a broken value all mean the built-in look, not a half-applied file. The exceptions are
 a colour added after files were first written, listed in `ThemeFile.ADDED` (today `map`, `map-ink` and `on-accent`),
-and the contrast blocks: a user's file may leave them out and takes the built-in values, so it still reads. The set of
+and the contrast blocks: a user's file may leave them out and takes the built-in values, so it still reads; an
+`on-accent` left out beside a fill of the file's own is white, as it was before the rule came. The set of
 numbers is deliberately small, so a later change can widen it without breaking files written now.
 
 `LayoutFile` reads a layout and checks it for the size of the window. Anything wrong, in any variant, refuses the whole
@@ -226,11 +227,12 @@ the turn panel, the speed panel, the player and the shortcuts. `Shell` is not a 
 bar, on the edge the layout names, and All Apps and Settings carry the same shell.
 
 - `Shell`, `Clock`, `ClockFormats`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock
-  and date, the weather, the level buttons, the link status and the favourites.
+  and date, the weather, the level buttons, the volume's minus and plus, the link status and the favourites.
 - `Menu` - what the shell's items do and show: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
 - `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track.
-- `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`.
+- `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`, and the step of the
+  shell's minus and plus.
 - `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache` - the map that fills
   Home.
 - `TurnCard`, `Nav` - the turn instruction.

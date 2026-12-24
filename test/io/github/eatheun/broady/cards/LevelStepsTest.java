@@ -89,6 +89,15 @@ public class LevelStepsTest {
         }
     }
 
+    /** The shell's minus and plus are taps at the ends: from any level with room for it, exactly one step each. */
+    @Test public void aTapAtAnEndIsOneWholeStepFromAnyLevel() {
+        for (int i = 1; i <= 19; i++) {
+            float current = i / 20f;
+            assertEquals("plus from " + current, (i + 1) / 20f, LevelSteps.tap(current, 1f), DELTA);
+            assertEquals("minus from " + current, (i - 1) / 20f, LevelSteps.tap(current, 0f), DELTA);
+        }
+    }
+
     /** Taps at the ends stay inside the level range instead of stepping past it. */
     @Test public void tapsAtTheEndsStayInsideTheRange() {
         assertEquals(1f, LevelSteps.tap(1f, 1f), DELTA);

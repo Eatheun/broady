@@ -32,7 +32,8 @@ public final class ThemeFile {
     };
     /**
      * The colour rules added after theme files were first written. A user's file may leave one out and then takes it
-     * from the built-in look, so a file written before the rule came still reads. The built-in file must set them all.
+     * from the built-in look, so a file written before the rule came still reads; an {@code on-accent} left out beside a
+     * fill of the file's own is white ({@link #whiteOnOwnFill}). The built-in file must set them all.
      */
     static final String[] ADDED = {"map", "map-ink", "on-accent"};
     /**
@@ -66,7 +67,8 @@ public final class ThemeFile {
 
     /**
      * A user's theme in this text, or null when it is damaged, unknown or missing a rule. A rule in {@link #ADDED} that
-     * the text leaves out is taken from {@code builtIn}, the built-in look.
+     * the text leaves out is taken from {@code builtIn}, the built-in look, but for an {@code on-accent} on a fill of
+     * the text's own ({@link #whiteOnOwnFill}).
      */
     public static ThemeFile parse(String text, ThemeFile builtIn) {
         if (text == null) return null;
@@ -88,6 +90,10 @@ public final class ThemeFile {
             sawBlock = true;
         }
         if (!sawBlock) return null;
+        if (builtIn != null) {
+            whiteOnOwnFill(t.night, builtIn.night, builtIn);
+            whiteOnOwnFill(t.nightContrast, builtIn.nightContrast, builtIn);
+        }
         for (String rule : COLOURS) {
             if (builtIn != null && has(ADDED, rule)) {
                 if (!t.day.containsKey(rule)) t.day.put(rule, builtIn.day.get(rule));
@@ -163,6 +169,20 @@ public final class ThemeFile {
     private Map<String, Integer> colours(String block) {
         return DAY.equals(block) ? day : NIGHT.equals(block) ? night : DAY_CONTRAST.equals(block) ? dayContrast
                 : NIGHT_CONTRAST.equals(block) ? nightContrast : null;
+    }
+
+    /**
+     * What is written on the accent fill was always white before {@code on-accent} came, so a night block that sets a
+     * fill of its own and no on-accent keeps white, which is the built-in look's on-accent by day. By day a missing
+     * on-accent is white either way.
+     */
+    private static void whiteOnOwnFill(Map<String, Integer> own, Map<String, Integer> shipped, ThemeFile builtIn) {
+        if (own.containsKey("on-accent")) return;
+        for (String fill : new String[] {"fill-top", "fill-bottom"}) {
+            if (own.containsKey(fill) && !own.get(fill).equals(shipped.get(fill))) {
+                own.put("on-accent", builtIn.day.get("on-accent"));
+            }
+        }
     }
 
     private static void addMissing(Map<String, Integer> to, Map<String, Integer> from) {
