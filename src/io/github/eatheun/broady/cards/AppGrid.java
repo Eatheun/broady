@@ -13,6 +13,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,9 +76,11 @@ public final class AppGrid extends FrameLayout {
         pageListener = l;
     }
 
-    /** Icons are rebuilt when the app list is reloaded (icons and labels can change after an update). */
+    /** Let go of the apps and their cells when the app list is reloaded: icons and labels can change after an update. */
     public void clearCache() {
+        strip.removeAllViews();
         cells.clear();
+        apps = Collections.emptyList();
     }
 
     /** Show these apps in this order: only the page in view gets its cells. */

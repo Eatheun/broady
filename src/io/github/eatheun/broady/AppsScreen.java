@@ -177,7 +177,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         if (apps.prefs().getBoolean("byUse", false)) {
             // Stable order: apps with the same open count stay in alphabetical order.
             Collections.sort(out, (x, y) -> Integer.compare(apps.count(y), apps.count(x)));
-        } else if (q.isEmpty()) {
+        } else {
             AppOrder.recentFirst(out, apps.recent(), AppGrid.COLS);
         }
         grid.setApps(out, resetPage);

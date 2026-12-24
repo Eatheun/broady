@@ -16,9 +16,10 @@
 #     recent first    an app opened from the drawer must have the first cell on the next visit,
 #                     with the A to Z part following it on the same row
 #     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
-#                     bring up no keyboard; with fixes that stand still it must take text; when
-#                     the car moves off, the keyboard and the text must go; and with location
-#                     off, so with no speed, it must be off again
+#                     bring up no keyboard; with fixes that stand still it must take text and
+#                     show the apps that match, the app opened last first; when the car moves
+#                     off, the keyboard and the text must go; and with location off, so with no
+#                     speed, it must be off again
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default). The script exits
 #   non-zero when a check fails or a measurement cannot be taken.
 #
@@ -179,6 +180,23 @@ shot drawer-page2
     fail "the second page added no cells ($one views, then $two): it was built before it was shown, or there is none"
 
 # ---------- recent apps first ----------
+clock_leads() { # clock_leads [text]: Clock has the first cell, before Calendar, and every cell's name has the text
+    python3 - "$HERE" "${1:-}" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+def size(b):
+    return b[2] - b[0], b[3] - b[1]
+described = [(v["content-desc"], v["bounds"]) for v in nodes(dump()) if v["content-desc"]]
+at = dict(described)
+clock, calendar = at["Clock"], at["Calendar"]
+cells = [(b[1], b[0], name) for name, b in described if size(b) == size(clock)]
+names = [name for _, _, name in sorted(cells)]
+print("Clock at %s, Calendar at %s, cells: %s" % (clock, calendar, ", ".join(names)))
+sys.exit(not (names[0] == "Clock" and clock[1] == calendar[1] and clock[0] < calendar[0]
+              and all(sys.argv[2] in name.lower() for name in names)))
+PY
+}
 log "an app opened from the drawer leads it"
 go_home
 open_drawer >/dev/null
@@ -193,20 +211,7 @@ adb shell am start -W -n "$ACT" >/dev/null
 wait_for in_front "$PKG" || fail "Broady did not come back"
 sleep 1
 shot drawer-recent
-python3 - "$HERE" <<'PY' || fail "the app opened last does not lead the drawer"
-import sys
-sys.path.insert(0, sys.argv[1])
-from tapbytext import dump, nodes
-def size(b):
-    return b[2] - b[0], b[3] - b[1]
-described = [(v["content-desc"], v["bounds"]) for v in nodes(dump()) if v["content-desc"]]
-at = dict(described)
-clock, calendar = at["Clock"], at["Calendar"]
-cells = [b for _, b in described if size(b) == size(clock)]
-first = min(cells, key=lambda b: (b[1], b[0]))
-print("first cell at %s, Clock at %s, Calendar at %s" % (first, clock, calendar))
-sys.exit(not (clock == first and clock[1] == calendar[1] and clock[0] < calendar[0]))
-PY
+clock_leads || fail "the app opened last does not lead the drawer"
 
 # ---------- search only while parked ----------
 input_shown() { # input_shown <true|false>
@@ -227,13 +232,14 @@ sleep 2
 no_keyboard || fail "a tap on search while the car moves: the keyboard is up, or its state is unknown"
 shot drawer-moving
 
-log "parked: search takes text"
+log "parked: search takes text, and the app opened last leads the results"
 feed 0
 wait_for says apps_search_hint || fail "search is not on while the car is parked"
 python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
 wait_for keyboard || fail "a tap on search brought up no keyboard while the car is parked"
-adb shell input text map
-wait_for python3 "$HERE/expecttext.py" map || fail "search took no text while the car is parked"
+adb shell input text c
+wait_for python3 "$HERE/expecttext.py" c || fail "search took no text while the car is parked"
+clock_leads c || fail "the results for \"c\" are not the matching apps with the app opened last first"
 shot drawer-parked
 
 log "moving off: the keyboard and the text go"
