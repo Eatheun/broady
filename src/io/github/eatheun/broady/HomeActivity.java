@@ -710,8 +710,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      * Free what only showing needs while Broady is hidden: the map tiles in memory and the map's waiting tile requests,
      * and the pixels of the app icons. When Home is shown again, the map asks for its tiles again from the disk cache
      * or Broady's folder, and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a
-     * hidden window, and the cards stop their timers when they are no longer seen (onVisibilityAggregated): the
-     * player's 1 s progress and the speedometer's check for a fix that stopped.
+     * hidden window, and the cards and All Apps stop their own timers when they are no longer seen
+     * (onVisibilityAggregated).
      */
     private void letGo() {
         int tiles = Tiles.letGo(), icons = Apps.letGo();
