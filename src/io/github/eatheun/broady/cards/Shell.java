@@ -242,10 +242,10 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         if (briValue != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, LayoutFile.SLOT);
     }
 
-    /** Show the favourites: the Shortcuts card's apps in its order ({@link Shortcuts#favourites}), then blank room. */
+    /** Show the Shortcuts card's apps in its order ({@link ShortcutSlots#favourites}), then blank room. */
     private void showFavourites() {
         float w = wide ? LayoutFile.SLOT : depth, h = wide ? depth : LayoutFile.SLOT;
-        int[] slots = Shortcuts.favourites(c, favourites.size());
+        int[] slots = ShortcutSlots.favourites(Shortcuts.holds(c), favourites.size());
         for (int i = 0; i < slots.length; i++) {
             FrameLayout box = favourites.get(i);
             box.removeAllViews();

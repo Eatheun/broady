@@ -52,13 +52,12 @@ public final class ShortcutSlots {
      * order, then the others with an app, then the empty ones, which leave their room at the end blank.
      */
     public static int[] favourites(int[] holds, int n) {
-        int[] card = shown(holds), order = new int[holds.length];
-        int k = 0;
-        for (int i : card) if (holds[i] != EMPTY) order[k++] = i;
-        for (int i = 0; i < holds.length; i++) {
-            if (holds[i] != EMPTY && Arrays.binarySearch(card, i) < 0) order[k++] = i;
+        int[] card = shown(holds), out = new int[Math.min(n, holds.length)];
+        for (int i = 0, k = 0; k < out.length; i++) {
+            int slot = i % holds.length;
+            int turn = holds[slot] == EMPTY ? 2 : Arrays.binarySearch(card, slot) < 0 ? 1 : 0;
+            if (turn == i / holds.length) out[k++] = slot;
         }
-        for (int i = 0; i < holds.length; i++) if (holds[i] == EMPTY) order[k++] = i;
-        return Arrays.copyOf(order, Math.min(n, order.length));
+        return out;
     }
 }

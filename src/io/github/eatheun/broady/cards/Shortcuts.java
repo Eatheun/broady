@@ -36,13 +36,8 @@ public final class Shortcuts {
         return ShortcutSlots.shown(holds(c));
     }
 
-    /** The slots of the shell's first {@code n} favourites ({@link ShortcutSlots#favourites}). Nothing saved is changed. */
-    public static int[] favourites(Context c, int n) {
-        return ShortcutSlots.favourites(holds(c), n);
-    }
-
     /** What each slot holds, as {@link ShortcutSlots} names it. */
-    private static int[] holds(Context c) {
+    static int[] holds(Context c) {
         int[] holds = new int[N];
         for (int i = 0; i < N; i++) {
             holds[i] = get(c, i) == null ? ShortcutSlots.EMPTY
