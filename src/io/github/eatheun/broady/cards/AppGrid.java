@@ -193,7 +193,7 @@ public final class AppGrid extends FrameLayout {
                     // The one or two pages in view.
                     int first = (int) (-tx / pageWidth());
                     buildPage(first);
-                    buildPage(first + 1);
+                    if (tx < -first * pageWidth()) buildPage(first + 1);
                 }
                 return true;
             }
