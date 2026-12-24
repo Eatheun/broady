@@ -86,7 +86,7 @@
     <string name="nav_active_short">Route active</string>
     <string name="nav_off_footer">Navigation off - tap to open Maps</string>
     <string name="nav_need_notif">Allow notification access for turn directions</string>
-    <!-- The same two, short enough for the three short lines of the speed panel on Home -->
+    <!-- Short forms, with nav_active_short above: two short lines on the speed card, one line at the foot of the drive card -->
     <string name="nav_off_short">No route</string>
     <string name="nav_need_notif_short">Allow access</string>
 

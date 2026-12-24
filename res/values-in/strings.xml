@@ -84,7 +84,7 @@
     <string name="nav_active_short">Rute aktif</string>
     <string name="nav_off_footer">Navigasi tidak aktif - ketuk untuk membuka Maps</string>
     <string name="nav_need_notif">Izinkan akses notifikasi untuk petunjuk belokan</string>
-    <!-- The same two, short enough for the three short lines of the speed panel on Home -->
+    <!-- Short forms, with nav_active_short above: two short lines on the speed card, one line at the foot of the drive card -->
     <string name="nav_off_short">Tanpa rute</string>
     <string name="nav_need_notif_short">Izinkan akses</string>
 
