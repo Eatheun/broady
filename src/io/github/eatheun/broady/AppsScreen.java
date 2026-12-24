@@ -20,6 +20,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -199,14 +200,17 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private void addToShortcut(final Apps.App a) {
         final Context c = getContext();
         String[] slots = new String[Shortcuts.N];
+        int[] shown = Shortcuts.shown(c);
         for (int i = 0; i < slots.length; i++) {
             Apps.App cur = Shortcuts.get(c, i);
             String name = cur != null ? cur.label : c.getString(R.string.shortcut_empty);
-            slots[i] = (i + 1) + ". " + (Shortcuts.isShown(c, i) ? name : c.getString(R.string.shortcut_not_on_home, name));
+            boolean onCard = Arrays.binarySearch(shown, i) >= 0;
+            slots[i] = (i + 1) + ". " + (onCard ? name : c.getString(R.string.shortcut_not_on_card, name));
         }
         new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.replace_which)).setItems(slots, (d, w) -> {
             Shortcuts.set(c, w, a);
-            Toast.makeText(c, Shortcuts.isShown(c, w) ? c.getString(R.string.toast_added_shortcut, a.label)
+            boolean onCard = Arrays.binarySearch(Shortcuts.shown(c), w) >= 0;
+            Toast.makeText(c, onCard ? c.getString(R.string.toast_added_shortcut, a.label)
                     : c.getString(R.string.toast_saved_shortcut, a.label, w + 1), Toast.LENGTH_SHORT).show();
         }).setNegativeButton(c.getString(R.string.action_cancel), null).show();
     }

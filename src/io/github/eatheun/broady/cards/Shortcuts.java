@@ -7,9 +7,9 @@ import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Prefs;
 
 /**
- * The six saved shortcuts; the card on Home shows as many of them as fit ({@link #shown}). A slot that was never set
- * uses a matching default app (Maps, Spotify, Phone, Radio, Bluetooth, Settings); "" means it was deliberately left
- * empty.
+ * The six saved shortcuts; the Shortcuts card shows as many of them as fit ({@link #shown}). A slot that was never
+ * set uses a matching default app (Maps, Spotify, Phone, Radio, Bluetooth, Settings); "" means it was deliberately
+ * left empty.
  */
 public final class Shortcuts {
     public static final int N = 6;
@@ -31,20 +31,14 @@ public final class Shortcuts {
         prefs(c).edit().putString("s" + i, a == null ? "" : a.key()).apply();
     }
 
-    /** The slots the card on Home shows, in order ({@link ShortcutSlots#shown}). Nothing saved is changed. */
-    static int[] shown(Context c) {
+    /** The slots the Shortcuts card shows, ascending ({@link ShortcutSlots#shown}). Nothing saved is changed. */
+    public static int[] shown(Context c) {
         int[] holds = new int[N];
         for (int i = 0; i < N; i++) {
             holds[i] = get(c, i) == null ? ShortcutSlots.EMPTY
                     : prefs(c).contains("s" + i) ? ShortcutSlots.SAVED : ShortcutSlots.DEFAULT;
         }
         return ShortcutSlots.shown(holds);
-    }
-
-    /** Whether the card on Home shows this slot now. */
-    public static boolean isShown(Context c, int slot) {
-        for (int i : shown(c)) if (i == slot) return true;
-        return false;
     }
 
     private static Apps.App fallback(Apps apps, int i) {
