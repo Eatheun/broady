@@ -250,10 +250,9 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             FrameLayout box = favourites.get(i);
             box.removeAllViews();
             Apps.App a = Shortcuts.get(c, slots[i]);
-            box.setVisibility(a != null && a.icon != null ? VISIBLE : INVISIBLE);
-            if (a == null || a.icon == null) continue;
-            ImageView iv = Ui.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44);
-            iv.setImageDrawable(a.icon.drawable(getResources()));
+            box.setVisibility(a != null ? VISIBLE : INVISIBLE);
+            if (a == null) continue;
+            ShortcutsCard.showIcon(Ui.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44), a);
             tappable(box, a.label, FAVOURITE + slots[i]);
         }
     }

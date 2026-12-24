@@ -140,24 +140,26 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, S
         slots = Shortcuts.shown(getContext());
         for (int i = 0; i < cells.length; i++) {
             Apps.App a = Shortcuts.get(getContext(), slots[i]);
-            ImageView iv = icons[i];
-            if (a != null && a.icon != null) {
-                iv.setImageTintList(null);
-                iv.setImageDrawable(a.icon.drawable(getResources()));
-                iv.setBackground(null);
-                iv.setPadding(0, 0, 0, 0);
-                Ui.textIn(labels[i], a.label, 24, labelW);
-                cells[i].setContentDescription(a.label);
-            } else {
-                iv.setImageResource(R.drawable.ic_add);
-                iv.setImageTintList(ColorStateList.valueOf(Ui.TEXT3));
-                iv.setBackground(Ui.round(Ui.CHIP, 16));
-                int pad = Env.px(14);
-                iv.setPadding(pad, pad, pad, pad);
-                String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
-                Ui.textIn(labels[i], label, 24, labelW);
-                cells[i].setContentDescription(label);
-            }
+            showIcon(icons[i], a);
+            String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
+            Ui.textIn(labels[i], label, 24, labelW);
+            cells[i].setContentDescription(label);
+        }
+    }
+
+    /** Show the icon of {@code a}, or a plus on a chip when there is no app or its icon could not be drawn. */
+    static void showIcon(ImageView iv, Apps.App a) {
+        if (a != null && a.icon != null) {
+            iv.setImageTintList(null);
+            iv.setImageDrawable(a.icon.drawable(iv.getResources()));
+            iv.setBackground(null);
+            iv.setPadding(0, 0, 0, 0);
+        } else {
+            iv.setImageResource(R.drawable.ic_add);
+            iv.setImageTintList(ColorStateList.valueOf(Ui.TEXT3));
+            iv.setBackground(Ui.round(Ui.CHIP, 16));
+            int pad = Env.px(14);
+            iv.setPadding(pad, pad, pad, pad);
         }
     }
 
