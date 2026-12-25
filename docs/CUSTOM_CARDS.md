@@ -148,7 +148,8 @@ Home waits while its cards' files are read, so they have limits:
 | `card.json` | 64 KB, nested 32 deep |
 
 A card over one is not loaded: the last working version stays, and a message names `card.json`, or the folder as
-`cards/<id>`, and the limit. Put a video or other large file on a site the card lists in `internet`.
+`cards/<id>`, and the size it is over. A `card.json` nested too deep is reported as broken instead, like any other that
+does not read. Put a video or other large file on a site the card lists in `internet`.
 
 ## Files and hot loading
 
