@@ -75,13 +75,13 @@ When the storage comes, the files are read once more and what is shown is built 
 switched on in Settings. An update that would set where the Advanced switch starts by the card folders leaves it unset
 until they can be seen.
 
-Nothing is updated in place: a change builds again only what it touches. When the screen size, the
+Nothing is updated in place but the choices and statuses Settings shows: a change builds again only what it touches. When the screen size, the
 theme, the picked layout, the language, the text size, high contrast, reduced motion, the custom files switch or the
 unit's own locale changes, the stage is rebuilt from scratch with only the screen that is up, and the
 others are built on their next visit. A change of Android's display size that leaves the window's pixels as they
 were does the same the next time a screen is opened or Home is built. Showing or hiding the speedometer,
 changing the speed unit and saving a custom card's file rebuild only Home, now if it is up or else on its
-next visit; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
+next visit, and a speedometer choice also refreshes the buttons in Settings; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
 is on the start edge. The Advanced switch rebuilds Settings, and Home on its next visit; opening or
 closing one of its pages, Permissions or Layout, rebuilds only Settings. That is cheap because building a
 screen is only adding views, and it keeps the code free of incremental-update bugs.
