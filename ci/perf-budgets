@@ -41,8 +41,8 @@
 # https://github.com/Eatheun/broady/actions/runs/51609304677.
 #
 # apk_kb was 173 until the arcade came, which is 20.5 KB of the APK: three
-# games, their list and panel, and their texts in each language. It is set by the
-# same rule from the APK that build.sh makes: 190.4 KB with the arcade, and
+# games, their list and panel, and their texts in each language. It was then set to
+# 194 by the same rule from the APK that build.sh made: 190.4 KB with the arcade, and
 # 169.9 KB at 0fdc25e, without it, as CI read there too. The other budgets did
 # not change, because the arcade is off by default and nothing of it is loaded
 # until it is opened. ci/perf.sh prints the memory with each game open as
