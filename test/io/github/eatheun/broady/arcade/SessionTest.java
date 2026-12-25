@@ -173,6 +173,42 @@ public class SessionTest {
         assertNull(shelf.kept("a"));
     }
 
+    @Test public void aMoveAndARecordAreKeptWhileTheGameGoesOn() {
+        Fake a = new Fake("a", null, "800x600 one move");
+        shelf.record.put("a", 100);
+        session.open("a", a, 800, 600);
+        session.value(120);
+        session.record(120);
+        session.keep();
+        // The power goes here: nothing more is asked of the session.
+        assertEquals("800x600 one move", shelf.kept("a"));
+        assertEquals(120, (int) shelf.value.get("a"));
+        assertEquals(120, shelf.record("a"));
+        assertSame("it is still open", a, session.game());
+        assertEquals("a saves, ", did.toString());
+
+        a.text = null;
+        session.keep();
+        assertNull("a game that is over does not wait", shelf.kept("a"));
+        assertEquals("the same record is written once", 1, shelf.written);
+    }
+
+    @Test public void keepingANewGameWithoutAMoveLeavesTheOneForAnotherField() {
+        shelf.keep("a", "800x600 half way", 1240);
+        session.open("a", new Fake("a", null, null), 700, 650);
+        session.keep();
+        assertTrue(waits(800, 600));
+    }
+
+    @Test public void aGameThatBreaksWhileItIsKeptGoesOn() {
+        Fake a = new Fake("a", "saves", "a's game");
+        session.open("a", a, 800, 600);
+        session.record(50);
+        session.keep();
+        assertEquals("its record counts", 50, shelf.record("a"));
+        assertSame(a, session.game());
+    }
+
     @Test public void aRecordShowsAtOnceAndIsWrittenWhenTheGameIsLetGo() {
         shelf.record.put("a", 100);
         session.open("a", new Fake("a", null, null), 800, 600);

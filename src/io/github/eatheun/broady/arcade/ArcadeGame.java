@@ -29,7 +29,10 @@ public interface ArcadeGame {
     /** The field goes: stop every timer and animation, and let go of what was registered. */
     void onExit();
 
-    /** The game as a short text to carry on from later, or null when there is nothing to carry on. Called before exit. */
+    /**
+     * The game as a short text to carry on from later, or null when there is nothing to carry on. Called by
+     * {@link Table#keep}, after which the game goes on, and before exit.
+     */
     String save();
 
     /** Start again: the New game button, or {@link Table#newGame}. */

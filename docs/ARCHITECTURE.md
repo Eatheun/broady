@@ -432,8 +432,9 @@ in a debug build only too; a release build gets a class of that name that does n
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
   computer; it speaks the ADB wire protocol and its authentication is adapted from KlikDash's
-  `Tweaks.java`. Broady runs a system command to switch the home screen, and, with Advanced on, an
-  approved custom card can run one through its `broady` bridge, only with its own system-command
+  `Tweaks.java`. It keeps the key it shows adbd, and makes a new one when that is damaged.
+  Broady runs a system command to switch the home screen, and, with Advanced on, an approved
+  custom card can run one through its `broady` bridge, only with its own system-command
   approval or while developer mode is on, with USB debugging on, and at most 256 characters long. No
   other app can start one.
 - `HomeSwitch` keeps the parts every unit shares: reading a property, Android's home app dialog, the
@@ -515,7 +516,8 @@ break and needs no device:
   damaged one, or a board for a field of another size, does not.
 - `Session` - that a game that is left saves and exits once and is let go, also when it throws; that a game waits only
   where the field can read it, and is kept until the first move in another; and that a record is written when a game is
-  let go or started again.
+  kept, let go or started again, and a kept game goes on.
+- `LocalAdb` - that Broady's ADB key is read back as it was made, and that an empty, cut or blank one is replaced.
 - `TurnRow` - that the distance to the next turn shows whole, with its unit, beside a game on a narrow screen and on a
   wide one, measured with the widths of Roboto Bold.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
@@ -547,8 +549,9 @@ question more is let through only when Android's own chooser crashed on the firs
 middle of play, in the same languages and looks as the other screens and at 1024x600 in Column, and then the list,
 Brick Break and Liquid Tubes at 1024x600 in Solid, whose bar along the top leaves a lower field. It fails when the arcade is
 there before it is switched on, when a move in Gem Swap that lines up three does not score, when a game that is left
-for its list, Home, All Apps, Settings or another app is not let go or leaves a view in the window, when anything draws
-while nothing moves, or when StrictMode reports disk work.
+for its list, Home, All Apps, Settings or another app is not let go or leaves a view in the window, when a move or a
+record is lost because Broady is killed in the middle of a game, when anything draws while nothing moves, or when
+StrictMode reports disk work.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape
