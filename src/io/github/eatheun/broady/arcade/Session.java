@@ -77,6 +77,7 @@ final class Session {
     void newGame() {
         writeRecord();
         game.newGame();
+        if (!untouched) store.keep(id, null, value);
     }
 
     /**
@@ -91,7 +92,8 @@ final class Session {
             // Its record still counts.
         }
         writeRecord();
-        if (text != null || !untouched) store.keep(id, text, value);
+        if (text != null) untouched = false;
+        if (!untouched) store.keep(id, text, value);
     }
 
     /** Let go of the open game, if there is one: it saves, exits and is forgotten, also when it throws while it does. */
