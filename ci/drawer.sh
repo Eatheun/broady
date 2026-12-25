@@ -23,9 +23,11 @@
 #                     off, the keyboard and the text must go; and with location off, so with no
 #                     speed, it must be off again
 #     icons           what Broady logs that it let go of as it was hidden: on Home only the icons Home
-#                     shows may have pixels, and no more after two pages of All Apps were looked at
+#                     shows may have pixels, and no more after two pages of All Apps were looked at,
+#                     nor after the app picker of a shortcut was opened and closed on Home after that
 #     app changes     an app updated while Broady is shown must be read again once and alone, and one
-#                     updated while it is hidden not before it is shown again, then once
+#                     updated while it is hidden not before it is shown again, then once. Each has
+#                     three tries, but a read while Broady is hidden fails at once
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too
 #   when the run fails or Android itself goes down; ci/applog.sh names the files. The script exits
 #   non-zero when a check fails or a measurement cannot be taken.
@@ -356,9 +358,20 @@ go_home
 sleep 1
 shot drawer-left
 held_after=$(icons_held)
-echo "icons with pixels on Home: $held, and $held_after after All Apps"
+# All Apps is still built, with the cells of both pages, and the picker lists the same apps. An empty shortcut opens it.
+start_app true
+sleep 2
+once "tap the empty shortcut" python3 "$HERE/tapbytext.py" "$(label shortcut_add)" --exact
+wait_for python3 "$HERE/expecttext.py" Calendar || fail "the app picker is not up, or does not list Calendar"
+shot drawer-picker
+once "press Back" adb shell input keyevent KEYCODE_BACK
+wait_for python3 "$HERE/expecttext.py" Calendar --gone || fail "the app picker did not close"
+sleep 1
+held_picker=$(icons_held)
+echo "icons with pixels on Home: $held, $held_after after All Apps, and $held_picker after the app picker"
 [ "$held" -ge 1 ] && [ "$held" -le 6 ] || fail "$held icons had pixels on Home, which shows 1 to 6 apps"
 [ "$held_after" -le "$held" ] || fail "All Apps was left and kept the pixels of icons: $held_after, against $held before it"
+[ "$held_picker" -le "$held" ] || fail "the app picker was closed and kept the pixels of icons: $held_picker, against $held before it"
 
 # ---------- app changes ----------
 # Calendar is installed over itself, which Android tells as an update.
@@ -373,7 +386,7 @@ reads() { # the app list reads logged since the mark
     grep -oE 'app list: read [0-9]+ of [0-9]+ apps' <<<"$lines" || true
 }
 # The emulator's own apps change now and then, which adds a read, so another try is let through. Two reads for one
-# update would come every time.
+# update would come every time. While Broady is hidden no change may be read, so a read then has no other try.
 log "an app updated while Broady is shown is read once"
 start_app true
 for try in 1 2 3; do
@@ -387,18 +400,21 @@ for try in 1 2 3; do
     [ "$try" -lt 3 ] || fail "one updated app was not read once and alone"
 done
 log "an app updated while Broady is hidden is read once it is shown"
-icons_held >/dev/null
-sleep 3
-mark_log
-update_calendar
-sleep 6
-seen=$(reads)
-[ -z "$seen" ] || fail "the app list was read while Broady was hidden: $seen"
-start_app true
-sleep 4
-seen=$(reads)
-echo "$seen"
-[ "$(grep -c . <<<"$seen")" = 1 ] || fail "the app list was not read once when Broady was shown again"
+for try in 1 2 3; do
+    icons_held >/dev/null
+    sleep 3
+    mark_log
+    update_calendar
+    sleep 6
+    seen=$(reads)
+    [ -z "$seen" ] || fail "the app list was read while Broady was hidden: $seen"
+    start_app true
+    sleep 4
+    seen=$(reads)
+    echo "$seen"
+    if [ "$(grep -c . <<<"$seen")" = 1 ]; then break; fi
+    [ "$try" -lt 3 ] || fail "the app list was not read once when Broady was shown again"
+done
 
 # ---------- verdict ----------
 echo "drawer_open_ms=$first_ms report-only"

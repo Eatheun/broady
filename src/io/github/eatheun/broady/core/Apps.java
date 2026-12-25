@@ -21,7 +21,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import android.view.View;
 
 import java.text.Collator;
 import java.util.ArrayList;
@@ -36,8 +35,8 @@ import java.util.Set;
  * last.
  * Read on a background thread, including the PNG copy each icon keeps. When apps are installed, updated or removed,
  * only those are read again, once for all that Android says within a second, and while Broady is hidden not before it
- * is shown. An icon has pixels only once a view shows it, until Broady is hidden ({@link #letGo}) or the last screen
- * that showed it is left ({@link #letGoUnused}).
+ * is shown. An icon has pixels only once a view shows it, until Broady is hidden ({@link #letGo}) or All Apps or an app
+ * picker is left for a screen that does not show it ({@link #letGoUnused}).
  */
 public final class Apps {
     public static final int OTHER = 0, NAV = 1, MEDIA = 2, SYSTEM = 3;
@@ -117,17 +116,17 @@ public final class Apps {
         hidden = true;
         if (instance == null) return 0;
         instance.main.removeCallbacks(instance.read);
-        return instance.free(true, null);
+        return instance.free(true);
     }
 
-    /** A screen or dialog was left: free the pixels of the icons that only it, or nothing, shows. */
-    public static void letGoUnused(View left) {
-        if (instance != null) instance.free(false, left);
+    /** A screen or dialog was left, and is off already: free the pixels of the icons that what is up does not show. */
+    public static void letGoUnused() {
+        if (instance != null) instance.free(false);
     }
 
-    private int free(boolean used, View left) {
+    private int free(boolean used) {
         int n = 0;
-        for (App a : all) if (a.icon != null && (used || !a.icon.usedOutside(left)) && a.icon.letGo()) n++;
+        for (App a : all) if (a.icon != null && (used || !a.icon.used()) && a.icon.letGo()) n++;
         return n;
     }
 
