@@ -46,9 +46,9 @@ src/io/github/eatheun/broady/arcade/
     tubes/               Liquid Tubes: TubeRules (tested), TubeView
 ```
 
-`HomeActivity` knows only `ArcadeHost`. The host knows a game only as its entry in the registry and as an
-`ArcadeGame`. No game knows another. The class of a game is loaded when the registry makes the game, for its
-picture in the list or to open it.
+`HomeActivity` knows only `ArcadeHost`, and from `Scores` the name of the preference file. The host knows a
+game only as its entry in the registry and as an `ArcadeGame`. No game knows another. The class of a game is
+loaded when the registry makes the game, for its picture in the list or to open it.
 
 ## The interface
 

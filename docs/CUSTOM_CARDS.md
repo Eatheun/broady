@@ -195,7 +195,7 @@ this way, so the approval prompt says so plainly for such a card. Approve those 
 ## The web engine
 
 The engine starts only while a custom card is on screen - Home shown and Broady in front - and the view is
-destroyed when it is not: when All Apps or Settings hides Home, another app comes in front, or the card leaves.
+destroyed when it is not: when another of Broady's screens hides Home, another app comes in front, or the card leaves.
 Coming back starts the page again from the beginning. The approval prompt, too, waits until the card is on
 screen. If the engine cannot be started, as on a unit whose WebView is missing or updating, the card is taken
 off Home and the rest of the dash stays. The unit's WebView version is unknown, so only APIs present on Android

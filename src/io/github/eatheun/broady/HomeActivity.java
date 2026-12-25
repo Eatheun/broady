@@ -54,7 +54,7 @@ import io.github.eatheun.broady.units.Units;
  * without opening a new Activity.
  *
  * <p>One navigation, on every screen: the shell the layout places, on its edge with its items. Home carries it in
- * its layout; All Apps and Settings carry the same shell where Home has it, and lay their content out to clear it:
+ * its layout; the other screens carry the same shell where Home has it, and lay their content out to clear it:
  * a format 2 shell over the window in window units, the same depth, items and text as Home's, and a format 1
  * Home's shell across the top of the stage.
  *
