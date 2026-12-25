@@ -267,6 +267,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         if (date != null) Ui.textIn(date, Clock.shortDate(c, now), 24, LayoutFile.length("clock", true));
         if (wifi != null) Menu.links(c, wifi, bt);
         showWeather();
+        if (weather != null) ClockCard.askWeather(this);
     }
 
     private void showWeather() {
@@ -277,7 +278,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     @Override public void onLocation(Location l) {
-        if (isShown()) Weather.update(c, l, Env.locale(c));
+        ClockCard.askWeather(this);
     }
 
     @Override public void onAppsChanged() {
@@ -310,7 +311,6 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         if (!v) return;
         refresh();
         showLevels();
-        if (weather != null) Weather.update(c, Loc.get(c).last(), Env.locale(c));
     }
 
     @Override protected void onDetachedFromWindow() {

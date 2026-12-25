@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.location.Location;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -22,8 +23,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
 
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            showTime();
-            showWeather();
+            refresh();
         }
     };
     private final Runnable weatherChanged = this::showWeather;
@@ -39,8 +39,13 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
         temp = Ui.add(this, tempView(c, 46), 156, 194, 230, 52);
         cond = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT), 158, 240, 230, 32);
         Weather.load(c);
+        refresh();
+    }
+
+    private void refresh() {
         showTime();
         showWeather();
+        askWeather(this);
     }
 
     private void showTime() {
@@ -55,6 +60,12 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
         Ui.textIn(temp, tempText(), 46, 230);
         Ui.textIn(cond, condText(getContext()), 24, 230);
         icon.invalidate();
+    }
+
+    /** Ask for the weather at the last position, if it is due, while {@code v}, which shows it, is on screen. */
+    static void askWeather(View v) {
+        Context c = v.getContext();
+        if (v.isShown()) Weather.update(c, Loc.get(c).last(), Env.locale(c));
     }
 
     /** A view for the temperature. It reads left to right in every language, so a minus sign stays in front. */
@@ -96,7 +107,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     }
 
     @Override public void onLocation(Location l) {
-        Weather.update(getContext(), l, Env.locale(getContext()));
+        askWeather(this);
     }
 
     @Override protected void onAttachedToWindow() {
@@ -109,9 +120,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     /** What the card says may be old by the time it is on screen again, such as after location was allowed elsewhere. */
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
-        if (!v) return;
-        showTime();
-        showWeather();
+        if (v) refresh();
     }
 
     @Override protected void onDetachedFromWindow() {

@@ -28,7 +28,8 @@ python3 "$HERE/samepng.py" "$SHOTS/home-before-hidden.png" "$SHOTS/home-after-hi
 # In a layout of one's own that shows the weather twice, in the shell and on the clock card, which must always agree.
 # Weather saved 4 hours ago must not show, and weather saved an hour ago must. Location allowed while Broady is on
 # screen must take "Location off" away within the minute. With a fix and no network the reason must not be the GPS.
-# Weather that comes in must be in both places at once; whether it came is up to the network, so the run logs it.
+# Once the network is back the weather must come with no new fix, in both places at once. Whether it can come is up to
+# the network, so when it does not, a start with new fixes tells whose fault that is.
 log "the weather: its age, why there is none, and two places that show it"
 WEATHER_PREFS="$(dirname "$PREFS")/weather.xml"
 weather_reads() { # weather_reads <temperature> <condition>: exits 0 when both places say this; prints what they say
@@ -63,6 +64,26 @@ network() { # network <enable|disable>
 }
 weather_fix() {
     retry adb emu geo fix 10.0 1.0 40 8 0 >/dev/null || fail "adb emu geo fix 10.0 1.0 failed"
+}
+weather_comes() { # weather_comes <seconds> [command before each look]: exits 0 once it came, in both places at once
+    local end=$((SECONDS + $1)) reads
+    shift
+    while [ "$SECONDS" -lt "$end" ]; do
+        "$@"
+        reads=$(weather_reads x x) || true
+        case $reads in
+            ''|*"['--°', '--°']"*) sleep 1; continue ;;
+        esac
+        weather_shot came
+        python3 - "$reads" <<'PY' || fail "the weather came in one place and not in the other: ${reads%%, and*}"
+import re, sys
+temps = re.findall(r"'([^']*°)'", sys.argv[1])
+sys.exit(not (len(temps) == 2 and temps[0] == temps[1]))
+PY
+        log "the weather came, in both places at once: ${reads%%, and*}"
+        return 0
+    done
+    return 1
 }
 
 apply_prefs lang=en
@@ -117,29 +138,14 @@ until weather_reads "--°" "$(label weather_none)"; do
 done
 weather_shot no-network
 
+retry adb shell settings put secure location_mode 0 || fail "location could not be switched off"
 network enable
-no_weather_saved
-sleep 5
-open_app
-came=
-for _ in $(seq 1 15); do
-    weather_fix
-    reads=$(weather_reads x x) || true
-    case $reads in
-        ''|*"['--°', '--°']"*) sleep 1 ;;
-        *) came=1; break ;;
-    esac
-done
-if [ -n "$came" ]; then
-    weather_shot came
-    python3 - "$reads" <<'PY' || fail "the weather came in one place and not in the other: ${reads%%, and*}"
-import re, sys
-temps = re.findall(r"'([^']*°)'", sys.argv[1])
-sys.exit(not (len(temps) == 2 and temps[0] == temps[1]))
-PY
-    log "the weather came, in both places at once: ${reads%%, and*}"
-else
-    log "the weather did not come, so whether both places show it at once was not checked"
+if ! weather_comes 180; then
+    no_weather_saved
+    retry adb shell settings put secure location_mode 3
+    open_app
+    ! weather_comes 60 weather_fix || fail "once the network was back, the weather came only with a new fix"
+    log "the weather did not come with a new fix either, so whether it comes without one was not checked"
 fi
 retry adb shell settings put secure location_mode 0
 [ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"

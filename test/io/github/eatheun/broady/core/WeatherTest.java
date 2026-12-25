@@ -11,13 +11,15 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.Test;
 
 /**
  * WMO weather codes to icon shape and text key, how long a result counts as the weather now, what a request that ended
- * changes and whom it tells, and the time a reply gets. descKey() returns a stable key that the interface turns into a
- * translated string.
+ * changes and whom it tells, and the time a reply and a city name get. descKey() returns a stable key that the interface
+ * turns into a translated string.
  */
 public class WeatherTest {
     private static final long HOUR = 60 * 60_000L, AT = 1_800_000_000_000L;
@@ -35,7 +37,7 @@ public class WeatherTest {
     }
 
     @Test public void oldWeatherIsNotTheWeatherNow() {
-        Weather.ended(result("Hereville", 21), true);
+        Weather.ended(result("Hereville", 21));
         assertEquals(21, Weather.at(AT).temp);
         assertEquals(21, Weather.at(AT + 3 * HOUR - 1).temp);
         assertNull(Weather.at(AT + 3 * HOUR));
@@ -43,28 +45,60 @@ public class WeatherTest {
     }
 
     @Test public void aClockSetBackALittleKeepsTheWeatherAndOneSetBackFarDoesNot() {
-        Weather.ended(result("Hereville", 21), true);
+        Weather.ended(result("Hereville", 21));
         assertEquals(21, Weather.at(AT - 60_000).temp);
         assertNull(Weather.at(AT - 24 * HOUR));
     }
 
     @Test public void aFailedRequestChangesNothingAndHasNothingToSave() {
-        Weather.ended(result("Hereville", 21), true);
-        assertFalse(Weather.ended(null, true));
-        assertFalse(Weather.ended(null, false));
+        Weather.ended(result("Hereville", 21));
+        assertFalse(Weather.ended(null));
         assertEquals("Hereville", Weather.at(AT).city);
         assertEquals(21, Weather.at(AT).temp);
     }
 
     @Test public void theNameOfAPlaceComesAndGoesWithItsWeather() {
-        assertTrue(Weather.ended(result("Hereville", 21), true));
-        assertTrue(Weather.ended(result(null, 22), false));
-        assertEquals("the same place, so the same name", "Hereville", Weather.at(AT).city);
+        assertTrue(Weather.ended(result("Hereville", 21)));
+        assertTrue(Weather.ended(result(null, 22)));
+        assertNull("no name came with this weather, so not the old one", Weather.at(AT).city);
         assertEquals(22, Weather.at(AT).temp);
-        Weather.ended(result(null, 2), true);
-        assertNull("another place, so not the old name", Weather.at(AT).city);
-        Weather.ended(result("Farville", 3), true);
+        Weather.ended(result("Farville", 3));
         assertEquals("Farville", Weather.at(AT).city);
+    }
+
+    @Test(timeout = 20_000) public void aCityNameInTimeIsUsedAndAFailedLookupGivesNone() {
+        assertEquals("Hereville", Weather.name(() -> "Hereville", 10_000));
+        assertNull(Weather.name(() -> {
+            throw new IOException("no geocoder");
+        }, 10_000));
+        assertEquals("Farville", Weather.name(() -> "Farville", 10_000));
+    }
+
+    @Test(timeout = 20_000) public void aLookupThatHangsDoesNotHoldTheWeatherBack() throws Exception {
+        CountDownLatch answer = new CountDownLatch(1);
+        AtomicInteger others = new AtomicInteger();
+        Weather.ended(result("Hereville", 21));
+        try {
+            String late = Weather.name(() -> {
+                answer.await();
+                return "Lateville";
+            }, 200);
+            Weather.ended(result(late, 22));
+            assertEquals(22, Weather.at(AT).temp);
+            assertNull("the weather shows without a name, not with the old one", Weather.at(AT).city);
+            for (int i = 0; i < 3; i++) {
+                assertNull(Weather.name(() -> {
+                    others.incrementAndGet();
+                    return "Otherville";
+                }, 200));
+            }
+            assertEquals("lookups piled up behind one that hangs", 0, others.get());
+        } finally {
+            answer.countDown();
+        }
+        String next = null;
+        while (next == null) next = Weather.name(() -> "Farville", 10_000);
+        assertEquals("Farville", next);
     }
 
     @Test public void everyPlaceThatShowsTheWeatherIsTold() {
@@ -72,12 +106,12 @@ public class WeatherTest {
         Runnable bar = () -> told[0]++, card = () -> told[1]++;
         Weather.add(bar);
         Weather.add(card);
-        Weather.ended(result("Hereville", 21), true);
-        Weather.ended(null, true);
+        Weather.ended(result("Hereville", 21));
+        Weather.ended(null);
         Weather.remove(card);
-        Weather.ended(null, true);
+        Weather.ended(null);
         Weather.remove(bar);
-        Weather.ended(null, true);
+        Weather.ended(null);
         assertArrayEquals(new int[] {3, 2}, told);
     }
 

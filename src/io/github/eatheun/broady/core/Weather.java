@@ -17,6 +17,9 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import org.json.JSONObject;
 
@@ -29,7 +32,7 @@ public final class Weather {
     public static final int NONE = -1, SUN = 0, PARTLY = 1, CLOUD = 2, FOG = 3, RAIN = 4, STORM = 5, SNOW = 6;
     /** Weather older than this is no longer the weather now, so nothing shows it. */
     static final long MAX_AGE = 3 * 60 * 60_000L;
-    /** The time a whole request gets, however slowly the reply comes in. */
+    /** The time a whole request gets, the city name with it, however slowly the answers come in. */
     private static final int LIMIT = 20_000;
 
     /** One answer: the weather at one place at one time, with the name of that place, or null when it has none. */
@@ -56,6 +59,8 @@ public final class Weather {
     private static final List<Runnable> listeners = new ArrayList<>();
     private static long lastTry;
     private static boolean busy, loaded;
+    /** The last lookup of a city name, which may still run. */
+    private static FutureTask<String> naming;
 
     private Weather() { }
 
@@ -101,7 +106,7 @@ public final class Weather {
         load(c);
         if (busy || !Loc.live(l)) return;
         long now = System.currentTimeMillis();
-        final boolean moved = last == null || distance(l) > 10_000;
+        boolean moved = last == null || distance(l) > 10_000;
         boolean fresh = last != null && last.at <= now && now - last.at < 30 * 60_000L;
         if (!moved && fresh) return;
         // Limit the attempts: 5 minutes when not moving (for example when there is no internet), 1 minute once the city has changed.
@@ -114,33 +119,30 @@ public final class Weather {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             Result r = null;
+            long start = System.nanoTime();
             try {
                 String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
                         + "&current=temperature_2m,weather_code,is_day&timezone=auto", la, lo);
                 JSONObject cur = new JSONObject(get(url, LIMIT)).getJSONObject("current");
                 int temp = (int) Math.round(cur.getDouble("temperature_2m")), code = cur.getInt("weather_code");
-                r = new Result(geocode(app, lang, la, lo), temp, code, cur.optInt("is_day", 1) == 1,
+                long left = LIMIT - (System.nanoTime() - start) / 1_000_000;
+                r = new Result(name(() -> geocode(app, lang, la, lo), left), temp, code, cur.optInt("is_day", 1) == 1,
                         System.currentTimeMillis(), la, lo);
             } catch (Exception ignored) { }
             final Result got = r;
             main.post(() -> {
                 busy = false;
-                if (ended(got, moved)) save(app);
+                if (ended(got)) save(app);
             });
         }, "weather").start();
     }
 
     /**
      * A request ended with {@code got}, or null when it failed. The name and the weather of a place change only together,
-     * so a failure changes nothing; a result without a name keeps the old one only when the car has not {@code moved}
-     * away. Returns whether there is something new to save.
+     * so a failure changes nothing, and a result without a name shows none. Returns whether there is something new to save.
      */
-    static boolean ended(Result got, boolean moved) {
-        if (got != null) {
-            Result old = last;
-            last = got.city != null || moved || old == null ? got
-                    : new Result(old.city, got.temp, got.code, got.day, got.at, got.lat, got.lon);
-        }
+    static boolean ended(Result got) {
+        if (got != null) last = got;
         for (Runnable l : new ArrayList<>(listeners)) l.run();
         return got != null;
     }
@@ -156,6 +158,21 @@ public final class Weather {
         float[] r = new float[1];
         Location.distanceBetween(last.lat, last.lon, l.getLatitude(), l.getLongitude(), r);
         return r[0];
+    }
+
+    /**
+     * The name {@code lookup} finds, or null when it fails or takes longer than {@code ms}. Android cannot stop a lookup
+     * that hangs, so while one still runs no other starts, and there is no name.
+     */
+    static String name(Callable<String> lookup, long ms) {
+        if (naming != null && !naming.isDone()) return null;
+        naming = new FutureTask<>(lookup);
+        new Thread(naming, "weather city").start();
+        try {
+            return naming.get(ms, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static String geocode(Context c, Locale lang, double la, double lo) {

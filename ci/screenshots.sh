@@ -64,8 +64,9 @@
 #
 # Then the weather, in a layout that shows it in the shell and on the clock card, which must agree: weather
 # saved 4 hours ago must not show and weather saved an hour ago must, "Location off" must go within the minute
-# once location is allowed, a fix with no network must say "No weather" and not "No GPS", and weather that comes in
-# must be in both places at once; the run logs whether it came.
+# once location is allowed, a fix with no network must say "No weather" and not "No GPS", and once the network is back
+# the weather must come with no new fix, in both places at once. When it does not come with a new fix either, the
+# network is at fault, and the run logs that this was not checked.
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
