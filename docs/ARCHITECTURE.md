@@ -530,7 +530,8 @@ which must be 0, and fails when Broady, hidden behind Settings, lets go of no ma
 must come up after it as it was saved. With only home apps that can run before the unlock, Broady must still be the
 default home app after the unlock, after one more HOME press and after a second boot. Then come two boots with one that
 cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
-when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells.
+when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells. One
+question more is let through only when Android's own chooser crashed on the first answer.
 `ci/arcade.sh`, on an emulator of its own, switches the arcade on in Settings and takes its list and every game in the
 middle of play, in the same languages and looks as the other screens and at 1024x600 in Column, and then the list,
 Brick Break and Liquid Tubes at 1024x600 in Solid, whose bar along the top leaves a lower field. It fails when the arcade is

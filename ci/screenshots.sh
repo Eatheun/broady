@@ -139,6 +139,17 @@ density=$(applied density)
     fail "screen is $size @ ${density}dpi, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
 log "screen $size @ ${density}dpi"
 
+# Android's own system server can die on CI's emulator. It starts again by itself, but without the screen size set above,
+# and with Broady closed. Every opening of Broady checks for that, so the run stops with the reason.
+android_starts() { retry adb shell getprop sys.system_server.start_count | tr -d '\r'; }
+STARTS=$(android_starts)
+same_android() {
+    local now
+    now=$(android_starts) || fail "could not read how often Android's system server started"
+    [ "$now" = "$STARTS" ] ||
+        fail "Android's own system server restarted during the run, which undoes the screen size; it is not a check of Broady that failed"
+}
+
 # ---------- install, permissions, no real location ----------
 log "installing the APK"
 [ -f "$APK" ] || fail "the APK is missing at $APK"
@@ -223,6 +234,7 @@ check_pref() { # check_pref <name> <value>
 open_app() {
     retry adb shell am start -n "$ACT" >/dev/null || fail "could not open $ACT"
     sleep 12
+    same_android
 }
 
 check_alive() {
@@ -407,16 +419,15 @@ if grep -qF 'StrictMode policy violation' <<<"$strict"; then
 fi
 
 # ---------- the first-run card ----------
-# The first start has no stored settings, so the first-run card comes up over Home. Done
+# The first start on a fresh emulator has no stored settings, so the first-run card must be up over Home. Done
 # closes it, and nothing is taken back during the run, so it stays closed. The first run
 # itself, from a fresh install, is checked last.
 log "closing the first-run card"
 open_app
-if python3 "$HERE/expecttext.py" "$(label firstrun_title)" 2>/dev/null; then
-    tap_key action_done --exact
-    sleep 2
-    ! python3 "$HERE/expecttext.py" "$(label firstrun_title)" 2>/dev/null || fail "Done did not close the first-run card"
-fi
+python3 "$HERE/expecttext.py" "$(label firstrun_title)" || fail "the first-run card is not up at the first start"
+tap_key action_done --exact
+sleep 2
+! python3 "$HERE/expecttext.py" "$(label firstrun_title)" 2>/dev/null || fail "Done did not close the first-run card"
 
 # ---------- Settings buttons ----------
 # No setting is stored yet: the emulator's own language, English, and the light theme.
@@ -1350,8 +1361,9 @@ done
 [ "$(retry adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
 after=$(boot_id)
 [ "$after" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
-# The log is a new one, without the mark: all of it is read.
+# The log is a new one, without the mark: all of it is read. The system server's starts are counted anew too.
 LOG_MARK=
+STARTS=$(android_starts)
 [ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location is on after the boot"
 # The forced screen size does not outlive the boot on this image (the density does), so both are set again.
 retry adb shell wm size "${WANT_W}x${WANT_H}"
