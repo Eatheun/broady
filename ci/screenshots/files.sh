@@ -120,9 +120,11 @@ kept() { # kept <card id>: whether Broady has files of its own for the card
     there=$(retry adb shell "[ ! -e $SNAPSHOTS/$1 ] || echo yes") || fail "could not look for Broady's copy of the $1 card"
     grep -q '^yes' <<<"$there"
 }
+# With Broady stopped, or it would load the card before the big file is in it.
+retry adb shell am force-stop "$PKG"
 retry adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
 retry adb shell truncate -s 200M "$CARDS/hello/video.mp4" || fail "could not put a big file in the hello card"
-retry adb shell am force-stop "$PKG"
+retry adb shell rm -rf "$SNAPSHOTS" || fail "could not clear Broady's copies of the cards"
 mark_log
 open_app
 check_alive
