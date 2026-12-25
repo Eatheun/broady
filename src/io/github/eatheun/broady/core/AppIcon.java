@@ -8,8 +8,6 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.view.ViewParent;
 
@@ -24,10 +22,11 @@ import java.util.concurrent.Executors;
 /**
  * One app's icon. It is kept as a PNG copy, a small fraction of its pixels' size, made when the app list is read. The
  * pixels are decoded from it once a view shows the icon, and {@link #letGo} frees them when Broady is hidden or the
- * screen that showed the icon is left. The decode runs on a background thread, so the first draw can show nothing for a
- * frame and then redraws when the pixels are ready. Views show it through {@link #drawable}, never as a bitmap of their
- * own, so letting go needs nothing from them. PNG is lossless, so the icon looks the same afterwards. Used on the
- * main thread, except {@link #of}, which the app list loader calls on its own thread before the icon is handed over.
+ * screen that showed the icon is left. {@link #prepare} decodes it on a background thread ahead of the first draw; a draw
+ * that comes sooner decodes it itself, or waits for the decode under way, so an icon never blinks. Views show it through
+ * {@link #drawable}, never as a bitmap of their own, so letting go needs nothing from them. PNG is lossless, so the icon
+ * looks the same afterwards. Used on the main thread, except {@link #of}, which the app list loader calls on its own
+ * thread before the icon is handed over.
  */
 public final class AppIcon {
     /** As BitmapDrawable paints, so an icon looks as it did when views showed the bitmap itself. */
@@ -38,19 +37,15 @@ public final class AppIcon {
         t.setDaemon(true);
         return t;
     });
-    /** The main thread, where a finished decode asks the views to draw again. */
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     /** The PNG copy; null in the unlikely case that none could be made, and then the pixels stay. */
     private final byte[] png;
     private final int size, density;
     private Bitmap pixels;
-    private boolean decoding, decodeTried;
-    /** Bumped by {@link #letGo}, so a decode that finishes after the icon was let go again does not keep its pixels. */
-    private int generation;
-    /** The live drawables for this icon, so a finished decode can ask each of them to draw again. */
-    private final Set<Shown> showns = Collections.synchronizedSet(
-            Collections.newSetFromMap(new WeakHashMap<Shown, Boolean>()));
+    /** From {@link #prepare} until {@link #letGo}, so that an icon let go before its turn is not decoded. */
+    private boolean wanted;
+    /** The live drawables for this icon, which know the views that show it. */
+    private final Set<Shown> showns = Collections.newSetFromMap(new WeakHashMap<Shown, Boolean>());
 
     private AppIcon(byte[] png, Bitmap drawn) {
         this.png = png;
@@ -76,14 +71,24 @@ public final class AppIcon {
     public Drawable drawable(Resources res) {
         Shown s = new Shown(res.getDisplayMetrics().densityDpi);
         showns.add(s);
-        // Ahead of the first draw, which then often finds the pixels ready.
-        if (!Apps.hidden()) pixels();
+        prepare();
         return s;
+    }
+
+    /** The icon is about to be drawn: decode it in the background, unless Broady is hidden. */
+    public synchronized void prepare() {
+        if (pixels != null || wanted || Apps.hidden()) return;
+        wanted = true;
+        DECODER.execute(() -> {
+            synchronized (this) {
+                if (wanted) pixels();
+            }
+        });
     }
 
     /** A view in a window, seen or not, has this icon and is not on {@code screen}. */
     boolean usedOutside(View screen) {
-        for (Shown s : showns.toArray(new Shown[0])) {
+        for (Shown s : showns) {
             if (!(s.getCallback() instanceof View)) continue;
             View v = (View) s.getCallback();
             ViewParent p = v.getParent();
@@ -94,42 +99,22 @@ public final class AppIcon {
     }
 
     /**
-     * Free the pixels; true when there were any. A decode still on its way is dropped when it finishes. Nothing
-     * outside this class holds the pixels, and a frame Android still has to draw keeps its own reference until it is
-     * done.
+     * Free the pixels; true when there were any. Nothing outside this class holds the pixels, and a frame Android still
+     * has to draw keeps its own reference until it is done.
      */
     synchronized boolean letGo() {
         if (png == null) return false;
-        generation++;
-        decodeTried = false;
+        wanted = false;
         if (pixels == null) return false;
         pixels.recycle();
         pixels = null;
         return true;
     }
 
-    /** The pixels, or null while a background decode is on its way; the draw then draws nothing and waits for the redraw. */
+    /** The pixels, decoded now when they are not there: a few milliseconds at most. */
     private synchronized Bitmap pixels() {
-        if (pixels != null || png == null || decodeTried || decoding) return pixels;
-        decoding = true;
-        final int gen = generation;
-        final byte[] copy = png;
-        DECODER.execute(() -> {
-            Bitmap b = BitmapFactory.decodeByteArray(copy, 0, copy.length);
-            synchronized (AppIcon.this) {
-                decoding = false;
-                if (gen == generation) {
-                    decodeTried = true;
-                    pixels = b;
-                } else if (b != null) {
-                    b.recycle();
-                }
-            }
-            MAIN.post(() -> {
-                for (Shown s : showns.toArray(new Shown[0])) s.invalidateSelf();
-            });
-        });
-        return null;
+        if (pixels == null && png != null) pixels = BitmapFactory.decodeByteArray(png, 0, png.length);
+        return pixels;
     }
 
     /** The icon as a view shows it, the same size and paint as a BitmapDrawable of its pixels. */
