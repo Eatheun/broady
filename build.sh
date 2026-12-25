@@ -140,11 +140,9 @@ fi
 
 javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
     -d build/classes $(find "${SOURCES[@]}" -name '*.java')
-# The generic signatures and the notes on which class is nested in which that javac writes are read by reflection alone,
-# which Broady does none of; only getSimpleName in debug/ then says Outer$Inner. Under a name d8 does not know, of the
-# same length, it leaves them out: about 3 KB less compressed dex.
-find build/classes -name '*.class' -exec perl -pi -e \
-    's/(\x01\x00(?:\x09Signatur|\x0cInnerClasse|\x0fEnclosingMetho))[esd]/$1_/g' {} +
+# The generic signatures javac writes are read by reflection alone, which Broady does none of. Under a name d8 does not
+# know, of the same length, it leaves them out: about 1.4 KB less compressed dex.
+find build/classes -name '*.class' -exec perl -pi -e 's/\x01\x00\x09Signature/\x01\x00\x09Unwritten/g' {} +
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 
 cp build/base.apk build/unaligned.apk
