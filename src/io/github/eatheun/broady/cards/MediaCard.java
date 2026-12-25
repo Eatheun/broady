@@ -193,7 +193,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     /** The title of the track of {@code m}, or the name of its player, {@code app}, when it has none. */
     static String track(Context c, Media m, Apps.App app) {
         String t = m.title();
-        return t != null ? t : app != null ? app.label : c.getString(R.string.media_playing);
+        return t != null ? t : app != null ? app.label
+                : c.getString(m.playing() ? R.string.media_playing : R.string.media_music);
     }
 
     /** A track with no cover: the music icon, {@code pad} units in from the edges of a plain square. */

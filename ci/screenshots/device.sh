@@ -300,12 +300,12 @@ apply_prefs lang=en
 
 # ---------- what players and navigation apps send ----------
 # ci/simapp takes one step at a time while Broady stays in front: opening Broady again would read everything anew and
-# hide what it missed. The text on screen can be read only while nothing plays, as the player's time ticks each second.
+# hide what it missed. Home's text can be read only while nothing plays, as the player's time ticks each second.
 signal() { # signal <step>, see ci/simapp's Signals
     retry adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Signals" --es do "$1" >/dev/null || fail "could not send $1"
     sleep 3
 }
-shows() { python3 "$HERE/expecttext.py" "$1" || fail "$2"; }
+shows() { python3 "$HERE/expecttext.py" "$1" "${@:3}" || fail "$2"; } # shows <text> <what is wrong without it> [--desc]
 
 open_app
 log "skipping to another track shows as playing"
@@ -339,12 +339,18 @@ shows "First Song" "the player stays empty after notification access is given ba
 
 log "a title and an artist of only spaces count as missing"
 signal first-blank
-shows "$(label media_playing)" "a blank title leaves an empty line"
+# By the whole spoken description, as Home names a player that is not in All Apps "Music" too.
+music=$(label media_music)
+open_player=$(label cd_open_player)
+shows "$music, $(label media_paused), $music, $open_player" "a blank title leaves an empty line" --desc
 shot player-blank shortcuts_title
 tap_key nav_apps --exact
 sleep 4
-shows "$(label media_playing)" "the mini player does not show that a track with a blank title is there"
+shows "$music, $open_player" "the mini player has the wrong words for a paused track with a blank title" --desc
 shot player-blank-apps tab_nav
+signal first-plays
+shows "$(label media_playing), $open_player" "the mini player has the wrong words for a playing track with a blank title" --desc
+signal first-pauses
 tap_key nav_home --exact
 sleep 4
 
