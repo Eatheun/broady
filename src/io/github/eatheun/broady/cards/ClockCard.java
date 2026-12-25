@@ -23,8 +23,10 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             showTime();
+            showWeather();
         }
     };
+    private final Runnable weatherChanged = this::showWeather;
 
     public ClockCard(Context c) {
         super(c);
@@ -48,7 +50,8 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     }
 
     private void showWeather() {
-        Ui.textIn(city, Weather.city != null ? Weather.city : getContext().getString(R.string.weather_city), 24, 230);
+        Weather.Result w = Weather.now();
+        Ui.textIn(city, w != null && w.city != null ? w.city : getContext().getString(R.string.weather_city), 24, 230);
         Ui.textIn(temp, tempText(), 46, 230);
         Ui.textIn(cond, condText(getContext()), 24, 230);
         icon.invalidate();
@@ -61,19 +64,21 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
         return t;
     }
 
-    /** The temperature, or "--°" until the first one arrives. */
+    /** The temperature, or "--°" while there is none to show. */
     static String tempText() {
-        return Weather.temp != Weather.NO_TEMP ? Weather.temp + "°" : "--°";
+        Weather.Result w = Weather.now();
+        return w != null ? w.temp + "°" : "--°";
     }
 
-    /** What the weather is, or why there is none yet. */
+    /** What the weather is, or why there is none: location is off, there is no fix, or the weather itself did not come. */
     static String condText(Context c) {
-        String key = Weather.descKey();
-        return c.getString(key != null ? weatherRes(key)
-                : Loc.allowed(c) ? R.string.weather_waiting_gps : R.string.weather_allow_location);
+        Weather.Result w = Weather.now();
+        String key = w != null ? Weather.descKey(w.code) : null;
+        return c.getString(key != null ? weatherRes(key) : !Loc.allowed(c) ? R.string.weather_allow_location
+                : Loc.get(c).live() ? R.string.weather_none : R.string.weather_waiting_gps);
     }
 
-    /** The weather key from {@link Weather#descKey()} to its string resource. */
+    /** The weather key from {@link Weather#descKey} to its string resource. */
     private static int weatherRes(String key) {
         switch (key) {
             case "clear": return R.string.weather_clear;
@@ -91,18 +96,27 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     }
 
     @Override public void onLocation(Location l) {
-        Weather.update(getContext(), l, Env.locale(getContext()), this::showWeather);
+        Weather.update(getContext(), l, Env.locale(getContext()));
     }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         getContext().registerReceiver(tick, Clock.filter());
+        Weather.add(weatherChanged);
         Loc.get(getContext()).add(this);
+    }
+
+    /** What the card says may be old by the time it is on screen again, such as after location was allowed elsewhere. */
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        if (!v) return;
         showTime();
+        showWeather();
     }
 
     @Override protected void onDetachedFromWindow() {
         getContext().unregisterReceiver(tick);
+        Weather.remove(weatherChanged);
         Loc.get(getContext()).remove(this);
         super.onDetachedFromWindow();
     }

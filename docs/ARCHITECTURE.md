@@ -366,8 +366,11 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   holds the queue, the ages and the retry delay as pure rules. The disk cache of the builds before
   tile sources, `cacheDir/tiles`, is deleted at start.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
-  moved more than 10 km, and keeps the last result so it shows immediately after a restart. The city
-  name comes from Android's own Geocoder.
+  moved more than 10 km, and keeps the last result so it shows immediately after a restart. A result
+  3 hours old is no longer shown (`Weather.now`). The city name comes from Android's own Geocoder and
+  changes only together with the weather, a request gets 20 s in all, a failed one saves nothing, and
+  every place that shows the weather is told when a request ends. With no weather to show, the text
+  says why: location is off, there is no fix in this run, or only the weather is missing.
 - `Media` follows the active media session for the player card and the mini player, and remembers the
   app that played music last so the play button has somewhere to go when nothing is playing. The cards
   read the metadata and state it holds from the session's callbacks, not the session itself, and
@@ -467,7 +470,8 @@ break and needs no device:
   together each keep their own formatter.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
-- `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts.
+- `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts, the age a result
+  may have, what a request changes when it ends, and the time a reply gets.
 - `Sun` - sunrise and sunset at given places and dates against the US Naval Observatory's times, the
   midnight sun and the polar night, and the Auto theme's rule with the night mode, with a fix and with
   the clock fallback.

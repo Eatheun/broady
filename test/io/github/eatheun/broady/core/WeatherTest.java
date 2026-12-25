@@ -1,36 +1,123 @@
 package io.github.eatheun.broady.core;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
-import org.junit.After;
-import org.junit.Before;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+
 import org.junit.Test;
 
 /**
- * WMO weather codes to icon shape and text key. Weather.code is shared state, so every test sets its own value
- * and puts it back afterwards. descKey() returns a stable key that the interface turns into a translated string.
+ * WMO weather codes to icon shape and text key, how long a result counts as the weather now, what a request that ended
+ * changes and whom it tells, and the time a reply gets. descKey() returns a stable key that the interface turns into a
+ * translated string.
  */
 public class WeatherTest {
-
-    private int saved;
-
-    @Before public void save() {
-        saved = Weather.code;
-    }
-
-    @After public void restore() {
-        Weather.code = saved;
-    }
+    private static final long HOUR = 60 * 60_000L, AT = 1_800_000_000_000L;
 
     private static int kindOf(int code) {
-        Weather.code = code;
-        return Weather.kind();
+        return Weather.kind(code);
     }
 
     private static String descOf(int code) {
-        Weather.code = code;
-        return Weather.descKey();
+        return Weather.descKey(code);
+    }
+
+    private static Weather.Result result(String city, int temp) {
+        return new Weather.Result(city, temp, 0, true, AT, 1, 10);
+    }
+
+    @Test public void oldWeatherIsNotTheWeatherNow() {
+        Weather.ended(result("Hereville", 21), true);
+        assertEquals(21, Weather.at(AT).temp);
+        assertEquals(21, Weather.at(AT + 3 * HOUR - 1).temp);
+        assertNull(Weather.at(AT + 3 * HOUR));
+        assertNull(Weather.at(AT + 30 * 24 * HOUR));
+    }
+
+    @Test public void aClockSetBackALittleKeepsTheWeatherAndOneSetBackFarDoesNot() {
+        Weather.ended(result("Hereville", 21), true);
+        assertEquals(21, Weather.at(AT - 60_000).temp);
+        assertNull(Weather.at(AT - 24 * HOUR));
+    }
+
+    @Test public void aFailedRequestChangesNothingAndHasNothingToSave() {
+        Weather.ended(result("Hereville", 21), true);
+        assertFalse(Weather.ended(null, true));
+        assertFalse(Weather.ended(null, false));
+        assertEquals("Hereville", Weather.at(AT).city);
+        assertEquals(21, Weather.at(AT).temp);
+    }
+
+    @Test public void theNameOfAPlaceComesAndGoesWithItsWeather() {
+        assertTrue(Weather.ended(result("Hereville", 21), true));
+        assertTrue(Weather.ended(result(null, 22), false));
+        assertEquals("the same place, so the same name", "Hereville", Weather.at(AT).city);
+        assertEquals(22, Weather.at(AT).temp);
+        Weather.ended(result(null, 2), true);
+        assertNull("another place, so not the old name", Weather.at(AT).city);
+        Weather.ended(result("Farville", 3), true);
+        assertEquals("Farville", Weather.at(AT).city);
+    }
+
+    @Test public void everyPlaceThatShowsTheWeatherIsTold() {
+        int[] told = new int[2];
+        Runnable bar = () -> told[0]++, card = () -> told[1]++;
+        Weather.add(bar);
+        Weather.add(card);
+        Weather.ended(result("Hereville", 21), true);
+        Weather.ended(null, true);
+        Weather.remove(card);
+        Weather.ended(null, true);
+        Weather.remove(bar);
+        Weather.ended(null, true);
+        assertArrayEquals(new int[] {3, 2}, told);
+    }
+
+    /** A server on this machine that sends {@code head} and then {@code drips} more bytes, one every 50 ms. */
+    private static String fetch(String head, int drips, int limit) throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Thread t = new Thread(() -> {
+                try (Socket s = server.accept()) {
+                    s.getOutputStream().write(head.getBytes("US-ASCII"));
+                    for (int i = 0; i < drips; i++) {
+                        s.getOutputStream().write('x');
+                        Thread.sleep(50);
+                    }
+                } catch (Exception closed) { }
+            });
+            t.start();
+            return Weather.get("http://127.0.0.1:" + server.getLocalPort() + "/", limit);
+        }
+    }
+
+    private static void assertGivenUp(String head) throws Exception {
+        long start = System.nanoTime();
+        try {
+            fetch(head, 100, 500);
+            fail("a reply that takes 5 s got through a limit of 0.5 s");
+        } catch (IOException expected) { }
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        assertTrue("given up after " + ms + " ms", ms < 3000);
+    }
+
+    @Test(timeout = 20_000) public void aReplyInTimeIsReadWhole() throws Exception {
+        assertEquals("xxxx", fetch("HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\n", 4, 10_000));
+    }
+
+    @Test(timeout = 20_000) public void aReplyThatDripsIsGivenUp() throws Exception {
+        assertGivenUp("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n");
+    }
+
+    @Test(timeout = 20_000) public void aReplyWhoseHeadersDripIsGivenUp() throws Exception {
+        assertGivenUp("HTTP/1.1 200 OK\r\nX-Slow: ");
     }
 
     @Test public void noCodeMeansNone() {

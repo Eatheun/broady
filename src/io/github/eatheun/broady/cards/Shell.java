@@ -65,6 +65,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private final float depth;
     private TextView time, date, temp, cond, volValue, briValue;
     private WeatherIcon weather;
+    private final Runnable weatherChanged = this::showWeather;
     private ImageView wifi, bt;
     /** The two levels the buttons show and the dialog changes; one of each, so the dialog and the shell agree. */
     private SliderCard.Source vol, bri;
@@ -234,10 +235,9 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         showLevels();
     }
 
-    /** A level or the weather changed: show them, and move the open dialog to the new level. */
+    /** A level changed: show it, and move the open dialog to the new level. */
     @Override public void run() {
         showLevels();
-        showWeather();
         if (dialog != null) dialog.pull();
     }
 
@@ -277,7 +277,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     @Override public void onLocation(Location l) {
-        if (isShown()) Weather.update(c, l, Env.locale(c), this);
+        if (isShown()) Weather.update(c, l, Env.locale(c));
     }
 
     @Override public void onAppsChanged() {
@@ -291,7 +291,10 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         c.registerReceiver(rx, Menu.filter());
-        if (weather != null) Loc.get(c).add(this);
+        if (weather != null) {
+            Weather.add(weatherChanged);
+            Loc.get(c).add(this);
+        }
         if (vol != null) vol.watch(this);
         if (bri != null) bri.watch(this);
         if (!favourites.isEmpty()) {
@@ -307,11 +310,12 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         if (!v) return;
         refresh();
         showLevels();
-        if (weather != null) Weather.update(c, Loc.get(c).last(), Env.locale(c), this);
+        if (weather != null) Weather.update(c, Loc.get(c).last(), Env.locale(c));
     }
 
     @Override protected void onDetachedFromWindow() {
         c.unregisterReceiver(rx);
+        Weather.remove(weatherChanged);
         Loc.get(c).remove(this);
         if (vol != null) vol.unwatch();
         if (bri != null) bri.unwatch();

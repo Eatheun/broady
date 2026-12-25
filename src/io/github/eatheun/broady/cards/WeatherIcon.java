@@ -29,9 +29,10 @@ public final class WeatherIcon extends View {
         float s = Math.min(getWidth(), getHeight()) / 24f;
         c.translate((getWidth() - 24 * s) / 2, (getHeight() - 24 * s) / 2);
         c.scale(s, s);
-        int k = Weather.kind();
+        Weather.Result w = Weather.now();
+        int k = w != null ? Weather.kind(w.code) : Weather.NONE;
         if (k == Weather.SUN) {
-            sky(c, 12, 12, 1);
+            sky(c, w.day, 12, 12, 1);
             return;
         }
         // The cloud sits high when something falls from it, and low when the sun or the moon is behind it.
@@ -40,7 +41,7 @@ public final class WeatherIcon extends View {
         c.drawPath(cloud, p);
         if (k == Weather.PARTLY) {
             c.clipPath(cloud, Region.Op.DIFFERENCE);
-            sky(c, 8.5f, 8, 0.8f);
+            sky(c, w.day, 8.5f, 8, 0.8f);
         } else if (k == Weather.STORM) {
             c.drawLines(new float[] {13, 15, 10.5f, 18.5f, 10.5f, 18.5f, 13.5f, 18.5f, 13.5f, 18.5f, 11, 22}, p);
         } else if (k == Weather.FOG) {
@@ -53,8 +54,8 @@ public final class WeatherIcon extends View {
     }
 
     /** The sun by day and the moon by night, about a centre, at a part of its full size. */
-    private void sky(Canvas c, float x, float y, float size) {
-        if (Weather.day) {
+    private void sky(Canvas c, boolean day, float x, float y, float size) {
+        if (day) {
             c.drawCircle(x, y, 4 * size, p);
             for (int i = 0; i < 8; i++) {
                 float cos = (float) Math.cos(Math.PI / 4 * i) * size, sin = (float) Math.sin(Math.PI / 4 * i) * size;
