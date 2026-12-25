@@ -73,7 +73,7 @@ public final class ThemeFile {
 
     private ThemeFile() { }
 
-    /** The theme this text describes, or null when it is damaged, unknown or missing a rule. */
+    /** The theme this text describes, or null when it is damaged, unknown, missing a rule or has one out of range. */
     public static ThemeFile parse(String text) {
         return parse(text, null);
     }

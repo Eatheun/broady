@@ -51,8 +51,8 @@ public final class CustomCards {
     private static volatile boolean developerMode;
     /** Unknown {@code card.json} keys already logged, so a file is reported once per process. */
     private static final Set<String> loggedUnknown = new HashSet<String>();
-    /** The broken file and line last shown for each card, so a hot reload does not toast on every pass. Cleared when
-     *  the card loads clean, so the same break made again is told again. */
+    /** The broken file and line, or the file or folder over its limit, last shown for each card, so a hot reload does
+     *  not toast on every pass. Cleared when the card loads clean, so the same break made again is told again. */
     private static final Map<String, String> shownBroken = new HashMap<String, String>();
     /** What a file change should do: HomeActivity rebuilds Home. Null when there is no activity. */
     public static Runnable hotReload;
@@ -288,11 +288,11 @@ public final class CustomCards {
 
     /**
      * The checked card for {@code id}, or null when Advanced is off, which reads no file, there is no such folder,
-     * recovery mode is on, the files are broken and there is no last working version to fall back to, or the version
-     * to show stopped responding. When a new version is broken, the last working one is returned and a message says
-     * which file and line is wrong. A card that loads here is not yet approved: {@link CustomCard} asks, and
-     * {@link #state} decides every call from then on. It reads and copies the card's files, so it runs off the main
-     * thread, before Home is built.
+     * recovery mode is on, the files are broken or over a limit and there is no last working version to fall back to,
+     * or the version to show stopped responding. When a new version is broken or over a limit, the last working one is
+     * returned and a message says which file and line is wrong, or which limit it is over. A card that loads here is
+     * not yet approved: {@link CustomCard} asks, and {@link #state} decides every call from then on. It reads and copies
+     * the card's files, so it runs off the main thread, before Home is built.
      */
     public static CardStore.Loaded load(Context c, String id) {
         synchronized (files) {

@@ -37,7 +37,7 @@ It looks like CSS, but it is not CSS: there are no selectors, no units and no `v
   missing rule, and the whole file is left unread. The rules marked *may be left out* came later, so an older file
   without them still reads and takes the built-in value; the same goes for anything in the two contrast blocks. The
   exception is `on-accent` outside the contrast blocks: beside a `fill-top` or `fill-bottom` of your own it is white, as
-  it was before the rule came.
+  it was before the rule came. A number out of [its range](#corners-spacing-and-fonts) does not stop the file either.
 
 ## Every rule
 
