@@ -957,6 +957,9 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (level >= TRIM_MEMORY_UI_HIDDEN && !started) letGo();
+        else if (level >= TRIM_MEMORY_RUNNING_LOW && started) {
+            Log.i(TAG, "memory is low: let go of " + Tiles.trim() + " map tiles");
+        }
     }
 
     /**

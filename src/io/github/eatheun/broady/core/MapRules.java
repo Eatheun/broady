@@ -1,9 +1,12 @@
 package io.github.eatheun.broady.core;
 
+import java.util.Arrays;
+
 /**
  * The map's rules, pure with no Android so they are tested without a device: where the car is drawn, where a position
- * falls on the map, when it has moved far enough to draw again, how many tiles to keep in memory, when a fix is worth
- * saving for the next start, and the muted colours tiles are drawn in. {@code LiveMap} draws the map, and {@link Loc}
+ * falls on the map, when it has moved far enough to draw again, how many tiles to keep in memory and which to ask for
+ * first, where the provider's credit goes, when a fix is worth saving for the next start, and the muted colours tiles
+ * are drawn in. {@code LiveMap} draws the map, and {@link Loc}
  * saves the fix.
  */
 public final class MapRules {
@@ -50,6 +53,74 @@ public final class MapRules {
         if (w <= 0 || h <= 0) return 0;
         int cols = (int) Math.ceil(w / tilePx) + 1, rows = (int) Math.ceil(h / tilePx) + 1;
         return cols * rows + Math.max(cols, rows);
+    }
+
+    /**
+     * The order to ask for the tiles of a map {@code cols} by {@code rows} tiles large with the car this far from its
+     * top left corner, in tiles: the farthest from the car first and its own last, as the last one asked for is
+     * fetched first. A tile is its row times {@code cols}, plus its column.
+     */
+    public static int[] nearestLast(int cols, int rows, double carX, double carY) {
+        int[] order = new int[cols * rows];
+        double[] far = new double[order.length];
+        for (int i = 0; i < order.length; i++) {
+            double d = Math.hypot(i % cols + 0.5 - carX, i / cols + 0.5 - carY);
+            int at = i;
+            for (; at > 0 && far[at - 1] < d; at--) {
+                far[at] = far[at - 1];
+                order[at] = order[at - 1];
+            }
+            far[at] = d;
+            order[at] = i;
+        }
+        return order;
+    }
+
+    /**
+     * Where the provider's credit, {@code tw} by {@code th}, goes on a map {@code w} by {@code h}, as its left and top:
+     * the first place nothing covers, along the bottom edge from the end corner, then along the top edge, then beside
+     * what covers the map, nearest the end first. When there is none, the place where least of it is covered. {@code over} has the left, top,
+     * right and bottom of each thing over the map; {@code gap} is kept from the edges, or nothing where only that is free.
+     */
+    public static float[] credit(float w, float h, float tw, float th, float gap, boolean rtl, float[] over) {
+        int n = over.length / 4;
+        float[] xs = new float[2 + 2 * n], ys = new float[4 + 2 * n];
+        xs[rtl ? 1 : 0] = w - gap - tw;
+        xs[rtl ? 0 : 1] = gap;
+        ys[0] = h - gap - th;
+        ys[1] = h - th;
+        ys[2] = gap;
+        ys[3] = 0;
+        for (int i = 0; i < n; i++) {
+            xs[2 + 2 * i] = over[4 * i] - gap - tw;
+            xs[3 + 2 * i] = over[4 * i + 2] + gap;
+            ys[4 + 2 * i] = over[4 * i + 1] - gap - th;
+            ys[5 + 2 * i] = over[4 * i + 3] + gap;
+        }
+        // In the order of the screen, not of the cards, so one that comes or goes elsewhere does not move the credit.
+        Arrays.sort(xs, 2, xs.length);
+        for (int i = 2, j = xs.length - 1; !rtl && i < j; i++, j--) {
+            float x = xs[i];
+            xs[i] = xs[j];
+            xs[j] = x;
+        }
+        float[] best = {Math.max(0, xs[0]), Math.max(0, ys[0])};
+        float least = Float.MAX_VALUE;
+        for (float y : ys) {
+            for (float x : xs) {
+                if (x < 0 || y < 0 || x + tw > w || y + th > h) continue;
+                float covered = 0;
+                for (int i = 0; i < over.length; i += 4) {
+                    covered += Math.max(0, Math.min(x + tw, over[i + 2]) - Math.max(x, over[i]))
+                            * Math.max(0, Math.min(y + th, over[i + 3]) - Math.max(y, over[i + 1]));
+                }
+                if (covered >= least) continue;
+                least = covered;
+                best[0] = x;
+                best[1] = y;
+            }
+        }
+        return best;
     }
 
     /**

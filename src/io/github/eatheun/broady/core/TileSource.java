@@ -34,7 +34,8 @@ public final class TileSource {
 
     /**
      * The source this text names, or null when it names none: not a JSON object, no url, a url without {z}, {x} and
-     * {y}, a url that is neither https nor a path inside Broady's folder, or a {key} with no key to put there.
+     * {y}, or with any other {name} in it, such as the {s} or {r} of some providers' examples, which nothing fills in, a
+     * url that is neither https nor a path inside Broady's folder, or a {key} with no key to put there.
      */
     public static TileSource parse(String text) {
         Object root = Json.parse(text);
@@ -42,16 +43,27 @@ public final class TileSource {
         Map<?, ?> file = (Map<?, ?>) root;
         String url = text(file.get("url")), key = text(file.get("key"));
         if (!url.contains("{z}") || !url.contains("{x}") || !url.contains("{y}")) return null;
+        if (url.replace("{z}", "").replace("{x}", "").replace("{y}", "").replace("{key}", "").contains("{")) return null;
         boolean web = url.startsWith("https://");
         if (!web && (url.contains(":") || url.startsWith("/") || url.contains(".."))) return null;
         if (url.contains("{key}") && key.isEmpty()) return null;
         return new TileSource(url, key, text(file.get("attribution")), !web);
     }
 
+    /** The address, or the path in Broady's folder, of one tile by its {@link TilesCache#key}. */
+    String tile(long key) {
+        return tile((int) (key >> 48), (int) (key >> 24 & 0xFFFFFF), (int) (key & 0xFFFFFF));
+    }
+
     /** The address, or the path in Broady's folder, of one tile. */
     public String tile(int z, int x, int y) {
         return url.replace("{z}", Integer.toString(z)).replace("{x}", Integer.toString(x))
                 .replace("{y}", Integer.toString(y)).replace("{key}", key);
+    }
+
+    /** Whether this is the same address with the same key, so what was learned from its server still holds. */
+    boolean same(TileSource s) {
+        return s != null && url.equals(s.url) && key.equals(s.key);
     }
 
     private static String text(Object v) {
