@@ -61,9 +61,10 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`).
 - Fail if the APK contains any test class.
 - Take screenshots of Home, All Apps, Settings and the first-run card on an Android 10 emulator at
-  1280x720, upload them as an artifact, and check on the way that Broady works there. The header of
+  1280x720, upload them as artifacts, and check on the way that Broady works there. Four jobs share the work, each on
+  an emulator of its own. The header of
   [`ci/screenshots.sh`](ci/screenshots.sh) is the one list of what it takes and checks and what fails it;
-  a change to a check changes that list. This job builds with `BROADY_DEBUG=1`, because a release build has
+  a change to a check changes that list. These jobs build with `BROADY_DEBUG=1`, because a release build has
   no StrictMode code and no Home size check.
 - Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
   start, memory on Home, hidden and with each arcade game open, view count, frames while parked, janky frames during a scripted
@@ -94,7 +95,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The
-right-to-left pass uses Android's pseudo-locale `ar-XB`. The screenshot job adds it to its own APK the
+right-to-left pass uses Android's pseudo-locale `ar-XB`. The screenshot jobs add it to their own APK the
 same way any language is added, with one copied file, so it never appears in a normal build.
 
 Run `./build.sh` and `./test.sh` yourself before opening a pull request. The screenshots come from

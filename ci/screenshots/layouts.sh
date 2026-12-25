@@ -1,0 +1,185 @@
+# Part of ci/screenshots.sh, which sets the emulator up, has the helpers and sources this file. Its header lists the checks.
+
+# ---------- the curated layouts at the plan's sizes ----------
+# Each curated layout is picked, as a tap in Settings saves it, and Home opens on screens of
+# 1280x720 and 1024x600 with the navigation bar hidden, so the window is the whole screen
+# (Broady is preconfirmed, so Android's immersive-mode confirmation does not cover it),
+# and of 1280x720 with the bar, a 1280x672 window. At 160 dpi a unit is a pixel. Home logs
+# the layout it used, its variant and the size in units; at 1024x600 that is the small-screen
+# variant of each. At 1280x720 each is shown by night too, and All Apps with its shell by day
+# and by night; at 1024x600 Solid and Dock are, and the Layout page, which must offer all three.
+# The screen size and the bar are put back after.
+log "the curated layouts at the plan's sizes"
+STRINGS=$EN
+
+# [TEXT_SIZE=large] [THEME=dark] layout_shot <name> <curated layout, or a file for layout.json> <screen width> <screen height> <shortcuts: yes|no> <log line>...
+layout_shot() {
+    local name=$1 layout=$2 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
+    shift 5
+    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+    if [ -f "$layout" ]; then
+        retry adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
+        layout=solid
+    fi
+    apply_prefs lang=en textSize="${TEXT_SIZE:-normal}" theme="${THEME:-light}" layout="$layout"
+    mark_log
+    open_app
+    check_alive
+    for line in "$@"; do
+        logged "$line" || { since_mark Broady:I | grep -F layout >&2 || true; fail "$name: Home did not log '$line'"; }
+    done
+    check_home_sizes
+    if [ "$shortcuts" = yes ]; then
+        on_screen shortcuts_title || fail "$name: the shortcuts card is not on Home"
+    else
+        ! on_screen shortcuts_title || fail "$name: Home shows the shortcuts card, which this layout has not"
+    fi
+    screencap "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$w" "$h" || fail "screenshot layout-$name has a problem"
+    check_a11y
+    python3 "$HERE/check_overlap.py" "$w" "$h" || fail "$name: controls overlap or leave the screen"
+    log "screenshot layout-$name ($(stat -c%s "$file") bytes)"
+}
+
+for size in "1280 720 nobar 1280x720" "1280 720 bar 1280x672"; do
+    set -- $size
+    screen_size "$1" "$2" "$3"
+    layout_shot "solid-$4" solid "$1" "$2" yes "Home layout Solid, variant 0, at $4 units, from the built-in solid.json"
+    layout_shot "dock-$4" dock "$1" "$2" no "Home layout Dock, variant 0, at $4 units, from the built-in dock.json"
+    layout_shot "column-$4" column "$1" "$2" no "Home layout Column, variant 0, at $4 units, from the built-in column.json"
+done
+screen_size 1280 720 nobar
+for layout in "solid yes Solid" "dock no Dock" "column no Column"; do
+    set -- $layout
+    THEME=dark layout_shot "$1-night-1280x720" "$1" 1280 720 "$2" "Home layout $3, variant 0, at 1280x720 units, from the built-in $1.json"
+    tap_key nav_apps --exact
+    sleep 4
+    shot "layout-$1-night-apps" tab_nav
+    apply_prefs lang=en layout="$1"
+    open_app
+    tap_key nav_apps --exact
+    sleep 4
+    shot "layout-$1-day-apps" tab_nav
+done
+screen_size 1024 600 nobar
+SOLID="Home layout Solid, variant 1, at 1024x600 units, from the built-in solid.json"
+DOCK="Home layout Dock, variant 1, at 1024x600 units, from the built-in dock.json"
+layout_shot column-1024x600 column 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from the built-in column.json"
+for theme in light dark; do
+    night=; [ "$theme" = light ] || night=-night
+    THEME=$theme layout_shot "solid$night-1024x600" solid 1024 600 yes "$SOLID"
+    THEME=$theme layout_shot "dock$night-1024x600" dock 1024 600 no "$DOCK"
+    # The Layout page, with a tile and a drawing for each layout that fits the window.
+    open_settings
+    tap_text "$(label settings_layout_title), Dock" --exact
+    sleep 3
+    offers_all
+    WANT_W=1024 WANT_H=600 shot "settings-layout$night-1024x600" settings_menu_pos_title
+done
+
+# Five of the six slots are saved here, the first left empty: the card must show the first four picks and not
+# the fifth, in Solid and in a layout of one's own, which can have favourites in its shell too: those must be
+# the same four in the same order. What is saved must stay as it is, the pick that is not shown too. The picks
+# are apps of the emulator's image, with the names Android gives them.
+log "more saved shortcuts than the card shows, at 1024x600"
+SHORTCUTS="$TMP/shortcuts-layout.json"
+printf '%s\n' '{"format": 2, "name": "Shortcuts", "shell": {"edge": "top", "items": ["home", "apps", "settings", "favourites"]}, "home": [{"card": "shortcuts", "col": 1, "row": 1, "cols": 4, "rows": 4}]}' > "$SHORTCUTS"
+SAVED_PREFS="$(dirname "$PREFS")/shortcuts.xml"
+names=(Chrome Drive Gmail Maps Messages)
+packages=(com.android.chrome com.google.android.apps.docs com.google.android.gm com.google.android.apps.maps
+    com.google.android.apps.messaging)
+launchers=$(retry adb shell cmd package query-activities --brief -a android.intent.action.MAIN \
+    -c android.intent.category.LAUNCHER | tr -d '\r')
+saved=(s0=)
+for package in "${packages[@]}"; do
+    pick=$(grep -m1 -oE "$package/[A-Za-z0-9._$]+" <<<"$launchers") || fail "the emulator has no $package to pick"
+    saved+=("s${#saved[@]}=$pick")
+done
+prefs_xml "$TMP/shortcuts.xml" "${saved[@]}"
+retry adb shell am force-stop "$PKG"
+retry adb push "$TMP/shortcuts.xml" /sdcard/broady-shortcuts.xml >/dev/null || fail "could not push the saved shortcuts"
+retry adb shell "cat /sdcard/broady-shortcuts.xml > $SAVED_PREFS && chown \$(stat -c %u:%g $PREFS) $SAVED_PREFS && chmod 660 $SAVED_PREFS && restorecon $SAVED_PREFS" ||
+    fail "could not write the saved shortcuts"
+first_picks() { # the shortcuts card on screen shows the first four picks and not the fifth
+    local name
+    for name in "${names[@]:0:4}"; do
+        python3 "$HERE/expecttext.py" "$name" || fail "the shortcuts card does not show $name, one of its first four picks"
+    done
+    ! python3 "$HERE/expecttext.py" "${names[4]}" 2>/dev/null || fail "the shortcuts card shows ${names[4]}, its fifth pick"
+}
+for text in normal large; do
+    TEXT_SIZE=$text layout_shot "solid-shortcuts-1024x600-$text" solid 1024 600 yes "$SOLID"
+    first_picks
+done
+for text in normal large; do
+    TEXT_SIZE=$text layout_shot "shortcuts-1024x600-$text" "$SHORTCUTS" 1024 600 yes "Home layout Shortcuts, variant 0, at 1024x600 units, from layout.json"
+    first_picks
+    PYTHONPATH="$HERE" python3 - "${names[@]}" <<'PY' || fail "the favourites are not the shortcuts card's apps in its order"
+import sys
+from tapbytext import dump, nodes
+names = sys.argv[1:]
+apps = [v for v in nodes(dump()) if v["content-desc"] in names]
+# The shell is 96 pixels deep on this screen; the card is under it.
+bar = [v["content-desc"] for v in sorted(apps, key=lambda v: v["bounds"][0]) if v["bounds"][1] < 96]
+card = [v["content-desc"] for v in sorted(apps, key=lambda v: (v["bounds"][1], v["bounds"][0])) if v["bounds"][1] >= 96]
+print("favourites %s, shortcuts card %s" % (bar, card))
+sys.exit(not bar == card == names[:4])
+PY
+done
+stored=$(retry adb shell cat "$SAVED_PREFS") || fail "could not read the saved shortcuts"
+tr -d '\r' <<<"$stored" | cmp - "$TMP/shortcuts.xml" || fail "Home changed the saved shortcuts"
+retry adb shell am force-stop "$PKG"
+retry adb shell rm -f "$SAVED_PREFS" /sdcard/broady-shortcuts.xml
+screen_size "$WANT_W" "$WANT_H" bar
+clear_look
+
+# ---------- Home while navigating with music on ----------
+# ci/simapp posts a navigation notification every second and plays a track with a like button, so
+# the turn card, the drive card's turn box and the like button come up. Home is laid out again then,
+# and the size lint names what it judged, which must hold all of them. The instruction and the
+# elapsed time change every second, so the screen is never idle, which uiautomator waits for: this
+# reads only the log and the picture.
+# The size lint passed a Home that had every one of these texts and controls at once.
+sizes_passed_with() { # sizes_passed_with <text or spoken description>...
+    local lines item
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    lines=$(grep -F "Home size check OK" <<<"$lines") || return 1
+    for item in "$@"; do
+        lines=$(grep -F "| $item |" <<<"$lines") || return 1
+    done
+}
+
+nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
+    local file="$SHOTS/nav-$1${2:-}.png" try
+    apply_prefs lang=en layout="$1"
+    mark_log
+    open_app
+    for try in $(seq 1 30); do
+        if sizes_passed_with "Turn right onto Example Street" "Long Drive Home" "$(label cd_like)" "$(label cd_pause)"; then
+            break
+        fi
+        if [ "$try" = 30 ]; then
+            since_mark Broady:I | grep -F "Home size check" >&2 || true
+            fail "$1: the size check judged no Home with the turn instruction and the playing track"
+        fi
+        sleep 2
+    done
+    check_home_sizes
+    check_alive
+    screencap "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot nav-$1 has a problem"
+    log "screenshot nav-$1 ($(stat -c%s "$file") bytes)"
+}
+
+log "Home while navigating with music on"
+install_sim
+retry adb shell "am force-stop $SIM_PKG && am start-foreground-service -n $SIM_PKG/.Sim" >/dev/null ||
+    fail "could not start the music and navigation simulator"
+nav_shot solid
+nav_shot dock
+nav_shot column
+screen_size 1024 600 nobar
+for layout in solid dock; do WANT_W=1024 WANT_H=600 nav_shot "$layout" -1024x600; done
+screen_size "$WANT_W" "$WANT_H" bar
+retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+apply_prefs lang=en

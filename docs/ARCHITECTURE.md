@@ -522,8 +522,8 @@ break and needs no device:
   mode starts.
 
 The screen itself is checked in CI on an emulator, not by unit tests. The header of
-[`ci/screenshots.sh`](../ci/screenshots.sh) is the one list of the screenshots that run takes and of what it
-checks.
+[`ci/screenshots.sh`](../ci/screenshots.sh) is the one list of the screenshots those jobs take and of what they
+check.
 `ci/perf.sh`, with made-up tiles in Broady's folder, counts the map's frames over 60 s parked on Home,
 which must be 0, and fails when Broady, hidden behind Settings, lets go of no map tiles.
 `ci/boot.sh` boots with Broady as the home screen: Android must start it before the unlock and ask nothing, Home

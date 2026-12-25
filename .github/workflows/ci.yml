@@ -72,13 +72,17 @@ jobs:
           echo "OK: the APK contains no test classes"
 
   screenshots:
-    # Two jobs of their own, each on a fresh emulator, with the same build: the screens, and the arcade.
+    # Five jobs of their own, each on a fresh emulator, with the same build: the four parts of the screenshots, which the
+    # header of ci/screenshots.sh lists, and the arcade.
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {name: Emulator screenshots, script: screenshots.sh, artifact: screenshots, path: "shots/*"}
+          - {name: "Emulator screenshots: screens", script: screenshots.sh screens, artifact: screenshots-screens, path: "shots/*"}
+          - {name: "Emulator screenshots: files", script: screenshots.sh files, artifact: screenshots-files, path: "shots/*"}
+          - {name: "Emulator screenshots: layouts", script: screenshots.sh layouts, artifact: screenshots-layouts, path: "shots/*"}
+          - {name: "Emulator screenshots: device", script: screenshots.sh device, artifact: screenshots-device, path: "shots/*"}
           - {name: Arcade checks, script: arcade.sh, artifact: arcade, path: "perf-out/*"}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -191,7 +195,7 @@ jobs:
 
       # The headers of ci/perf.sh, ci/drawer.sh and ci/boot.sh say what each measures and checks. The
       # first two send GPS fixes with `adb emu geo fix` and the last boots the device, so they run on an
-      # emulator, as the screenshots job does.
+      # emulator, as the screenshots jobs do.
       - name: ${{ matrix.name }} on an Android 10 emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:

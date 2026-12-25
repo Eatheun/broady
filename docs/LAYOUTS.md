@@ -277,7 +277,7 @@ still needs no drawing code:
    `build.sh` leaves that line out of the APK.
 2. Add it to `CURATED` and `CURATED_RAW` in `ui/Look.java`, which is the list the picker offers. The first is the default.
    The picker shows three on the first-run card, and is swiped sideways for more.
-3. Add it to the sizes `BlueprintTest` checks, and to the curated layouts in `ci/screenshots.sh`, so every pull request
+3. Add it to the sizes `BlueprintTest` checks, and to the curated layouts in `ci/screenshots/layouts.sh`, so every pull request
    has pictures of it by day and by night.
 4. Run `./test.sh`. The budgets in `ci/perf-budgets` hold for every layout.
 
