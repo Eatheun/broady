@@ -309,6 +309,5 @@ to fit the screen, under a shell across the top:
 `default` is the list of cards, in design units, the first furthest back. The names are those of format 2, and `map` is a
 card too. `screens` may be left out; each entry gives a `width` and a `height`, in pixels of the area Broady is drawn in,
 and its own `cards`, and the first whose size matches is used instead of `default`. An unknown name, a missing number,
-a `w` or `h` of zero or less, a card that is not wholly on the stage or is there twice, or more than 6 custom cards refuses
-the file. The log then says, for example, `puts media outside the 1280x720 stage` or `has media twice`. For a new layout,
-use format 2.
+a `w` or `h` of zero or less, or a card that is not wholly on the stage or is there twice refuses the file. The log then
+says, for example, `puts media outside the 1280x720 stage` or `has media twice`. For a new layout, use format 2.

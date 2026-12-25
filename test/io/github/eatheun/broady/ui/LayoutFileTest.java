@@ -145,13 +145,4 @@ public class LayoutFileTest {
         assertEquals("has clock twice", error(card("clock", "0", "0", "100", "100") + ","
                 + card("media", "0", "0", "100", "100") + "," + card("clock", "200", "0", "100", "100")));
     }
-
-    /** Each custom card is a web page of its own, so format 1 holds as many as format 2 does. */
-    @Test public void rejectsTooManyCustomCards() {
-        StringBuilder six = new StringBuilder(card("clock", "0", "0", "100", "100"));
-        for (int i = 0; i < 6; i++) six.append(",").append(card("custom:c" + i, "0", "0", "100", "100"));
-        assertNull(error(six.toString()));
-        assertEquals("has 7 custom cards on Home, 6 at most",
-                error(six + "," + card("custom:c6", "0", "0", "100", "100")));
-    }
 }

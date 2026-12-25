@@ -217,9 +217,9 @@ wrong block, a missing rule or a broken value all mean the built-in look, not a 
 a colour added after files were first written, listed in `ThemeFile.ADDED` (today `map`, `map-ink`, `on-accent` and
 `piece-1` to `piece-5`), and the contrast blocks: a user's file may leave them out and takes the built-in values, so
 it still reads; outside the contrast blocks, an `on-accent` left out beside a fill of the file's own is white, as it
-was before the rule came. A number out of its range (`ThemeFile.RANGES`) is the built-in one instead, and is logged. The
-set of numbers is deliberately small, so a later change can widen it without breaking
-files written now.
+was before the rule came. A corner above its range (`ThemeFile.RANGES`) is held at the most; any other number out of
+its range is the built-in one instead, and is logged. The set of numbers is deliberately small, so a later change can
+widen it without breaking files written now.
 
 `LayoutFile` reads a layout and checks it for the size of the window. Anything wrong, in any variant, refuses the whole
 file, and so does, for the variant the window uses, a card given less room than it needs (`LayoutFile.min`) or shell
@@ -298,11 +298,12 @@ A layout file may name `custom:<id>` for a card in Broady's own folder, `files/c
 ignored), `CardCheck` balances `index.html`, the scripts and styles inside it and the card's own ones it
 references, `CardFingerprint` ties an approval to the exact files, `CardStore` copies a new version into
 private storage, checks the copy and keeps it as the snapshot the card is served from (so a broken edit never
-runs, and the last working version survives a restart), refuses one over its limits unread, makes a snapshot again that no
-longer matches its fingerprint, deletes that of a removed card, and marks a version that stopped responding so it stays
-off until its files change, `CardRequests` gives each card a host of its own and decides what its page may
-reach, `PageWatch` decides when a running page is taken off Home, `BridgeRules` decides every `broady` call
-and every load, and `Recovery` decides when repeated crashes mean recovery mode. `CustomCards` is the only
+runs, and the last working version survives a restart), refuses a folder over its limit unread and a text file
+over its own once it is copied, makes a snapshot again that no longer matches its fingerprint, deletes that of a
+removed card, and marks a version that stopped responding so it stays off until its files change, `CardRequests`
+gives each card a host of its own and decides what its page may reach, `PageWatch` decides when a running page is
+taken off Home, `BridgeRules` decides every `broady` call and every load, and `Recovery` decides when repeated crashes
+mean recovery mode. `CustomCards` is the only
 place that reads those folders: it asks `CardStore` for the version to show, keeps approvals and the recovery
 flag, and, while Home's layout names a custom card, watches the folder and its subfolders so saving a file
 reloads Home, even for a card that is not on screen. The cards Home's layout names are checked off the main
@@ -523,7 +524,7 @@ break and needs no device:
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working
-  snapshot and its approval while a working one is asked about again, that a card over its limits is not read or copied,
+  snapshot and its approval while a working one is asked about again, that a folder over its limit is not copied,
   that a damaged snapshot is made again and a removed card's goes, what a card's page may reach, what the
   approval prompt says, every permission decision, when a running page is taken off Home, and when recovery
   mode starts.

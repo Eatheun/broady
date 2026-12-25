@@ -159,8 +159,10 @@ public final class CardStore {
         }
         // A folder of this name is there only when it was damaged, or it would have been used above.
         File snapshot = new File(home, fresh);
-        delete(snapshot);
-        if (!next.renameTo(snapshot)) {
+        // On disk before the snapshot takes the place of the last one, so a power cut leaves one of them whole.
+        boolean synced = sync(next);
+        if (synced) delete(snapshot);
+        if (!synced || !next.renameTo(snapshot)) {
             delete(next);
             return new Result(read(id, current), FOLDER, 0, 0, check.unknownKeys, false);
         }
@@ -315,19 +317,38 @@ public final class CardStore {
 
     private static boolean copyFile(File from, File to) {
         InputStream in = null;
-        FileOutputStream out = null;
+        OutputStream out = null;
         try {
             in = new FileInputStream(from);
             out = new FileOutputStream(to);
             byte[] buf = new byte[4096];
             for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            // On disk before the snapshot takes the place of the last one, so a power cut leaves one of them whole.
-            out.getFD().sync();
             return true;
         } catch (IOException | RuntimeException e) {
             return false;
         } finally {
             close(in);
+            close(out);
+        }
+    }
+
+    /** Write every file in {@code dir} and its subfolders through to the disk; false when one could not be. */
+    private static boolean sync(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return false;
+        for (File f : files) if (!(f.isDirectory() ? sync(f) : syncFile(f))) return false;
+        return true;
+    }
+
+    private static boolean syncFile(File f) {
+        FileOutputStream out = null;
+        try {
+            out = new FileOutputStream(f, true);
+            out.getFD().sync();
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        } finally {
             close(out);
         }
     }

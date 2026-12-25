@@ -51,7 +51,8 @@ public final class ThemeFile {
     };
     /**
      * The least and the most of each of {@link #NUMBERS}, but {@code sidebar-width}, which nothing uses. Past them a
-     * screen could come up empty or its rows too narrow for their titles. A corner may also be -1, a circle.
+     * screen could come up empty or its rows too narrow for their titles. A corner may also be -1, a circle, and one
+     * past the most is held at the most, where a shape is as round as it gets.
      */
     private static final float[][] RANGES = {{0, 360}, {0, 360}, null, {0, 160}};
     /** The font rules, in the {@code both} block. Every one must be set. */
@@ -80,7 +81,8 @@ public final class ThemeFile {
     /**
      * A user's theme in this text, or null when it is damaged, unknown or missing a rule. A rule in {@link #ADDED} that
      * the text leaves out is taken from {@code builtIn}, the built-in look, but for an {@code on-accent} on a night
-     * fill of the text's own ({@link #whiteOnOwnFill}). So is a number out of its range ({@link #RANGES}).
+     * fill of the text's own ({@link #whiteOnOwnFill}). So is a number out of its range ({@link #RANGES}), but
+     * for a corner above it.
      */
     public static ThemeFile parse(String text, ThemeFile builtIn) {
         if (text == null) return null;
@@ -118,6 +120,7 @@ public final class ThemeFile {
             String rule = NUMBERS[k];
             Float f = t.numbers.get(rule);
             if (f == null) return null;
+            if (isCorner(rule) && f > RANGES[k][1]) t.numbers.put(rule, f = RANGES[k][1]);
             if (inRange(k, f)) continue;
             if (builtIn == null) return null;
             t.numbers.put(rule, builtIn.numbers.get(rule));
@@ -130,7 +133,11 @@ public final class ThemeFile {
     /** Whether the k-th of {@link #NUMBERS} may be {@code f}. */
     private static boolean inRange(int k, float f) {
         float[] range = RANGES[k];
-        return range == null || f >= range[0] && f <= range[1] || f == -1 && NUMBERS[k].startsWith("corner-");
+        return range == null || f >= range[0] && f <= range[1] || f == -1 && isCorner(NUMBERS[k]);
+    }
+
+    private static boolean isCorner(String rule) {
+        return rule.startsWith("corner-");
     }
 
     /**

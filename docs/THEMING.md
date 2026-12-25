@@ -121,7 +121,7 @@ the rest of the file still counts, and the log names it.
 
 | Rule | Range |
 |---|---|
-| `corner-card`, `corner-inner` | 0 to 360, or -1 for a circle |
+| `corner-card`, `corner-inner` | 0 to 360, or -1 for a circle; more than 360 counts as 360 |
 | `content-edge` | 0 to 160: further in, the rows of Settings have no room for their titles |
 | `sidebar-width` | Any |
 

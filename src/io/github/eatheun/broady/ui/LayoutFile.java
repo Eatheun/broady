@@ -301,13 +301,12 @@ public final class LayoutFile {
 
     /**
      * A list of format 1 cards, or null when it is not a list or any card in it is malformed. One that is not wholly on
-     * the stage or is there twice, or more custom cards than {@link #MAX_CARDS}, stops the file with the reason.
+     * the stage or is there twice stops the file with the reason.
      */
     private static List<Card> cards(Object list, String[] known) {
         if (!(list instanceof List)) return null;
         List<Card> out = new ArrayList<Card>();
         List<Object> ids = new ArrayList<Object>();
-        int custom = 0;
         for (Object item : (List<?>) list) {
             if (!(item instanceof Map)) return null;
             @SuppressWarnings("unchecked") Map<String, Object> o = (Map<String, Object>) item;
@@ -323,10 +322,8 @@ public final class LayoutFile {
             }
             if (ids.contains(id)) throw no("has " + id + " twice");
             ids.add(id);
-            if (isCustom((String) id)) custom++;
             out.add(new Card((String) id, x, y, w, h));
         }
-        if (custom > MAX_CARDS) throw no("has " + custom + " custom cards on Home, " + MAX_CARDS + " at most");
         return out;
     }
 
