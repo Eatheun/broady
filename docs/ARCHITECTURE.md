@@ -96,7 +96,8 @@ hidden; a screen that is rebuilt while Broady is hidden goes without it. Taking 
 for a setting or for shared storage that comes late, the game that was open is opened again from what it saved. With the
 arcade switched off, or never opened, none of its classes is loaded.
 
-`onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
+`onStart` starts the GPS and `onStop` stops it, as a small window over Home, such as one of Android's own
+boxes, only pauses Broady and the speed is still seen. `onResume` starts the media watch, and pressing HOME while
 Broady is already in front goes back to the Home screen.
 
 `onResume` also reads, off the UI thread, the three grants Home needs: being the home screen,
@@ -332,8 +333,9 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 
 ## Where the data comes from
 
-- `Loc` reads GPS fixes and is only running while Broady is in front. `GpsSpeed` turns a fix into a
-  speed and treats a fix older than four seconds, or one that is not from GPS, as no speed at all.
+- `Loc` reads GPS fixes and is only running while Broady is on screen. `GpsSpeed` turns a fix into a
+  speed and treats a fix older than four seconds, or one that is not from GPS, as an unknown speed,
+  which the speedometer shows as a dash in an empty ring, never as 0.
   The car counts as parked only while a fix with a speed reads 0 (`GpsSpeed.parked`), so with no
   speed search in All Apps is off.
   `Loc` saves the last fix in Broady's private data: the first fix of a run at once, then when one is
@@ -378,14 +380,18 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   nothing, and every place that shows the weather is told when a request ends. With no weather to show,
   the text says why: location is off, there is no fix in this run, or only the weather is missing.
 - `Media` follows the active media session for the player card and the mini player, and remembers the
-  app that played music last so the play button has somewhere to go when nothing is playing. The cards
-  read the metadata and state it holds from the session's callbacks, not the session itself, and
-  `MediaProgress` works out the position from the last reported position and speed as a pure rule.
+  app that played music last so the play button has somewhere to go when nothing is playing. It
+  listens to every open session, so one that starts to play takes over from a paused one, and starts
+  again when notification access is given back. The cards read the metadata and state it holds from the
+  session's callbacks, not the session itself, and `MediaProgress` works out the position from the last reported position and speed as a pure rule.
 - `NotifListener` is a notification listener service used for exactly two things: media sessions and
   the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. A repost of the notification
-  whose instruction `Nav` holds is read on its own, and redraws the cards only when its text changed.
+  whose instruction `Nav` holds is read on its own, and redraws the cards only when its text or its icon changed.
+  A notice of work going on, such as a map download, is not taken for a turn, and one from OsmAnd is taken for
+  one only when it gives a distance or OsmAnd calls it navigation, which its trip recording does not
+  (`NotifText.isTurn`).
   The active notifications are gone through, in the system's order, only when the listener connects,
-  when a navigation app's notification is removed, when another navigation notification posts while
+  when a navigation app's notification is removed, when another notification with an instruction posts while
   one is held, or when the held one no longer carries an instruction. `NotifText` picks the distance
   out of that notification text, and shortens its trip text to what fits a card, never leaving out the
   arrival time, as pure rules.
@@ -451,7 +457,8 @@ and nothing private. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) is the guide for a sec
 `test.sh` compiles and runs the pure rule classes only, because they hold the logic that is easiest to
 break and needs no device:
 
-- `NotifText` - picking the distance out of a navigation notification, when two texts are the same, and that
+- `NotifText` - picking the distance out of a navigation notification, when two texts are the same, which
+  notices are a turn, when a text has something to read, and that
   a trip text too long for its box loses its other parts before its arrival time.
 - `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which

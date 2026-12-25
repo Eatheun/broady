@@ -35,7 +35,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean visible;
 
-    /** GPS fixes can stop arriving (a tunnel, basement parking): drop to 0 without waiting for a new fix. */
+    /** GPS fixes can stop arriving (a tunnel, basement parking): show the speed as unknown without waiting for a new one. */
     private final Runnable stale = new Runnable() {
         @Override public void run() {
             if (gauge != null) gauge.setSpeed(Loc.get(getContext()).speedKmh());

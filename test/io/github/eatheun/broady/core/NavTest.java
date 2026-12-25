@@ -26,25 +26,25 @@ public class NavTest {
     @Test public void theSameTextIsUnchanged() {
         // A navigation app reposts the same instruction every second; the listener must skip it.
         Nav.set("300 m", "Turn right", "12 min", null, null);
-        assertTrue(Nav.unchanged("300 m", "Turn right", "12 min"));
+        assertTrue(Nav.unchanged("300 m", "Turn right", "12 min", null));
         Nav.set("300 m", null, null, null, null);
-        assertTrue(Nav.unchanged("300 m", null, null));
+        assertTrue(Nav.unchanged("300 m", null, null, null));
     }
 
     @Test public void anySingleChangedTextIsAChange() {
         Nav.set("300 m", "Turn right", "12 min", null, null);
-        assertFalse(Nav.unchanged("200 m", "Turn right", "12 min"));
-        assertFalse(Nav.unchanged("300 m", "Turn left", "12 min"));
-        assertFalse(Nav.unchanged("300 m", "Turn right", "11 min"));
-        assertFalse(Nav.unchanged("300 m", null, "12 min"));
-        assertFalse(Nav.unchanged("300 m", "Turn right", null));
+        assertFalse(Nav.unchanged("200 m", "Turn right", "12 min", null));
+        assertFalse(Nav.unchanged("300 m", "Turn left", "12 min", null));
+        assertFalse(Nav.unchanged("300 m", "Turn right", "11 min", null));
+        assertFalse(Nav.unchanged("300 m", null, "12 min", null));
+        assertFalse(Nav.unchanged("300 m", "Turn right", null, null));
     }
 
     @Test public void nothingIsUnchangedOnceCleared() {
         Nav.set("300 m", "Turn right", "12 min", null, null);
         Nav.clear();
-        assertFalse(Nav.unchanged("300 m", "Turn right", "12 min"));
-        assertFalse(Nav.unchanged(null, null, null));
+        assertFalse(Nav.unchanged("300 m", "Turn right", "12 min", null));
+        assertFalse(Nav.unchanged(null, null, null, null));
     }
 
     @Test public void cardsRedrawForEachInstructionAndOnceWhenItEnds() {
