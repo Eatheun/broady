@@ -201,7 +201,6 @@ jobs:
           profile: pixel
           emulator-build: "17187113"
           pre-emulator-launch-script: |
-            printf '\nvm.heapSize=%s\n' "$EMULATOR_HEAP" >> "$HOME/.android/avd/test.avd/config.ini"
             printf '\ndalvik.vm.heapsize=%s\n' "$EMULATOR_HEAP" >> "$ANDROID_HOME/$EMULATOR_LOCAL_PROP"
           # Enough that nothing is swapped out, which would change the memory readings; ci/perf.sh checks it.
           ram-size: 4096M
