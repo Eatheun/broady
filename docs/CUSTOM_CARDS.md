@@ -145,10 +145,9 @@ Home waits while its cards' files are read, so they have limits:
 | What | At most |
 |---|---|
 | All the files in the card's folder and its subfolders | 5 MB |
-| `index.html`, and each script and style sheet it loads | 1 MB |
 | `card.json` | 64 KB, nested 32 deep |
 
-A card over one is not loaded: the last working version stays, and a message names the file, or the folder as
+A card over one is not loaded: the last working version stays, and a message names `card.json`, or the folder as
 `cards/<id>`, and the limit. Put a video or other large file on a site the card lists in `internet`.
 
 ## Files and hot loading

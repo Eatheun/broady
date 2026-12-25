@@ -299,7 +299,7 @@ A layout file may name `custom:<id>` for a card in Broady's own folder, `files/c
 ignored), `CardCheck` balances `index.html`, the scripts and styles inside it and the card's own ones it
 references, `CardFingerprint` ties an approval to the exact files, `CardStore` copies a new version into
 private storage, checks the copy and keeps it as the snapshot the card is served from (so a broken edit never
-runs, and the last working version survives a restart), refuses a folder over its limit unread and a text file
+runs, and the last working version survives a restart), refuses a folder over its limit unread and a `card.json`
 over its own once it is copied, makes a snapshot again that no longer matches its fingerprint, deletes that of a
 removed card, and marks a version that stopped responding so it stays off until its files change, `CardRequests`
 gives each card a host of its own and decides what its page may reach, `PageWatch` decides when a running page is

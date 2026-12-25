@@ -306,23 +306,47 @@ public class CardStoreTest {
         assertFalse(first.dir.exists());
     }
 
-    /** What is read as text is held in memory whole, so each such file has a limit of its own. */
-    @Test public void aTextFileOverItsLimitIsNamed() throws IOException {
-        writeBig("app.js", CardStore.MAX_TEXT + 1);
+    @Test public void aCardJsonOverItsLimitIsNamed() throws IOException {
+        writeBig("card.json", CardStore.MAX_MANIFEST + 1);
         CardStore.Result r = load();
         assertNull(r.loaded);
-        assertEquals("app.js", r.brokenFile);
-        assertEquals(CardStore.MAX_TEXT, r.limit);
-        writeBig("card.json", CardStore.MAX_MANIFEST + 1);
-        r = load();
         assertEquals("card.json", r.brokenFile);
         assertEquals(CardStore.MAX_MANIFEST, r.limit);
-        write("card.json", CARD_JSON);
-        write("app.js", APP_V1);
-        writeBig("index.html", CardStore.MAX_TEXT + 1);
+    }
+
+    /** A card may bring a whole chart library: inside the folder's limit it loads, after an edit too, and is checked. */
+    @Test public void aCardWithABigScriptLoadsAndLoadsAgainAfterAnEdit() throws IOException {
+        int lines = 300_000;
+        StringBuilder library = new StringBuilder();
+        for (int i = 0; i < lines; i++) library.append("var a = 1;\n");
+        write("app.js", library.toString());
+        CardStore.Result r = load();
+        assertNull(r.brokenFile);
+        CardStore.Loaded first = r.loaded;
+
+        write("style.css", "#card { color: blue; }\n");
         r = load();
-        assertEquals("index.html", r.brokenFile);
-        assertEquals(CardStore.MAX_TEXT, r.limit);
+        assertNull(r.brokenFile);
+        assertNotEquals(first.fingerprint, r.loaded.fingerprint);
+        assertEquals("#card { color: blue; }\n", read(new File(r.loaded.dir, "style.css")));
+        CardStore.Loaded edited = r.loaded;
+
+        write("app.js", library + "function f( {\n");
+        r = load();
+        assertEquals("app.js", r.brokenFile);
+        assertEquals(lines + 1, r.brokenLine);
+        assertEquals(edited.fingerprint, r.loaded.fingerprint);
+    }
+
+    /** The page itself may be big too, with its scripts and pictures written into it. */
+    @Test public void aCardWithABigPageLoads() throws IOException {
+        char[] picture = new char[2 << 20];
+        Arrays.fill(picture, 'A');
+        write("index.html", INDEX.replace("<div id=\"card\">",
+                "<div id=\"card\"><img src=\"data:image/png;base64," + new String(picture) + "\">"));
+        CardStore.Result r = load();
+        assertNull(r.brokenFile);
+        assertNotNull(r.loaded);
     }
 
     /** A power cut can leave Broady's own copy empty or cut short: it is made again from the user's whole folder. */

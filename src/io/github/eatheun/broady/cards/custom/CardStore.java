@@ -73,11 +73,8 @@ public final class CardStore {
         }
     }
 
-    /**
-     * The most bytes of a card: of all the files in its folder, of its index.html and of each script or style sheet it
-     * loads, which are checked as text in memory, and of its card.json.
-     */
-    static final int MAX_FOLDER = 5 << 20, MAX_TEXT = 1 << 20, MAX_MANIFEST = 64 << 10;
+    /** The most bytes of a card: of all the files in its folder, and of its card.json. */
+    static final int MAX_FOLDER = 5 << 20, MAX_MANIFEST = 64 << 10;
 
     /** The name {@link Result#brokenFile} has when the card's folder as a whole is too big or could not be copied. */
     public static final String FOLDER = ".";
@@ -281,16 +278,12 @@ public final class CardStore {
         if (attempt.card == null) return new Check(null, "card.json", attempt.errorLine, 0, unknown);
         if (!attempt.card.id.equals(id))
             return new Check(null, "card.json", CardFile.lineOf(manifest, "id"), 0, unknown);
-        file = new File(dir, ENTRY);
-        if (file.length() > MAX_TEXT) return new Check(null, ENTRY, 0, MAX_TEXT, unknown);
-        String html = readText(file, MAX_TEXT);
+        String html = readText(new File(dir, ENTRY), MAX_FOLDER);
         if (html == null) return new Check(null, ENTRY, 1, 0, unknown);
         int bad = CardCheck.checkHtml(html);
         if (bad != 0) return new Check(null, ENTRY, bad, 0, unknown);
         for (Map.Entry<String, Integer> ref : CardCheck.localRefs(html).entrySet()) {
-            file = new File(dir, ref.getKey());
-            if (file.length() > MAX_TEXT) return new Check(null, ref.getKey(), 0, MAX_TEXT, unknown);
-            String text = readText(file, MAX_TEXT);
+            String text = readText(new File(dir, ref.getKey()), MAX_FOLDER);
             if (text == null) return new Check(null, ENTRY, ref.getValue(), 0, unknown);
             int line = CardCheck.checkFile(ref.getKey(), text);
             if (line != 0) return new Check(null, ref.getKey(), line, 0, unknown);
