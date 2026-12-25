@@ -4,8 +4,7 @@
 # Hidden behind another app, Broady frees the pixels of its app icons and its map tiles, and
 # draws them again when Home is back: the icons from a saved copy, the tiles from the disk cache
 # or Broady's folder. The shortcuts show app icons, so Home must look the same as before it was
-# hidden. The icons are decoded off the main thread, so Home draws once without them and again as they
-# come in; that partial redraw may anti-alias a few corner pixels of the shapes it clips differently.
+# hidden. A partial redraw, as when a map tile comes in, may anti-alias a few corner pixels of the shapes it clips differently.
 # The shell along the top is left out of the comparison, because the clock and date change
 # with the time; it ends above row 100 on this screen. No tiles.json is set yet, so there is no
 # tile to let go of here; ci/perf.sh hides Home with tiles loaded from Broady's folder and

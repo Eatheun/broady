@@ -60,7 +60,7 @@
 #
 # device: first, Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
-# levels a channel but for a few at the corners of shapes the icons' redraw clips (ci/samepng.py).
+# levels a channel but for a few at the corners of shapes a partial redraw clips (ci/samepng.py).
 #
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
