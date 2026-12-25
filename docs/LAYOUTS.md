@@ -278,7 +278,8 @@ still needs no drawing code:
 2. Add it to `CURATED` and `CURATED_RAW` in `ui/Look.java`, which is the list the picker offers. The first is the default.
    The picker shows three on the first-run card, and is swiped sideways for more.
 3. Add it to the sizes `BlueprintTest` checks, and to the curated layouts in `ci/screenshots/layouts.sh`, so every pull request
-   has pictures of it by day and by night.
+   has pictures of it by day and by night. Add its name to `offers_all` in `ci/screenshots.sh` too, which checks that it is
+   offered at 1024x600, and to the first-run picks in `ci/screenshots/device.sh`, which check that a tap puts it on Home.
 4. Run `./test.sh`. The budgets in `ci/perf-budgets` hold for every layout.
 
 ## Format 1: fixed positions

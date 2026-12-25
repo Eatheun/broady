@@ -43,7 +43,11 @@
 # approved card must not load, and an update from a Broady without that switch must start with it on
 # for a unit that has a card, with the card still approved.
 #
-# layouts: the curated layouts, Solid, Dock and Column, picked as Settings saves it, each at 1280x720 and
+# layouts: first, with location on, Broady must save a position sent to it, and gets the time to fetch the weather
+# there; the run logs whether that came. Location goes off again, and Home must start from the saved position in
+# every picture below, so the car is on the map.
+#
+# Then the curated layouts, Solid, Dock and Column, picked as Settings saves it, each at 1280x720 and
 # 1024x600 with the navigation bar hidden and at 1280x720 with it, a 1280x672 window, by day and at
 # 1280x720 by night too, with All Apps; Solid and Dock also by night at 1024x600: Home must log the
 # layout it used and its variant, and no two controls may partly overlap or leave the screen
@@ -90,7 +94,9 @@
 #
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
-# the pictures; only the Auto theme, map and boot checks switch it on, and back off after.
+# the pictures; only the start of the layouts part and the Auto theme, map and boot checks switch
+# it on, and back off after. The layouts part's pictures show the weather saved at its start, which
+# is real, so it differs from run to run.
 # The clock and date still follow the time the screenshot is taken.
 set -euo pipefail
 

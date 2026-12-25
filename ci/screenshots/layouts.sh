@@ -1,5 +1,43 @@
 # Part of ci/screenshots.sh, which sets the emulator up, has the helpers and sources this file. Its header lists the checks.
 
+# ---------- a saved position and its weather ----------
+log "a position and its weather, saved for the pictures"
+FIX_LAT=1.0001
+FIX_LON=10.0
+SAVED_FIX="position: the fix saved before this start"
+send_fix() {
+    retry adb emu geo fix "$FIX_LON" "$FIX_LAT" 40 8 0 >/dev/null || fail "adb emu geo fix $FIX_LON $FIX_LAT failed"
+}
+saved_there() { # saved_there <fix|weather>: Broady's file of that name was saved for the position sent
+    local xml
+    xml=$(adb shell cat "$(dirname "$PREFS")/$1.xml" 2>/dev/null) || return 1
+    python3 - "$FIX_LAT" "$FIX_LON" "$xml" <<'PY'
+import re, struct, sys
+saved = dict(re.findall(r'name="(lat|lon)" value="(-?\d+)"', sys.argv[3]))
+there = [abs(struct.unpack("<d", struct.pack("<q", int(saved.get(k, 0))))[0] - float(v)) < 0.001
+         for k, v in zip(("lat", "lon"), sys.argv[1:3])]
+sys.exit(not all(there))
+PY
+}
+send_fix
+retry adb shell settings put secure location_mode 3
+[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
+deadline=$((SECONDS + 45))
+open_app
+check_alive
+until { saved_there fix && saved_there weather; } || [ "$SECONDS" -ge "$deadline" ]; do
+    send_fix
+    sleep 1
+done
+saved_there fix || fail "Broady did not save the position sent within 45 s"
+if saved_there weather; then
+    log "the weather for the position came, and the pictures show it"
+else
+    log "the weather for the position did not come within 45 s, so the pictures show none"
+fi
+retry adb shell settings put secure location_mode 0
+[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
+
 # ---------- the curated layouts at the plan's sizes ----------
 # Each curated layout is picked, as a tap in Settings saves it, and Home opens on screens of
 # 1280x720 and 1024x600 with the navigation bar hidden, so the window is the whole screen
@@ -28,6 +66,7 @@ layout_shot() {
     for line in "$@"; do
         logged "$line" || { since_mark Broady:I | grep -F layout >&2 || true; fail "$name: Home did not log '$line'"; }
     done
+    logged "$SAVED_FIX" || fail "$name: Home did not start from the saved position"
     check_home_sizes
     if [ "$shortcuts" = yes ]; then
         on_screen shortcuts_title || fail "$name: the shortcuts card is not on Home"
@@ -164,6 +203,7 @@ nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
         fi
         sleep 2
     done
+    logged "$SAVED_FIX" || fail "nav-$1: Home did not start from the saved position"
     check_home_sizes
     check_alive
     screencap "$file"
