@@ -72,6 +72,23 @@ public class FetchTest {
         refused(() -> Fetch.read(new ByteArrayInputStream(new byte[MAX + 1]), -1, MAX, System.nanoTime() + 15_000_000_000L));
     }
 
+    @Test public void theStreamIsClosedWhetherItIsReadOrRefused() throws IOException {
+        AtomicInteger closed = new AtomicInteger();
+        class Counted extends ByteArrayInputStream {
+            Counted(int size) {
+                super(new byte[size]);
+            }
+
+            @Override public void close() {
+                closed.incrementAndGet();
+            }
+        }
+        Fetch.read(new Counted(MAX), MAX, MAX, System.nanoTime() + 15_000_000_000L);
+        assertEquals(1, closed.get());
+        refused(() -> Fetch.read(new Counted(MAX + 1), -1, MAX, System.nanoTime() + 15_000_000_000L));
+        assertEquals(2, closed.get());
+    }
+
     @Test(timeout = 20_000) public void aReplyThatDripsIsGivenUpWhenItsTimeIsOver() {
         InputStream drip = new InputStream() {
             @Override public int read() {

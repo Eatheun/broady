@@ -15,7 +15,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -220,27 +219,27 @@ public final class Tiles {
             try {
                 File own = ctx.getExternalFilesDir(null);
                 return own == null ? null : decode(read(new File(own, at), MAX_LOCAL));
-            } catch (IOException | RuntimeException e) {
+            } catch (Exception e) {
                 return null;
             }
         }
         File f = new File(dir, key.replace('/', '_') + ".png");
-        boolean fresh = f.exists() && TilesCache.fresh(f.lastModified(), System.currentTimeMillis());
-        if (fresh || (f.exists() && !online())) {
+        if (TilesCache.fresh(f.lastModified(), System.currentTimeMillis())) {
             Bitmap b = saved(f);
             if (b != null) return b;
         }
-        if (!online()) return null;
-        try {
-            byte[] data = Fetch.get(at, AGENT, 8000, MAX_WEB);
-            if (!TileImage.whole(data)) throw new IOException("cut off");
-            Bitmap b = decode(data);
-            if (b == null) return null;
-            save(f, data);
-            return b;
-        } catch (Exception e) {
-            return saved(f);
+        if (online()) {
+            try {
+                byte[] data = Fetch.get(at, AGENT, 8000, MAX_WEB);
+                if (TileImage.whole(data)) {
+                    Bitmap b = decode(data);
+                    if (b != null) save(f, data);
+                    return b;
+                }
+            } catch (Exception ignored) { }
         }
+        // Offline, or the download failed or was cut off: an old tile is better than none.
+        return saved(f);
     }
 
     /** A tile from the disk cache, or null when it is not there or was cut off while it was written. */
@@ -254,9 +253,7 @@ public final class Tiles {
     }
 
     private static byte[] read(File f, int max) throws IOException {
-        try (InputStream in = new FileInputStream(f)) {
-            return Fetch.read(in, f.length(), max, System.nanoTime() + Fetch.TOTAL_MS * 1_000_000L);
-        }
+        return Fetch.read(new FileInputStream(f), f.length(), max, System.nanoTime() + Fetch.TOTAL_MS * 1_000_000L);
     }
 
     /** The picture, at most {@link TileImage#SIDE} a side, or null when it is none or too large to unpack. */
