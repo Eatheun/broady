@@ -132,6 +132,10 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         if (session.record(n)) showRecord();
     }
 
+    @Override public void keep() {
+        session.keep();
+    }
+
     private void showRecord() {
         // The balls stand there on a thin panel.
         boolean up = record() > 0 && !(thin && balls != null);

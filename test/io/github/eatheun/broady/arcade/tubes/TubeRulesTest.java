@@ -150,6 +150,9 @@ public class TubeRulesTest {
         assertNull(TubeRules.read("3"));
         assertNull("a layer is missing", TubeRules.read("3,00001111222233.........."));
         assertNull("a layer hangs over an empty one", TubeRules.read("3,0.001111222233330......."));
+        assertNull("a layer hangs over an empty one, and the count of layers is right",
+                TubeRules.read("3,3111332022010032.....011"));
+        assertNull("five layers of one colour and three of another", TubeRules.read("3,0123012301230120........"));
         assertNull("a solved one is over", TubeRules.read("3,0000111122223333........"));
     }
 }

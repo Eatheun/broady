@@ -17,6 +17,9 @@
 #     letting go      leaving a game for its list, for Home, for All Apps and for another app
 #                     must each log that the game was let go and leave no view of the arcade in
 #                     the window; the game must wait in the list, and come back up with Broady
+#     the power goes  Broady killed in the middle of each game: the move or the brick, and the new
+#                     record, must be on the disk and come back, with a picture of Gem Swap before
+#                     and after
 #     standing still  a game in which nothing moves draws no frame, nor does Settings after a
 #                     ball was left flying
 #     next turn       with ci/simapp navigating, a picture of a game with the turn beside it
@@ -348,6 +351,48 @@ start_app true
 wait_for logged "arcade: opened breakout" || fail "the game did not come back up with Broady"
 sleep 1
 shot back
+
+# A head unit goes off with the engine: nobody leaves the game, and Broady gets no word of it. SIGKILL does the same to
+# the process. Each record starts where the game does, so the first move or brick beats it; that of Liquid Tubes counts
+# solved puzzles, and a pour leaves it.
+log "the power goes in the middle of a game"
+on_disk() { # on_disk <game> <value|record>
+    retry adb shell cat "$DATA/arcade.xml" | sed -n "s/.*name=\"$1\\.$2\" value=\"\\([0-9]*\\)\".*/\\1/p"
+}
+power_goes() { # power_goes <game> <number it starts with> <game as it is saved>
+    local pid value record
+    retry adb shell am force-stop "$PKG" || fail "could not stop Broady"
+    write_prefs arcade.xml "<string name=\"$1.kept\">$3</string>" "<int name=\"$1.value\" value=\"$2\" />" \
+        "<int name=\"$1.record\" value=\"$2\" />"
+    open_app
+    tap "$(label nav_arcade)"
+    sleep 1
+    open_game "$1"
+    case $1 in
+        match3) tap_field match3 451 500; tap_field match3 551 500; sleep 3; shot power-before ;;
+        # Under a whole wall the ball meets a brick at once, and that is written down 2 s later or when the ball is lost.
+        breakout) tap_field breakout 300 900; sleep 5 ;;
+        tubes) tap_field tubes 90 500; tap_field tubes 750 500; sleep 2 ;;
+    esac
+    pid=$(pid_now)
+    [ -n "$pid" ] || fail "Broady is not running"
+    retry adb shell kill -9 "$pid" || fail "could not kill Broady"
+    value=$(on_disk "$1" value) record=$(on_disk "$1" record)
+    echo "$1 started at $2; on the disk after the kill: $value, record $record"
+    [ "${value:-0}" -gt "$2" ] || fail "$1 lost what was played when the power went"
+    [ "$1" = tubes ] || [ "${record:-0}" -ge "$value" ] || fail "$1 lost its new record when the power went"
+}
+power_goes breakout 230 "230,2,0,$(printf '1%.0s' $(seq 50))"
+power_goes tubes 9 9,13222000333.111.2...0...
+power_goes match3 1240 "$WIDE_BOARD"
+score=$(python3 -c 'import sys; print(format(int(sys.argv[1]), ","))' "$(on_disk match3 value)")
+retry adb shell am force-stop "$PKG" || fail "could not stop Broady"
+open_app
+tap "$(label nav_arcade)"
+sleep 1
+open_game match3
+on_screen "$score" || fail "Gem Swap does not carry on with the score it had when the power went"
+shot power-after
 
 log "standing still"
 tap "$(label arcade_all)"

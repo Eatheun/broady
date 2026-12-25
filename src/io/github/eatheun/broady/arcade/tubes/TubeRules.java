@@ -131,9 +131,13 @@ final class TubeRules {
         String[] part = text.split(",");
         TubeRules t = new TubeRules(part[1]);
         t.pours = Integer.parseInt(part[0]);
-        int layers = 0;
-        for (int i = 0; i < TUBES; i++) layers += t.count(i);
-        // A layer over an empty one is not counted, so a tube with a hole in it shows here.
-        return layers == COLOURS * LAYERS && !t.solved() ? t : null;
+        // Each colour fills one tube, or it could never be solved.
+        int[] layers = new int[COLOURS];
+        for (char c : t.layer) if (c != EMPTY) layers[c - '0']++;
+        for (int n : layers) if (n != LAYERS) return null;
+        // count() stops at the first empty layer, so one that hangs over it is missing here.
+        int stand = 0;
+        for (int i = 0; i < TUBES; i++) stand += t.count(i);
+        return stand == COLOURS * LAYERS && !t.solved() ? t : null;
     }
 }

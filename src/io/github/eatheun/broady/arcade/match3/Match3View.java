@@ -114,6 +114,7 @@ final class Match3View extends GameView {
             } else {
                 if (!board.hasMove()) board.shuffle(rnd);
                 begin(REST);
+                table.keep();
             }
         }
     }

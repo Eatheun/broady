@@ -17,6 +17,7 @@ import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -141,34 +142,46 @@ public final class LocalAdb {
         }
     }
 
-    /** Broady's own 2048-bit RSA key, created once and then kept in the app's storage. */
     private static synchronized KeyPair key(File dir) {
         if (key != null) return key;
-        File f = new File(dir, "adbkey");
         try {
-            KeyFactory kf = KeyFactory.getInstance("RSA");
-            if (f.exists()) {
-                byte[] enc = new byte[(int) f.length()];
-                try (DataInputStream i = new DataInputStream(new FileInputStream(f))) {
-                    i.readFully(enc);
-                }
-                RSAPrivateCrtKey priv = (RSAPrivateCrtKey) kf.generatePrivate(new PKCS8EncodedKeySpec(enc));
-                key = new KeyPair(kf.generatePublic(new RSAPublicKeySpec(priv.getModulus(), priv.getPublicExponent())), priv);
-            } else {
-                KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
-                g.initialize(2048);
-                KeyPair k = g.generateKeyPair();
-                File tmp = new File(dir, "adbkey.tmp");
-                try (FileOutputStream o = new FileOutputStream(tmp)) {
-                    o.write(k.getPrivate().getEncoded());
-                }
-                if (!tmp.renameTo(f)) throw new IOException("adbkey was not saved");
-                key = k;
-            }
+            key = load(dir);
         } catch (Exception e) {
             android.util.Log.w("Broady", "adbkey", e);
         }
         return key;
+    }
+
+    /**
+     * Broady's own 2048-bit RSA key, created once and then kept in {@code dir}. One that is damaged, such as cut short
+     * by a power cut, never reads again, so a new one takes its place and Android asks once more whether to allow it.
+     */
+    static KeyPair load(File dir) throws IOException, GeneralSecurityException {
+        File f = new File(dir, "adbkey");
+        if (f.exists()) {
+            byte[] enc = new byte[(int) f.length()];
+            try (DataInputStream i = new DataInputStream(new FileInputStream(f))) {
+                i.readFully(enc);
+            }
+            try {
+                KeyFactory kf = KeyFactory.getInstance("RSA");
+                RSAPrivateCrtKey priv = (RSAPrivateCrtKey) kf.generatePrivate(new PKCS8EncodedKeySpec(enc));
+                return new KeyPair(kf.generatePublic(new RSAPublicKeySpec(priv.getModulus(), priv.getPublicExponent())), priv);
+            } catch (GeneralSecurityException | RuntimeException damaged) {
+                // Make a new one.
+            }
+        }
+        KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
+        g.initialize(2048);
+        KeyPair k = g.generateKeyPair();
+        File tmp = new File(dir, "adbkey.tmp");
+        try (FileOutputStream o = new FileOutputStream(tmp)) {
+            o.write(k.getPrivate().getEncoded());
+            // On the disk before it gets its name, or a power cut could leave the name with half a key.
+            o.getFD().sync();
+        }
+        if (!tmp.renameTo(f)) throw new IOException("adbkey was not saved");
+        return k;
     }
 
     /** PKCS#1 v1.5 over the 20 byte token that adbd treats as a SHA-1 hash. */

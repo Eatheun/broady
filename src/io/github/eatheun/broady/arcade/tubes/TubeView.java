@@ -46,6 +46,7 @@ final class TubeView extends GameView {
     void undo() {
         rules.undo();
         show();
+        table.keep();
     }
 
     private void show() {
@@ -65,6 +66,7 @@ final class TubeView extends GameView {
         if (picked >= 0 && rules.pour(picked, tube)) {
             if (rules.solved()) table.record(table.record() + 1);
             show();
+            table.keep();
             return;
         }
         picked = tube == picked || rules.count(tube) == 0 ? -1 : tube;
