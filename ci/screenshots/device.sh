@@ -243,6 +243,25 @@ frames=$(map_frames)
 log "parked: 0 map frames for 16 fixes under a pixel apart; $frames after a move of about 11 m"
 check_alive
 
+# Tiles of 512 px, as many providers offer, with the same picture. They must look as the 256 px ones did,
+# with no holes, and leave the parked map as quiet: when they did not all fit in memory, each one loaded
+# pushed out another and the map drew for ever.
+log "the same map with 512 px tiles"
+python3 "$HERE/maptiles.py" "$TMP/large/tiles" "$TILE_LAT" "$TILE_LON" 512 || fail "could not draw the 512 px tiles"
+retry adb push "$TMP/large/tiles" "$LOOK/" >/dev/null || fail "could not put the 512 px tiles in Broady's folder"
+apply_prefs lang=en theme=dark
+open_app
+check_alive
+fixes_at "$TILE_LAT" 8
+mark_log
+fixes_at "$TILE_LAT" 10
+shot home-map-tiles-512 shortcuts_title
+frames=$(map_frames)
+[ "$frames" = 0 ] || fail "the parked map drew $frames frames with 512 px tiles"
+python3 "$HERE/samepng.py" "$SHOTS/home-map-tiles-dark.png" "$SHOTS/home-map-tiles-512.png" 100 ||
+    fail "the map does not look the same with 512 px tiles"
+check_alive
+
 # The emulator repeats the last fix each second until location is switched off. The last number of a fix acts as metres
 # a second here: with 28 the speedometer was measured to show 63 mph, about 100 km/h, on CI's emulator.
 drive_at() { # drive_at <latitude> <metres a second> <seconds>

@@ -72,8 +72,9 @@
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
 # Broady's folder and named in tiles.json (ci/maptiles.py): they must show, muted in the
 # theme's colours, by day and by night, and the map must draw no frame for a parked car's
-# fixes, which move it by under a pixel, and draw again for a move of a few pixels. A speed that is lost while
-# driving must not look like standing still, and the map must go on behind a small window that pauses Broady.
+# fixes, which move it by under a pixel, and draw again for a move of a few pixels. With tiles of 512 px and the
+# same picture Home must look the same, and the parked map must draw no frame. A speed that is lost while driving
+# must not look like standing still, and the map must go on behind a small window that pauses Broady.
 #
 # Then ci/simapp takes the steps players and navigation apps take, with Broady in front throughout: a second player
 # that starts must take the card from a paused one, skipping a track must look like playing, a blank title must
