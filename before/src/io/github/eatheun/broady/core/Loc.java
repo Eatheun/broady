@@ -16,11 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * GPS for the speedometer, the map, the weather, the Auto theme and search in All Apps. Only active while Broady is in
- * front (see HomeActivity.onResume/onPause). The last fix is saved on the unit, in Broady's private data, so the next
- * start has a position before GPS has one, or with GPS off; {@link MapRules#saveDue} says when, and going to the
- * background saves it too. The saved fix is used only while location is allowed, and is never a speed; its provider is
- * {@link #SAVED}, and the weather does not use it.
+ * GPS for the speedometer, the map, the weather, the Auto theme and search in All Apps. Only active while Broady is on
+ * screen, also behind a small window (see HomeActivity.onStart/onStop). The last fix is saved on the unit, in Broady's
+ * private data, so the next start has a position before GPS has one, or with GPS off; {@link MapRules#saveDue} says
+ * when, and going to the background saves it too. The saved fix is used only while location is allowed, and is never a
+ * speed; its provider is {@link #SAVED}, and the weather does not use it.
  */
 public final class Loc implements LocationListener {
     public interface Listener {
@@ -37,6 +37,8 @@ public final class Loc implements LocationListener {
     private final List<Listener> listeners = new ArrayList<>();
     private Location last;
     private boolean running;
+    /** Who started it last: a Home that is replaced stops only after the new one has started, and must not end its GPS. */
+    private Object owner;
     /** The fix saved last, or read at start; and when it was saved in this run (elapsed ms), 0 before the first save. */
     private Location saved;
     private long savedAt;
@@ -71,6 +73,16 @@ public final class Loc implements LocationListener {
                 .putLong("lon", Double.doubleToRawLongBits(l.getLongitude())).putLong("time", l.getTime()).apply();
     }
 
+    /** Whether {@code l} is a fix from this run, not none and not the one saved before it. */
+    static boolean live(Location l) {
+        return l != null && !SAVED.equals(l.getProvider());
+    }
+
+    /** Whether there is a position from this run. */
+    public boolean live() {
+        return live(last);
+    }
+
     public static boolean allowed(Context c) {
         return c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -90,7 +102,8 @@ public final class Loc implements LocationListener {
     }
 
     @SuppressWarnings("MissingPermission")
-    public void start() {
+    public void start(Object by) {
+        owner = by;
         if (running || lm == null || !allowed(ctx)) return;
         running = true;
         List<String> all = lm.getAllProviders();
@@ -111,7 +124,9 @@ public final class Loc implements LocationListener {
         if (last != null) dispatch();
     }
 
-    public void stop() {
+    public void stop(Object by) {
+        if (owner != by) return;
+        owner = null;
         if (!running) return;
         running = false;
         try {
@@ -120,10 +135,10 @@ public final class Loc implements LocationListener {
         if (last != null && last != saved) save(last);
     }
 
-    /** Speed from the last GPS fix; 0 when there is no fix yet or the fix is more than 4 seconds old. */
+    /** Speed from the last GPS fix; {@link GpsSpeed#UNKNOWN} with no fix yet or one more than 4 seconds old. */
     public int speedKmh() {
         Location l = last;
-        if (l == null) return 0;
+        if (l == null) return GpsSpeed.UNKNOWN;
         boolean gps = LocationManager.GPS_PROVIDER.equals(l.getProvider());
         return GpsSpeed.kmh(l.hasSpeed(), gps, ageMs(l), l.getSpeed());
     }
@@ -140,7 +155,7 @@ public final class Loc implements LocationListener {
     }
 
     @Override public void onLocationChanged(Location l) {
-        // A network fix does not override a still recent GPS fix (so the speedometer never drops to 0 for a moment).
+        // A network fix does not override a still recent GPS fix (so the speedometer never loses the speed for a moment).
         boolean gps = LocationManager.GPS_PROVIDER.equals(l.getProvider());
         if (!gps && last != null && LocationManager.GPS_PROVIDER.equals(last.getProvider()) && ageMs(last) < 10_000) return;
         last = l;

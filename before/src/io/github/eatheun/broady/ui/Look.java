@@ -3,7 +3,6 @@ package io.github.eatheun.broady.ui;
 import android.content.Context;
 import android.util.Log;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -25,7 +24,7 @@ import io.github.eatheun.broady.core.TileSource;
  * there is only one system: the same format and the same reader whichever copy is used. A user may put their own
  * {@code theme.css} or {@code layout.json} in Broady's own folder on the unit, and that file is used instead.
  *
- * <p>A user's theme that is damaged, or that names a rule this app does not know, is dropped and the built-in copy is
+ * <p>A user's theme that is damaged, too big, or that names a rule this app does not know, is dropped and the built-in copy is
  * used, and a line saying so is written to the log each time. The built-in theme is the only definition of the look, so
  * it must read; ThemeFileTest checks that it does, and {@link #theme(Context)} throws if it ever does not.
  *
@@ -56,6 +55,8 @@ public final class Look {
     public static final String[] CURATED = {"solid", "dock", "column"};
     private static final int[] CURATED_RAW = {R.raw.solid, R.raw.dock, R.raw.column};
     private static final String FALLBACK = "column";
+    /** The most bytes of the user's theme.css and tiles.json. The built-in theme is about 5 KB. */
+    private static final int MAX_BYTES = 256 * 1024;
 
     private static ThemeFile theme;
     private static LayoutFile layout;
@@ -217,7 +218,12 @@ public final class Look {
         ThemeFile shipped = ThemeFile.parse(builtIn(c, R.raw.theme));
         if (shipped == null) throw new IllegalStateException("the built-in " + THEME_NAME + " does not read");
         ThemeFile t = ThemeFile.parse(user(c, THEME_NAME), shipped);
-        if (t != null) return t;
+        if (t != null) {
+            for (String rule : t.outOfRange) {
+                Log.w(TAG, THEME_NAME + ": " + rule + " is out of its range; the built-in value is used instead");
+            }
+            return t;
+        }
         if (userExists(c, THEME_NAME)) dropped(THEME_NAME);
         return shipped;
     }
@@ -285,8 +291,12 @@ public final class Look {
         try {
             in = new FileInputStream(f);
             // A layout of 16 KB or more is refused unread: one byte past the limit is enough for LayoutFile to say so.
-            return new UserFile(true, read(in, LayoutFile.OWN.equals(name) || LayoutFile.inFolder(name)
-                    ? LayoutFile.MAX_BYTES + 1 : Integer.MAX_VALUE));
+            if (LayoutFile.OWN.equals(name) || LayoutFile.inFolder(name)) {
+                return new UserFile(true, TextFile.start(in, LayoutFile.MAX_BYTES + 1));
+            }
+            String text = TextFile.read(in, MAX_BYTES);
+            if (text == null) Log.w(TAG, name + " is over 256 KB");
+            return new UserFile(true, text);
         } catch (IOException | RuntimeException e) {
             return new UserFile(true, null);
         } finally {
@@ -299,23 +309,9 @@ public final class Look {
         InputStream in = null;
         try {
             in = c.getResources().openRawResource(res);
-            return read(in, Integer.MAX_VALUE);
+            return TextFile.start(in, Integer.MAX_VALUE);
         } catch (IOException | RuntimeException e) {
             return null;
-        } finally {
-            close(in);
-        }
-    }
-
-    /** Up to {@code max} bytes of a file, as UTF-8 without a byte-order mark. */
-    private static String read(InputStream in, int max) throws IOException {
-        try {
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            int n;
-            while (b.size() < max && (n = in.read(buf, 0, Math.min(buf.length, max - b.size()))) > 0) b.write(buf, 0, n);
-            String s = new String(b.toByteArray(), "UTF-8");
-            return s.startsWith("\uFEFF") ? s.substring(1) : s;
         } finally {
             close(in);
         }

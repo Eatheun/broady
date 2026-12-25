@@ -9,31 +9,56 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import org.json.JSONObject;
 
 /**
  * Current weather from Open-Meteo (free, no API key) and the city name from the Geocoder. Refreshed at most every
- * 30 minutes or when moving more than 10 km; the last result is kept so it shows immediately after the head unit starts.
+ * 30 minutes or when moving more than 10 km; the last result is kept so it shows immediately after the head unit starts,
+ * until it is {@link #MAX_AGE} old.
  */
 public final class Weather {
     public static final int NONE = -1, SUN = 0, PARTLY = 1, CLOUD = 2, FOG = 3, RAIN = 4, STORM = 5, SNOW = 6;
-    public static final int NO_TEMP = Integer.MIN_VALUE;
+    /** Weather older than this is no longer the weather now, so nothing shows it. */
+    static final long MAX_AGE = 3 * 60 * 60_000L;
+    /** The time a whole request gets, the city name with it, however slowly the answers come in. */
+    private static final int LIMIT = 20_000;
+    /** A reply is well under 1 KB; one larger than this is not the weather. */
+    private static final int MAX_BYTES = 64 << 10;
 
-    public static String city;
-    public static int temp = NO_TEMP;
-    public static int code = -1;
-    public static boolean day = true;
+    /** One answer: the weather at one place at one time, with the name of that place, or null when it has none. */
+    public static final class Result {
+        public final String city;
+        public final int temp, code;
+        public final boolean day;
+        final long at;
+        final double lat, lon;
 
-    private static long at, lastTry;
-    private static double lat = Double.NaN, lon = Double.NaN;
+        Result(String city, int temp, int code, boolean day, long at, double lat, double lon) {
+            this.city = city;
+            this.temp = temp;
+            this.code = code;
+            this.day = day;
+            this.at = at;
+            this.lat = lat;
+            this.lon = lon;
+        }
+    }
+
+    /** The last answer, of any age; volatile because a custom card reads it off the main thread. */
+    private static volatile Result last;
+    private static final List<Runnable> listeners = new ArrayList<>();
+    private static long lastTry;
     private static boolean busy, loaded;
+    /** The last lookup of a city name, which may still run. */
+    private static FutureTask<String> naming;
 
     private Weather() { }
 
@@ -45,74 +70,115 @@ public final class Weather {
         if (loaded) return;
         loaded = true;
         SharedPreferences p = prefs(c);
-        city = p.getString("city", null);
-        temp = p.getInt("temp", NO_TEMP);
-        code = p.getInt("code", -1);
-        day = p.getBoolean("day", true);
-        at = p.getLong("at", 0);
-        lat = Double.longBitsToDouble(p.getLong("lat", Double.doubleToLongBits(Double.NaN)));
-        lon = Double.longBitsToDouble(p.getLong("lon", Double.doubleToLongBits(Double.NaN)));
+        long at = p.getLong("at", 0);
+        if (at == 0) return;
+        last = new Result(p.getString("city", null), p.getInt("temp", 0), p.getInt("code", -1), p.getBoolean("day", true), at,
+                Double.longBitsToDouble(p.getLong("lat", 0)), Double.longBitsToDouble(p.getLong("lon", 0)));
+    }
+
+    /** The weather to show, or null when there is none or it is too old. */
+    public static Result now() {
+        return at(System.currentTimeMillis());
+    }
+
+    /** {@link #now} at a given time. A result from well ahead of the clock has no known age, so it counts as too old. */
+    static Result at(long now) {
+        Result r = last;
+        return r != null && Math.abs(now - r.at) < MAX_AGE ? r : null;
+    }
+
+    /** {@code l} runs on the UI thread each time a request ends, whichever place on screen asked for it. */
+    public static void add(Runnable l) {
+        listeners.add(l);
+    }
+
+    public static void remove(Runnable l) {
+        listeners.remove(l);
     }
 
     /**
-     * {@code lang} is the language for the city name; {@code done} runs on the UI thread when there is something new. Only
-     * a live fix is sent: the one {@link Loc} saved before this start is not.
+     * Ask for the weather at {@code l} if it is due; {@code lang} is the language for the city name. Only a live fix is
+     * sent: the one {@link Loc} saved before this start is not.
      */
-    public static void update(Context c, Location l, final Locale lang, final Runnable done) {
+    public static void update(Context c, Location l, final Locale lang) {
         load(c);
-        if (busy || l == null || Loc.SAVED.equals(l.getProvider())) return;
+        if (busy || !Loc.live(l)) return;
         long now = System.currentTimeMillis();
-        final boolean moved = Double.isNaN(lat) || distance(l) > 10_000;
-        boolean fresh = at > 0 && at <= now && now - at < 30 * 60_000L;
-        if (!moved && fresh) return;
-        // Limit the attempts: 5 minutes when not moving (for example when there is no internet), 1 minute once the city has changed.
-        long gap = moved ? 60_000L : 5 * 60_000L;
-        if (lastTry > 0 && Math.abs(now - lastTry) < gap) return;
+        boolean moved = last == null || distance(l) > 10_000;
+        if (!due(now, moved, lastTry)) return;
         lastTry = now;
         busy = true;
         final Context app = c.getApplicationContext();
         final double la = l.getLatitude(), lo = l.getLongitude();
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
-            final String name = geocode(app, lang, la, lo);
-            int t = NO_TEMP, cd = -1;
-            boolean d = true, ok = false;
+            Result r = null;
+            long start = System.nanoTime();
             try {
                 String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
                         + "&current=temperature_2m,weather_code,is_day&timezone=auto", la, lo);
-                JSONObject cur = new JSONObject(get(url)).getJSONObject("current");
-                t = (int) Math.round(cur.getDouble("temperature_2m"));
-                cd = cur.getInt("weather_code");
-                d = cur.optInt("is_day", 1) == 1;
-                ok = true;
+                JSONObject cur = new JSONObject(get(url, LIMIT)).getJSONObject("current");
+                int temp = (int) Math.round(cur.getDouble("temperature_2m")), code = cur.getInt("weather_code");
+                long left = LIMIT - (System.nanoTime() - start) / 1_000_000;
+                r = new Result(name(() -> geocode(app, lang, la, lo), left), temp, code, cur.optInt("is_day", 1) == 1,
+                        System.currentTimeMillis(), la, lo);
             } catch (Exception ignored) { }
-            final int ft = t, fc = cd;
-            final boolean fd = d, fok = ok;
+            final Result got = r;
             main.post(() -> {
                 busy = false;
-                // The old city name must not stay attached to weather for a new location.
-                if (name != null) city = name;
-                else if (moved && fok) city = null;
-                if (fok) {
-                    temp = ft;
-                    code = fc;
-                    day = fd;
-                    at = System.currentTimeMillis();
-                    lat = la;
-                    lon = lo;
-                }
-                prefs(app).edit().putString("city", city).putInt("temp", temp).putInt("code", code)
-                        .putBoolean("day", day).putLong("at", at)
-                        .putLong("lat", Double.doubleToLongBits(lat)).putLong("lon", Double.doubleToLongBits(lon)).apply();
-                done.run();
+                if (ended(got)) save(app);
             });
         }, "weather").start();
     }
 
+    /**
+     * Whether a request may start at {@code now}, when the last one started at {@code tried}, or 0 for none. Weather under
+     * 30 minutes old is asked for again only once the car has {@code moved} to another city. Attempts, for example with no
+     * internet, are 5 minutes apart, or 1 minute after such a move or while there is no weather to show.
+     */
+    static boolean due(long now, boolean moved, long tried) {
+        boolean fresh = last != null && last.at <= now && now - last.at < 30 * 60_000L;
+        if (!moved && fresh) return false;
+        long gap = moved || at(now) == null ? 60_000L : 5 * 60_000L;
+        return tried == 0 || Math.abs(now - tried) >= gap;
+    }
+
+    /**
+     * A request ended with {@code got}, or null when it failed. The name and the weather of a place change only together,
+     * so a failure changes nothing, and a result without a name shows none. Returns whether there is something new to save.
+     */
+    static boolean ended(Result got) {
+        if (got != null) last = got;
+        for (Runnable l : new ArrayList<>(listeners)) l.run();
+        return got != null;
+    }
+
+    private static void save(Context c) {
+        Result r = last;
+        prefs(c).edit().putString("city", r.city).putInt("temp", r.temp).putInt("code", r.code).putBoolean("day", r.day)
+                .putLong("at", r.at).putLong("lat", Double.doubleToLongBits(r.lat))
+                .putLong("lon", Double.doubleToLongBits(r.lon)).apply();
+    }
+
     private static float distance(Location l) {
         float[] r = new float[1];
-        Location.distanceBetween(lat, lon, l.getLatitude(), l.getLongitude(), r);
+        Location.distanceBetween(last.lat, last.lon, l.getLatitude(), l.getLongitude(), r);
         return r[0];
+    }
+
+    /**
+     * The name {@code lookup} finds, or null when it fails or takes longer than {@code ms}. Android cannot stop a lookup
+     * that hangs, so while one still runs no other starts, and there is no name.
+     */
+    static String name(Callable<String> lookup, long ms) {
+        if (naming != null && !naming.isDone()) return null;
+        naming = new FutureTask<>(lookup);
+        new Thread(naming, "weather city").start();
+        try {
+            return naming.get(ms, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static String geocode(Context c, Locale lang, double la, double lo) {
@@ -131,23 +197,13 @@ public final class Weather {
         }
     }
 
-    private static String get(String url) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-        con.setConnectTimeout(10_000);
-        con.setReadTimeout(10_000);
-        try (InputStream in = con.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            return out.toString("UTF-8");
-        } finally {
-            con.disconnect();
-        }
+    /** The reply from {@code url}, which must be complete {@code limit} ms from now. */
+    static String get(String url, int limit) throws IOException {
+        return new String(Fetch.get(url, null, limit / 2, MAX_BYTES, System.nanoTime() + limit * 1_000_000L), "UTF-8");
     }
 
     /** WMO weather code to icon shape. */
-    public static int kind() {
-        int c = code;
+    public static int kind(int c) {
         if (c < 0) return NONE;
         if (c <= 1) return SUN;
         if (c == 2) return PARTLY;
@@ -160,8 +216,7 @@ public final class Weather {
     }
 
     /** WMO weather code to a stable key; the interface turns the key into a translated string. */
-    public static String descKey() {
-        int c = code;
+    public static String descKey(int c) {
         if (c < 0) return null;
         if (c == 0) return "clear";
         if (c == 1) return "clear";

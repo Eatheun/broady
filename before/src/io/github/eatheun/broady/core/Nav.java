@@ -30,8 +30,9 @@ public final class Nav {
     }
 
     /** True when the instruction now held is already this one, so a repost needs no redraw. */
-    public static boolean unchanged(String p, String s, String f) {
-        return active && NotifText.same(primary, p) && NotifText.same(secondary, s) && NotifText.same(footer, f);
+    public static boolean unchanged(String p, String s, String f, Bitmap i) {
+        return active && NotifText.same(primary, p) && NotifText.same(secondary, s) && NotifText.same(footer, f)
+                && (icon == i || icon != null && i != null && icon.sameAs(i));
     }
 
     public static void set(String p, String s, String f, Bitmap i, PendingIntent o) {

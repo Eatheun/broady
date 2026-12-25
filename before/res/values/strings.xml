@@ -97,6 +97,7 @@
     <!-- Home screen: clock and weather -->
     <string name="weather_city">Weather</string>
     <string name="weather_waiting_gps">No GPS</string>
+    <string name="weather_none">No weather</string>
     <string name="weather_allow_location">Location off</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_partly">Light cloud</string>
@@ -232,6 +233,8 @@
     <string name="card_sys_allow">Allow system commands</string>
     <string name="card_broken">%1$s is broken at line %2$d. The last working version is still shown.</string>
     <string name="card_broken_hidden">%1$s is broken at line %2$d. The card is not shown.</string>
+    <string name="card_too_big">%1$s is over %2$s. The last working version is still shown.</string>
+    <string name="card_too_big_hidden">%1$s is over %2$s. The card is not shown.</string>
     <string name="card_stopped">%1$s stopped responding and was taken off Home. It comes back when its files change.</string>
     <string name="card_denied">This card is not allowed. Tap here to be asked again.</string>
     <string name="card_perm_speed">Read the speed</string>

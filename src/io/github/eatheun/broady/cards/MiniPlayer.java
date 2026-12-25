@@ -44,7 +44,8 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
     }
 
     private void show() {
-        Media m = Media.get(getContext());
+        Context c = getContext();
+        Media m = Media.get(c);
         Bitmap b = m.has() ? m.art() : null;
         if (b != null) {
             art.setImageTintList(null);
@@ -55,10 +56,11 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
         } else {
             MediaCard.placeholderArt(art, 18);
         }
-        String t = m.has() ? m.title() : null, a = m.has() ? m.artist() : null;
-        Ui.textIn(title, t != null ? t : getContext().getString(R.string.media_nothing_playing), 24, TEXT_W);
-        Ui.textIn(artist, a != null ? a : m.has() ? "" : getContext().getString(R.string.media_tap_to_open), 24, TEXT_W);
-        setContentDescription(Ui.spoken(title.getText(), artist.getText(), getContext().getString(R.string.cd_open_player)));
+        String a = m.has() ? m.artist() : null;
+        Ui.textIn(title, m.has() ? MediaCard.track(c, m, Apps.get(c).find(m.pkg())) : c.getString(R.string.media_nothing_playing),
+                24, TEXT_W);
+        Ui.textIn(artist, a != null ? a : m.has() ? "" : c.getString(R.string.media_tap_to_open), 24, TEXT_W);
+        setContentDescription(Ui.spoken(title.getText(), artist.getText(), c.getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
     }
 

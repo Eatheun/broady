@@ -51,8 +51,8 @@ public final class CustomCards {
     private static volatile boolean developerMode;
     /** Unknown {@code card.json} keys already logged, so a file is reported once per process. */
     private static final Set<String> loggedUnknown = new HashSet<String>();
-    /** The broken file and line last shown for each card, so a hot reload does not toast on every pass. Cleared when
-     *  the card loads clean, so the same break made again is told again. */
+    /** The broken file and line, or the file or folder over its limit, last shown for each card, so a hot reload does
+     *  not toast on every pass. Cleared when the card loads clean, so the same break made again is told again. */
     private static final Map<String, String> shownBroken = new HashMap<String, String>();
     /** What a file change should do: HomeActivity rebuilds Home. Null when there is no activity. */
     public static Runnable hotReload;
@@ -129,7 +129,7 @@ public final class CustomCards {
      */
     public static void startup(Context c) {
         // Only the first start in a process finds a mark left behind; after that it is of a card loading now.
-        String mark = markCrashes(c) ? CardStore.readText(markFile(c)) : null;
+        String mark = markCrashes(c) ? CardStore.readText(markFile(c), CardStore.MAX_MANIFEST) : null;
         SharedPreferences p = prefs(c);
         settleAdvanced(c, p);
         long now = System.currentTimeMillis();
@@ -281,14 +281,38 @@ public final class CustomCards {
     // ---------- loading ----------
 
     /**
-     * The checked card for {@code id}, or null when Advanced is off, which reads no file, there is no such folder,
-     * recovery mode is on, the files are broken and there is no last working version to fall back to, or the version
-     * to show stopped responding. When a new version is broken, the last working one is returned and a message says
-     * which file and line is wrong. A card that loads here is not yet approved: {@link CustomCard} asks, and
-     * {@link #state} decides every call from then on. It reads and copies the card's files, so it runs off the main
-     * thread, before Home is built.
+     * Held while the cards' files are read and copied, one card after another, off the main thread. It is not the
+     * class's own lock, which the main thread takes when Home goes up or away, so that never waits for a file.
      */
-    public static synchronized CardStore.Loaded load(Context c, String id) {
+    private static final Object files = new Object();
+
+    /**
+     * The checked card for {@code id}, or null when Advanced is off, which reads no file, there is no such folder,
+     * recovery mode is on, the files are broken or over a limit and there is no last working version to fall back to,
+     * or the version to show stopped responding. When a new version is broken or over a limit, the last working one is
+     * returned and a message says which file and line is wrong, or which limit it is over. A card that loads here is
+     * not yet approved: {@link CustomCard} asks, and {@link #state} decides every call from then on. It reads and copies
+     * the card's files, so it runs off the main thread, before Home is built.
+     */
+    public static CardStore.Loaded load(Context c, String id) {
+        synchronized (files) {
+            return check(c, id);
+        }
+    }
+
+    /**
+     * Delete Broady's own copies of the cards whose folders the user removed. Only while shared storage is mounted: with
+     * it away every folder looks removed. It reads no card, so it is done with Advanced off too.
+     */
+    public static void dropRemoved(Context c) {
+        File root = cardsRoot(c);
+        if (root == null || !storageMounted()) return;
+        synchronized (files) {
+            store(c).dropRemoved(root);
+        }
+    }
+
+    private static CardStore.Loaded check(Context c, String id) {
         if (!Ui.advanced(c)) {
             Log.i(TAG, "custom card " + id + " not loaded: Advanced is off");
             return null;
@@ -303,7 +327,8 @@ public final class CustomCards {
         logUnknown(id, r.unknownKeys);
         if (r.brokenFile == null) shownBroken.remove(id);
         else {
-            if (r.brokenLine == 0) Log.w(TAG, "card " + id + ": " + r.brokenFile + " is missing or could not be read");
+            if (r.limit > 0) tooBig(c, id, r);
+            else if (r.brokenLine == 0) Log.w(TAG, "card " + id + ": " + r.brokenFile + " is missing or could not be read");
             else broken(c, id, r.brokenFile, r.brokenLine, r.loaded != null);
             if (r.loaded != null) Log.w(TAG, "card " + id + " kept its last working version");
         }
@@ -312,7 +337,7 @@ public final class CustomCards {
     }
 
     /** A card's page stopped responding: keep this version off the dash until its files change, and say so. */
-    public static synchronized void stoppedResponding(Context c, CardStore.Loaded loaded) {
+    public static void stoppedResponding(Context c, CardStore.Loaded loaded) {
         store(c).markHung(loaded);
         Context app = c.getApplicationContext();
         Toast.makeText(app, app.getString(R.string.card_stopped, loaded.card.title), Toast.LENGTH_LONG).show();
@@ -330,11 +355,22 @@ public final class CustomCards {
      */
     private static void broken(Context c, String id, String file, int line, boolean hasLastGood) {
         Log.w(TAG, "card " + id + ": " + file + " is broken at line " + line);
-        String where = file + ":" + line;
+        tell(c, id, file + ":" + line, c.getString(hasLastGood ? R.string.card_broken : R.string.card_broken_hidden,
+                file, line));
+    }
+
+    /** The same for a file, or a card's whole folder, that is over its limit. */
+    private static void tooBig(Context c, String id, CardStore.Result r) {
+        String file = CardStore.FOLDER.equals(r.brokenFile) ? "cards/" + id : r.brokenFile;
+        String limit = r.limit >= 1 << 20 ? (r.limit >> 20) + " MB" : (r.limit >> 10) + " KB";
+        Log.w(TAG, "card " + id + ": " + file + " is over " + limit);
+        tell(c, id, file, c.getString(r.loaded != null ? R.string.card_too_big : R.string.card_too_big_hidden,
+                file, limit));
+    }
+
+    private static void tell(Context c, String id, String where, String text) {
         if (where.equals(shownBroken.put(id, where))) return;
         Context app = c.getApplicationContext();
-        String text = hasLastGood ? app.getString(R.string.card_broken, file, line)
-                : app.getString(R.string.card_broken_hidden, file, line);
         main.post(() -> Toast.makeText(app, text, Toast.LENGTH_LONG).show());
     }
 
