@@ -24,8 +24,9 @@
 #                      which README.md tells. Broady must be the home screen before the unlock, with nothing asked. After
 #                      it the script prints whether Broady is still the default and whether its first-run card came up,
 #                      presses HOME, and chooses Broady and Always if Android asks. The next HOME press must open Broady
-#                      with nothing asked. Android's questions are counted, and more than one in a boot fails. Home, its
-#                      settings and the crash record must be as saved here too
+#                      with nothing asked. Android's questions are counted, and more than one in a boot fails; two are
+#                      let through only when Android's own chooser crashed on the first answer, by its crash log. Home,
+#                      its settings and the crash record must be as saved here too
 #   The home apps offered are printed before and after the unlock, but for the boots with no PIN, where the time before
 #   it is too short to ask.
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default). The script exits non-zero when a check
@@ -439,8 +440,15 @@ choose_broady() { # choose_broady <boot>: Broady and Always in Android's chooser
     done
     fail "$1: Broady and Always could not be chosen in Android's chooser"
 }
-after_unlock_as_driver() { # after_unlock_as_driver <boot>: Home comes up as it was saved, and Android asks once at most
-    local unlock before after
+# Android's own chooser crashed on a tap on Always or Just once, and saved nothing, as in
+# https://github.com/Eatheun/broady/actions/runs/51696443861. Probably its list of home apps changed under the tap.
+chooser_crashed() {
+    local crash
+    crash=$(adb logcat -d -b crash) || fail "could not read the crash log"
+    grep -qF "Process: system:ui," <<<"$crash" && grep -qF "$RESOLVER.onButtonClick(" <<<"$crash"
+}
+after_unlock_as_driver() { # after_unlock_as_driver <boot>: Home comes up as it was saved, and Android asks no more than it may
+    local unlock before after allowed=1
     offered "$1" after
     grep -qF testhome.three/ "$OUT/$1-homes-after.txt" || fail "$1: Android does not offer the third home app after the unlock"
     if home_is "$ACT"; then echo "$1: Broady is still the default home app after the unlock"
@@ -452,6 +460,14 @@ after_unlock_as_driver() { # after_unlock_as_driver <boot>: Home comes up as it 
     if asks_now; then
         echo "$1: Android asks which home app to use at the HOME press"
         choose_broady "$1"
+        if ! wait_for 5 home_is "$ACT"; then
+            chooser_crashed || fail "$1: Broady is not the default home app after Broady and Always were chosen, Android starts $(home_now)"
+            echo "$1: Android's own chooser crashed on Always and saved nothing, so it asks once more"
+            allowed=2
+            press_home "$1"
+            choose_broady "$1"
+            wait_for 5 home_is "$ACT" || fail "$1: Broady is not the default home app after it was chosen twice, Android starts $(home_now)"
+        fi
     else
         echo "$1: Android asks nothing at the HOME press"
     fi
@@ -462,7 +478,7 @@ after_unlock_as_driver() { # after_unlock_as_driver <boot>: Home comes up as it 
     before=$(head -n "$unlock" "$OUT/$1-log.txt" | grep -cE "$ASKS" || true)
     after=$(tail -n "+$unlock" "$OUT/$1-log.txt" | grep -cE "$ASKS" || true)
     echo "$1: questions Android asked: $before before the unlock, $after after it"
-    [ $((before + after)) -le 1 ] ||
+    [ $((before + after)) -le "$allowed" ] ||
         fail "$1: Android asked $((before + after)) times in one boot, MORE THAN THE DOCUMENTED LIMIT of once after a restart"
     [ "$before" = 0 ] || fail "$1: Android asked which home app to use before the unlock"
     opens_home "$1" "after the HOME press that followed"
@@ -477,6 +493,6 @@ for boot in extra-home-1 extra-home-2; do
     type_pin
     after_unlock_as_driver "$boot"
 done
-echo "Broady: the home screen from before the unlock on two boots $CASE, and Android asked once at most in each"
+echo "Broady: the home screen from before the unlock on two boots $CASE, and Android asked no more than it may in each"
 
 log "boot: PASS"

@@ -8,7 +8,7 @@ that is how the menu is tapped, since the shell's buttons are icons. The tap poi
 comes from the hierarchy that is actually on screen, so this script does not care
 about the 1280x720 stage scale or about whether the system bars are present.
 
-The other screen checks import dump, nodes and norm from here.
+The other screen checks import dump, nodes and norm from here, and tapbyid.py tap.
 
 Use: tapbytext.py <text> [--exact] [--where]
   --exact   match exactly, not just a substring
@@ -16,7 +16,7 @@ Use: tapbytext.py <text> [--exact] [--where]
 
 Whitespace is collapsed on both sides before matching, so a two-line label such as
 "All\\nApps" matches its one-line form. Exits 0 when the text is present, non-zero
-when it is not.
+when it is not or when the device did not take the tap.
 
 When several views match, the one nearest the top or the left edge of the screen
 wins. Broady's menu is the shell, along one edge of every screen: across the top in
@@ -49,6 +49,13 @@ def dump():
             return out
         time.sleep(2)
     sys.exit("uiautomator dump failed: " + out[:300])
+
+
+def tap(x, y):
+    """Tap the screen once, and exit with what the device said when it did not take the tap."""
+    done = adb("shell", "input", "tap", str(x), str(y))
+    if done.returncode:
+        sys.exit("the tap at %d %d failed: %s" % (x, y, (done.stdout + done.stderr).decode("utf-8", "replace").strip()))
 
 
 def norm(text):
@@ -91,7 +98,7 @@ def main():
     if "--where" in args:
         print(cx, cy)
         return
-    adb("shell", "input", "tap", str(cx), str(cy))
+    tap(cx, cy)
     print("tapped %r at %d %d" % (text, cx, cy))
 
 

@@ -9,13 +9,14 @@ so ':id/permission_allow' matches every allow button of the permission dialog wh
 its package. When several views match, the one nearest the top wins.
 
 Use: tapbyid.py <pattern>
-Exits 0 after the tap, non-zero when no view matches; then the views on screen that have
-a resource-id or a text are listed, to show what was there instead.
+Exits 0 after the tap, non-zero when the device did not take it or when no view matches;
+for no match the views on screen that have a resource-id or a text are listed, to show
+what was there instead.
 """
 import re
 import sys
 
-from tapbytext import adb, dump, nodes
+from tapbytext import dump, nodes, tap
 
 
 def main():
@@ -31,7 +32,7 @@ def main():
         sys.exit("no view with a resource-id matching %r" % sys.argv[1])
     view = min(hits, key=lambda v: (v["bounds"][1], v["bounds"][0]))
     x1, y1, x2, y2 = view["bounds"]
-    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    tap((x1 + x2) // 2, (y1 + y2) // 2)
     print("tapped %s %r" % (view.get("resource-id"), view["text"]))
 
 

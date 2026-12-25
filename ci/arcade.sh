@@ -87,23 +87,10 @@ adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
 adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
 adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener"
-adb logcat -c || fail "could not clear the log"
-adb logcat -G 4M || fail "could not make the log larger"
 
 # ---------- what is logged ----------
-# Each step puts a mark in the log, and only what comes after the last mark is read. Clearing the log does not do for
-# that: while anything reads the log, Android 10 leaves its last 3 seconds there and still reports success, so a line of
-# the step before would pass for one of this step.
-LOG_MARK=
-mark_log() {
-    LOG_MARK="mark-$(date +%s%N)"
-    adb shell log -t BroadyCI "$LOG_MARK" || fail "could not put a mark in the log"
-}
-since_mark() { # since_mark <logcat filter>: fails when the log or the mark in it cannot be read
-    local lines
-    lines=$(adb logcat -d -s BroadyCI:I "$1" | tr -d '\r') && grep -qF "$LOG_MARK" <<<"$lines" &&
-        sed "0,/$LOG_MARK/d" <<<"$lines"
-}
+# mark_log, since_mark and crashed: each step puts a mark in the log, and only what comes after the last mark is read.
+. "$HERE/applog.sh"
 logged() { grep -qF "$1" <<<"$(since_mark Broady:I)"; }
 
 # ---------- what is on screen ----------
@@ -440,6 +427,5 @@ if grep -qF 'StrictMode policy violation' <<<"$strict"; then
     fail "StrictMode reported a disk or exec violation on the main thread in the arcade"
 fi
 
-crashes=$(adb logcat -d -b crash) || fail "could not read the crash log"
-! grep -qF "Process: $PKG," <<<"$crashes" || fail "Broady crashed"
+! crashed || fail "Broady crashed"
 echo "arcade: PASS"

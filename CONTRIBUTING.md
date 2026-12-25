@@ -60,30 +60,11 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 - Run the unit tests and the string checks: a missing or extra translation key or different
   placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`).
 - Fail if the APK contains any test class.
-- Take screenshots of the Home, All Apps and Settings screens in English, Indonesian, the
-  right-to-left test language `ar-XB`, the dark theme, at the largest text size and in high contrast
-  on an Android 10 emulator at 1280x720, and upload them as an artifact. This job builds with
-  `BROADY_DEBUG=1` (a release build has no StrictMode code and no Home size check) and fails when
-  StrictMode reports a disk or exec violation on the main thread at start or resume. Fail when a clickable or
-  adjustable control has no spoken description, when Home has a clickable under 76 units or text under
-  24 units, when Settings shows more than 8 rows before its Advanced switch or does not fit on one
-  screen with it off, when the theme or Language buttons in Settings do not store and show the choice, when a tapped
-  Speedometer button is not at once the only one selected, or when
-  the right-to-left layout is wrong. Fail too when Home does not follow a `layout.json` put in
-  Broady's folder or a layout picked from its `layouts` folder, or does not open with a broken `theme.css` and `layout.json` or with a card that
-  throws, or does not stay up and usable with a custom card that is
-  broken, throws or loops forever, or checks a custom card on the main thread when it is built again. Fail too when the Auto theme does not follow the sun at a geo fix,
-  when Home does not come back the same after it was hidden behind another app, or when the map,
-  given made-up tiles in Broady's folder through a `tiles.json`, draws a frame for a parked car's
-  fixes that move it by under a pixel, or none for a move of a few pixels; the tiles are taken by day
-  and by night. Open each curated Home layout, Solid, Dock and Column, at 1280x720, by day and by
-  night, 1280x672 and 1024x600, and fail when Home does not log the layout it should use there, or when two controls
-  partly overlap or leave the screen (`ci/check_overlap.py`). Check the sizes on Home again while
-  `ci/simapp`, a test-only simulator, navigates and plays music. Then install the APK afresh, and fail
-  unless the first-run card comes up, a tap on each layout puts it on Home, its three one-tap grants and Done bring up a working Home, and
-  a grant taken back brings the card back; the run logs the taps it took in Broady and in Android's
-  own screens. Last, boot the emulator again with location off, and fail unless Home comes up drawing
-  the map at the fix saved before.
+- Take screenshots of Home, All Apps, Settings and the first-run card on an Android 10 emulator at
+  1280x720, upload them as an artifact, and check on the way that Broady works there. The header of
+  [`ci/screenshots.sh`](ci/screenshots.sh) is the one list of what it takes and checks and what fails it;
+  a change to a check changes that list. This job builds with `BROADY_DEBUG=1`, because a release build has
+  no StrictMode code and no Home size check.
 - Measure performance on an Android 10 emulator at 1280x720 with `ci/perf.sh`: cold and hot
   start, memory on Home, hidden and with each arcade game open, view count, frames while parked, janky frames during a scripted
   drive with and without music and navigation, CPU ticks of Broady and of `system_server` during the
@@ -98,16 +79,18 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   before it is switched on, when leaving a game keeps a view of it, when something draws while nothing moves, or when
   StrictMode reports disk work.
 - Check All Apps on an emulator of its own with `ci/drawer.sh`: print how long it takes to open, and
-  fail when a page is built before it is shown, when an app just opened does not lead the grid or the
-  search results, or when search takes text while the car moves or its speed is unknown.
+  fail when a page is built before it is shown, when its views are over their budget in
+  `ci/perf-budgets`, when an app just opened does not lead the grid or the search results, or when
+  search takes text while the car moves or its speed is unknown.
 - Boot an emulator of its own with Broady as the home screen beside two others (`ci/boot.sh`), with a PIN
   that keeps the user locked and with no lock at all, and fail when Android asks which home app to use, when
   Broady is not started before the unlock, or when Home does not come up after it with its settings, a file in
   its folder and its crash record as they were. Fail too when Broady is no longer the default home app after the
   unlock or after one more HOME press, with only home apps that can run before the unlock. Two more boots have
   one that cannot, for which Android may drop the default after the unlock, a known limit: they print whether it
-  did, choose Broady and Always when Android asks, and fail when it asks more than once in a boot or before the
-  unlock. The same build without `directBootAware` must fail to be offered, so the check is known to see the fault.
+  did, choose Broady and Always when Android asks, and fail when it asks before the unlock or more than once in
+  a boot; one question more is let through only when Android's own chooser crashed on the first answer. The same
+  build without `directBootAware` must fail to be offered, so the check is known to see the fault.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The

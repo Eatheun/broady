@@ -229,7 +229,8 @@ Dari USB stick, tanpa komputer:
 
 Bila terpasang aplikasi home lain yang tidak bisa berjalan sebelum Android membuka kunci unit, Android
 mungkin menanyakan aplikasi home sekali setiap kali unit dinyalakan ulang: pilih Broady dan "Always".
-Menghapus aplikasi itu menghindari pertanyaan tersebut.
+Bila pertanyaan itu tertutup tanpa jawaban, Android menanyakannya lagi saat tombol HOME ditekan
+berikutnya; pilih keduanya lagi. Menghapus aplikasi itu menghindari pertanyaan tersebut.
 
 Pada firmware NWD, unit memilih launcher-nya dari properti `persist.nwd.launcher.default` saat
 boot, bukan dari pilihan Home Android, jadi sampai Anda menjadikan Broady tampilan utama, ia kembali

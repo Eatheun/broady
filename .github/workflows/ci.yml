@@ -72,7 +72,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: Emulator screenshots, script: screenshots.sh, artifact: screenshots, path: "shots/*.png"}
+          - {name: Emulator screenshots, script: screenshots.sh, artifact: screenshots, path: "shots/*"}
           - {name: Arcade checks, script: arcade.sh, artifact: arcade, path: "perf-out/*"}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -180,15 +180,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # The header of ci/perf.sh lists what it measures, and which of it is checked against
-      # ci/perf-budgets. Its drive needs `adb emu geo fix`, so this job runs on an emulator, as the
-      # screenshots job does.
-      # ci/drawer.sh times opening All Apps and checks that hidden pages are not built, that
-      # recent apps lead and that search is off while the car moves.
-      # ci/boot.sh boots with Broady as the home screen and checks that Android starts it before it
-      # unlocks the user, asking nothing, that Home comes up with its settings after that, and that
-      # Broady stays the default home app; beside one that cannot run before the unlock, that Android
-      # asks for the home app once at most.
+      # The headers of ci/perf.sh, ci/drawer.sh and ci/boot.sh say what each measures and checks. The
+      # first two send GPS fixes with `adb emu geo fix` and the last boots the device, so they run on an
+      # emulator, as the screenshots job does.
       - name: ${{ matrix.name }} on an Android 10 emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
