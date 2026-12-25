@@ -33,6 +33,7 @@ public final class NotifListener extends NotificationListenerService {
     }
 
     @Override public void onListenerDisconnected() {
+        Media.get(this).stop();
         clear();
     }
 

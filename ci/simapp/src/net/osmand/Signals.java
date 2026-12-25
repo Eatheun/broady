@@ -35,8 +35,8 @@ public final class Signals extends BroadcastReceiver {
             case "first-pauses": state(first, PlaybackState.STATE_PAUSED); break;
             case "second-plays": state(second, PlaybackState.STATE_PLAYING); break;
             case "second-pauses": state(second, PlaybackState.STATE_PAUSED); break;
-            case "second-skips": state(second, PlaybackState.STATE_SKIPPING_TO_NEXT); break;
-            case "second-blank": track(second, " ", " "); break;
+            case "first-skips": state(first, PlaybackState.STATE_SKIPPING_TO_NEXT); break;
+            case "first-blank": track(first, " ", " "); break;
             case "turn-right": post(c, turn(c).setLargeIcon(arrow(true))); break;
             case "turn-left": post(c, turn(c).setLargeIcon(arrow(false))); break;
             // Two icons Android draws rather than keeps as a picture.

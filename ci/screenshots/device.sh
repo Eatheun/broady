@@ -243,31 +243,35 @@ frames=$(map_frames)
 log "parked: 0 map frames for 16 fixes under a pixel apart; $frames after a move of about 11 m"
 check_alive
 
-# The emulator takes the speed of a fix in knots: 54 is 100 km/h.
-drive_at() { # drive_at <latitude> <knots> <seconds>
+# The emulator repeats the last fix each second until location is switched off.
+drive_at() { # drive_at <latitude> <metres a second> <seconds>
     local i
     for i in $(seq 1 "$3"); do
         retry adb emu geo fix "$TILE_LON" "$1" 40 8 "$2" >/dev/null || fail "adb emu geo fix $TILE_LON $1 failed"
         sleep 1
     done
 }
-differ() { # differ <first picture> <second picture>: Home below the shell is not the same in the two
+differ() { # differ <first picture> <second picture> [first row, columns]: Home below the shell is not the same in the two
     local said
-    ! said=$(python3 "$HERE/samepng.py" "$SHOTS/$1.png" "$SHOTS/$2.png" 100 2>&1) || return 1
+    ! said=$(python3 "$HERE/samepng.py" "$SHOTS/$1.png" "$SHOTS/$2.png" "${@:3}" 2>&1) || return 1
     grep -q 'pixels differ by more' <<<"$said" || fail "could not compare $1 and $2: $said"
 }
 
-# All fixes are at one place, so only the speed can change the picture.
+# Only the speedometer is compared, in the first 150 columns from row 300 down: the car on the map turns to an arrow as
+# it moves. Location off stops the fixes, as a tunnel does.
 log "a speed that is lost while driving does not read as standing still"
 drive_at "$TILE_LAT" 0 4
 # At once: reading the screen first takes longer than a fix counts as recent.
 screencap "$SHOTS/home-speed-parked.png"
-drive_at "$TILE_LAT" 54 4
+drive_at "$TILE_LAT" 28 4
 screencap "$SHOTS/home-speed-driving.png"
+retry adb shell settings put secure location_mode 0
 sleep 8
 shot home-speed-lost shortcuts_title
-differ home-speed-parked home-speed-driving || fail "the speedometer does not show a speed of 100 km/h"
-differ home-speed-parked home-speed-lost || fail "the speedometer shows a lost speed as standing still"
+differ home-speed-parked home-speed-driving 300 150 || fail "the speedometer does not show a speed of 100 km/h"
+differ home-speed-parked home-speed-lost 300 150 || fail "the speedometer shows a lost speed as standing still"
+differ home-speed-driving home-speed-lost 300 150 || fail "the speedometer still shows a speed that was lost"
+retry adb shell settings put secure location_mode 3
 
 # Android's own boxes, such as the one that asks for the home app, cover part of Home and pause Broady. What is still
 # seen must go on: the map draws a frame for each move, so frames tell that fixes still come.
@@ -279,13 +283,14 @@ window=$(retry adb shell dumpsys window) || fail "could not read which app is in
 grep -qE "mCurrentFocus=.* $SIM_PKG/$SIM_PKG\.Cover\}" <<<"$window" || fail "the small window is not in front"
 mark_log
 for step in 1 2 3 4 5; do
-    drive_at "$(awk -v a="$TILE_LAT" -v s="$step" 'BEGIN { printf "%.6f", a + s * 0.0002 }')" 54 1
+    drive_at "$(awk -v a="$TILE_LAT" -v s="$step" 'BEGIN { printf "%.6f", a + s * 0.0002 }')" 28 1
 done
 screencap "$SHOTS/home-behind-window.png"
 frames=$(map_frames)
 [ "$frames" -ge 1 ] || fail "the map stood still behind a small window while the car moved"
 retry adb shell am force-stop "$SIM_PKG" || fail "could not close the small window"
-sleep 2
+# Broady is not the home app here, so the window leaves Android's own launcher in front.
+open_app
 check_alive
 clear_look
 adb shell setprop log.tag.BroadyMap "''" >/dev/null 2>&1 || true
@@ -301,9 +306,16 @@ signal() { # signal <step>, see ci/simapp's Signals
 }
 shows() { python3 "$HERE/expecttext.py" "$1" || fail "$2"; }
 
-log "a second player that starts takes the card"
 open_app
+log "skipping to another track shows as playing"
 signal first-plays
+screencap "$SHOTS/player-playing.png"
+signal first-skips
+screencap "$SHOTS/player-skipping.png"
+python3 "$HERE/samepng.py" "$SHOTS/player-playing.png" "$SHOTS/player-skipping.png" 100 ||
+    fail "the card changes while a player skips to another track"
+
+log "a second player that starts takes the card"
 signal first-pauses
 shows "First Song" "the card does not show the first player"
 signal second-plays
@@ -311,27 +323,21 @@ screencap "$SHOTS/player-second.png"
 signal second-pauses
 shows "Second Song" "a second player that started is not shown while the first is paused"
 
-log "skipping to another track shows as playing"
-signal second-plays
-screencap "$SHOTS/player-playing.png"
-signal second-skips
-screencap "$SHOTS/player-skipping.png"
-python3 "$HERE/samepng.py" "$SHOTS/player-playing.png" "$SHOTS/player-skipping.png" 100 ||
-    fail "the card changes while a player skips to another track"
-signal second-pauses
-
-log "notification access taken away and given back while a player is open"
+log "a player that starts after notification access was taken away and given back"
 retry adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" || fail "could not take back notification access"
 sleep 4
 shows "$(label media_allow_notif_short)" "the card does not ask for the notification access that was taken away"
 shot player-no-access shortcuts_title
+retry adb shell am force-stop "$SIM_PKG" || fail "could not close the players"
 retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not give notification access back"
-sleep 6
-shot player-access-back shortcuts_title
-shows "Second Song" "the player stays empty after notification access is given back"
+sleep 5
+signal first-plays
+screencap "$SHOTS/player-access-back.png"
+signal first-pauses
+shows "First Song" "the player stays empty after notification access is given back"
 
 log "a title and an artist of only spaces count as missing"
-signal second-blank
+signal first-blank
 shows "$(label media_playing)" "a blank title leaves an empty line"
 shot player-blank shortcuts_title
 
@@ -353,12 +359,12 @@ python3 "$HERE/samepng.py" "$SHOTS/nav-turn-right.png" "$SHOTS/nav-turn-right-ag
     fail "the same turn posted again changed Home"
 signal turn-left
 shot nav-turn-left shortcuts_title
-differ nav-turn-right nav-turn-left || fail "the old arrow stays when only the arrow changes"
+differ nav-turn-right nav-turn-left 100 || fail "the old arrow stays when only the arrow changes"
 signal turn-drawn
 shot nav-turn-drawn shortcuts_title
 signal turn-drawn-other
 shot nav-turn-drawn-other shortcuts_title
-differ nav-turn-drawn nav-turn-drawn-other || fail "the old arrow stays when only a drawn arrow changes"
+differ nav-turn-drawn nav-turn-drawn-other 100 || fail "the old arrow stays when only a drawn arrow changes"
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en
 

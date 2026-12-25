@@ -39,7 +39,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     private final List<Listener> listeners = new ArrayList<>();
     private MediaController cur;
     private boolean watching, following;
-    /** Notification access given or taken away: Android tells the sessions listener of neither. */
+    /** Notification access given or taken away, whichever of it and NotifListener's connection changes first. */
     private final ContentObserver access = new ContentObserver(main) {
         @Override public void onChange(boolean self) {
             start();
@@ -133,7 +133,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
             ctx.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(ACCESS), false, access);
         }
         if (!allowed(ctx)) {
-            stop(msm);
+            stop();
             return;
         }
         try {
@@ -143,12 +143,14 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
             }
             onActiveSessionsChanged(msm.getActiveSessions(listener));
         } catch (SecurityException e) {
-            stop(msm);
+            stop();
         }
     }
 
-    private void stop(MediaSessionManager msm) {
-        msm.removeOnActiveSessionsChangedListener(this);
+    /** Stop watching: {@link #start} adds the listener anew, as Android has dropped it when access was taken away. */
+    public void stop() {
+        MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
+        if (msm != null) msm.removeOnActiveSessionsChangedListener(this);
         watching = false;
         onActiveSessionsChanged(null);
     }
