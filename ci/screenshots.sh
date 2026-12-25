@@ -79,7 +79,7 @@
 # that starts must take the card from a paused one, skipping a track must look like playing, a blank title must
 # count as none on Home and in All Apps, the player must come back once notification access does, a download, a
 # "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
-# the same, and a trip text split by hyphens must lose whole parts.
+# the same, the same turn posted again must change nothing, and a trip text split by hyphens must lose whole parts.
 #
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated

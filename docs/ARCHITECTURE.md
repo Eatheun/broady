@@ -391,7 +391,7 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   one only when it gives a distance or OsmAnd calls it navigation, which its trip recording does not
   (`NotifText.isTurn`).
   The active notifications are gone through, in the system's order, only when the listener connects,
-  when a navigation app's notification is removed, when another navigation notification posts while
+  when a navigation app's notification is removed, when another notification with an instruction posts while
   one is held, or when the held one no longer carries an instruction. `NotifText` picks the distance
   out of that notification text, and shortens its trip text to what fits a card, never leaving out the
   arrival time, as pure rules.

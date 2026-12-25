@@ -41,7 +41,7 @@ public final class NotifListener extends NotificationListenerService {
         // Only the notification that was posted: a drive reposts it every second, and scanning
         // every active notification for each post cost a binder round trip and a redraw of the
         // same text. A scan is left for when the system's ranking has to pick the instruction:
-        // another notification posts, or the held one no longer carries an instruction.
+        // another one with an instruction posts, or the held one no longer carries one.
         if (!isNav(sbn.getPackageName())) return;
         String[] text = instruction(sbn);
         // Another notice that is no instruction, such as a download that posts its progress, changes nothing.
