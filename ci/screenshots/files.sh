@@ -1,0 +1,387 @@
+# Part of ci/screenshots.sh, which sets the emulator up, has the helpers and sources this file. Its header lists the checks.
+
+# ---------- look files and a card that throws ----------
+STRINGS=$EN
+
+log "a layout file of its own, saved with a byte-order mark first"
+apply_prefs lang=en
+put_look layout.json $'\xEF\xBB\xBF''{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "speed", "x": 20, "y": 218, "w": 264, "h": 140}]}'
+open_app
+check_alive
+on_screen nav_hint || fail "Home does not show the speed panel the layout file names"
+! on_screen shortcuts_title || fail "Home did not follow the layout file: the shortcuts are still there"
+
+log "a layout in the layouts folder, picked in Settings"
+clear_look
+apply_prefs lang=en
+put_look layouts/errands.json '{"format": 2, "name": "Errands", "shell": {"edge": "bottom", "items": ["home", "apps", "settings"]}, "home": [{"card": "speed", "col": 1, "row": 1, "cols": 3, "rows": 2}]}'
+put_look layouts/broken.json '{"format": 2'
+mark_log
+open_app
+on_screen shortcuts_title || fail "a layout in the layouts folder changed Home before it was picked"
+open_settings
+tap_text "$(label settings_layout_title), Solid" --exact
+sleep 3
+logged "layouts/broken.json is not offered: it is not a JSON object" ||
+    fail "the broken file in the layouts folder was not reported in the log"
+tap_text "$(label settings_layout_title), Errands" --exact
+sleep 3
+logged "Home layout Errands, variant 0, at " || fail "a tap on a layout in the layouts folder did not put it on Home"
+check_pref layout layouts/errands.json
+shot settings-layout-folder settings_menu_pos_title
+tap_key nav_home --exact
+sleep 4
+shot home-layout-folder nav_hint
+check_home_sizes
+! on_screen shortcuts_title || fail "Home did not follow the layout picked from the layouts folder"
+retry adb shell am force-stop "$PKG"
+mark_log
+open_app
+logged "units, from layouts/errands.json" || fail "the layout picked from the layouts folder did not outlive a restart"
+retry adb shell am force-stop "$PKG"
+retry adb shell rm -f "$LOOK/layouts/errands.json" || fail "could not remove the picked layout"
+mark_log
+open_app
+check_alive
+logged "layouts/errands.json is not used at " || fail "the missing picked layout was not reported in the log"
+logged "Home layout Column, variant 0, at " || fail "Column did not come up for a picked layout whose file is gone"
+clear_look
+
+log "a broken theme and a broken layout"
+apply_prefs lang=en
+put_look theme.css 'day { text: red; }'
+put_look layout.json '{"format": 1, "default": [{"id": "nope"'
+mark_log
+open_app
+# A layout that cannot be used brings up the built-in fallback, Column: drive and media,
+# no shortcuts.
+shot home-broken-look media_no_music
+! on_screen shortcuts_title || fail "the broken layout.json did not bring up the built-in fallback"
+logged "theme.css was not read" || fail "the broken theme.css was not reported in the log"
+logged "layout.json is not used at " || fail "the broken layout.json was not reported in the log"
+logged "Home layout Column, variant 0, at " || fail "the built-in fallback did not come up for the broken layout.json"
+clear_look
+
+log "a card that throws as it is attached"
+apply_prefs lang=en shortcutsFolded=broken
+mark_log
+open_app
+check_alive
+on_screen nav_hint || fail "Home did not open without the shortcuts card"
+! on_screen shortcuts_title || fail "the shortcuts card that throws was not left out"
+logged "the shortcuts card was left out" || fail "the card that throws was not reported in the log"
+apply_prefs lang=en
+
+# Custom cards: a broken card.json and a card whose script throws must both leave Home up, with the
+# rest of the layout standing. The cards come from examples/cards, as a user would put them in.
+# Every one of these runs with Advanced on; without it no card loads, which is checked after them.
+log "custom cards: a broken card.json"
+CARDS="$LOOK/cards"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
+printf '{\n  "format": 1,\n  "id": "hello\n}\n' > "$TMP/card.json"
+retry adb push "$TMP/card.json" "$CARDS/hello/card.json" >/dev/null || fail "could not put a broken card.json"
+apply_prefs lang=en advanced=true
+mark_log
+open_app
+check_alive
+on_screen shortcuts_title || fail "Home did not open with a broken card.json"
+logged "card.json is broken at line" || fail "the broken card.json was not reported in the log"
+
+log "custom cards: a script that throws"
+adb shell rm -rf "$CARDS/hello" >/dev/null 2>&1 || true
+adb shell mkdir -p "$CARDS/crashy" >/dev/null 2>&1 || true
+retry adb push "$ROOT/examples/cards/crashy/." "$CARDS/crashy/" >/dev/null || fail "could not put the crashy card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:crashy", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en advanced=true
+mark_log
+open_app
+# The card asks first; once it is allowed, its script runs, is denied the volume it never
+# listed, and throws.
+tap_key card_approve_button --exact
+sleep 6
+check_alive
+on_screen shortcuts_title || fail "Home did not stay up with the crashing card"
+logged "card crashy script error" || fail "the crashing card's script did not run"
+
+# A card whose script loops forever must be taken off, with Home up and usable. The watchdog
+# asks every 10 seconds, and the stuck page does not answer.
+check_loop() { # check_loop <card id> <folder with the card's files>
+    adb shell mkdir -p "$CARDS/$1" >/dev/null 2>&1 || true
+    retry adb push "$2/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
+    put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:'"$1"'", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+    apply_prefs lang=en advanced=true
+    mark_log
+    open_app
+    tap_key card_approve_button --exact
+    sleep 30
+    check_alive
+    logged "card $1 stopped responding" || fail "the $1 card, which loops forever, was not stopped"
+    on_screen shortcuts_title || fail "Home did not stay up with the $1 card, which loops forever"
+    tap_key nav_apps --exact
+    sleep 4
+    on_screen tab_nav || fail "Home did not stay usable with the $1 card, which loops forever"
+    tap_key nav_home --exact
+    sleep 2
+    adb shell rm -rf "$CARDS/$1" >/dev/null 2>&1 || true
+}
+
+log "custom cards: a script that loops forever once the page has loaded"
+adb shell rm -rf "$CARDS/crashy" >/dev/null 2>&1 || true
+check_loop loop "$ROOT/examples/cards/loop"
+
+log "custom cards: a script that loops from the start, while the page loads"
+mkdir -p "$TMP/loopstart"
+printf '{"format": 1, "id": "loopstart", "title": "Loop from the start (test card)", "permissions": []}\n' > "$TMP/loopstart/card.json"
+printf '<!DOCTYPE html>\n<html><body><p>Loop from the start</p>\n<script>while (true) { }</script>\n</body></html>\n' > "$TMP/loopstart/index.html"
+check_loop loopstart "$TMP/loopstart"
+
+log "custom cards: Not now asks again on a tap, and Not now on the system command warning still approves the rest"
+mkdir -p "$TMP/sys"
+printf '{"format": 1, "id": "sys", "title": "System test", "permissions": ["speed", "system-commands"]}\n' > "$TMP/sys/card.json"
+printf '<!DOCTYPE html>\n<html><body><p>System test</p></body></html>\n' > "$TMP/sys/index.html"
+adb shell mkdir -p "$CARDS/sys" >/dev/null 2>&1 || true
+retry adb push "$TMP/sys/." "$CARDS/sys/" >/dev/null || fail "could not put the system test card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:sys", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en advanced=true
+mark_log
+open_app
+tap_key card_deny_button --exact
+sleep 2
+on_screen card_denied || fail "Not now did not leave a note on the card"
+tap_key card_denied --exact
+sleep 2
+tap_key card_approve_button --exact
+sleep 2
+on_screen card_sys_warn_title || fail "system commands were not asked about separately"
+tap_key card_deny_button --exact
+sleep 4
+check_alive
+logged "card sys approved without system commands" ||
+    fail "Not now on the system command warning did not approve the card without them"
+
+# The web view lives only while the card is on screen: Home shown and Broady in front. Choosing
+# a theme in Settings rebuilds Settings and drops Home behind it, and that must not start the card
+# either.
+log "custom cards: the web view lives only while the card is on screen"
+adb shell rm -rf "$CARDS/sys" >/dev/null 2>&1 || true
+adb shell mkdir -p "$CARDS/hello" >/dev/null 2>&1 || true
+retry adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:hello", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en theme=dark advanced=true
+mark_log
+open_app
+tap_key card_approve_button --exact
+sleep 4
+logged "card hello web view made" || fail "the card made no web view on Home"
+mark_log
+open_settings
+logged "card hello web view let go" || fail "the card kept its web view behind Settings"
+# Only what the rebuild does may count: the log is read again from once the card is off screen, not
+# while Home still showed it, when making a web view is allowed.
+mark_log
+tap_key theme_light --exact
+check_pref theme light
+sleep 4
+! logged "card hello web view made" || fail "a rebuild behind Settings started the card's web view"
+tap_key nav_home --exact
+sleep 4
+logged "card hello web view made" || fail "the card did not start again when Home came back"
+mark_log
+retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
+sleep 4
+logged "card hello web view let go" || fail "the card kept its web view with another app in front"
+mark_log
+open_app
+check_alive
+logged "card hello web view made" || fail "the card did not start again when Broady came back"
+
+# Every Home build must leave the card's files to a background thread: after the unit's language changes while
+# Broady is hidden, after a card's file is saved while Home is up, and when Home, dropped behind Settings, is
+# opened again. StrictMode names the stack of each read, so any with the card check in it, on the main thread,
+# fails this. Each change must bring up one Home, with the card.
+log "custom cards: every Home build checks them off the main thread"
+card_shot() { # card_shot <name>
+    local file="$SHOTS/$1.png"
+    check_alive
+    screencap "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot $1 has a problem"
+    log "screenshot $1 ($(stat -c%s "$file") bytes)"
+}
+one_home() { # one_home <after what>
+    local lines built strict
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    built=$(grep -cF "Home built" <<<"$lines" || true)
+    [ "$built" = 1 ] || fail "$built Homes were built after $1, it must be 1"
+    strict=$(since_mark StrictMode:D) || fail "could not read StrictMode's lines from the log"
+    if grep -qE 'CustomCards\.load\(|CardStore\.load\(' <<<"$strict"; then
+        printf '%s\n' "$strict" >&2
+        fail "a custom card was checked on the main thread after $1"
+    fi
+}
+unit_language() { # unit_language <tag> <as Android logs it>
+    retry adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Language" --es tag "$1" >/dev/null || fail "could not send the language"
+    local config
+    for _ in $(seq 1 15); do
+        config=$(adb shell dumpsys activity | grep -F "mGlobalConfiguration" || true)
+        if grep -qF "$2" <<<"$config"; then return 0; fi
+        sleep 1
+    done
+    fail "the unit's language did not change to $1"
+}
+install_sim
+retry adb shell settings put global hidden_api_policy 1 >/dev/null
+retry adb shell pm grant "$SIM_PKG" android.permission.CHANGE_CONFIGURATION || fail "could not let the simapp change the language"
+retry adb shell appops set "$SIM_PKG" WRITE_SETTINGS allow
+
+# Broady follows the unit's language here.
+apply_prefs theme=light advanced=true
+mark_log
+open_app
+logged "StrictMode enabled" || fail "StrictMode was not enabled for the custom card builds"
+tap_key card_approve_button --exact
+sleep 4
+card_shot custom-card-before
+retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
+sleep 4
+mark_log
+unit_language id-ID in_ID
+STRINGS=$ID
+open_app
+on_screen shortcuts_title || fail "Home did not follow the unit's language, changed while it was hidden"
+one_home "a language change while hidden"
+logged "card hello web view made" || fail "the card did not come back after a language change while hidden"
+card_shot custom-card-language-hidden
+
+mark_log
+printf '#card { border: 12px solid red; }\n' > "$TMP/edit.css"
+cat "$ROOT/examples/cards/hello/style.css" "$TMP/edit.css" > "$TMP/style.css"
+retry adb push "$TMP/style.css" "$CARDS/hello/style.css" >/dev/null || fail "could not save the card's style"
+sleep 6
+on_screen card_approve_button || fail "the saved card did not come up, to be approved again"
+one_home "a card's file was saved"
+tap_key card_approve_button --exact
+sleep 4
+card_shot custom-card-file-saved
+
+open_settings
+tap_key theme_dark --exact
+check_pref theme dark
+sleep 4
+mark_log
+tap_key nav_home --exact
+sleep 6
+on_screen shortcuts_title || fail "Home did not open again after it was dropped"
+one_home "Home was dropped and opened again"
+logged "card hello web view made" || fail "the card did not come back after Home was dropped"
+card_shot custom-card-home-dropped
+
+STRINGS=$EN
+unit_language en-US en_US
+retry adb shell settings delete global hidden_api_policy >/dev/null
+retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+apply_prefs lang=en theme=dark advanced=true
+open_app
+tap_key card_approve_button --exact
+sleep 4
+
+# The hello card is approved and on Home now. Off, Advanced must take it off and keep it from loading
+# at the next start too, with its files and approval kept.
+log "Advanced off: no custom card loads"
+open_settings
+mark_log
+set_advanced off
+tap_key nav_home --exact
+sleep 4
+on_screen shortcuts_title || fail "Home did not open with Advanced off"
+logged "custom card hello not loaded: Advanced is off" || fail "Home did not leave the card out with Advanced off"
+retry adb shell am force-stop "$PKG"
+mark_log
+open_app
+check_alive
+on_screen shortcuts_title || fail "Home did not open at a start with Advanced off"
+logged "custom card hello not loaded: Advanced is off" || fail "the start with Advanced off did not leave the card out"
+! logged "card hello web view made" || fail "the card's web view was made with Advanced off"
+
+# An update from a Broady without the switch: the same saved files, without its value.
+log "an update with a custom card in use: Advanced starts on, and the card is still approved"
+retry adb shell am force-stop "$PKG"
+retry adb shell "grep -v 'name=\"advanced\"' $PREFS > /sdcard/broady-pass.xml && cat /sdcard/broady-pass.xml > $PREFS" ||
+    fail "could not take the Advanced value out of the preferences"
+stored=$(retry adb shell cat "$PREFS") || fail "could not read the preferences"
+! grep -qF 'name="advanced"' <<<"$stored" || fail "the Advanced value is still in the preferences"
+mark_log
+open_app
+check_alive
+logged "Advanced starts on" || fail "Advanced did not start on for a unit that uses a custom card"
+logged "card hello web view made" || fail "the card in use did not come up after the update"
+! on_screen card_approve_button || fail "the card in use asked for approval again after the update"
+
+# A crash Java never sees, such as a page that takes Broady's own process down on Android 7: the process is
+# killed outright, so no exception is marked, and all that is left is the mark of the card that was loading.
+# The hello card is approved and on Home now, and its mark must go once it has loaded and stayed up.
+# Android starts Broady again by itself as soon as it is killed, so what the killed process logged and what the
+# new one logs are told apart by the process, not by a mark in the log.
+log "custom cards: a kill once a card has stayed up is no crash, and three while it loads turn recovery mode on"
+marked() {
+    local there
+    there=$(retry adb shell "[ ! -e $CARD_MARK ] || echo yes") || fail "could not look for the mark of a loading card"
+    grep -q '^yes' <<<"$there"
+}
+RUN=$(pid_now)
+[ -n "$RUN" ] || fail "Broady is not running before the kills"
+kill_and_open() {
+    local old=$RUN
+    retry adb shell kill -9 "$old" >/dev/null || fail "could not kill Broady"
+    for _ in $(seq 1 60); do RUN=$(pid_now); [ "$RUN" = "$old" ] || break; sleep 0.5; done
+    # Home too, not only the process: Android may start that for the notification listener alone.
+    retry adb shell am start -n "$ACT" >/dev/null || fail "could not open $ACT"
+    for _ in $(seq 1 60); do
+        RUN=$(pid_now)
+        if [ -n "$RUN" ] && [ "$RUN" != "$old" ]; then return 0; fi
+        sleep 0.5
+    done
+    fail "Broady did not start again after a kill"
+}
+for _ in $(seq 1 30); do marked || break; sleep 1; done
+! marked || fail "the mark of a loading card is still there after the card stayed up"
+kill_and_open
+wait_logged_by "$RUN" "card hello web view made" || fail "the card did not start again after a kill"
+! logged_by "$RUN" "marked as a crash" || fail "a kill once the card had stayed up was marked as a crash"
+for n in 1 2 3; do
+    marked || fail "no mark while the card is loading, before kill $n"
+    kill_and_open
+    wait_logged_by "$RUN" "while a custom card was loading; marked as a crash" || fail "kill $n while the card was loading was not marked as a crash"
+    if [ "$n" -lt 3 ]; then wait_logged_by "$RUN" "card hello web view made" || fail "the card did not start again after kill $n"; fi
+done
+wait_logged_by "$RUN" "recovery mode on: all custom files are off" || fail "three kills while a card was loading did not turn recovery mode on"
+wait_logged_by "$RUN" "Home drawn" || fail "Home was not drawn in recovery mode"
+sleep 8
+check_alive
+pid=$(pid_now)
+[ "$pid" = "$RUN" ] || fail "Broady did not stay up in recovery mode"
+on_screen shortcuts_title || fail "Home did not open in recovery mode after three kills"
+! logged_by "$RUN" "card hello web view made" || fail "the card was loaded in recovery mode"
+
+log "recovery mode: the built-in look, whatever files are in Broady's folder"
+adb shell rm -rf "$CARDS" >/dev/null 2>&1 || true
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "speed", "x": 20, "y": 218, "w": 264, "h": 140}]}'
+RECOVERY=true apply_prefs lang=en
+mark_log
+open_app
+check_alive
+on_screen shortcuts_title || fail "recovery mode still used the layout file in Broady's folder"
+logged "recovery mode is on: layout.json is not read" || fail "recovery mode did not report the layout file it left off"
+open_settings
+check_settings off "$(label settings_custom_cards_title)"
+tap_text "$(label settings_custom_cards_title), $(label toggle_off)" --exact
+sleep 4
+check_settings off
+tap_key nav_home --exact
+sleep 4
+check_alive
+on_screen nav_hint || fail "Home did not open once recovery mode was turned off in Settings"
+! on_screen shortcuts_title || fail "Home did not follow the layout file once recovery mode was turned off in Settings"
+
+clear_look
+apply_prefs lang=en

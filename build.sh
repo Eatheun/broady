@@ -4,7 +4,7 @@
 #        BROADY_DEBUG=1 ./build.sh
 #                                   debug build: StrictMode reports disk and exec work on the main
 #                                   thread (see DebugStrict below), and the size check in debug/ logs
-#                                   whether Home keeps the car sizes; CI's screenshots job builds this way.
+#                                   whether Home keeps the car sizes; CI's screenshots jobs build this way.
 #                                   Its stack traces show source files and line numbers.
 #                                   A plain build is a release build: no StrictMode code, no size check, and
 #                                   stack traces name the methods without source files or line numbers.

@@ -407,7 +407,7 @@ the process. The system properties detection needs are read once, on a backgroun
 or read again while the app is idle. The start thread picks the unit before Home is built, so the main
 thread never waits for the properties either. A debug build (`BROADY_DEBUG=1`) switches StrictMode on at the
 start of `HomeActivity.onCreate`, so disk and exec work on the main thread is logged and the
-screenshots job fails on it at start and resume. The Home size check (`HomeSizeCheck`, in `debug/`) is
+`ci/screenshots.sh` fails on it at start and resume. The Home size check (`HomeSizeCheck`, in `debug/`) is
 in a debug build only too; a release build gets a class of that name that does nothing.
 
 - `GenericUnit` is what any Android head unit does: the media volume, the system brightness and
@@ -522,8 +522,8 @@ break and needs no device:
   mode starts.
 
 The screen itself is checked in CI on an emulator, not by unit tests. The header of
-[`ci/screenshots.sh`](../ci/screenshots.sh) is the one list of the screenshots that run takes and of what it
-checks.
+[`ci/screenshots.sh`](../ci/screenshots.sh) is the one list of the screenshots those jobs take and of what they
+check.
 `ci/perf.sh`, with made-up tiles in Broady's folder, counts the map's frames over 60 s parked on Home,
 which must be 0, and fails when Broady, hidden behind Settings, lets go of no map tiles.
 `ci/boot.sh` boots with Broady as the home screen: Android must start it before the unlock and ask nothing, Home
