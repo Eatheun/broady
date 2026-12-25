@@ -88,9 +88,25 @@ adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
 adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener"
 adb logcat -c || fail "could not clear the log"
+adb logcat -G 4M || fail "could not make the log larger"
+
+# ---------- what is logged ----------
+# Each step puts a mark in the log, and only what comes after the last mark is read. Clearing the log does not do for
+# that: while anything reads the log, Android 10 leaves its last 3 seconds there and still reports success, so a line of
+# the step before would pass for one of this step.
+LOG_MARK=
+mark_log() {
+    LOG_MARK="mark-$(date +%s%N)"
+    adb shell log -t BroadyCI "$LOG_MARK" || fail "could not put a mark in the log"
+}
+since_mark() { # since_mark <logcat filter>: fails when the log or the mark in it cannot be read
+    local lines
+    lines=$(adb logcat -d -s BroadyCI:I "$1" | tr -d '\r') && grep -qF "$LOG_MARK" <<<"$lines" &&
+        sed "0,/$LOG_MARK/d" <<<"$lines"
+}
+logged() { grep -qF "$1" <<<"$(since_mark Broady:I)"; }
 
 # ---------- what is on screen ----------
-logged() { grep -qF "$1" <<<"$(adb logcat -d -s Broady:I)"; }
 on_screen() { python3 "$HERE/expecttext.py" "$@" 2>/dev/null; }
 off_screen() { python3 "$HERE/expecttext.py" "$@" --gone; } # fails too when the screen cannot be read
 tap() { python3 "$HERE/tapbytext.py" "$1" --exact || fail "could not tap: $1"; }
@@ -104,7 +120,7 @@ no_arcade_views() {
 }
 
 open_app() {
-    adb logcat -c || fail "could not clear the log"
+    mark_log
     adb shell am start -W -n "$ACT" >/dev/null || fail "could not start $ACT"
     wait_for logged "Home drawn" || fail "Home was not drawn"
     sleep 2
@@ -225,7 +241,7 @@ arcade_shots() { # arcade_shots <pass> <Gem Swap's columns> [game ...]: the list
     on_screen "$(label match3_line)" || fail "$1: the list of games did not come up"
     shot "$1-list"
     for game in "${games[@]}"; do
-        adb logcat -c || fail "could not clear the log"
+        mark_log
         open_game "$game"
         play "$game" "$2"
         shot "$1-$game"
@@ -308,7 +324,7 @@ fly() { # fly [control]: Brick Break with its ball flying, left by a tap on the 
     local ball leave=
     tap "$(label nav_arcade)"
     sleep 1
-    adb logcat -c || fail "could not clear the log"
+    mark_log
     open_game breakout
     ball=$(field_at breakout 300 900) || fail "could not find the field of breakout"
     if [ $# -gt 0 ]; then
@@ -334,7 +350,7 @@ gone "All Apps"
 fly
 adb shell am start -W -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
 gone "another app"
-adb logcat -c || fail "could not clear the log"
+mark_log
 adb shell am start -W -n "$ACT" >/dev/null
 wait_for logged "arcade: opened breakout" || fail "the game did not come back up with Broady"
 sleep 1
@@ -405,7 +421,7 @@ start_with "$SMALL_BOARD" lang=en layout=column
 logged "StrictMode enabled" || fail "StrictMode is not on: this needs a debug build (BROADY_DEBUG=1)"
 tap "$(label nav_apps)"
 sleep 2
-adb logcat -c || fail "could not clear the log"
+mark_log
 tap "$(label nav_arcade)"
 sleep 1
 for game in "${GAMES[@]}"; do
@@ -416,7 +432,9 @@ for game in "${GAMES[@]}"; do
 done
 tap "$(label nav_home)"
 sleep 2
-strict=$(adb logcat -d --pid="$(adb shell pidof "$PKG" | tr -d '\r')" -s StrictMode:D)
+pid=$(adb shell pidof "$PKG" | tr -d '\r') || fail "Broady is not running"
+strict=$(since_mark StrictMode:D) || fail "could not read what StrictMode logged in the arcade"
+strict=$(awk -v pid="$pid" '$3 == pid' <<<"$strict")
 if grep -qF 'StrictMode policy violation' <<<"$strict"; then
     printf '%s\n' "$strict" >&2
     fail "StrictMode reported a disk or exec violation on the main thread in the arcade"
