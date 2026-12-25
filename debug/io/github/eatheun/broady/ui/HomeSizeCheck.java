@@ -15,8 +15,8 @@ import io.github.eatheun.broady.core.Env;
  * The F13 lint for Home, in a debug build only: walk Home's view tree each time it is laid out and fail, in the log,
  * on any clickable view under {@link CarSizes#MIN_TARGET} units in either dimension, or any text under
  * {@link CarSizes#MIN_TEXT} units, each judged at the pixels Broady draws that many units with ({@link CarSizes}).
- * CI's screenshot job asserts the pass line on Home, so a regression stops the run. A release build has a class of this
- * name that does nothing, made by build.sh.
+ * {@code ci/screenshots.sh} asserts the pass line on Home, so a regression stops the run. A release build has a class
+ * of this name that does nothing, made by build.sh.
  *
  * <p>Anything not visible is skipped, so the pass line names what was judged: the spoken description of each clickable
  * view and each text. A card that comes up later, as the turn card does when navigation starts, lays Home out again

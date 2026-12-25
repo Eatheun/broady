@@ -407,7 +407,7 @@ the process. The system properties detection needs are read once, on a backgroun
 or read again while the app is idle. The start thread picks the unit before Home is built, so the main
 thread never waits for the properties either. A debug build (`BROADY_DEBUG=1`) switches StrictMode on at the
 start of `HomeActivity.onCreate`, so disk and exec work on the main thread is logged and the
-screenshots job fails on it at start and resume. The Home size check (`HomeSizeCheck`, in `debug/`) is
+`ci/screenshots.sh` fails on it at start and resume. The Home size check (`HomeSizeCheck`, in `debug/`) is
 in a debug build only too; a release build gets a class of that name that does nothing.
 
 - `GenericUnit` is what any Android head unit does: the media volume, the system brightness and
