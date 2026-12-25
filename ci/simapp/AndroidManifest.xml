@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <application android:label="Sim">
         <receiver android:name=".Language" android:exported="true" />
+        <receiver android:name=".Signals" android:exported="true" />
+        <activity android:name=".Cover" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Light.Dialog" />
         <service android:name=".Sim" android:exported="true" />
     </application>
 </manifest>

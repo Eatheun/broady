@@ -107,13 +107,13 @@ Android closing Broady for memory while it is hidden.
 One object, added to the page as `broady`, one method group per permission. Every method checks its permission
 afresh on every call; a denied call returns an error object or `false`, never throws into the page. Getters
 return JSON strings; actions are run on the app's main thread and return `true` when they were allowed and
-queued. The speed is in the unit `getSpeedUnit` reports.
+queued. The speed is in the unit `getSpeedUnit` reports, and `null` while it is not known, as in a tunnel.
 
 ```js
 JSON.parse(broady.getSpeed())        // {speed: 42}        (speed)
 JSON.parse(broady.getSpeedUnit())    // "kmh" | "mph"      (speed)
 JSON.parse(broady.getMusic())        // {playing, title, artist, package, position, duration}  (music)
-JSON.parse(broady.getWeather())      // {temperature, code, description, city, day}  (weather)
+JSON.parse(broady.getWeather())      // {temperature, code, description, city, day}  (weather); temperature null: none, or over 3 h old
 JSON.parse(broady.getNavigation())   // {active, primary, secondary, footer}  (navigation)
 JSON.parse(broady.getTheme())        // {dark, setting, accent}  (theme)
 broady.openApp("com.example.maps")   // true / false       (open-apps)

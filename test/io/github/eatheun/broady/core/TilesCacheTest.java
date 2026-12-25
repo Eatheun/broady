@@ -15,7 +15,8 @@ import java.io.RandomAccessFile;
 
 /**
  * The tile cache rules. The numbers come straight from the app behaviour documented in Tiles: a 7 day cache,
- * a retry after 30 seconds, a 24 tile queue, and a 40 MiB disk trimmed down to 30 MiB.
+ * a retry after 30 seconds, a queue of as many tiles as memory holds and at least 24, and a 40 MiB disk trimmed down
+ * to 30 MiB.
  */
 public class TilesCacheTest {
 
@@ -70,6 +71,24 @@ public class TilesCacheTest {
         TilesCache c = new TilesCache();
         for (int i = 1; i <= 24; i++) c.request("t" + i, NOW);
         for (int i = 24; i >= 1; i--) assertEquals("t" + i, c.next());
+    }
+
+    /** A 1920x1080 map can touch 9 columns and 6 rows of 256 px tiles, and asks for them all in one draw. */
+    @Test public void everyTileOfALargeMapWaitsInTheQueue() {
+        TilesCache c = new TilesCache();
+        c.fit(54);
+        for (int i = 1; i <= 55; i++) assertTrue(c.request("t" + i, NOW));
+        for (int i = 55; i >= 2; i--) assertEquals("t" + i, c.next());
+        assertNull(c.next());
+    }
+
+    @Test public void aSmallMapStillHasAQueueOfTwentyFour() {
+        TilesCache c = new TilesCache();
+        c.fit(54);
+        c.fit(5);
+        for (int i = 1; i <= 25; i++) assertTrue(c.request("t" + i, NOW));
+        for (int i = 25; i >= 2; i--) assertEquals("t" + i, c.next());
+        assertNull(c.next());
     }
 
     @Test public void failedTileIsRetriedAfterThirtySeconds() {

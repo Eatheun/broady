@@ -62,11 +62,25 @@
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
 # levels a channel but for a few at the corners of shapes a partial redraw clips (ci/samepng.py).
 #
+# Then the weather, in a layout that shows it in the shell and on the clock card, which must agree: weather
+# saved 4 hours ago must not show and weather saved an hour ago must, "Location off" must go within the minute
+# once location is allowed, a fix with no network and only weather that is too old must say "No weather" and not "No GPS",
+# and once the network is back the weather must come within 3 minutes with no new fix, in both places at once. When it
+# does not come with a new fix either, the network is at fault, and the run logs that this was not checked.
+#
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
 # Broady's folder and named in tiles.json (ci/maptiles.py): they must show, muted in the
 # theme's colours, by day and by night, and the map must draw no frame for a parked car's
-# fixes, which move it by under a pixel, and draw again for a move of a few pixels.
+# fixes, which move it by under a pixel, and draw again for a move of a few pixels. With tiles of 512 px and the
+# same picture Home must look the same, and the parked map must draw no frame. A speed that is lost while driving
+# must not look like standing still, and the map must go on behind a small window that pauses Broady.
+#
+# Then ci/simapp takes the steps players and navigation apps take, with Broady in front throughout: a second player
+# that starts must take the card from a paused one, skipping a track must look like playing, a blank title must
+# count as none on Home and in All Apps, the player must come back once notification access does, a download, a
+# "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
+# the same, the same turn posted again must change nothing, and a trip text split by hyphens must lose whole parts.
 #
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated
@@ -94,7 +108,7 @@
 #
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
-# the pictures; only the start of the layouts part and the Auto theme, map and boot checks switch
+# the pictures; only the start of the layouts part and the weather, Auto theme, map and boot checks switch
 # it on, and back off after. The layouts part's pictures show the weather saved at its start, which
 # is real, so it differs from run to run.
 # The clock and date still follow the time the screenshot is taken.

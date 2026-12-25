@@ -40,7 +40,7 @@ fetch "$MAVEN/junit/junit/$JUNIT_VER/junit-$JUNIT_VER.jar" "$LIB/junit-$JUNIT_VE
 fetch "$MAVEN/org/hamcrest/hamcrest-core/$HAMCREST_VER/hamcrest-core-$HAMCREST_VER.jar" \
     "$LIB/hamcrest-core-$HAMCREST_VER.jar" "$HAMCREST_SHA"
 
-# android.jar is only needed to compile: Weather still imports Android classes even though kind()/descKey() are pure.
+# android.jar is only needed to compile: Weather imports Android classes, but the methods the tests call use none.
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}
 JAR=${JAR:-}
 if [ -z "$JAR" ]; then
@@ -55,14 +55,14 @@ fi
 [ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms (set ANDROID_HOME)." >&2; exit 1; }
 
 SRC=src/io/github/eatheun/broady
-# Pure rule classes (no Android) plus Nav, whose icon and opener are Android types the tests leave null, Weather, whose
-# kind()/descKey() are pure even though the class is not, Loc, which Weather names, and Prefs, which both open their
+# Pure rule classes (no Android) plus Nav, whose icon and opener are Android types the tests leave null, Weather, of
+# which the tests call only methods that use no Android, Loc, which Weather names, and Prefs, which both open their
 # preference files through.
 rm -rf "$OUT"; mkdir -p "$OUT"
 javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
     -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/Nav.java" "$SRC/core/MediaProgress.java" "$SRC/core/GpsSpeed.java" "$SRC/core/AppOrder.java" "$SRC/core/LabelWords.java" "$SRC/core/TilesCache.java" "$SRC/core/Sun.java" \
     debug/io/github/eatheun/broady/ui/CarSizes.java \
-    "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" \
+    "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/TileImage.java" \
     "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
     "$SRC/ui/Json.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" \
     "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \

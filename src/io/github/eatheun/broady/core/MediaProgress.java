@@ -21,11 +21,18 @@ public final class MediaProgress {
     /** {@code PlaybackState.STATE_BUFFERING}. */
     public static final int STATE_BUFFERING = 6;
 
+    /** {@code PlaybackState.STATE_SKIPPING_TO_PREVIOUS}, {@code _NEXT} and {@code _QUEUE_ITEM}: 9, 10 and 11. */
+    public static final int STATE_SKIPPING_FIRST = 9, STATE_SKIPPING_LAST = 11;
+
     private MediaProgress() { }
 
-    /** True for the states a card shows as playing: playing, and buffering while it catches up. */
+    /**
+     * True for the states a card shows as playing: playing, winding forward or back, buffering while it catches up, and
+     * skipping to another track, which lasts a moment and must not flash the play button.
+     */
     public static boolean isPlaying(int state) {
-        return state == STATE_PLAYING || state == STATE_BUFFERING;
+        return state >= STATE_PLAYING && state <= STATE_BUFFERING
+                || state >= STATE_SKIPPING_FIRST && state <= STATE_SKIPPING_LAST;
     }
 
     /**
