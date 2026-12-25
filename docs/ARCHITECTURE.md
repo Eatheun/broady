@@ -254,7 +254,7 @@ map, as most providers require. A file with no `url`, a `url` without the three 
 that is not https or a path that leaves the folder, or a `{key}` with no `key` is not read: the log
 says so, and the map stays plain. Like the other files, `tiles.json` is read once at start and again
 when the day or night theme changes or shared storage comes late, and not at all in recovery mode. The map
-asks for tiles at zoom 16 and draws them at 256 px, as most providers serve them; larger ones work too.
+asks for tiles at zoom 16 and draws them 256 units wide. Most providers serve them at 256 px; larger ones work too.
 
 The tiles are drawn muted in the theme's colours: `MapRules.muted` makes a colour matrix that draws
 a tile's light parts in `map` and its dark parts in `map-ink`, by their brightness, so in the night
@@ -357,7 +357,7 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   illumination wire; no head unit has been checked to drive it from the headlights yet.
   `HomeActivity` checks every minute, once more as soon as the first fix comes, and whenever the
   night mode changes.
-- `Tiles` fetches 256 px map tiles from the owner's `TileSource`, and starts only once there is one.
+- `Tiles` fetches map tiles from the owner's `TileSource`, and starts only once there is one.
   While Broady can be seen it keeps in memory as many as the maps on screen can draw and one row more
   (`MapRules.tilesHeld`), so a drawn tile is never pushed out by another. A tile larger than 256 px is made
   256 px as it is unpacked, and one over 2048 px or 1 MB (8 MB in Broady's folder) is refused. Tiles it

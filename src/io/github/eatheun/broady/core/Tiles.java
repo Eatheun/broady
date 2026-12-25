@@ -21,7 +21,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * 256 px map tiles from the owner's {@link TileSource}; Broady ships none, and nothing here runs until one is set. It
+ * Map tiles from the owner's {@link TileSource}; Broady ships none, and nothing here runs until one is set. It
  * fetches the way tile providers ask: a clear User-Agent, and caching, with no bulk download up front. Kept in memory
  * are as many as the maps on screen can draw and one row more ({@link #fit}), RGB_565 and at most 256 px a side, and
  * tiles downloaded over https are in a disk cache too (7 days, at most about 40 MB), so a road driven often is not
