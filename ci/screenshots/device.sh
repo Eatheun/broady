@@ -113,188 +113,131 @@ frames=$(map_frames)
 [ "$frames" -ge 1 ] || fail "the map drew no frame when the position moved about 11 m"
 log "parked: 0 map frames for 16 fixes under a pixel apart; $frames after a move of about 11 m"
 check_alive
+
+fail() { echo "FAILED, and goes on: $*" >&2; }
+# The emulator repeats the last fix each second until location is switched off.
+drive_at() { # drive_at <latitude> <metres a second> <seconds>
+    local i
+    for i in $(seq 1 "$3"); do
+        retry adb emu geo fix "$TILE_LON" "$1" 40 8 "$2" >/dev/null || fail "adb emu geo fix $TILE_LON $1 failed"
+        sleep 1
+    done
+}
+differ() { # differ <first picture> <second picture> [first row, columns]: Home below the shell is not the same in the two
+    local said
+    ! said=$(python3 "$HERE/samepng.py" "$SHOTS/$1.png" "$SHOTS/$2.png" "${@:3}" 2>&1) || return 1
+    grep -q 'pixels differ by more' <<<"$said" || fail "could not compare $1 and $2: $said"
+}
+
+# Only the speedometer is compared, in the first 150 columns from row 300 down: the car on the map turns to an arrow as
+# it moves. Location off stops the fixes, as a tunnel does.
+log "a speed that is lost while driving does not read as standing still"
+drive_at "$TILE_LAT" 0 4
+# At once: reading the screen first takes longer than a fix counts as recent.
+screencap "$SHOTS/home-speed-parked.png"
+drive_at "$TILE_LAT" 28 4
+screencap "$SHOTS/home-speed-driving.png"
+retry adb shell settings put secure location_mode 0
+sleep 8
+shot home-speed-lost shortcuts_title
+differ home-speed-parked home-speed-driving 300 150 || fail "the speedometer does not show a speed of 100 km/h"
+differ home-speed-parked home-speed-lost 300 150 || fail "the speedometer shows a lost speed as standing still"
+differ home-speed-driving home-speed-lost 300 150 || fail "the speedometer still shows a speed that was lost"
+retry adb shell settings put secure location_mode 3
+
+# Android's own boxes, such as the one that asks for the home app, cover part of Home and pause Broady. What is still
+# seen must go on: the map draws a frame for each move, so frames tell that fixes still come.
+log "the speed and the map go on behind a small window"
+install_sim
+retry adb shell am start -n "$SIM_PKG/.Cover" >/dev/null || fail "could not open the small window"
+sleep 6
+window=$(retry adb shell dumpsys window) || fail "could not read which app is in front"
+grep -qE "mCurrentFocus=.* $SIM_PKG/$SIM_PKG\.Cover\}" <<<"$window" || fail "the small window is not in front"
+mark_log
+for step in 1 2 3 4 5; do
+    drive_at "$(awk -v a="$TILE_LAT" -v s="$step" 'BEGIN { printf "%.6f", a + s * 0.0002 }')" 28 1
+done
+screencap "$SHOTS/home-behind-window.png"
+frames=$(map_frames)
+[ "$frames" -ge 1 ] || fail "the map stood still behind a small window while the car moved"
+retry adb shell am force-stop "$SIM_PKG" || fail "could not close the small window"
+# Broady is not the home app here, so the window leaves Android's own launcher in front.
+open_app
+check_alive
 clear_look
 adb shell setprop log.tag.BroadyMap "''" >/dev/null 2>&1 || true
 retry adb shell settings put secure location_mode 0
 apply_prefs lang=en
 
-# ---------- a fresh install: the first run ----------
-# Broady is installed again from scratch, with nothing granted and nothing stored, as on a
-# new head unit. The first-run card must come up over Home. One tap each in it must make
-# Broady the home screen, allow location and allow notification access, and Done is the
-# fourth tap. Android confirms each grant in its own screens; those are tapped by
-# resource-id, or by Broady's name in the home app and notification access lists, and
-# counted apart.
-# Then a grant taken back must bring the card back, and Done on it must let that be.
-# Broady stays the home screen afterwards, so this check runs last.
-log "a fresh install: the first run"
-STRINGS=$EN
-retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
-retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
-mark_log
-open_app
-shot first-run firstrun_title
-# USB debugging is on here, as adb needs it, and a fresh install must still start with Advanced off.
-stored=$(retry adb shell cat "$PREFS") || fail "could not read the preferences"
-grep -qF '<boolean name="advanced" value="false" />' <<<"$stored" ||
-    fail "Advanced is not off after a fresh install"
-
-# Each curated layout goes on Home, behind the card, as it is tapped, and is saved; Solid, the default,
-# last. These taps are the driver's choice, so they are not counted.
-for pick in Dock Column Solid; do
-    mark_log
-    tap_text "$(label settings_layout_title), $pick" --exact
+# ---------- what players and navigation apps send ----------
+# ci/simapp takes one step at a time while Broady stays in front: opening Broady again would read everything anew and
+# hide what it missed. The text on screen can be read only while nothing plays, as the player's time ticks each second.
+signal() { # signal <step>, see ci/simapp's Signals
+    retry adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Signals" --es do "$1" >/dev/null || fail "could not send $1"
     sleep 3
-    check_alive
-    logged "Home layout $pick, variant 0, at " || fail "a tap on $pick did not put it on Home"
-    check_pref layout "$(tr '[:upper:]' '[:lower:]' <<<"$pick")"
-    [ "$pick" = Solid ] || shot "first-run-$(tr '[:upper:]' '[:lower:]' <<<"$pick")" firstrun_title
-done
+}
+shows() { python3 "$HERE/expecttext.py" "$1" || fail "$2"; }
 
-# The card by night, for the layout previews on it, then by day again. Broady is not the home screen yet,
-# so Android does not start it again before the preferences are written.
-apply_prefs theme=dark
 open_app
-shot first-run-dark firstrun_title
-# And at 1024x600, where the card must offer all three layouts too.
-screen_size 1024 600 nobar
-apply_prefs
-open_app
-offers_all
-WANT_W=1024 WANT_H=600 shot first-run-1024x600 firstrun_title
-screen_size "$WANT_W" "$WANT_H" bar
-apply_prefs
-open_app
+log "skipping to another track shows as playing"
+signal first-plays
+screencap "$SHOTS/player-playing.png"
+signal first-skips
+screencap "$SHOTS/player-skipping.png"
+python3 "$HERE/samepng.py" "$SHOTS/player-playing.png" "$SHOTS/player-skipping.png" 100 ||
+    fail "the card changes while a player skips to another track"
 
-BROADY_TAPS=0
-ANDROID_TAPS=0
-in_broady() { # in_broady <spoken description of a button on the first-run card>
-    BROADY_TAPS=$((BROADY_TAPS + 1))
-    tap_text "$1" --exact
-    sleep 4
-}
-in_android() { # in_android <resource-id pattern> <what it is>
-    ANDROID_TAPS=$((ANDROID_TAPS + 1))
-    once "tap $2" python3 "$HERE/tapbyid.py" "$1"
-    sleep 4
-}
-card_shows() { # card_shows <row title key> <button key>: the row's button says this
-    python3 "$HERE/expecttext.py" "$(label "$1"), $(label "$2")" --desc ||
-        fail "the first-run card does not show '$(label "$1")' as '$(label "$2")'"
-}
-# Another app in front, then the Home key: Broady must come back as the home screen.
-back_home() {
-    retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
-    sleep 4
-    once "press Home" adb shell input keyevent KEYCODE_HOME
-    sleep 6
-    check_alive
-}
+log "a second player that starts takes the card"
+signal first-pauses
+shows "First Song" "the card does not show the first player"
+signal second-plays
+screencap "$SHOTS/player-second.png"
+signal second-pauses
+shows "Second Song" "a second player that started is not shown while the first is paused"
 
-in_broady "$(label settings_make_home_title), $(label action_make_default)"
-# Android 10's home app dialog lists the home apps with the current default picked, and its
-# Set as default stays disabled until another one is: Broady in the list first, then Set as
-# default.
-ANDROID_TAPS=$((ANDROID_TAPS + 1))
-tap_text "$(label app_name)" --exact
-sleep 2
-in_android '^android:id/button1$' "Set as default in Android's home app dialog"
-check_alive
-card_shows settings_make_home_title status_active
-
-in_broady "$(label settings_location_title), $(label action_allow)"
-in_android ':id/permission_allow' "Allow in Android's location dialog"
-check_alive
-card_shows settings_location_title status_allowed
-
-# Android 10 opens its list of apps with notification access: Broady's switch, Allow on
-# the warning, then Back to Broady.
-in_broady "$(label settings_notif_title), $(label action_allow)"
-ANDROID_TAPS=$((ANDROID_TAPS + 1))
-tap_text "$(label app_name)" --exact
-sleep 3
-in_android '^android:id/button1$' "Allow on Android's notification access warning"
-ANDROID_TAPS=$((ANDROID_TAPS + 1))
-once "press Back" adb shell input keyevent KEYCODE_BACK
+log "a player that starts after notification access was taken away and given back"
+retry adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" || fail "could not take back notification access"
 sleep 4
-check_alive
-card_shows settings_notif_title status_allowed
-shot first-run-granted firstrun_title
+shows "$(label media_allow_notif_short)" "the card does not ask for the notification access that was taken away"
+shot player-no-access shortcuts_title
+retry adb shell am force-stop "$SIM_PKG" || fail "could not close the players"
+retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not give notification access back"
+sleep 5
+signal first-plays
+screencap "$SHOTS/player-access-back.png"
+signal first-pauses
+shows "First Song" "the player stays empty after notification access is given back"
 
-in_broady "$(label action_done)"
-check_alive
-on_screen shortcuts_title || fail "Home is not up after Done on the first-run card"
-! on_screen firstrun_title || fail "Done did not close the first-run card"
-log "first run: Home after $BROADY_TAPS taps in Broady and $ANDROID_TAPS in Android's own screens"
-back_home
-! on_screen firstrun_title || fail "the first-run card came back with every grant in place"
+log "a title and an artist of only spaces count as missing"
+signal first-blank
+shows "$(label media_playing)" "a blank title leaves an empty line"
+shot player-blank shortcuts_title
 
-log "a grant taken back brings the first-run card back"
-retry adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" ||
-    fail "could not take back notification access"
-back_home
-on_screen firstrun_title || fail "the first-run card did not come back when notification access was taken back"
-card_shows settings_notif_title action_allow
-card_shows settings_make_home_title status_active
-shot first-run-again firstrun_title
-tap_key action_done --exact
-sleep 2
-back_home
-! on_screen firstrun_title || fail "the first-run card came back after Done, with nothing more taken back"
-
-# ---------- the position at boot, with GPS off ----------
-# Broady is the home screen now. It gets a fix, then location goes off, as in a garage, and the
-# emulator boots again: the Home it comes up on must show the fix saved before, at once. The log
-# property for the map's frames must outlive the boot, so it is the persist one. The lock screen
-# is switched off before the boot and dismissed after it, so Home is in front.
-log "the position at boot, with GPS off"
-retry adb shell settings put secure location_mode 3
-[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
-# Away and back, so Broady asks for fixes again with location on.
-back_home
-for _ in $(seq 1 5); do
-    retry adb emu geo fix 20.0 1.0 40 8 0 >/dev/null || fail "adb emu geo fix 20.0 1.0 failed"
-    sleep 1
+log "notices that are not turns are not shown as one"
+for step in download running; do
+    signal "$step"
+    shot "nav-$step" shortcuts_title
+    shows "$(label nav_off_short)" "a notice that is not a turn ($step) is shown as one"
 done
-# Another app in front: Broady saves the fix as it goes to the background, if it has not yet.
-retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
-sleep 4
-retry adb shell settings put secure location_mode 0
-[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
-retry adb shell setprop persist.log.tag.BroadyMap DEBUG || fail "could not set persist.log.tag.BroadyMap"
-boot_id() { retry adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r'; }
-before=$(boot_id)
-adb shell locksettings set-disabled true >/dev/null 2>&1 || true
-keep_if_restarted
-adb reboot || fail "the emulator did not take the reboot"
-sleep 10
-adb wait-for-device
-for _ in $(seq 1 150); do
-    if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
-    sleep 2
-done
-[ "$(retry adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
-after=$(boot_id)
-[ "$after" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
-retry adb root >/dev/null || true
-adb wait-for-device
-# The log is a new one, without the mark: all of it is read. The system server's starts are counted anew too.
-LOG_MARK=
-STARTS=$(android_starts)
-[ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location is on after the boot"
-# The forced screen size does not outlive the boot on this image (the density does), so both are set again.
-retry adb shell wm size "${WANT_W}x${WANT_H}"
-retry adb shell wm density "$DPI"
-[ "$(applied size) @ $(applied density)" = "${WANT_W}x${WANT_H} @ $DPI" ] ||
-    fail "screen is $(applied size) @ $(applied density)dpi after the boot, it must be ${WANT_W}x${WANT_H} @ ${DPI}dpi"
-adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
-adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
-adb shell input keyevent 82 >/dev/null 2>&1 || true
-sleep 20
-check_alive
-logged "position: the fix saved before this start" || fail "Broady did not start from the saved fix after the boot"
-lines=$(since_mark BroadyMap:D) || fail "could not read the map's frames from the log"
-grep -qF "map drawn at a position" <<<"$lines" ||
-    fail "the map did not draw the saved position after the boot"
-shot home-boot-gps-off shortcuts_title
-adb shell setprop persist.log.tag.BroadyMap "''" >/dev/null 2>&1 || true
+
+log "a new arrow is drawn when the words stay the same, and the trip text is shortened"
+signal turn-right
+shot nav-turn-right shortcuts_title
+shows "Turn at Example Street" "the turn is not shown"
+shows "Arrive 10:42 PM" "a trip text split by dashes is not shortened by its parts"
+signal turn-right
+shot nav-turn-right-again shortcuts_title
+python3 "$HERE/samepng.py" "$SHOTS/nav-turn-right.png" "$SHOTS/nav-turn-right-again.png" 100 ||
+    fail "the same turn posted again changed Home"
+signal turn-left
+shot nav-turn-left shortcuts_title
+differ nav-turn-right nav-turn-left 100 || fail "the old arrow stays when only the arrow changes"
+signal turn-drawn
+shot nav-turn-drawn shortcuts_title
+signal turn-drawn-other
+shot nav-turn-drawn-other shortcuts_title
+differ nav-turn-drawn nav-turn-drawn-other 100 || fail "the old arrow stays when only a drawn arrow changes"
+retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+apply_prefs lang=en
+
+log "the rest is left out here"

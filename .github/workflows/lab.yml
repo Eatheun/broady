@@ -1,0 +1,96 @@
+name: Lab
+
+# No secrets and read-only permission: CI only builds, tests and takes screenshots.
+on:
+  push:
+    branches: ["fm/broady-fix-signals-lab-*"]
+
+permissions:
+  contents: read
+
+# Build-tools and the platform are pinned so CI results do not change without a code change.
+env:
+  BT_VERSION: "35.0.0"
+  PLATFORM: "android-34"
+  # The Java heap of every emulator: 576 MB, which the ones with 4 GB of memory ask for by themselves. The Android 10
+  # image sets the heap so late in the boot that Android can start before it, with 16 MB, and later die of
+  # OutOfMemoryError. So it also goes into /data/local.prop, which Android reads before it starts anything in Java;
+  # the image's own local.prop sets the log size, so the line is added to it. The action's heap-size does nothing.
+  EMULATOR_HEAP: "576m"
+  EMULATOR_LOCAL_PROP: "system-images/android-29/google_apis/x86_64/data/local.prop"
+
+jobs:
+  screenshots:
+    # Five jobs of their own, each on a fresh emulator, with the same build: the four parts of the screenshots, which the
+    # header of ci/screenshots.sh lists, and the arcade.
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "Emulator screenshots: device", script: screenshots.sh device, artifact: screenshots-device, path: "shots/*"}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install pinned build-tools and platform
+        run: |
+          set -euo pipefail
+          SDKM=$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          [ -n "$SDKM" ] || { echo "sdkmanager not found in $ANDROID_HOME" >&2; exit 1; }
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
+
+      # Only these jobs' APK has the right-to-left test language. It is added the way any language is: one copied file.
+      - name: Add the right-to-left test language
+        run: |
+          set -euo pipefail
+          mkdir res/values-ar-rXB
+          sed 's|\(name="language_name">\)[^<]*|\1ar-XB|' res/values/strings.xml > res/values-ar-rXB/strings.xml
+
+      # A debug build, so both scripts can fail on StrictMode violations; a plain build has no StrictMode code.
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          ANDROID_HOME="$ANDROID_HOME" \
+            BT="$ANDROID_HOME/build-tools/$BT_VERSION" \
+            JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" \
+            BROADY_DEBUG=1 \
+            bash build.sh
+
+      - name: Enable KVM
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: ${{ matrix.name }} on an Android 10 emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 29
+          arch: x86_64
+          target: google_apis
+          profile: pixel
+          emulator-build: "17187113"
+          pre-emulator-launch-script: |
+            printf '\nvm.heapSize=%s\n' "$EMULATOR_HEAP" >> "$HOME/.android/avd/test.avd/config.ini"
+            printf '\ndalvik.vm.heapsize=%s\n' "$EMULATOR_HEAP" >> "$ANDROID_HOME/$EMULATOR_LOCAL_PROP"
+          script: bash ci/${{ matrix.script }}
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          if-no-files-found: warn
+          retention-days: 14
+

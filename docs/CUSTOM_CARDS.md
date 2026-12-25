@@ -107,7 +107,7 @@ Android closing Broady for memory while it is hidden.
 One object, added to the page as `broady`, one method group per permission. Every method checks its permission
 afresh on every call; a denied call returns an error object or `false`, never throws into the page. Getters
 return JSON strings; actions are run on the app's main thread and return `true` when they were allowed and
-queued. The speed is in the unit `getSpeedUnit` reports.
+queued. The speed is in the unit `getSpeedUnit` reports, and `null` while it is not known, as in a tunnel.
 
 ```js
 JSON.parse(broady.getSpeed())        // {speed: 42}        (speed)
