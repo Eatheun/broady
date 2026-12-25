@@ -1,40 +1,84 @@
-# What the CI scripts share: trying an adb call again, starting Broady, and reading what was logged, from a point on, by
-# one process or of a crash. The scripts that source this file set pipefail and define PKG, ACT, fail and log.
+# What the CI scripts share: trying an adb call again, keeping Android's log when a run fails or Android itself goes
+# down, starting Broady, and reading what was logged, from a point on, by one process or of a crash. The scripts that
+# source this file set pipefail, define PKG, ACT, OUT, fail and log, and call keep_on_exit from their EXIT trap.
 
 # Run an adb command, a few tries at most, and print what it said: on a busy emulator one call fails now and then. Only
 # for a call that can be run twice and does not fail because of what Broady did.
 retry() { # retry <command...>
-    local out
+    local out status
     for _ in 1 2 3 4 5; do
         if out=$("$@" 2>&1); then
             [ -z "$out" ] || printf '%s\n' "$out"
             return 0
+        else
+            status=$?
         fi
+        ! went_down "$status" "$out" || keep_down
         sleep 2
     done
     printf '%s\n' "$out" >&2
     return 1
 }
 
-# Keep the screen and all of Android's log with a run that failed. The limits are for a device that is gone.
-keep_failure() { # keep_failure <folder>
-    timeout 30 adb exec-out screencap -p > "$1/failed.png" 2>/dev/null || rm -f "$1/failed.png"
-    timeout 30 adb logcat -d -b all > "$1/failed-log.txt" 2>/dev/null || true
+# Keep all of Android's log, and its own records of crashes (/data/tombstones and /data/system/dropbox, which need adb
+# root), as <name>-log.txt and <name>-crashes.tar in $OUT. The name is failed for a run that failed, which keeps the
+# screen as failed.png too; android-down for the first call to be tried again because Android went down; and
+# android-restarted for a restart of Android that failed nothing. The limits are for a device that is gone.
+keep_android() { # keep_android <name>
+    timeout 30 adb logcat -d -b all > "$OUT/$1-log.txt" 2>/dev/null || true
+    timeout 30 adb exec-out 'cd /data && tar -cf - tombstones system/dropbox 2>/dev/null' \
+        > "$OUT/$1-crashes.tar" 2>/dev/null || true
+}
+
+# A command failed because Android itself went down. 224 is -32, a broken pipe, which can come without a word.
+went_down() { # went_down <exit status> <what it said>
+    [ "$1" -eq 224 ] ||
+        grep -qE "DeadSystemException|DeadObjectException|Failure calling service|Can't find service|is the system running" <<<"$2"
+}
+
+# Keep the log at the first sign that Android went down: it is back within seconds, and the run can then pass.
+rm -f "$OUT"/android-down-* "$OUT"/android-restarted-*
+keep_down() {
+    [ ! -e "$OUT/android-down-log.txt" ] || return 0
+    echo "Android itself went down; its log is kept as android-down-log.txt" >&2
+    keep_android android-down
+}
+
+# Keep the log when Android restarted since the boot, though nothing failed. For the end, and before a reboot, which
+# empties the log and counts the starts anew.
+keep_if_restarted() {
+    local starts
+    starts=$(timeout 30 adb shell getprop sys.system_server.start_count 2>/dev/null | tr -d '\r') || true
+    case $starts in ''|0|1|*[!0-9]*) return 0 ;; esac
+    echo "Android's system server started $starts times since the boot; the log is kept as android-restarted-log.txt" >&2
+    keep_android android-restarted
+}
+
+# For the EXIT trap, so that a failure of any kind keeps the screen and the log, not only one that goes through fail.
+keep_on_exit() { # keep_on_exit <exit status>
+    if [ "$1" -eq 0 ]; then keep_if_restarted; return 0; fi
+    timeout 30 adb exec-out screencap -p > "$OUT/failed.png" 2>/dev/null || rm -f "$OUT/failed.png"
+    # A reboot takes root away.
+    if [ "$(timeout 30 adb shell getprop ro.kernel.qemu 2>/dev/null | tr -d '\r')" = 1 ]; then
+        timeout 30 adb root >/dev/null 2>&1 || true
+    fi
+    timeout 30 adb wait-for-device >/dev/null 2>&1 || true
+    keep_android failed
 }
 
 # Do something on the screen, once: a second tap, swipe or text could change what is checked. When it fails because
 # Android itself went down, the run says so. It is not done again even then, as that could hide Broady bringing it down.
 once() { # once <what it does> <command...>
-    local what=$1 out why=
+    local what=$1 out status why=
     shift
     if out=$("$@" 2>&1); then
         [ -z "$out" ] || printf '%s\n' "$out"
         return 0
+    else
+        status=$?
     fi
     printf '%s\n' "$out" >&2
-    if grep -qE "DeadSystemException|DeadObjectException|Failure calling service|Can't find service" <<<"$out"; then
-        why=", because Android itself went down"
-    fi
+    if went_down "$status" "$out"; then why=", because Android itself went down"; fi
     fail "could not ${what//$'\n'/ }$why"
 }
 
@@ -56,9 +100,11 @@ crashed() {
 # the whole run. A crash of Broady is never repeated: it fails the run.
 START_RETRIES=2
 start_app() { # start_app <command...>
+    local status
     while :; do
         "$@"
-        if AM_SAID=$(adb shell am start -W -n "$ACT" 2>&1 | tr -d '\r'); then return 0; fi
+        if AM_SAID=$(adb shell am start -W -n "$ACT" 2>&1 | tr -d '\r'); then return 0; else status=$?; fi
+        ! went_down "$status" "$AM_SAID" || keep_down
         adb wait-for-device
         ! crashed || fail "Broady crashed at a start"
         [ "$START_RETRIES" -gt 0 ] || fail "am start -W failed, with no start left to repeat: $AM_SAID"

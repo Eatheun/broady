@@ -22,9 +22,9 @@
 #                     show the apps that match, the app opened last first; when the car moves
 #                     off, the keyboard and the text must go; and with location off, so with no
 #                     speed, it must be off again
-#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and after a failure
-#   the screen and Android's log too, as failed.png and failed-log.txt. The script exits non-zero
-#   when a check fails or a measurement cannot be taken.
+#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too
+#   when the run fails or Android itself goes down; ci/applog.sh names the files. The script exits
+#   non-zero when a check fails or a measurement cannot be taken.
 #
 # The emulator must already be running, on an image that allows `adb root` (google_apis). It is
 # the setup ci/perf.sh uses; the two run in separate CI jobs, so neither changes the other's state.
@@ -42,13 +42,14 @@ OUT=${PERF_OUT:-$ROOT/perf-out}
 APK=$ROOT/build/broady.apk
 mkdir -p "$OUT"
 
-fail() { echo "FAILED: $*" >&2; keep_failure "$OUT"; exit 1; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
 shot() { screencap "$OUT/$1.png"; }
 median() { sort -n "$1" | awk '{a[NR]=$1} END {if (NR == 0) exit 1; print a[int((NR + 1) / 2)]}'; }
 
 . "$HERE/applog.sh"
+trap 'keep_on_exit $?' EXIT
 
 # Try a command up to 30 times, half a second apart.
 wait_for() {
@@ -87,7 +88,7 @@ feed() { # feed <knots>
     ) &
     FEED=$!
 }
-trap stop_feed EXIT
+trap 'keep_on_exit $?; stop_feed' EXIT
 
 # ---------- emulator ready ----------
 adb wait-for-device

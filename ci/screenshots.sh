@@ -69,7 +69,7 @@
 # The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
 # before this build; it is not in the repository, so a normal build never offers it.
 #
-# After a failure the screen and Android's log are kept with the screenshots, as failed.png and failed-log.txt.
+# Android's log is kept with the screenshots when the run fails or Android itself goes down; ci/applog.sh names the files.
 #
 # Fails when the app crashes, is not in front, the screen is not the one expected, the
 # screenshot size is wrong, the screenshot is blank, a setting is not stored, the last
@@ -95,6 +95,7 @@ DPI=160
 HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
+OUT=$SHOTS
 PREFS="/data/data/$PKG/shared_prefs/ui.xml"
 CARD_PREFS="/data/data/$PKG/shared_prefs/cards.xml"
 CARD_MARK="/data/data/$PKG/files/card-loading"
@@ -103,11 +104,12 @@ EN="$ROOT/res/values/strings.xml"
 ID="$ROOT/res/values-in/strings.xml"
 mkdir -p "$SHOTS"
 
-fail() { echo "FAILED: $*" >&2; keep_failure "$SHOTS"; exit 1; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 
 # With mark_log and since_mark each check reads only what was logged since its own start.
 . "$HERE/applog.sh"
+trap 'keep_on_exit $?' EXIT
 
 # ---------- emulator ready ----------
 log "waiting for the emulator"
@@ -169,7 +171,7 @@ retry adb shell settings put secure location_mode 0
 mark_log
 
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 
 # The strings file of the pass in progress; ar-XB has no strings of its own, so it
 # reads the English file and shows the English interface in a mirrored layout.
@@ -1352,6 +1354,7 @@ retry adb shell setprop persist.log.tag.BroadyMap DEBUG || fail "could not set p
 boot_id() { retry adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r'; }
 before=$(boot_id)
 adb shell locksettings set-disabled true >/dev/null 2>&1 || true
+keep_if_restarted
 adb reboot || fail "the emulator did not take the reboot"
 sleep 10
 adb wait-for-device
@@ -1362,6 +1365,8 @@ done
 [ "$(retry adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
 after=$(boot_id)
 [ "$after" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
+retry adb root >/dev/null || true
+adb wait-for-device
 # The log is a new one, without the mark: all of it is read. The system server's starts are counted anew too.
 LOG_MARK=
 STARTS=$(android_starts)

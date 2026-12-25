@@ -29,9 +29,9 @@
 #                      its settings and the crash record must be as saved here too
 #   The home apps offered are printed before and after the unlock, but for the boots with no PIN, where the time before
 #   it is too short to ask.
-#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and after a failure the screen and Android's
-#   log too, as failed.png and failed-log.txt. The script exits non-zero when a check fails, and also when the emulator
-#   does not keep the user locked, as then nothing was tested.
+#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too when the run fails or
+#   Android itself goes down; ci/applog.sh names the files. The script exits non-zero when a check fails, and also when
+#   the emulator does not keep the user locked, as then nothing was tested.
 #
 # The emulator must already be running, on an image that allows `adb root` (google_apis). The script leaves it with a
 # PIN and without its own home apps, and reboots it, so it has a CI job of its own.
@@ -52,12 +52,12 @@ APK=$ROOT/build/broady.apk
 DATA=/data/data/$PKG/shared_prefs
 mkdir -p "$OUT"
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
 
 log() { echo "== $*"; }
-fail() { echo "FAILED: $*" >&2; keep_failure "$OUT"; exit 1; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
 # No mark is ever put in the log here, so since_mark reads all of this boot's log.
 . "$HERE/applog.sh"
+trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
 shot() { screencap "$OUT/$1.png"; }
 on_screen() { python3 "$HERE/expecttext.py" "$1" 2>/dev/null; }
@@ -92,6 +92,7 @@ restart() {
     local before
     sleep 12
     before=$(retry boot_id) || fail "could not read the boot id"
+    keep_if_restarted
     once "reboot the emulator" adb reboot
     wait_for 300 booted_again "$before" || fail "the emulator did not boot again"
     wait_for 10 be_root || fail "adb is not root after the boot"
@@ -197,6 +198,7 @@ if [ "$crypto" != file ]; then
     # Without file encryption a PIN does not keep the user locked; Android can act as if there were.
     log "emulating file encryption, which boots the emulator again"
     before=$(retry boot_id) || fail "could not read the boot id"
+    keep_if_restarted
     adb shell sm set-emulate-fbe true || true
     wait_for 300 booted_again "$before" || fail "the emulator did not boot again with emulated file encryption"
     wait_for 10 be_root || fail "adb is not root after the boot"

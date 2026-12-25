@@ -45,8 +45,8 @@
 #                     Broady and of system_server over that drive
 #     APK size        build/broady.apk
 #   Raw dumpsys output is kept in $PERF_OUT (perf-out/ by default), and
-#   after a failure the screen and Android's log too, as failed.png and
-#   failed-log.txt.
+#   Android's log too when the run fails or Android itself goes down;
+#   ci/applog.sh names the files.
 #   One line per metric is printed at the end. Memory on Home and
 #   hidden, the view count, the map's frames while parked and APK size
 #   are checked against their budgets in ci/perf-budgets; cold and hot
@@ -131,7 +131,7 @@ APK=$ROOT/build/broady.apk
 SIM_APK=$HERE/simapp/build/sim.apk
 mkdir -p "$OUT"
 
-fail() { echo "FAILED: $*" >&2; keep_failure "$OUT"; exit 1; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 
 # ---------- budgets ----------
@@ -237,6 +237,7 @@ duration_ms() { # duration_ms <duration>
 
 # mark_log and since_mark: each phase reads only what was logged since its own start.
 . "$HERE/applog.sh"
+trap 'keep_on_exit $?' EXIT
 
 # A dumpsys meminfo dump of Broady, collected and settled: SIGUSR1 makes Android's runtime collect garbage, and the
 # dump is taken again until two in a row agree.
@@ -433,7 +434,7 @@ adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 log "putting made-up map tiles in Broady's folder"
 LOOK="/sdcard/Android/data/$PKG/files"
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 python3 "$HERE/maptiles.py" "$TMP/tiles" "$START_LAT" "$START_LON" >/dev/null || fail "could not draw the test tiles"
 printf '%s\n' '{"url": "tiles/{z}/{x}/{y}.png", "attribution": "Test tiles"}' > "$TMP/tiles.json"
 retry adb shell mkdir -p "$LOOK" >/dev/null || fail "could not make Broady's folder: $LOOK"
