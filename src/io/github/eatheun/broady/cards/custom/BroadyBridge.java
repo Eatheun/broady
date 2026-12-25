@@ -102,7 +102,7 @@ public final class BroadyBridge {
         }
     }
 
-    /** Current weather: temperature in degrees Celsius (null when unknown), code, city and day or night. */
+    /** Current weather: temperature in degrees Celsius (null when {@link Weather#now} has none), code, city and day or night. */
     @JavascriptInterface public String getWeather() {
         BridgeRules.Decision d = allow(CardPermissions.WEATHER);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
