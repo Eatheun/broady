@@ -1,5 +1,7 @@
 package io.github.eatheun.broady.core;
 
+import java.nio.ByteBuffer;
+
 /**
  * What a tile's file must be before it is unpacked or kept: whole, and of a sensible size. Pure, with no Android, so it
  * is tested without a device; {@link Tiles} unpacks the picture.
@@ -17,24 +19,29 @@ final class TileImage {
      * unpacks the part that is there without an error. Any other kind of file is left to Android.
      */
     static boolean whole(byte[] b) {
-        if (is(b, 0, "\u0089PNG")) {
+        ByteBuffer d = ByteBuffer.wrap(b);
+        // A name is compared as one number, made of its four bytes.
+        int kind = b.length < 4 ? 0 : d.getInt(0);
+        if (kind == (0x89 << 24 | 'P' << 16 | 'N' << 8 | 'G')) {
             // The signature, then chunks: length, name, data and checksum. IEND is the last.
-            for (long at = 8; at + 12 <= b.length; at += 12 + (int4(b, (int) at) & 0xFFFFFFFFL)) {
-                if (is(b, (int) at + 4, "IEND")) return true;
+            for (long at = 8; at + 12 <= b.length; at += 12 + (d.getInt((int) at) & 0xFFFFFFFFL)) {
+                if (d.getInt((int) at + 4) == ('I' << 24 | 'E' << 16 | 'N' << 8 | 'D')) return true;
             }
             return false;
         }
-        if (b.length > 2 && int2(b, 0) == 0xFFD8) {
+        if (kind >>> 16 == 0xFFD8) {
             // From the end: the end mark comes before the start of the last scan, and neither can be inside a scan.
             for (int i = b.length - 2; i > 1; i--) {
-                if (int2(b, i) == 0xFFD9) return true;
-                if (int2(b, i) == 0xFFDA) return false;
+                int mark = d.getShort(i) & 0xFFFF;
+                if (mark == 0xFFD9) return true;
+                if (mark == 0xFFDA) return false;
             }
             return false;
         }
-        // RIFF, then the size of the rest, lowest byte first.
-        if (is(b, 0, "RIFF") && is(b, 8, "WEBP")) {
-            return b.length - 8L >= (Integer.reverseBytes(int4(b, 4)) & 0xFFFFFFFFL);
+        // RIFF, then the size of the rest, lowest byte first, then WEBP.
+        if (kind == ('R' << 24 | 'I' << 16 | 'F' << 8 | 'F') && b.length >= 12
+                && d.getInt(8) == ('W' << 24 | 'E' << 16 | 'B' << 8 | 'P')) {
+            return b.length - 8L >= (Integer.reverseBytes(d.getInt(4)) & 0xFFFFFFFFL);
         }
         return true;
     }
@@ -46,20 +53,5 @@ final class TileImage {
     static int sample(int side) {
         if (side <= 0 || side > MAX_SIDE) return 0;
         return Math.max(1, Integer.highestOneBit(side / (2 * SIDE)));
-    }
-
-    private static boolean is(byte[] b, int at, String name) {
-        for (int i = 0; i < 4; i++) {
-            if (at + i >= b.length || (b[at + i] & 0xFF) != name.charAt(i)) return false;
-        }
-        return true;
-    }
-
-    private static int int4(byte[] b, int at) {
-        return int2(b, at) << 16 | int2(b, at + 2);
-    }
-
-    private static int int2(byte[] b, int at) {
-        return (b[at] & 0xFF) << 8 | b[at + 1] & 0xFF;
     }
 }
