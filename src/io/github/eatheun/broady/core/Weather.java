@@ -9,11 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -34,6 +30,8 @@ public final class Weather {
     static final long MAX_AGE = 3 * 60 * 60_000L;
     /** The time a whole request gets, the city name with it, however slowly the answers come in. */
     private static final int LIMIT = 20_000;
+    /** A reply is well under 1 KB; one larger than this is not the weather. */
+    private static final int MAX_BYTES = 64 << 10;
 
     /** One answer: the weather at one place at one time, with the name of that place, or null when it has none. */
     public static final class Result {
@@ -199,36 +197,9 @@ public final class Weather {
         }
     }
 
-    /**
-     * The reply from {@code url}, which must be complete {@code limit} ms from now. The timeouts of the connection only
-     * limit each wait for a few more bytes, so a reply that drips in would hold the request for as long as it likes.
-     */
-    static String get(String url, int limit) throws Exception {
-        final long end = System.nanoTime() + limit * 1_000_000L;
-        final HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-        con.setConnectTimeout(limit / 2);
-        con.setReadTimeout(limit / 2);
-        Thread stop = new Thread(() -> {
-            try {
-                Thread.sleep(limit);
-                con.disconnect();
-            } catch (InterruptedException done) { }
-        }, "weather limit");
-        stop.start();
-        try (InputStream in = con.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            while (true) {
-                int n = in.read(buf);
-                // Checked after the last read too: a connection closed at the limit can look like the end of the reply.
-                if (System.nanoTime() - end >= 0) throw new IOException("the reply took too long");
-                if (n <= 0) return out.toString("UTF-8");
-                out.write(buf, 0, n);
-            }
-        } finally {
-            stop.interrupt();
-            con.disconnect();
-        }
+    /** The reply from {@code url}, which must be complete {@code limit} ms from now. */
+    static String get(String url, int limit) throws IOException {
+        return new String(Fetch.get(url, null, limit / 2, MAX_BYTES, System.nanoTime() + limit * 1_000_000L), "UTF-8");
     }
 
     /** WMO weather code to icon shape. */

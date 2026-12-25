@@ -315,8 +315,9 @@ Bluetooth when Broady is installed, so they have no row there.
   the internet, the map may ask it for the tiles around that saved position.
 - Broady ships no map tile source. If you set one on the internet in `tiles.json`, the map downloads
   256 px tiles for the area around the car from it, with your key if the file gives one, so that
-  provider can tell roughly where the car is. Those tiles are kept in an 8 MB memory cache and a disk
-  cache that lives 7 days and is trimmed to about 40 MB. Tiles kept on the unit send nothing.
+  provider can tell roughly where the car is. The tiles around the screen are kept in memory, and all
+  of them in a disk cache that lives 7 days and is trimmed to about 40 MB. Tiles kept on the unit send
+  nothing.
 - For the weather, your coordinates rounded to 4 decimals (about 11 m) go to
   [Open-Meteo](https://open-meteo.com), at most every 30 minutes, or sooner when you move more than
   10 km.

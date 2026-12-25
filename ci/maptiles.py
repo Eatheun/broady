@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Draw made-up 256 px map tiles for the screenshot run's map check.
+"""Draw made-up map tiles for the screenshot run's map check.
 
 Broady ships no tile source. An owner can keep tiles on the unit, in Broady's folder, and name
 them in tiles.json; the screenshot run does the same with these tiles, so no provider is used and
 nothing is downloaded. Each tile is a street grid with a river and a park on light land, and the
 same tile is written for every place, as <folder>/16/<x>/<y>.png around one position: enough to
-fill a 1280x720 map with the car where Broady puts it. Standard library only.
+fill a 1280x720 map with the car where Broady puts it. They are 256 px a side, or the size given,
+with the same picture. Standard library only.
 
-Use: maptiles.py <folder> <latitude> <longitude>
+Use: maptiles.py <folder> <latitude> <longitude> [size]
 """
 import math
 import os
@@ -16,7 +17,7 @@ import sys
 import zlib
 
 ZOOM = 16
-SIZE = 256
+SIZE = 256   # what the picture is drawn for
 
 LAND = (242, 239, 233)
 ROAD = (255, 255, 255)
@@ -26,13 +27,13 @@ PARK = (200, 250, 204)
 LABEL = (60, 60, 60)
 
 
-def png(rows):
-    """An 8-bit RGB PNG from rows of bytes."""
+def png(rows, size):
+    """An 8-bit RGB PNG of this size from rows of bytes."""
     def chunk(kind, data):
         body = kind + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
     raw = b"".join(b"\x00" + row for row in rows)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", SIZE, SIZE, 8, 2, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
@@ -52,18 +53,19 @@ def colour(x, y):
     return LAND
 
 
-def tile():
-    return png([b"".join(bytes(colour(x, y)) for x in range(SIZE)) for y in range(SIZE)])
+def tile(size):
+    at = [i * SIZE // size for i in range(size)]
+    return png([b"".join(bytes(colour(x, y)) for x in at) for y in at], size)
 
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         sys.exit(__doc__)
     folder, lat, lon = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
     n = 1 << ZOOM
     x = int((lon + 180) / 360 * n)
     y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
-    data = tile()
+    data = tile(int(sys.argv[4]) if len(sys.argv) == 5 else SIZE)
     count = 0
     for tx in range(x - 4, x + 4):
         os.makedirs(os.path.join(folder, str(ZOOM), str(tx)), exist_ok=True)

@@ -11,12 +11,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -24,10 +23,12 @@ import java.util.List;
 /**
  * 256 px map tiles from the owner's {@link TileSource}; Broady ships none, and nothing here runs until one is set. It
  * fetches the way tile providers ask: a clear User-Agent, and caching, with no bulk download up front. Kept in memory
- * (about 8 MB, RGB_565), and tiles downloaded over https in a disk cache too (7 days, at most about 40 MB), so a road
- * driven often is not downloaded again; tiles kept in Broady's folder are read from there. One thread; the newest
- * request goes first because the car keeps moving. A tile that failed may be asked for again once 30 s have passed, the
- * next time the map draws, or, with a source on the internet, at once when a network comes up or gains internet.
+ * are as many as the maps on screen can draw and one row more ({@link #fit}), RGB_565 and at most 256 px a side, and
+ * tiles downloaded over https are in a disk cache too (7 days, at most about 40 MB), so a road driven often is not
+ * downloaded again; tiles kept in Broady's folder are read from there. Two threads, so one slow reply does not stop the
+ * map; the newest request goes first because the car keeps moving. A tile that failed may be asked for again once 30 s
+ * have passed, the next time the map draws, or, with a source on the internet, at once when a network comes up or gains
+ * internet.
  *
  * <p>While Broady is hidden nothing is kept in memory ({@link #letGo}): the map asks for its tiles again when it is
  * next drawn, and they come back from the disk cache or Broady's folder.
@@ -35,8 +36,13 @@ import java.util.List;
 public final class Tiles {
     public interface Listener {
         public void onTile();
+
+        /** How many tiles to keep in memory for this map. */
+        public int tilesHeld();
     }
 
+    /** The largest tile file, in bytes: downloaded, and in Broady's folder, where the owner chose it. */
+    private static final int MAX_WEB = 1 << 20, MAX_LOCAL = 8 << 20;
     private static final String AGENT = "Broady/0.3.0 (+https://github.com/Eatheun/broady)";
 
     private static Tiles instance;
@@ -44,14 +50,11 @@ public final class Tiles {
     private static boolean hidden;
 
     private final Context ctx;
-    /** The disk cache, set by the tile thread, the only one that uses it, so the main thread never looks at the disk. */
-    private File dir;
+    /** The disk cache, set by the tile threads, the only ones that use it, so the main thread never looks at the disk. */
+    private volatile File dir;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final LruCache<String, Bitmap> mem = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
-        @Override protected int sizeOf(String k, Bitmap b) {
-            return b.getByteCount();
-        }
-    };
+    /** Counted in tiles, not bytes: with room for fewer than a map draws, each one loaded would push out another. */
+    private final LruCache<String, Bitmap> mem = new LruCache<>(1);
     private final TilesCache cache = new TilesCache();
     private final List<Listener> listeners = new ArrayList<>();
     private int writes;
@@ -59,7 +62,7 @@ public final class Tiles {
     /** The source the map uses now; a tile asked for under another one is not fetched. */
     private volatile TileSource source;
 
-    /** The tiles of this source; the first call starts the thread, so call it only once there is a source. */
+    /** The tiles of this source; the first call starts the threads, so call it only once there is a source. */
     public static Tiles get(Context c, TileSource s) {
         if (instance == null) instance = new Tiles(c.getApplicationContext());
         instance.source = s;
@@ -81,9 +84,11 @@ public final class Tiles {
 
     private Tiles(Context c) {
         ctx = c;
-        Thread t = new Thread(this::work, "tiles");
-        t.setDaemon(true);
-        t.start();
+        for (int i = 0; i < 2; i++) {
+            Thread t = new Thread(this::work, "tiles");
+            t.setDaemon(true);
+            t.start();
+        }
     }
 
     /**
@@ -153,6 +158,13 @@ public final class Tiles {
         listeners.remove(l);
     }
 
+    /** Make room in memory for the tiles of every map on screen; each calls this once its size is known. */
+    public void fit() {
+        int n = 1;
+        for (Listener l : listeners) n += l.tilesHeld();
+        mem.resize(n);
+    }
+
     /** A tile from memory, or null while it is fetched from disk/network (the caller is told through the Listener). */
     public Bitmap get(int z, int x, int y) {
         String key = source.id + "/" + z + "/" + x + "/" + y;
@@ -204,37 +216,62 @@ public final class Tiles {
         if (s.local) {
             try {
                 File own = ctx.getExternalFilesDir(null);
-                return own == null ? null : decode(new File(own, at));
-            } catch (RuntimeException e) {
+                return own == null ? null : decode(read(new File(own, at), MAX_LOCAL));
+            } catch (IOException | RuntimeException e) {
                 return null;
             }
         }
         File f = new File(dir, key.replace('/', '_') + ".png");
         boolean fresh = f.exists() && TilesCache.fresh(f.lastModified(), System.currentTimeMillis());
         if (fresh || (f.exists() && !online())) {
-            Bitmap b = decode(f);
+            Bitmap b = saved(f);
             if (b != null) return b;
         }
         if (!online()) return null;
         try {
-            byte[] data = download(at);
-            Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, opts());
+            byte[] data = Fetch.get(at, AGENT, 8000, MAX_WEB);
+            if (!TileImage.whole(data)) throw new IOException("cut off");
+            Bitmap b = decode(data);
             if (b == null) return null;
             save(f, data);
             return b;
         } catch (Exception e) {
-            return f.exists() ? decode(f) : null;
+            return saved(f);
         }
     }
 
-    private static BitmapFactory.Options opts() {
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inPreferredConfig = Bitmap.Config.RGB_565;
-        return o;
+    /** A tile from the disk cache, or null when it is not there or was cut off while it was written. */
+    private static Bitmap saved(File f) {
+        try {
+            byte[] data = read(f, MAX_WEB);
+            return TileImage.whole(data) ? decode(data) : null;
+        } catch (IOException e) {
+            return null;
+        }
     }
 
-    private static Bitmap decode(File f) {
-        return BitmapFactory.decodeFile(f.getPath(), opts());
+    private static byte[] read(File f, int max) throws IOException {
+        try (InputStream in = new FileInputStream(f)) {
+            return Fetch.read(in, f.length(), max, System.nanoTime() + Fetch.TOTAL_MS * 1_000_000L);
+        }
+    }
+
+    /** The picture, at most {@link TileImage#SIDE} a side, or null when it is none or too large to unpack. */
+    private static Bitmap decode(byte[] data) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        int side = Math.max(o.outWidth, o.outHeight), sample = TileImage.sample(side);
+        if (sample == 0) return null;
+        o.inJustDecodeBounds = false;
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
+        o.inSampleSize = sample;
+        if (side > TileImage.SIDE) {
+            // Android scales what it unpacked by target / density, blending the pixels.
+            o.inDensity = side / sample;
+            o.inTargetDensity = TileImage.SIDE;
+        }
+        return BitmapFactory.decodeByteArray(data, 0, data.length, o);
     }
 
     private boolean online() {
@@ -243,22 +280,8 @@ public final class Tiles {
         return ni != null && ni.isConnected();
     }
 
-    private static byte[] download(String url) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-        con.setConnectTimeout(8000);
-        con.setReadTimeout(8000);
-        con.setRequestProperty("User-Agent", AGENT);
-        try (InputStream in = con.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            return out.toByteArray();
-        } finally {
-            con.disconnect();
-        }
-    }
-
-    private void save(File f, byte[] data) {
+    /** One thread at a time, for the count and the trimming. */
+    private synchronized void save(File f, byte[] data) {
         try {
             if (!dir.exists() && !dir.mkdirs()) return;
             try (FileOutputStream out = new FileOutputStream(f)) {
