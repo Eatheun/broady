@@ -113,7 +113,7 @@ queued. The speed is in the unit `getSpeedUnit` reports.
 JSON.parse(broady.getSpeed())        // {speed: 42}        (speed)
 JSON.parse(broady.getSpeedUnit())    // "kmh" | "mph"      (speed)
 JSON.parse(broady.getMusic())        // {playing, title, artist, package, position, duration}  (music)
-JSON.parse(broady.getWeather())      // {temperature, code, description, city, day}  (weather)
+JSON.parse(broady.getWeather())      // {temperature, code, description, city, day}  (weather); temperature null: none, or over 3 h old
 JSON.parse(broady.getNavigation())   // {active, primary, secondary, footer}  (navigation)
 JSON.parse(broady.getTheme())        // {dark, setting, accent}  (theme)
 broady.openApp("com.example.maps")   // true / false       (open-apps)

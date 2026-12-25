@@ -102,14 +102,15 @@ public final class BroadyBridge {
         }
     }
 
-    /** Current weather: temperature in degrees Celsius (null when unknown), code, city and day or night. */
+    /** Current weather: temperature in degrees Celsius (null when {@link Weather#now} has none), code, city and day or night. */
     @JavascriptInterface public String getWeather() {
         BridgeRules.Decision d = allow(CardPermissions.WEATHER);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
         Weather.load(activity);
-        return "{\"temperature\":" + (Weather.temp == Weather.NO_TEMP ? "null" : Integer.toString(Weather.temp))
-                + ",\"code\":" + Weather.code + ",\"description\":" + json(Weather.descKey())
-                + ",\"city\":" + json(Weather.city) + ",\"day\":" + Weather.day + "}";
+        Weather.Result w = Weather.now();
+        if (w == null) return "{\"temperature\":null,\"code\":-1,\"description\":null,\"city\":null,\"day\":true}";
+        return "{\"temperature\":" + w.temp + ",\"code\":" + w.code + ",\"description\":" + json(Weather.descKey(w.code))
+                + ",\"city\":" + json(w.city) + ",\"day\":" + w.day + "}";
     }
 
     /** The last turn instruction from a navigation notification, or {@code active:false} when none is running. */

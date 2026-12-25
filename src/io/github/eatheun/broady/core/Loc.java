@@ -71,6 +71,16 @@ public final class Loc implements LocationListener {
                 .putLong("lon", Double.doubleToRawLongBits(l.getLongitude())).putLong("time", l.getTime()).apply();
     }
 
+    /** Whether {@code l} is a fix from this run, not none and not the one saved before it. */
+    static boolean live(Location l) {
+        return l != null && !SAVED.equals(l.getProvider());
+    }
+
+    /** Whether there is a position from this run. */
+    public boolean live() {
+        return live(last);
+    }
+
     public static boolean allowed(Context c) {
         return c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;

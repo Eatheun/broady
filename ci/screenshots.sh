@@ -62,6 +62,12 @@
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
 # levels a channel but for a few at the corners of shapes the icons' redraw clips (ci/samepng.py).
 #
+# Then the weather, in a layout that shows it in the shell and on the clock card, which must agree: weather
+# saved 4 hours ago must not show and weather saved an hour ago must, "Location off" must go within the minute
+# once location is allowed, a fix with no network and only weather that is too old must say "No weather" and not "No GPS",
+# and once the network is back the weather must come within 3 minutes with no new fix, in both places at once. When it
+# does not come with a new fix either, the network is at fault, and the run logs that this was not checked.
+#
 # Then the Auto theme must follow the sun at a geo fix: light where it is solar noon,
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
 # Broady's folder and named in tiles.json (ci/maptiles.py): they must show, muted in the
@@ -94,7 +100,7 @@
 #
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
-# the pictures; only the start of the layouts part and the Auto theme, map and boot checks switch
+# the pictures; only the start of the layouts part and the weather, Auto theme, map and boot checks switch
 # it on, and back off after. The layouts part's pictures show the weather saved at its start, which
 # is real, so it differs from run to run.
 # The clock and date still follow the time the screenshot is taken.
