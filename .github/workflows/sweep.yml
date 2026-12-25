@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["churn 160", "changes 160", "changes 300", "icons 0", "icons 160", "icons 300", "pictures 160", "drawer before", "drawer asis"]
+        job: ["churn 160"]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
