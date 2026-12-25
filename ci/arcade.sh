@@ -143,13 +143,14 @@ tap_field() { # tap_field <game> <x> <y>
 }
 
 # ---------- preferences ----------
-# Written the way the app writes them, so each pass starts from a known state: a file that is there keeps its owner.
+# Written the way the app writes them, so each pass starts from a known state. A stop in the middle of a save leaves
+# the app's backup of the file, which Android would put back over what is written here, so that goes first.
 write_prefs() { # write_prefs <file name> <line>...
     local name=$1
     shift
     printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" "$@" "</map>" > "$TMP/$name"
     adb push "$TMP/$name" "/sdcard/$name" >/dev/null || fail "could not push $name"
-    adb shell "cat /sdcard/$name > $DATA/$name && chown \$(stat -c %u:%g $DATA/ui.xml) $DATA/$name && chmod 660 $DATA/$name && restorecon $DATA/$name && rm /sdcard/$name" ||
+    adb shell "rm -f $DATA/$name.bak && cat /sdcard/$name > $DATA/$name && chown \$(stat -c %u:%g $DATA) $DATA/$name && chmod 660 $DATA/$name && restorecon $DATA/$name && rm /sdcard/$name" ||
         fail "could not write $name"
 }
 
