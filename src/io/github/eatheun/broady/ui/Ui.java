@@ -36,9 +36,10 @@ import io.github.eatheun.broady.core.Sun;
 /**
  * Shared units, colours and view builders. Every position is written in units: one unit is one density-independent
  * pixel, unless the screen would then be smaller than 1024x600 units ({@link LayoutFile#scale}). Home's format 2 layout,
- * and the shell All Apps and Settings carry with it, fill the whole screen in units ({@link #screenW} by
- * {@link #screenH}); All Apps, Settings, the first-run card and a format 1 Home, with its shell, are written for a
- * 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the screen ({@link #stageScale}).
+ * and the shell the other screens carry with it, fill the whole screen in units ({@link #screenW} by
+ * {@link #screenH}), and the arcade fills what the shell leaves of it; All Apps, Settings, the first-run card and a
+ * format 1 Home, with its shell, are written for a 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the
+ * screen ({@link #stageScale}).
  *
  * Colours are theme tokens (Light/Dark, see {@link #theme}). Views read the tokens when they are created, so changing
  * the theme means rebuilding the interface (HomeActivity.applyTheme).
@@ -62,6 +63,8 @@ public final class Ui {
     public static int MAP_INK;
     /** The accent as a fill, and the text and icons on it; ACCENT and ACCENT_LIGHT are for lines, icons and dots. */
     public static int FILL_T, FILL_B, ON_ACCENT;
+    /** What the arcade's games draw their five kinds of piece in. */
+    public static final int[] PIECE = new int[5];
     public static int DIALOG;
 
     /** The corners, spacing and fonts of the theme file, set by {@link #theme}. */
@@ -122,6 +125,7 @@ public final class Ui {
         MAP = c.get("map");
         MAP_INK = c.get("map-ink");
         ON_ACCENT = c.get("on-accent");
+        for (int i = 0; i < PIECE.length; i++) PIECE[i] = c.get("piece-" + (i + 1));
         DIALOG = d ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         cornerCard = f.numbers.get("corner-card");
@@ -204,6 +208,15 @@ public final class Ui {
 
     public static void setAdvanced(Context c, boolean on) {
         prefs(c).edit().putBoolean("advanced", on).apply();
+    }
+
+    /** The arcade, which is off until it is switched on in Settings, and only there while Advanced is on. */
+    public static boolean arcade(Context c) {
+        return advanced(c) && Env.saved(c, "arcade", false);
+    }
+
+    public static void setArcade(Context c, boolean on) {
+        prefs(c).edit().putBoolean("arcade", on).apply();
     }
 
     /** Reduced motion: no ripple or page animation. */

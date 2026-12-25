@@ -24,6 +24,11 @@
 #     memory hidden   TOTAL PSS after 60 s behind Settings, collected and
 #                     settled, and what Broady logs that it let go of as
 #                     it was hidden, which must include map tiles
+#     the arcade      TOTAL PSS, collected and settled, with the arcade
+#                     switched on but not opened, with its list up, with
+#                     each game open and back on Home. Leaving must bring
+#                     back the view count of a Home it was left for
+#                     before, so no view of a game is kept
 #     parked          frames over 60 s on Home with a GPS fix a second
 #                     that jitters by under a pixel, as a parked car's
 #                     does: all of Broady's frames, and the map's own,
@@ -40,11 +45,12 @@
 #   One line per metric is printed at the end. Memory on Home and
 #   hidden, the view count, the map's frames while parked and APK size
 #   are checked against their budgets in ci/perf-budgets; cold and hot
-#   start, all frames while parked, janky frames and the CPU ticks are
-#   printed as report-only, with no budget. The script exits non-zero when a
-#   checked value is over budget, when a measurement cannot be taken at
-#   all, when memory does not settle, or when Broady lets go of no map
-#   tiles as it is hidden.
+#   start, memory in the arcade, all frames while parked, janky frames
+#   and the CPU ticks are printed as report-only, with no budget. The
+#   script exits non-zero when a checked value is over budget, when a
+#   measurement cannot be taken at all, when memory does not settle, when
+#   Broady lets go of no map tiles as it is hidden, or when leaving the
+#   arcade keeps a view.
 #
 # Every run starts from the same state: Broady's data is cleared after
 # install, so no saved fix, weather or settings carry over from an
@@ -135,7 +141,7 @@ done < "$BUDGETS_FILE"
 # report-only: on GitHub's runners the emulator is too slow and noisy for
 # a timing budget to hold.
 ENFORCED=(mem_home_mb mem_hidden_mb views map_frames_parked apk_kb)
-REPORT_ONLY=(cold_start_ms hot_start_ms parked_frames_per_min janky_drive_pct janky_drive_music_nav_pct cpu_app_ticks_per_min cpu_system_server_ticks_per_min)
+REPORT_ONLY=(cold_start_ms hot_start_ms mem_arcade_unopened_mb mem_arcade_list_mb mem_arcade_match3_mb mem_arcade_breakout_mb mem_arcade_tubes_mb mem_arcade_left_mb parked_frames_per_min janky_drive_pct janky_drive_music_nav_pct cpu_app_ticks_per_min cpu_system_server_ticks_per_min)
 for metric in "${ENFORCED[@]}"; do
     [ -n "${BUDGETS[$metric]:-}" ] || fail "no budget for $metric in $BUDGETS_FILE"
 done
@@ -510,6 +516,44 @@ log "$let_go"
     fail "Broady let go of no map tiles as it was hidden, so Home's map had none in memory"
 adb shell am start -n "$ACT" >/dev/null || true
 sleep 3
+
+# ---------- the arcade ----------
+# Report-only: the arcade is off by default and costs memory only while it is open, so the budgets hold Home without
+# it. What it must not do is keep anything: a game and its panel are more than ten views, so after each was left Home
+# must hold as many as before, but for the 3 the views budget allows too.
+tap() { python3 "$HERE/tapbytext.py" "$1" --exact >/dev/null || fail "could not tap $1"; sleep 2; }
+arcade_mem() { # arcade_mem <metric> <where Broady is>
+    settled_meminfo "$OUT/meminfo-$1.txt" "$2"
+    record "mem_arcade_$1_mb" "$(decimal "$(mem_total_kb "$OUT/meminfo-$1.txt")" 1000)"
+}
+log "the arcade"
+tap "$(label nav_settings)"
+tap "$(label settings_advanced_title), $(label toggle_on)"
+for _ in 1 2 3; do
+    adb shell input swipe 640 600 640 250 300
+    sleep 2
+    if python3 "$HERE/expecttext.py" "$(label settings_arcade_title), $(label toggle_on)" --desc 2>/dev/null; then break; fi
+done
+tap "$(label settings_arcade_title), $(label toggle_on)"
+fresh_start
+sleep "$WARM_SECONDS"
+arcade_mem unopened "on Home with the arcade on"
+# The first visit away from Home builds the shell of the other screens, which stays.
+tap "$(label nav_arcade)"
+arcade_mem list "in the list of games"
+tap "$(label nav_home)"
+settled_meminfo "$OUT/meminfo-arcade-before.txt" "on Home after the list of games"
+views_before=$(views_count "$OUT/meminfo-arcade-before.txt")
+for game in match3 breakout tubes; do
+    tap "$(label nav_arcade)"
+    tap "$(label "${game}_name")"
+    arcade_mem "$game" "in $game"
+    tap "$(label nav_home)"
+done
+arcade_mem left "on Home after every game"
+views_after=$(views_count "$OUT/meminfo-left.txt")
+log "views on Home: $views_before before any game, $views_after after each was opened and left"
+[ "$views_after" -le $((views_before + 3)) ] || fail "leaving the arcade kept $((views_after - views_before)) views"
 
 # ---------- parked ----------
 # No budget can hold all of Broady's frames on a runner, so that count is

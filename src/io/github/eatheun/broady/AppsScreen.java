@@ -1,9 +1,11 @@
 package io.github.eatheun.broady;
 
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.location.Location;
 import android.net.Uri;
@@ -20,6 +22,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -51,6 +54,9 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private final AppGrid grid;
     private final AppGrid.Dots dots;
     private final TextView empty;
+    /** The tile of the arcade, first among all apps, and what opens it; null when the shell has a button for it. */
+    private final Apps.App arcade;
+    private final Runnable openArcade;
     private int tab;
     private boolean visible;
     /** When a visit began, in uptime and before the screen was built if it is the first one; 0 once a frame is drawn. */
@@ -58,9 +64,13 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
     /** The content runs from {@code edge} to 24 short of the far edge. {@code topClear} and {@code bottomClear} are
      *  what a shell along the top or the bottom covers of the screen, else 0: the content is laid out below or above
-     *  it, and the grid's rows fit the height that leaves. */
-    AppsScreen(Context c, float edge, float topClear, float bottomClear) {
+     *  it, and the grid's rows fit the height that leaves. {@code openArcade} opens the arcade from a tile of its own,
+     *  or is null for none. */
+    AppsScreen(Context c, float edge, float topClear, float bottomClear, Runnable openArcade) {
         super(c);
+        this.openArcade = openArcade;
+        arcade = openArcade == null ? null
+                : new Apps.App(new ComponentName(c, "arcade"), c.getString(R.string.nav_arcade), Apps.SYSTEM, null);
         String[] tabNames = {c.getString(R.string.tab_all), c.getString(R.string.tab_nav),
             c.getString(R.string.tab_media), c.getString(R.string.tab_system)};
         tabs = new TextView[tabNames.length];
@@ -180,6 +190,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         } else {
             AppOrder.recentFirst(out, apps.recent(), AppGrid.COLS);
         }
+        if (arcade != null && cat < 0 && arcade.label.toLowerCase(Locale.ROOT).contains(q)) out.add(0, arcade);
         grid.setApps(out, resetPage);
         empty.setVisibility(out.isEmpty() && apps.loaded() ? View.VISIBLE : View.GONE);
     }
@@ -221,10 +232,22 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
     @Override public void open(Apps.App a) {
         hideKeyboard();
-        Apps.get(getContext()).launch(getContext(), a);
+        if (a == arcade) openArcade.run();
+        else Apps.get(getContext()).launch(getContext(), a);
     }
 
+    @Override public void icon(Apps.App a, ImageView into) {
+        if (a != arcade) return;
+        into.setBackground(Ui.accent(28));
+        into.setImageResource(R.drawable.ic_arcade);
+        into.setImageTintList(ColorStateList.valueOf(Ui.ON_ACCENT));
+        int pad = into.getLayoutParams().height / 5;
+        into.setPadding(pad, pad, pad, pad);
+    }
+
+    /** A long press on an app; the arcade's tile is no app and has none of this. */
     @Override public void menu(final Apps.App a) {
+        if (a == arcade) return;
         final Context c = getContext();
         String[] items = {c.getString(R.string.menu_add_shortcut), c.getString(R.string.menu_app_info),
             c.getString(R.string.menu_hide)};

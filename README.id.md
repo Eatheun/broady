@@ -12,7 +12,7 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 170 KB.
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 190 KB.
 - Butuh Android 7.0 atau lebih baru. Home memenuhi layar landscape apa pun, tanpa letterbox; Semua
   Aplikasi dan Pengaturan dirancang untuk layar 1280x720 dan terskala.
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server sendiri.
@@ -28,7 +28,7 @@ adalah terjemahan pertamanya; lihat
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas) di bawah. Belum ada rilis yang dipublikasikan,
 jadi build APK dari sumbernya.
 
-Kode sudah dipecah menjadi `core`, `ui`, `cards`, dan `units`, dan kode khusus head unit berada di
+Kode sudah dipecah menjadi `core`, `ui`, `cards`, `units`, dan `arcade`, dan kode khusus head unit berada di
 satu tempat, yaitu `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) menjelaskan cara menambah
 head unit lain. Tema dan kartu khusus sudah dibangun: tema dan tata letak Home berasal dari berkas, dan
 kartu khusus adalah HTML, CSS, dan JavaScript dalam satu folder, dengan formatnya di
@@ -50,7 +50,7 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 | Pintasan | Empat ikon aplikasi dalam grid 2x2 selebar kartunya, dengan ruang untuk namanya. Ketuk bilah judulnya untuk melipat atau membukanya lagi. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. Enam bisa disimpan: aplikasi yang Anda pilih ditampilkan lebih dulu dari slot yang belum terisi, sesuai urutan penyimpanannya, dan yang tidak muat tetap tersimpan. Kosongkan salah satu yang tampil untuk memunculkannya, atau lihat keenamnya lewat Tambahkan ke Pintasan di Semua Aplikasi, yang menandai pintasan yang tidak ada di kartu Pintasan. |
 | Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada yang diputar, tombol putar dan tombol Musik membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
 
-Semua Aplikasi dan Pengaturan membawa bilah yang sama, di tepi yang sama dengan item yang sama, jadi
+Semua Aplikasi, Pengaturan, dan arcade membawa bilah yang sama, di tepi yang sama dengan item yang sama, jadi
 hanya ada satu cara berpindah. Pengaturan meletakkan bilah di tepi awal di kiri atau kanan.
 
 Semua Aplikasi menampilkan paling banyak enam aplikasi yang terakhir dibuka, lalu sisanya A-Z, dalam
@@ -72,11 +72,18 @@ setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikannya
 satu layar.
 
 Sakelar Lanjutan di bawahnya mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
-yang bila ditekan lama mematikan semua berkas kustom, baris Mode pengembang yang melewati persetujuan
+yang bila ditekan lama mematikan semua berkas kustom, baris Arcade, baris Mode pengembang yang melewati persetujuan
 kartu sampai mulai ulang berikutnya, baris Debugging USB yang memberi peringatan selama USB debugging
 menyala, dan laporan unit. Selama mati, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
 berkas dan persetujuannya tetap disimpan. Unit yang sudah punya kartu yang disetujui atau folder kartu
 sebelum sakelar ini ada mulai dengan sakelar menyala.
+
+Baris Arcade menaruh tombol arcade di bilah, tepat setelah Semua Aplikasi, atau ubin di Semua Aplikasi bila
+bilahnya tidak muat. Arcade berisi tiga gim kecil untuk penumpang: Tukar Permata (jajarkan tiga), Pecah Bata,
+dan Tabung Cairan. Gim yang ditinggalkan menunggu dan bisa dilanjutkan nanti. Gimnya berjalan pada kecepatan
+berapa pun, dengan belokan berikutnya di sampingnya selama rute menyala. Pengemudi juga melihat layar ini, jadi
+periksa aturan tentang gim di dalam mobil di tempat Anda berkendara. Tidak ada bagian arcade yang dimuat sebelum
+dibuka; [docs/ARCADE.md](docs/ARCADE.md) menjelaskan cara kerjanya dan cara menambah gim.
 
 Baris Kartu kustom juga tampil, dengan Lanjutan mati, selama mode pemulihan menyala: setelah tiga kali
 crash dalam sepuluh menit, Broady mematikan semua berkas kustom, termasuk tema, tata letak, dan tile
@@ -146,7 +153,7 @@ untuk 1280x720 unit dan diskalakan oleh `Env.px()` agar muat.
 
 | Unit | Status |
 |---|---|
-| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar ketiga layar dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, tema gelap, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. CI juga membuka setiap tata letak Home pilihan pada 1280x720, 1280x672, dan 1024x600, dan gagal bila dua kontrol bertumpuk. |
+| Emulator Android 10, 1280x720 | Diperiksa otomatis: CI mem-build aplikasi, menjalankan uji unit dan pemeriksaan string, gagal bila ada kontrol tanpa deskripsi lisan, dan mengambil tangkapan layar Home, Semua Aplikasi, Pengaturan, dan arcade dalam English, Bahasa Indonesia, bahasa uji kanan-ke-kiri, tema gelap, pada ukuran teks terbesar, dan dengan kontras tinggi di setiap pull request. CI juga membuka setiap tata letak Home pilihan pada 1280x720, 1280x672, dan 1024x600, dan gagal bila dua kontrol bertumpuk. |
 | Unit dengan firmware NWD K2401 | Firmware tempat kode khusus head unit ditulis. Satu-satunya yang punya penanganan khusus saat ini. |
 | Head unit Android lain | Tidak ada kode khusus unit yang berlaku, jadi ia mendapat jalur Android generik: pilihan Home app standar dan volume Android standar. Belum diuji. |
 

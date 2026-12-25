@@ -89,7 +89,7 @@ is also the cheapest to draw; make them differ and it is a gradient.
 | `side-bottom` | `#FFFFFF` | `#171A20` | Read but not used: the shell is `side-top` alone. |
 | `select-top` | `#E4EEFD` | `#262A45` | The mark behind the current screen's icon in the shell. Top. |
 | `select-bottom` | `#E4EEFD` | `#262A45` | The same, bottom. |
-| `select-fg` | `#1A6DEB` | `#A5A9FF` | That icon. |
+| `select-fg` | `#1A6DEB` | `#A5A9FF` | That icon, and the line in the arcade's list that says a game can be carried on. |
 | `chip` | `#E8EBF0` | `#262B34` | The shortcut cells while they are edited, an empty shortcut, the plate of a track without a cover. |
 
 ### Backgrounds and the map
@@ -99,6 +99,19 @@ is also the cheapest to draw; make them differ and it is a gradient.
 | `window` | `#EEF0F3` | `#0D0F13` | Behind everything: All Apps, Settings, a `plain` backdrop, a layout's `panels`, the system navigation bar. |
 | `map` | `#E6E8EB` | `#14161B` | The map with no tiles, and what the light parts of tiles are drawn in. *May be left out.* |
 | `map-ink` | `#4A5160D9` | `#B5BAC5E6` | What the dark parts of tiles are drawn in. Its alpha is how much of the tiles' own colour goes: `FF` leaves only these two colours, `00` leaves the tiles as they are. *May be left out.* |
+
+### The arcade
+
+What the games of the [arcade](ARCADE.md) draw their pieces in, on a card. All five may be left out. Keep them apart in
+brightness, not only in hue: Liquid Tubes tells its liquids apart by colour alone.
+
+| Rule | Day | Night | Colours |
+|---|---|---|---|
+| `piece-1` | `#1A5FD6` | `#4A8BFF` | The circle in Gem Swap, a row of bricks, a liquid. |
+| `piece-2` | `#A81C2A` | `#EE5A5A` | The square, a row of bricks, a liquid. |
+| `piece-3` | `#2FA373` | `#7FE8B0` | The triangle, a row of bricks, a liquid. |
+| `piece-4` | `#D97B00` | `#F0B030` | The diamond, a row of bricks, a liquid. |
+| `piece-5` | `#A06CF5` | `#D3A6FF` | The hexagon, and a row of bricks. |
 
 ### Corners, spacing and fonts
 

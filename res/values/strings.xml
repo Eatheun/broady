@@ -10,6 +10,7 @@
     <string name="nav_maps">Maps</string>
     <string name="nav_music">Music</string>
     <string name="nav_apps">All\nApps</string>
+    <string name="nav_arcade">Arcade</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Common actions and states -->
@@ -154,7 +155,7 @@
     <string name="settings_motion_title">Reduced motion</string>
     <string name="settings_permissions_title">Permissions</string>
     <string name="settings_advanced_title">Advanced</string>
-    <string name="settings_advanced_desc">Custom cards, developer mode, USB debugging and the unit report.</string>
+    <string name="settings_advanced_desc">Arcade, custom cards, developer mode, USB debugging, unit report.</string>
 
     <!-- Content descriptions for controls that have no readable text -->
     <string name="cd_edit">Edit</string>
@@ -212,6 +213,8 @@
     <!-- Custom cards: Settings rows and the approval prompts -->
     <string name="settings_custom_cards_title">Custom cards</string>
     <string name="settings_custom_cards_desc">HTML cards from Broady\'s folder. Long-press the button to turn all off.</string>
+    <string name="settings_arcade_title">Arcade</string>
+    <string name="settings_arcade_desc">Games for passengers, opened from the bar or All Apps.</string>
     <string name="settings_devmode_title">Developer mode</string>
     <string name="settings_devmode_desc">Cards load unapproved while editing. Off again at restart.</string>
     <string name="settings_usb_title">USB debugging</string>
@@ -241,4 +244,31 @@
     <string name="card_perm_volume">Change the volume</string>
     <string name="card_perm_brightness">Change the brightness</string>
     <string name="card_perm_system_commands">Run system commands</string>
+
+    <!-- Arcade -->
+    <string name="arcade_all">All games</string>
+    <string name="arcade_new">New game</string>
+    <string name="arcade_new_short">New</string>
+    <string name="arcade_undo">Undo</string>
+    <string name="arcade_again">Tap for a new game</string>
+    <string name="arcade_score">Score</string>
+    <string name="arcade_pours">Pours</string>
+    <string name="arcade_balls">Balls</string>
+    <string name="arcade_best">Best %1$s</string>
+    <string name="arcade_solved">Solved %1$s</string>
+    <string name="arcade_carry">Carry on</string>
+    <string name="arcade_carry_score">Carry on, score %1$s</string>
+    <string name="arcade_carry_pours">Carry on, pours %1$s</string>
+    <string name="match3_name">Gem Swap</string>
+    <string name="match3_line">Line up three</string>
+    <string name="match3_how">Swap two neighbours to line up three.</string>
+    <string name="breakout_name">Brick Break</string>
+    <string name="breakout_line">Clear the wall</string>
+    <string name="breakout_how">Keep the ball up and clear the wall.</string>
+    <string name="breakout_slide">Slide your finger here</string>
+    <string name="breakout_over">Game over</string>
+    <string name="tubes_name">Liquid Tubes</string>
+    <string name="tubes_line">Sort the colours</string>
+    <string name="tubes_how">Pour until each tube is one colour.</string>
+    <string name="tubes_done">Solved</string>
 </resources>

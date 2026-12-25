@@ -33,7 +33,7 @@ import io.github.eatheun.broady.ui.Ui;
 
 /**
  * A custom card on Home: a web view over the card's {@code index.html}, created only while the card is on screen -
- * Home shown and Broady in front - and destroyed when it is not: when Home is hidden behind All Apps or Settings,
+ * Home shown and Broady in front - and destroyed when it is not: when Home is hidden behind another screen of Broady's,
  * another app comes in front, or the card leaves Home. Coming back makes it again, so the page starts over. The
  * approval prompt, too, is shown only while the card is on screen. A dialog over Home does not hide it. The web engine
  * is never touched while no custom card is on screen. The engine is the unit's WebView, whose version is unknown, so

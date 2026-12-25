@@ -33,7 +33,7 @@ import io.github.eatheun.broady.units.Units;
  * the start of that edge. Each item takes the length {@link LayoutFile#length} gives it, the same length the layout
  * check counted, so the items never run past the shell. Buttons take the whole depth of the shell as their target.
  *
- * <p>The items are the menu (home, maps, music, apps, settings), the clock, the weather, the volume and brightness
+ * <p>The items are the menu (home, maps, music, apps, arcade, settings), the clock, the weather, the volume and brightness
  * levels, which open the step dialog, a minus and a plus that move the volume one step for each tap, the WiFi and
  * Bluetooth status, and favourites: the Shortcuts card's apps. Every item is one button long but the clock, the weather
  * along the top or bottom, and the favourites.
@@ -41,23 +41,23 @@ import io.github.eatheun.broady.units.Units;
 public final class Shell extends FrameLayout implements Loc.Listener, Apps.Listener, Runnable, View.OnClickListener,
         DialogInterface.OnDismissListener, SharedPreferences.OnSharedPreferenceChangeListener {
 
-    /** The screens the menu can go to: Home, All Apps and Settings, which all carry this shell. */
+    /** The screens the menu can go to: Home, All Apps, Settings and the arcade, which all carry this shell. */
     public interface Nav {
         void go(int screen);
     }
 
-    public static final int HOME = 0, APPS = 1, SETTINGS = 2;
+    public static final int HOME = 0, APPS = 1, SETTINGS = 2, ARCADE = 3;
     /**
      * What a tap on a box does, kept as its tag: a screen, an app, a level, a volume step, or the app in
      * the shortcut slot n at FAVOURITE + n.
      */
-    private static final int MAPS = 3, MUSIC = 4, VOLUME = 5, BRIGHTNESS = 6, DOWN = 7, UP = 8, FAVOURITE = 9;
+    private static final int MAPS = 4, MUSIC = 5, VOLUME = 6, BRIGHTNESS = 7, DOWN = 8, UP = 9, FAVOURITE = 10;
     /** The menu buttons, in the order of {@link LayoutFile#ITEMS}: what each does, its icon and its label. */
-    private static final int[] DOES = {HOME, MAPS, MUSIC, APPS, SETTINGS};
+    private static final int[] DOES = {HOME, MAPS, MUSIC, APPS, ARCADE, SETTINGS};
     private static final int[] ICON = {R.drawable.ic_home, R.drawable.ic_pin, R.drawable.ic_music, R.drawable.ic_grid,
-        R.drawable.ic_tune};
+        R.drawable.ic_arcade, R.drawable.ic_tune};
     private static final int[] LABEL = {R.string.nav_home, R.string.nav_maps, R.string.nav_music, R.string.nav_apps,
-        R.string.nav_settings};
+        R.string.nav_arcade, R.string.nav_settings};
 
     private final Context c;
     private final Nav nav;
@@ -181,8 +181,12 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         }
     }
 
-    /** Mark {@code screen} as the current one, so its menu button shows as current on this screen too. */
-    public void select(int screen) {
+    /**
+     * Mark {@code shown} as the current screen, so its menu button shows as current on this screen too. The arcade is
+     * opened from All Apps when this shell has no button for it, so then All Apps shows as current.
+     */
+    public void select(int shown) {
+        int screen = shown == ARCADE && !menuDoes.contains(ARCADE) ? APPS : shown;
         current = screen;
         for (int i = 0; i < menuBox.size(); i++) {
             boolean on = menuDoes.get(i) == screen;

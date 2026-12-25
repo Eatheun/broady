@@ -14,7 +14,7 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
 
-/** The mini player at the bottom of the All Apps screen. */
+/** The mini player at the bottom of All Apps and of the arcade's list of games. */
 public final class MiniPlayer extends FrameLayout implements Media.Listener {
     /** The room for the title and the artist. */
     private static final float TEXT_W = 470;

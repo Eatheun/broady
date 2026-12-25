@@ -57,6 +57,12 @@ day {
   window: #EEF0F3;
   map: #E6E8EB;
   map-ink: #4A5160D9;
+  /* The five pieces the arcade's games are drawn with. */
+  piece-1: #1A5FD6;
+  piece-2: #A81C2A;
+  piece-3: #2FA373;
+  piece-4: #D97B00;
+  piece-5: #A06CF5;
 }
 
 night {
@@ -92,6 +98,11 @@ night {
   window: #0D0F13;
   map: #14161B;
   map-ink: #B5BAC5E6;
+  piece-1: #4A8BFF;
+  piece-2: #EE5A5A;
+  piece-3: #7FE8B0;
+  piece-4: #F0B030;
+  piece-5: #D3A6FF;
 }
 
 /* What high contrast changes, on top of the day and the night: every surface with the text on it, so it can be read

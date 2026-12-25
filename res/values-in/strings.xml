@@ -8,6 +8,7 @@
     <string name="nav_maps">Maps</string>
     <string name="nav_music">Musik</string>
     <string name="nav_apps">Semua\nAplikasi</string>
+    <string name="nav_arcade">Arcade</string>
     <string name="nav_settings">Pengaturan</string>
 
     <!-- Common actions and states -->
@@ -152,7 +153,7 @@
     <string name="settings_motion_title">Kurangi gerakan</string>
     <string name="settings_permissions_title">Izin</string>
     <string name="settings_advanced_title">Lanjutan</string>
-    <string name="settings_advanced_desc">Kartu kustom, mode pengembang, debugging USB, dan laporan unit.</string>
+    <string name="settings_advanced_desc">Arcade, kartu kustom, mode pengembang, debugging USB, laporan unit.</string>
 
     <!-- Content descriptions for controls that have no readable text -->
     <string name="cd_edit">Ubah</string>
@@ -210,6 +211,8 @@
     <!-- Custom cards: Settings rows and the approval prompts -->
     <string name="settings_custom_cards_title">Kartu kustom</string>
     <string name="settings_custom_cards_desc">Kartu HTML di folder Broady. Tekan lama tombol untuk mematikan semua.</string>
+    <string name="settings_arcade_title">Arcade</string>
+    <string name="settings_arcade_desc">Gim penumpang, dibuka dari bilah atau Semua Aplikasi.</string>
     <string name="settings_devmode_title">Mode pengembang</string>
     <string name="settings_devmode_desc">Kartu dimuat tanpa izin saat mengedit. Mati lagi saat restart.</string>
     <string name="settings_usb_title">Debugging USB</string>
@@ -239,4 +242,31 @@
     <string name="card_perm_volume">Mengubah volume</string>
     <string name="card_perm_brightness">Mengubah kecerahan</string>
     <string name="card_perm_system_commands">Menjalankan perintah sistem</string>
+
+    <!-- Arcade -->
+    <string name="arcade_all">Semua gim</string>
+    <string name="arcade_new">Gim baru</string>
+    <string name="arcade_new_short">Baru</string>
+    <string name="arcade_undo">Urung</string>
+    <string name="arcade_again">Ketuk untuk gim baru</string>
+    <string name="arcade_score">Skor</string>
+    <string name="arcade_pours">Tuangan</string>
+    <string name="arcade_balls">Bola</string>
+    <string name="arcade_best">Terbaik %1$s</string>
+    <string name="arcade_solved">Selesai %1$s</string>
+    <string name="arcade_carry">Lanjutkan</string>
+    <string name="arcade_carry_score">Lanjutkan, skor %1$s</string>
+    <string name="arcade_carry_pours">Lanjutkan, tuangan %1$s</string>
+    <string name="match3_name">Tukar Permata</string>
+    <string name="match3_line">Jajarkan tiga</string>
+    <string name="match3_how">Tukar dua yang bersebelahan agar tiga sejajar.</string>
+    <string name="breakout_name">Pecah Bata</string>
+    <string name="breakout_line">Habiskan temboknya</string>
+    <string name="breakout_how">Jaga bola dan habiskan temboknya.</string>
+    <string name="breakout_slide">Geser jari di sini</string>
+    <string name="breakout_over">Permainan selesai</string>
+    <string name="tubes_name">Tabung Cairan</string>
+    <string name="tubes_line">Pilah warnanya</string>
+    <string name="tubes_how">Tuang sampai tiap tabung satu warna.</string>
+    <string name="tubes_done">Selesai</string>
 </resources>

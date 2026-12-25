@@ -28,6 +28,9 @@ public final class AppGrid extends FrameLayout {
         public void open(Apps.App a);
 
         public void menu(Apps.App a);
+
+        /** Draw the icon of a tile that is no app, which has none of its own. */
+        public void icon(Apps.App a, ImageView into);
     }
 
     public interface PageListener {
@@ -118,6 +121,7 @@ public final class AppGrid extends FrameLayout {
         ImageView iv = Ui.add(f, new ImageView(c), (cellW - iconSize) / 2f, 0, iconSize, iconSize);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (a.icon != null) iv.setImageDrawable(a.icon.drawable(getResources()));
+        else host.icon(a, iv);
         TextView t = Ui.add(f, Ui.text(c, 24, Ui.medium, Ui.TEXT), 4, cellH - 36, cellW - 8, 36);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         Ui.textIn(t, a.label, 24, cellW - 8);

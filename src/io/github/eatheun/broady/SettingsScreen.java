@@ -37,11 +37,11 @@ import io.github.eatheun.broady.units.Units;
  * The Settings screen: the everyday rows in two columns, then the Advanced switch, all on one screen without scrolling.
  * An everyday row is a card with a title and its buttons; a row across the screen has a one-line description too.
  *
- * <p>The rows behind Advanced - custom cards, developer mode, USB debugging and the unit report - are built only while
- * it is on, and then the screen scrolls. The Custom cards row, which ends recovery mode, is up without the switch too
- * while that mode is on, and all of it still fits on one screen. The Permissions row opens a page of its own in the
- * same place, with a row for each grant, and the Layout row one with the pick of a Home layout and the menu position.
- * The activity builds this screen again for another page and when the switch changes.
+ * <p>The rows behind Advanced - custom cards, the arcade, developer mode, USB debugging and the unit report - are built
+ * only while it is on, and then the screen scrolls. The Custom cards row, which ends recovery mode, is up without the
+ * switch too while that mode is on, and all of it still fits on one screen. The Permissions row opens a page of its own
+ * in the same place, with a row for each grant, and the Layout row one with the pick of a Home layout and the menu
+ * position. The activity builds this screen again for another page and when the switch changes.
  */
 final class SettingsScreen extends ScrollView {
     /** What the screen shows ({@code HomeActivity.page}): its rows, or one of its pages. */
@@ -63,7 +63,8 @@ final class SettingsScreen extends ScrollView {
     private final FrameLayout content;
     /** The buttons of the rows; those of a page or of Advanced rows that are not up are null. */
     private TextView langBtn, permBtn, launcherBtn, locBtn, notifBtn, brightBtn, customBtn, usbBtn, usbDescView;
-    private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, devBtns;
+    private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, arcadeBtns,
+            devBtns;
 
     /**
      * Settings with its rows from {@code edge}, placed by the activity clear of the shell: the page the activity has
@@ -139,6 +140,8 @@ final class SettingsScreen extends ScrollView {
 
     /** The other rows behind the Advanced switch, under the row at {@code y}; returns where the last one is. */
     private float advanced(float y, String[] onOff) {
+        arcadeBtns = choices(rowBox(y += STEP, R.string.settings_arcade_title, R.string.settings_arcade_desc,
+                2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> act.changeArcade(k == 0));
         devBtns = choices(rowBox(y += STEP, R.string.settings_devmode_title, R.string.settings_devmode_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> {
                     CustomCards.setDeveloperMode(k == 0);
@@ -375,6 +378,7 @@ final class SettingsScreen extends ScrollView {
                     act.getString(R.string.toggle_off));
         }
         if (devBtns == null) return;
+        select(arcadeBtns, Ui.arcade(act) ? 0 : 1);
         select(devBtns, CustomCards.developerMode() ? 0 : 1);
         boolean usbOn = LocalAdb.debuggingOn(act);
         Ui.textIn(usbDescView, act.getString(usbOn ? R.string.settings_usb_warning : R.string.settings_usb_desc), 24,

@@ -10,8 +10,9 @@ about the 1280x720 stage scale or about whether the system bars are present.
 
 The other screen checks import dump, nodes and norm from here.
 
-Use: tapbytext.py <text> [--exact]
+Use: tapbytext.py <text> [--exact] [--where]
   --exact   match exactly, not just a substring
+  --where   print the point as "x y" and do not tap, for a tap that cannot wait for the screen to be read
 
 Whitespace is collapsed on both sides before matching, so a two-line label such as
 "All\\nApps" matches its one-line form. Exits 0 when the text is present, non-zero
@@ -70,7 +71,7 @@ def nodes(xml):
 def main():
     args = sys.argv[1:]
     if not args:
-        sys.exit("usage: tapbytext.py <text> [--exact]")
+        sys.exit("usage: tapbytext.py <text> [--exact] [--where]")
     needle = norm(args[0])
     exact = "--exact" in args
 
@@ -87,6 +88,9 @@ def main():
 
     (x1, y1, x2, y2), text = min(hits, key=lambda hit: (min(hit[0][0], hit[0][1]), hit))
     cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+    if "--where" in args:
+        print(cx, cy)
+        return
     adb("shell", "input", "tap", str(cx), str(cy))
     print("tapped %r at %d %d" % (text, cx, cy))
 

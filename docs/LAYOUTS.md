@@ -13,13 +13,14 @@ blueprint. Format 1, with fixed positions, still works and is [at the end](#form
 | Column | [`res/raw/column.json`](../res/raw/column.json) | Down the driver's side | Drive and media in a solid panel, and a map nothing covers. The fallback. |
 
 Pick one on the first-run card, or later in Settings, Layout. Each is offered with a small drawing of it, and only when
-it fits the screen. Layouts of [your own](#use-your-own) come after them. The bar is the same on Home, All Apps and
-Settings.
+it fits the screen. Layouts of [your own](#use-your-own) come after them. The bar is the same on Home, All Apps,
+Settings and the arcade.
 
 Each has a [variant](#variants) for small screens, so all three fit 1024x600 units. Solid keeps its four cards there, with
 the shortcuts below the turn and the speed below the player. Dock's bar shows three favourite apps there, not four. In
 both, the player is under 260 units high, so it leaves out the cover and the times. On a screen more than 1134 units
-wide, Solid needs 640 units of height.
+wide, Solid needs 640 units of height. None of the three bars has room for the arcade's button at 1024x600, so there a
+tile in All Apps opens the [arcade](ARCADE.md).
 
 ## Use your own
 
@@ -116,6 +117,7 @@ mirrored with it, so the shell stays beside the same cards.
 | `settings` | The way to Settings. Required. | 76 | 76 |
 | `maps` | Opens the map app. | 76 | 76 |
 | `music` | Opens the music app. | 76 | 76 |
+| `arcade` | The way to the [arcade](ARCADE.md). It is there only while the arcade is switched on in Settings, Advanced, and only where the shell has 76 units left for it, so it never makes a layout unusable. Without it, a tile in All Apps opens the arcade. | 76 | 76 |
 | `clock` | The time, and the date along the top or bottom. | 180 | 64 |
 | `weather` | The weather now. | 200 | 76 |
 | `volume` | The volume. A tap opens its bar. | 76 | 76 |

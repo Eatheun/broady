@@ -5,9 +5,10 @@ the vision, the principles and the scope are in [VISION.md](VISION.md).
 
 ## Shape
 
-One Android package root, `io.github.eatheun.broady`, with four sub-packages and no libraries: `core`
+One Android package root, `io.github.eatheun.broady`, with five sub-packages and no libraries: `core`
 (media, location, weather, apps), `ui` (the design units, the theme and the view builders), `cards`
-(the built-in cards) and `units` (one `Unit` per real head unit). The activity and the notification
+(the built-in cards), `units` (one `Unit` per real head unit) and `arcade` (small games, each in a folder
+of its own; see [ARCADE.md](ARCADE.md)). The activity and the notification
 listener stay in the root package, because the manifest names them and a firmware's default launcher
 setting follows the activity's name; the screens stay next to them. There is no
 Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly, and
@@ -22,28 +23,30 @@ test.sh, test/             unit tests, outside src/ so they never reach the APK
 ci/, .github/workflows/    build, unit tests, string and colour checks, emulator screenshots, performance and boot checks on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
 src/io/github/eatheun/broady/
-                           HomeActivity, the three screens, NotifListener
+                           HomeActivity, Home, All Apps, Settings, NotifListener
 src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env: no views
 src/io/github/eatheun/broady/ui/      design units, theme tokens, view builders
 src/io/github/eatheun/broady/cards/   the built-in cards, and custom/ for HTML cards
 src/io/github/eatheun/broady/units/   the Unit interface and one implementation per head unit
+src/io/github/eatheun/broady/arcade/  the arcade, with a folder for each game
 ```
 
-Views and view builders never go in `core`, and `core` imports nothing from `ui`, `cards` or `units`.
+Views and view builders never go in `core`, and `core` imports nothing from `ui`, `cards`, `units` or `arcade`.
 Apart from the generated `R` and `Languages`, the one class it names in the root package is
 `NotifListener`, in `Media`: the listener must keep its class name there, because the user's
 notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how to add a head unit.
 
 ## The one activity
 
-`HomeActivity` is the app's only activity and it is the HOME activity. It holds three screens - Home,
-All Apps and Settings - and one navigation: the shell the layout places, on every screen. A format 2
+`HomeActivity` is the app's only activity and it is the HOME activity. It holds four screens - Home,
+All Apps, Settings and the arcade - and one navigation: the shell the layout places, on every screen. A format 2
 Home fills the whole window. All Apps, Settings and a format 1 Home live in a single 1280x720 "stage"
 that is scaled about its centre to fit the window; the first-run card has a stage of its own, over the
-whole window. All Apps and Settings carry the same shell as Home, where Home has it: a format 2 shell
+whole window. The other screens carry the same shell as Home, where Home has it: a format 2 shell
 over the window in window units, the same depth, items and text, and a format 1 Home's shell across
-the top of the stage. Their content is laid out on the stage to clear it. Switching screens only
-changes visibility, so there is no activity transition and no second activity to bring back.
+the top of the stage. The content of All Apps and Settings is laid out on the stage to clear it.
+Switching screens only changes visibility, so there is no activity transition and no second activity to
+bring back.
 
 Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
 preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json`, picked layout and
@@ -82,9 +85,16 @@ others are built on their next visit. A change of Android's display size that le
 were does the same the next time a screen is opened or Home is built. Showing or hiding the speedometer,
 changing the speed unit and saving a custom card's file rebuild only Home, now if it is up or else on its
 next visit, and a speedometer choice also refreshes the buttons in Settings; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
-is on the start edge. The Advanced switch rebuilds Settings, and Home on its next visit; opening or
-closing one of its pages, Permissions or Layout, rebuilds only Settings. That is cheap because building a
+is on the start edge. The Advanced and Arcade switches rebuild the same; opening or
+closing a page of Settings, Permissions or Layout, rebuilds only Settings. That is cheap because building a
 screen is only adding views, and it keeps the code free of incremental-update bugs.
+
+The arcade is the one screen that is never kept. It is built each time it is opened, in window units over what the
+shell leaves of the window (`HomeActivity.ensureArcade`), and taken off when another screen is shown and when Broady is
+hidden; a screen that is rebuilt while Broady is hidden goes without it. Taking it off is what ends the game in it:
+`ArcadeHost` saves the game and lets go of it as it leaves the window. When Broady comes back, or the screen is rebuilt
+for a setting or for shared storage that comes late, the game that was open is opened again from what it saved. With the
+arcade switched off, or never opened, none of its classes is loaded.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.
@@ -121,10 +131,11 @@ Every position in the code is written in units and turned into pixels by `Env.px
 density-independent pixel, unless the window would then be less than 1024x600 units, the smallest screen
 Broady supports; then the window is that many units in its tighter direction (`LayoutFile.scale`). So text
 and targets keep their size, and nothing is scaled to fit. Home's format 2 layout fills the window in units,
-`Ui.screenW` by `Ui.screenH`. The other screens are still written for the 1280x720-unit stage, which
-`HomeActivity` scales about its centre to fit the window (`Ui.stageScale`), so their numbers match the
-mockup. `Env` is the small class in `core` for what every package shares and no view is built for: the
-scale, the language choice, and opening another screen or app.
+`Ui.screenW` by `Ui.screenH`, and the arcade what the shell leaves of it. All Apps, Settings and a format 1
+Home are still written for the 1280x720-unit stage, which `HomeActivity` scales about its centre to fit the
+window (`Ui.stageScale`), so their numbers match the mockup. `Env` is the small class in `core` for what
+every package shares and no view is built for: the scale, the language choice, and opening another
+screen or app.
 
 `Ui` holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
 takes from the day or night block of the theme file, with the file's contrast blocks on top when high contrast
@@ -157,7 +168,7 @@ Text is 24 units or more and touch targets 76 units or more on every screen Broa
 dialogs, such as the app menus All Apps opens, keep the system's sizes. The one smaller text Broady draws is
 the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
 rather than text to read while driving. The sizes hold on screen on a format 2
-Home and in its shell, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
+Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
@@ -200,10 +211,11 @@ the only definition of the look, so it has to read; `ThemeFileTest` checks that 
 `ui/ThemeFile.java` reads `theme.css`, which is not CSS but a small grammar of its own: blocks named `both`, `day`,
 `night`, `day-contrast` and `night-contrast`, with `name: value;` rules in them. Unknown rule names, a rule in the
 wrong block, a missing rule or a broken value all mean the built-in look, not a half-applied file. The exceptions are
-a colour added after files were first written, listed in `ThemeFile.ADDED` (today `map`, `map-ink` and `on-accent`),
-and the contrast blocks: a user's file may leave them out and takes the built-in values, so it still reads; outside
-the contrast blocks, an `on-accent` left out beside a fill of the file's own is white, as it was before the rule came.
-The set of numbers is deliberately small, so a later change can widen it without breaking files written now.
+a colour added after files were first written, listed in `ThemeFile.ADDED` (today `map`, `map-ink`, `on-accent` and
+`piece-1` to `piece-5`), and the contrast blocks: a user's file may leave them out and takes the built-in values, so
+it still reads; outside the contrast blocks, an `on-accent` left out beside a fill of the file's own is white, as it
+was before the rule came. The set of numbers is deliberately small, so a later change can widen it without breaking
+files written now.
 
 `LayoutFile` reads a layout and checks it for the size of the window. Anything wrong, in any variant, refuses the whole
 file, and so does, for the variant the window uses, a card given less room than it needs (`LayoutFile.min`) or shell
@@ -253,7 +265,7 @@ theme colours, and lower keeps that share of the tiles' own colours.
 A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` places the backdrop,
 panels, cards and shell the layout names; the built-in layout is Solid: a shell across the top, the map,
 the turn panel, the speed panel, the player and the shortcuts. `Shell` is not a card: it is Home's one
-bar, on the edge the layout names, and All Apps and Settings carry the same shell.
+bar, on the edge the layout names, and the other screens carry the same shell.
 
 - `Shell`, `Clock`, `ClockFormats`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock
   and date, the weather, the level buttons, the volume's minus and plus, the link status and the favourites.
@@ -376,13 +388,13 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 ## Preferences
 
 User settings live in shared preferences, one file per area: `ui` (theme, picked layout, menu position,
-speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, and the previous NWD
+speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, the arcade, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
 app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (whether the
 NWD volume request has worked), `weather` (the last result), `fix` (the last position, which `Loc`
 saves for the next start), `cards` (custom-card approvals, recent crashes and recovery mode;
-developer mode is never saved), and `firstrun` (whether the first-run card was closed with Done, and the
-grants Broady had then and since). Each is opened through the application context (`Prefs.get`), and
+developer mode is never saved), `firstrun` (whether the first-run card was closed with Done, and the
+grants Broady had then and since), and `arcade` (the record in each game, and the game left half way). Each is opened through the application context (`Prefs.get`), and
 `HomeActivity` loads them on its start thread before it builds Home, so the main thread never waits for
 one to be read from disk.
 
@@ -466,11 +478,12 @@ break and needs no device:
   high contrast.
 - `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
   card with its size, that their worked examples read, and that the window's first colour is the day `window`.
-- `Blueprint` - the format 2 layout checker: the grid, the shell, the panels, the card minimums, the
-  variants and the checks on load; the curated layouts, Solid, Dock and Column, at 1280x720, 1280x672 and
-  1024x600, with none of them overlapping at any size; that Solid and Dock use their variant only where
-  the layout itself no longer fits, and leave the car on the map in sight at 1024x600; the built-in fallback
-  on every screen from 1024x600 to 2560x1600; and which saved picks are a file in the `layouts` folder.
+- `Blueprint` - the format 2 layout checker: the grid, the shell and when it has the arcade's button, the
+  panels, the card minimums, the variants and the checks on load; the curated layouts, Solid, Dock and Column,
+  at 1280x720, 1280x672 and 1024x600, with none of them overlapping at any size; that Solid and Dock use their
+  variant only where the layout itself no longer fits, and leave the car on the map in sight at 1024x600; the
+  built-in fallback on every screen from 1024x600 to 2560x1600; and which saved picks are a file in the
+  `layouts` folder.
 - `Advanced` - where the Advanced switch starts: off, but on after an update for a unit that already has a
   card folder or an approved card.
 - `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
@@ -486,6 +499,14 @@ break and needs no device:
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
   shorter ones at its least width.
+- `Match3Board`, `BreakoutRules`, `TubeRules` - the rules of the arcade's games: what a swap, a cascade, a shuffle, a
+  bounce, a lost ball, a pour and an undo do, that a new puzzle can be solved, and that a saved game reads back and a
+  damaged one, or a board for a field of another size, does not.
+- `Session` - that a game that is left saves and exits once and is let go, also when it throws; that a game waits only
+  where the field can read it, and is kept until the first move in another; and that a record is written when a game is
+  let go or started again.
+- `TurnRow` - that the distance to the next turn shows whole, with its unit, beside a game on a narrow screen and on a
+  wide one, measured with the widths of Roboto Bold.
 - `HomeCards` - which check of custom cards counts: only the newest asked for, and none once the wait has ended; that
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `UnlockWait` - that a start with the user unlocked goes on at once and listens for nothing, that one before the unlock
@@ -549,10 +570,16 @@ must come up after it as it was saved. With only home apps that can run before t
 default home app after the unlock, after one more HOME press and after a second boot. Then come two boots with one that
 cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
 when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells.
+`ci/arcade.sh`, on an emulator of its own, switches the arcade on in Settings and takes its list and every game in the
+middle of play, in the same languages and looks as the other screens and at 1024x600 in Column, and then the list,
+Brick Break and Liquid Tubes at 1024x600 in Solid, whose bar along the top leaves a lower field. It fails when the arcade is
+there before it is switched on, when a move in Gem Swap that lines up three does not score, when a game that is left
+for its list, Home, All Apps, Settings or another app is not let go or leaves a view in the window, when anything draws
+while nothing moves, or when StrictMode reports disk work.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape
 
-The four sub-packages are built, and unit-specific code has one home. Custom cards have their own
+The five sub-packages are built, and unit-specific code has one home. Custom cards have their own
 place in `cards/custom`, and a second real head unit gets its own class in `units`; the vision, the
 principles and the scope that later changes follow are in [VISION.md](VISION.md).

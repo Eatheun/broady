@@ -218,6 +218,56 @@ public class BlueprintTest {
         near("clock down the side", 64, LayoutFile.length("clock", false));
     }
 
+    /**
+     * The arcade's button is there only while the arcade is on, right after All Apps, and only on a shell with room
+     * for one more: it never makes a layout unusable.
+     */
+    @Test public void theArcadeIsShownWhenItIsOnAndFits() throws IOException {
+        for (String name : new String[] {"solid", "dock", "column"}) {
+            for (int[] size : new int[][] {{1280, 720}, {1280, 672}}) {
+                LayoutFile f = at(read("res/raw/" + name + ".json"), size[0], size[1]);
+                assertNull(f.error);
+                List<String> on = f.shown(true), off = f.shown(false);
+                assertFalse(name, off.contains("arcade"));
+                assertEquals(name, on.indexOf("apps") + 1, on.indexOf("arcade"));
+                assertEquals(name, off.size() + 1, on.size());
+            }
+        }
+        // Nothing but the arcade makes way: a shell too long without it is refused, as ever.
+        String full = "\"home\", \"apps\", \"arcade\", \"settings\", \"maps\", \"maps\", \"maps\", \"maps\"";
+        assertNull(at(file("{\"edge\": \"start\", \"items\": [" + full + "]}", "", ""), 1280, 600).error);
+        assertEquals("needs 640 units for its shell items, more than 600",
+                at(file("{\"edge\": \"start\", \"items\": [" + full + ", \"maps\"]}", "", ""), 1280, 600).error);
+    }
+
+    /** Whether a curated layout, which must load in its small-screen variant, has the arcade's button on this screen. */
+    private static boolean smallHasArcade(String path, int w, int h) throws IOException {
+        LayoutFile f = at(read(path), w, h);
+        String where = path + " at " + w + "x" + h;
+        assertNull(where, f.error);
+        assertEquals(where, 1, f.variant);
+        List<String> on = f.shown(true), off = f.shown(false);
+        assertFalse(where, off.contains("arcade"));
+        if (on.equals(off)) return false;
+        assertEquals(where + ", right after All Apps", on.indexOf("apps") + 1, on.indexOf("arcade"));
+        return true;
+    }
+
+    /**
+     * At 1024x600 none of the three curated shells has room for the arcade's button, and each layout loads without it.
+     * On a screen just large enough its small-screen shell has it: by the lengths in LAYOUTS.md and 16 at either end,
+     * Solid needs 1096 units with it, Dock 1048 and Column 628.
+     */
+    @Test public void aSmallScreenHasTheArcadeOnlyWhereItFits() throws IOException {
+        for (String path : new String[] {SOLID, DOCK, COLUMN}) assertFalse(path, smallHasArcade(path, 1024, 600));
+        assertFalse(smallHasArcade(SOLID, 1095, 600));
+        assertTrue(smallHasArcade(SOLID, 1096, 600));
+        assertFalse(smallHasArcade(DOCK, 1047, 600));
+        assertTrue(smallHasArcade(DOCK, 1048, 600));
+        assertFalse(smallHasArcade(COLUMN, 1024, 627));
+        assertTrue(smallHasArcade(COLUMN, 1024, 628));
+    }
+
     /** The first variant the screen is no wider than replaces the shell, panels and cards it gives, and keeps the rest. */
     @Test public void aVariantReplacesWhatItGivesOnNarrowerScreens() {
         String text = file(TOP, card("turn", 1, 1, 4, 3), ", \"backdrop\": \"map\", \"variants\": ["

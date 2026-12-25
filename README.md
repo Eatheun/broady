@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 170 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 190 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
   Settings are designed for a 1280x720 screen and scale.
 - No account, no ads, no analytics, and no server of its own.
@@ -26,7 +26,7 @@ screenshots taken on an Android 10 emulator in CI. The interface is English by d
 Indonesia is the first translation; see [Languages and accessibility](#languages-and-accessibility)
 below. There is no published release yet, so build the APK from source.
 
-The code is split into `core`, `ui`, `cards` and `units`, and unit-specific code has one home in
+The code is split into `core`, `ui`, `cards`, `units` and `arcade`, and unit-specific code has one home in
 `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Themes and
 custom cards are built: the theme and Home layout come from files, and a custom card is HTML, CSS and
 JavaScript in one folder, with the format in [docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). The vision,
@@ -47,7 +47,7 @@ described under [Languages and accessibility](#languages-and-accessibility).
 | Shortcuts | Four app icons in a 2x2 grid as wide as the card, with room for their names. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. Six can be saved: the apps you picked are shown before the unset ones, in the order they are saved, and one that does not fit stays saved. Clear a shown one to bring it up, or see all six with Add to Shortcuts in All Apps, which marks the ones not on the Shortcuts card. |
 | Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
 
-All Apps and Settings carry the same shell, on the same edge with the same items, so there is one way
+All Apps, Settings and the arcade carry the same shell, on the same edge with the same items, so there is one way
 around. Settings puts a shell on the start edge on the left or on the right.
 
 All Apps lists up to six apps you opened last, then the rest A-Z, in a paged 6x2 grid. It has All,
@@ -67,10 +67,17 @@ opens a page with a row for each permission you grant yourself, its current stat
 grant it. All of it fits on one screen.
 
 The Advanced switch under them is off by default. On, it shows a Custom cards row, whose long press
-turns every custom file off, a Developer mode row that skips card approvals until the next restart, a
+turns every custom file off, an Arcade row, a Developer mode row that skips card approvals until the next restart, a
 USB debugging row that warns while USB debugging is on, and the unit report. While it is off, no
 [custom card](docs/CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
 already had an approved card or a card folder before the switch existed starts with it on.
+
+The Arcade row puts a button for the arcade in the bar, right after All Apps, or a tile in All Apps where the bar
+has no room. The arcade has three small games for passengers: Gem Swap (line up three), Brick Break and
+Liquid Tubes. A game waits when it is left and is carried on later. The games run at any speed, with the next
+turn beside them while a route is on. The driver can see this screen too, so check the rules on games in the
+car where you drive. Nothing of the arcade is loaded until it is opened; [docs/ARCADE.md](docs/ARCADE.md)
+says how it works and how to add a game.
 
 The Custom cards row also shows, with Advanced off, while recovery mode is on: after three crashes
 within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and a tap
@@ -135,7 +142,7 @@ and scaled by `Env.px()` to fit.
 
 | Unit | Status |
 |---|---|
-| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of all three screens in English, Indonesian, a right-to-left test language, the dark theme, at the largest text size and in high contrast on every pull request. It also opens each curated Home layout at 1280x720, 1280x672 and 1024x600 and fails when two controls overlap. |
+| Android 10 emulator, 1280x720 | Checked automatically: CI builds the app, runs the unit tests and the string checks, fails on a control without a spoken description, and takes screenshots of Home, All Apps, Settings and the arcade in English, Indonesian, a right-to-left test language, the dark theme, at the largest text size and in high contrast on every pull request. It also opens each curated Home layout at 1280x720, 1280x672 and 1024x600 and fails when two controls overlap. |
 | Units running NWD K2401 firmware | The firmware the head-unit-specific code was written for. It is the only one with special handling today. |
 | Any other Android head unit | Nothing unit-specific applies, so it gets the generic Android paths: the standard Home app choice and the standard Android volume. Not tested yet. |
 
