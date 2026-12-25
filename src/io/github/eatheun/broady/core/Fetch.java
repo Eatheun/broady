@@ -31,10 +31,12 @@ final class Fetch {
     static byte[] get(String address, String agent, int waitMs, int max, long end) throws IOException {
         URL url = new URL(address);
         for (int hop = 0; hop <= REDIRECTS; hop++) {
+            int wait = (int) Math.min(waitMs, (end - System.nanoTime()) / 1_000_000L);
+            if (wait <= 0) throw new IOException("limit");
             HttpURLConnection con = (HttpURLConnection) url.openConnection();
             con.setInstanceFollowRedirects(false);
-            con.setConnectTimeout(waitMs);
-            con.setReadTimeout(waitMs);
+            con.setConnectTimeout(wait);
+            con.setReadTimeout(wait);
             if (agent != null) con.setRequestProperty("User-Agent", agent);
             Thread stop = new Thread(() -> {
                 try {

@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** The limits on a download, against a server on this machine that misbehaves. */
@@ -118,6 +119,35 @@ public class FetchTest {
         assertEquals(4, requests.get());
     }
 
+    @Test(timeout = 20_000) public void slowRedirectsShareOneTimeLimit() {
+        server.createContext("/slow", x -> {
+            requests.incrementAndGet();
+            try {
+                Thread.sleep(400);
+            } catch (InterruptedException e) {
+                throw new IOException(e);
+            }
+            x.getResponseHeaders().set("Location", "/slow");
+            x.sendResponseHeaders(301, -1);
+            x.close();
+        });
+        refused(() -> Fetch.get(address("/slow"), "test", 5000, MAX, System.nanoTime() + 600_000_000L));
+        assertTrue(requests + " requests", requests.get() <= 2);
+    }
+
+    @Test(timeout = 20_000) public void aServerThatNeverAnswersIsGivenUpWhenTheTimeIsOver() throws IOException {
+        try (ServerSocket silent = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            String at = "http://127.0.0.1:" + silent.getLocalPort() + "/tile";
+            refused(() -> Fetch.get(at, "test", 60_000, MAX, System.nanoTime() + 300_000_000L));
+        }
+    }
+
+    @Test public void nothingIsAskedOnceTheTimeIsOver() {
+        reply("/tile", 200, new byte[] {1});
+        refused(() -> Fetch.get(address("/tile"), "test", 5000, MAX, System.nanoTime() - 1));
+        assertEquals(0, requests.get());
+    }
+
     @Test public void aRedirectToAnotherProtocolIsNotFollowed() {
         redirect("/away", "https://127.0.0.1:1/tile");
         refused(() -> get("/away"));
@@ -145,7 +175,11 @@ public class FetchTest {
     }
 
     private byte[] get(String path) throws IOException {
-        return Fetch.get("http://127.0.0.1:" + server.getAddress().getPort() + path, "test", 5000, MAX);
+        return Fetch.get(address(path), "test", 5000, MAX);
+    }
+
+    private String address(String path) {
+        return "http://127.0.0.1:" + server.getAddress().getPort() + path;
     }
 
     private void reply(String path, int code, byte[] body) {

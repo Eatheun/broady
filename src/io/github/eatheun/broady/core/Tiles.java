@@ -158,11 +158,14 @@ public final class Tiles {
         listeners.remove(l);
     }
 
-    /** Make room in memory for the tiles of every map on screen; each calls this once its size is known. */
+    /** Make room in memory and in the queue for the tiles of every map on screen; each calls this once its size is known. */
     public void fit() {
         int n = 1;
         for (Listener l : listeners) n += l.tilesHeld();
         mem.resize(n);
+        synchronized (cache) {
+            cache.fit(n);
+        }
     }
 
     /** A tile from memory, or null while it is fetched from disk/network (the caller is told through the Listener). */
