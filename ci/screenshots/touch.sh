@@ -12,22 +12,13 @@ pic() { # pic <name>: a picture for a reader, taken before the check that may fa
 point() { # point <label>: where it is, as "x y"
     python3 "$HERE/tapbytext.py" "$1" --exact --where || fail "'$1' is not on screen"
 }
-double_tap() { # double_tap <label> <ms between the taps>
+double_tap() { # double_tap <label> <ms between the taps> [pixels right of the middle]
     local at
     at=$(point "$1")
+    at="$((${at% *} + ${3:-0})) ${at#* }"
     # shellcheck disable=SC2086
     once "double tap $1" adb shell "CLASSPATH=$SIM_AT app_process /system/bin $SIM_PKG.Taps $at $2"
     sleep 3
-}
-# What the Home key sends to the home screen that is in front already.
-home_key() {
-    retry adb shell am start -n "$ACT" -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null ||
-        fail "could not press Home"
-    sleep 3
-}
-night() { # night <yes|no>: the unit's night mode, which the Auto theme follows
-    retry adb shell cmd uimode night "$1" >/dev/null || fail "could not switch the unit's night mode"
-    sleep 5
 }
 open_apps() {
     tap_key nav_apps --exact
@@ -53,7 +44,8 @@ for gap in 60 120 200; do
 
     fresh layout=solid
     open_settings
-    double_tap "$(label settings_layout_title), Solid" "$gap"
+    # Right of the middle, where the page has the tile of another layout.
+    double_tap "$(label settings_layout_title), Solid" "$gap" 60
     pic "double-tap-layout-$gap"
     on_screen settings_menu_pos_title || fail "a double tap ($gap ms) on Layout did not leave its page up"
     check_pref layout solid
@@ -134,6 +126,7 @@ print("|".join(v["content-desc"] for v in nodes(dump())
                if v["content-desc"] and v.get("long-clickable") == "true" and v["bounds"][1] > 250))
 PY
 }
+midday
 night no
 fresh theme=auto
 open_apps
@@ -169,6 +162,8 @@ sleep 2
 tap_key nav_apps --exact
 sleep 4
 pic night-new-visit
+[ "$(app_names)" = "$first" ] || fail "a new visit to All Apps does not start on its first page"
+any_time
 
 # ---------- Settings keeps its place ----------
 log "Settings comes back from a page where it was left"

@@ -13,14 +13,14 @@ on_screen nav_hint || fail "Home does not show the speed panel the layout file n
 
 # While shared storage is gone the screen cannot be read, as the view dump goes there: the log tells instead.
 log "a theme switch while shared storage is gone keeps the layout file"
+midday
+night no
 apply_prefs lang=en theme=auto
-retry adb shell cmd uimode night no >/dev/null
 open_app
 mark_log
 retry adb shell sm unmount emulated >/dev/null || fail "could not unmount shared storage"
 sleep 3
-retry adb shell cmd uimode night yes >/dev/null
-sleep 6
+night yes
 screencap "$SHOTS/storage-gone.png"
 logged "auto theme: dark" || fail "the theme did not switch while shared storage was gone"
 swapped=
@@ -33,7 +33,8 @@ check_alive
 logged "units, from layout.json" || fail "the files were not read again once shared storage was back"
 on_screen nav_hint || fail "Home does not show the speed panel once shared storage is back"
 ! on_screen shortcuts_title || fail "Home lost the layout file when shared storage was gone"
-retry adb shell cmd uimode night no >/dev/null
+night no
+any_time
 
 log "a layout in the layouts folder, picked in Settings"
 clear_look
@@ -233,14 +234,9 @@ check_alive
 logged "card sys approved without system commands" ||
     fail "Not now on the system command warning did not approve the card without them"
 
-# What the Home key sends to the home screen that is in front already. It closes a prompt without an answer, so the card
-# must say it was not allowed, also when only the system command warning was left.
+# It closes them without an answer, so the card must say it was not allowed, also when only the system command warning
+# was left.
 log "custom cards: the Home key closes a prompt, which allows nothing"
-home_key() {
-    retry adb shell am start -n "$ACT" -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null ||
-        fail "could not press Home"
-    sleep 3
-}
 apply_prefs lang=en advanced=true
 mark_log
 open_app

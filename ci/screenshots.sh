@@ -439,6 +439,29 @@ clear_look() {
         fail "could not clear Broady's folder"
 }
 
+# What the Home key sends to the home screen that is in front already.
+home_key() {
+    retry adb shell am start -n "$ACT" -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null ||
+        fail "could not press Home"
+    sleep 3
+}
+
+# The unit's night mode, which the Auto theme follows. With no fix Auto is dark in the evening too, by the unit's clock,
+# so between midday and any_time the unit is in a time zone where it is past noon now.
+night() { # night <yes|no>
+    retry adb shell cmd uimode night "$1" >/dev/null || fail "could not switch the unit's night mode"
+    sleep 5
+}
+midday() {
+    local hour
+    hour=$(retry adb shell date -u +%H | tr -d '\r')
+    ZONE=$(retry adb shell getprop persist.sys.timezone | tr -d '\r')
+    retry adb shell service call alarm 3 s16 "Etc/GMT$(printf '%+d' $((10#$hour - 12)))" >/dev/null || fail "could not set the time zone"
+    hour=$(retry adb shell date +%H | tr -d '\r')
+    case $hour in 12|13) ;; *) fail "it is $hour o'clock in the time zone set, not midday" ;; esac
+}
+any_time() { retry adb shell service call alarm 3 s16 "${ZONE:-GMT}" >/dev/null || fail "could not set the time zone back"; }
+
 on_screen() { # on_screen <string key>
     python3 "$HERE/expecttext.py" "$(label "$1")" 2>/dev/null
 }
