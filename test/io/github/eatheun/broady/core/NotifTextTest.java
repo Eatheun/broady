@@ -11,6 +11,7 @@ import org.junit.Test;
  * long for its box loses its other parts before its arrival time.
  */
 public class NotifTextTest {
+    private static final String MAPS = "com.google.android.apps.maps", OSMAND = "net.osmand";
 
     @Test public void acceptsDistanceWithUnit() {
         assertTrue(NotifText.isDistance("300 m"));
@@ -67,31 +68,42 @@ public class NotifTextTest {
         assertEquals("Tiba 09.12", trip("12 mnt \u00b7 8,4 km \u00b7 Tiba 09.12", 10));
     }
 
-    @Test public void aTripSplitByDashesOrBarsIsShortenedToo() {
+    @Test public void aTripSplitByHyphensOrBarsIsShortenedToo() {
         String maps = "Arrive 10:42 PM - 1 hr 12 min - 128.4 km - via Example Highway";
         assertEquals(maps, trip(maps, 80));
         assertEquals("Arrive 10:42 PM \u00b7 1 hr 12 min", trip(maps, 34));
         assertEquals("Arrive 10:42 PM", trip(maps, 16));
         assertEquals("ETA 09:12", trip("12 min | 8.4 km | ETA 09:12", 10));
-        assertEquals("ETA 09:12", trip("12 min \u2013 8.4 km \u2014 ETA 09:12", 10));
     }
 
-    @Test public void aDashInsideAPartDoesNotSplitIt() {
+    @Test public void aRoadNameWithALongDashIsLeftOutWhole() {
+        assertEquals("ETA 09:12", trip("ETA 09:12 \u00b7 Example City \u2013 Example Town Highway", 25));
+        assertEquals("ETA 09:12", trip("ETA 09:12 \u00b7 Example City \u2014 Example Town Highway", 25));
+    }
+
+    @Test public void aHyphenInsideAPartDoesNotSplitIt() {
         assertEquals("10:42-10:50", trip("10:42-10:50 - 8.4 km", 12));
     }
 
     @Test public void aNoticeOfWorkGoingOnIsNotATurn() {
-        assertFalse(NotifText.isTurn("progress", true, "Downloading Example Region", "12 of 80 MB"));
-        assertFalse(NotifText.isTurn(null, true, "Downloading Example Region", null));
-        assertFalse(NotifText.isTurn("service", false, "Example Maps is running", null));
+        assertFalse(NotifText.isTurn(MAPS, "progress", true, "Downloading Example Region", "12 of 80 MB"));
+        assertFalse(NotifText.isTurn(MAPS, null, true, "Downloading Example Region", null));
+        assertFalse(NotifText.isTurn(MAPS, "service", false, "Example Maps is running", null));
     }
 
     @Test public void aTurnIsATurnHoweverTheAppLabelsIt() {
-        assertTrue(NotifText.isTurn("navigation", false, "Turn left", null));
-        assertTrue(NotifText.isTurn("navigation", true, "Turn left", null));
-        assertTrue(NotifText.isTurn(null, false, "Turn left", "Example Street"));
-        assertTrue(NotifText.isTurn("service", false, "300 m", "Turn left"));
-        assertTrue(NotifText.isTurn("service", true, "Turn left", "300 m"));
+        assertTrue(NotifText.isTurn(MAPS, "navigation", false, "Turn left", null));
+        assertTrue(NotifText.isTurn(MAPS, "navigation", true, "Turn left", null));
+        assertTrue(NotifText.isTurn(MAPS, null, false, "Turn left", "Example Street"));
+        assertTrue(NotifText.isTurn(MAPS, "service", false, "300 m", "Turn left"));
+        assertTrue(NotifText.isTurn(MAPS, "service", true, "Turn left", "300 m"));
+    }
+
+    @Test public void anOsmAndNoticeIsATurnOnlyWithADistanceOrTheNavigationCategory() {
+        assertFalse(NotifText.isTurn(OSMAND, null, false, "Trip \u2022 0:12:30 \u2022 8.4 km", null));
+        assertTrue(NotifText.isTurn(OSMAND, "navigation", false, "Turn left", null));
+        assertTrue(NotifText.isTurn(OSMAND, null, false, "300 m \u2022 Turn left", null));
+        assertTrue(NotifText.isTurn(OSMAND, null, false, "Turn left", "300 m"));
     }
 
     @Test public void aTextOfOnlySpacesHasNothingToRead() {

@@ -77,9 +77,9 @@
 #
 # Then ci/simapp takes the steps players and navigation apps take, with Broady in front throughout: a second player
 # that starts must take the card from a paused one, skipping a track must look like playing, a blank title must
-# count as none, the player must come back once notification access does, a download or a "running" notice must not be
-# shown as a turn, a new arrow must be drawn though the words stay the same, and a trip text split by dashes must lose
-# whole parts.
+# count as none on Home and in All Apps, the player must come back once notification access does, a download, a
+# "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
+# the same, and a trip text split by hyphens must lose whole parts.
 #
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated

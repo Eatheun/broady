@@ -46,6 +46,8 @@ public final class Signals extends BroadcastReceiver {
                     .setProgress(80, 12, false)); break;
             case "running": post(c, note(c).setContentTitle("Example Maps is running")
                     .setCategory(Notification.CATEGORY_SERVICE)); break;
+            // As OsmAnd records a trip: no category, no bar and no text.
+            case "recording": post(c, note(c).setContentTitle("Trip \u2022 0:12:30 \u2022 8.4 km")); break;
             default: throw new IllegalArgumentException("no such step");
         }
     }

@@ -132,9 +132,9 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
                     c.getString(R.string.media_tap_to_open));
             placeholderArt(art, 38);
         } else {
-            String t = m.title(), a = m.artist();
+            String a = m.artist();
             say(c.getString(m.playing() ? R.string.media_now_playing : R.string.media_paused),
-                    t != null ? t : app != null ? app.label : c.getString(R.string.media_playing), a != null ? a : "");
+                    track(c, m, app), a != null ? a : "");
             Bitmap b = m.art();
             if (b != null) {
                 art.setImageTintList(null);
@@ -188,6 +188,12 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         if (d != null) heart.setImageDrawable(d);
         else heart.setImageResource(R.drawable.ic_heart);
         heart.setImageTintList(ColorStateList.valueOf(Ui.TEXT));
+    }
+
+    /** The title of the track of {@code m}, or the name of its player, {@code app}, when it has none. */
+    static String track(Context c, Media m, Apps.App app) {
+        String t = m.title();
+        return t != null ? t : app != null ? app.label : c.getString(R.string.media_playing);
     }
 
     /** A track with no cover: the music icon, {@code pad} units in from the edges of a plain square. */

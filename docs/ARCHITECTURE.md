@@ -387,7 +387,9 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 - `NotifListener` is a notification listener service used for exactly two things: media sessions and
   the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. A repost of the notification
   whose instruction `Nav` holds is read on its own, and redraws the cards only when its text or its icon changed.
-  A notice of work going on, such as a map download, is not taken for a turn (`NotifText.isTurn`).
+  A notice of work going on, such as a map download, is not taken for a turn, and one from OsmAnd is taken for
+  one only when it gives a distance or OsmAnd calls it navigation, which its trip recording does not
+  (`NotifText.isTurn`).
   The active notifications are gone through, in the system's order, only when the listener connects,
   when a navigation app's notification is removed, when another navigation notification posts while
   one is held, or when the held one no longer carries an instruction. `NotifText` picks the distance

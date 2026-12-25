@@ -20,7 +20,7 @@ import io.github.eatheun.broady.core.NotifText;
  * Maps/Waze navigation notifications for the turn instruction on home (Nav). Other apps' notifications are not read.
  */
 public final class NotifListener extends NotificationListenerService {
-    static final String[] NAV_PKGS = {"com.google.android.apps.maps", "com.waze", "com.sygic.aura", "net.osmand"};
+    static final String[] NAV_PKGS = {"com.google.android.apps.maps", "com.waze", "com.sygic.aura", NotifText.OSMAND};
     // The two bitmaps a drawn (non-bitmap) large icon is drawn into, reused for every post instead of allocating a
     // fresh 128x128 bitmap each time: the one held in Nav, and the one the next post is drawn into to compare.
     private Bitmap iconHeld, iconNext;
@@ -114,7 +114,7 @@ public final class NotifListener extends NotificationListenerService {
         if (title == null && text == null) return null;
         boolean bar = e.getInt(Notification.EXTRA_PROGRESS_MAX) > 0
                 || e.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE);
-        if (!NotifText.isTurn(n.category, bar, title, text)) return null;
+        if (!NotifText.isTurn(sbn.getPackageName(), n.category, bar, title, text)) return null;
         // The distance ("300 m") is shown large and the instruction below it, whatever order the app sends them in.
         if (text != null && NotifText.isDistance(text) && (title == null || !NotifText.isDistance(title))) {
             String t = title;

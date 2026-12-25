@@ -243,7 +243,8 @@ frames=$(map_frames)
 log "parked: 0 map frames for 16 fixes under a pixel apart; $frames after a move of about 11 m"
 check_alive
 
-# The emulator repeats the last fix each second until location is switched off.
+# The emulator repeats the last fix each second until location is switched off. The last number of a fix acts as metres
+# a second here: with 28 the speedometer was measured to show 63 mph, about 100 km/h, on CI's emulator.
 drive_at() { # drive_at <latitude> <metres a second> <seconds>
     local i
     for i in $(seq 1 "$3"); do
@@ -340,9 +341,15 @@ log "a title and an artist of only spaces count as missing"
 signal first-blank
 shows "$(label media_playing)" "a blank title leaves an empty line"
 shot player-blank shortcuts_title
+tap_key nav_apps --exact
+sleep 4
+shows "$(label media_playing)" "the mini player does not show that a track with a blank title is there"
+shot player-blank-apps tab_nav
+tap_key nav_home --exact
+sleep 4
 
 log "notices that are not turns are not shown as one"
-for step in download running; do
+for step in download running recording; do
     signal "$step"
     shot "nav-$step" shortcuts_title
     shows "$(label nav_off_short)" "a notice that is not a turn ($step) is shown as one"
@@ -352,7 +359,7 @@ log "a new arrow is drawn when the words stay the same, and the trip text is sho
 signal turn-right
 shot nav-turn-right shortcuts_title
 shows "Turn at Example Street" "the turn is not shown"
-shows "Arrive 10:42 PM" "a trip text split by dashes is not shortened by its parts"
+shows "Arrive 10:42 PM" "a trip text split by hyphens is not shortened by its parts"
 signal turn-right
 shot nav-turn-right-again shortcuts_title
 python3 "$HERE/samepng.py" "$SHOTS/nav-turn-right.png" "$SHOTS/nav-turn-right-again.png" 100 ||

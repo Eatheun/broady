@@ -6,6 +6,8 @@ import java.util.function.Predicate;
  * Navigation notification text. Pure rules with no Android so they can be tested; NotifListener uses them.
  */
 public final class NotifText {
+    public static final String OSMAND = "net.osmand";
+
     private NotifText() { }
 
     /** True when the text is a distance, for example "300 m", "1.5 km", "12 mi". */
@@ -16,12 +18,13 @@ public final class NotifText {
     /**
      * True when a navigation app's notice may be a turn. A notice of work going on, such as a map download or "Maps is
      * running", is not: it says so by its category or its progress bar. One that gives a distance, or that the app calls
-     * navigation, always is, so a turn is never lost to how an app labels it.
+     * navigation, always is, so a turn is never lost to how an app labels it. From OsmAnd only those two are: its turns
+     * have both, and its trip recording has no label to tell it by.
      */
-    public static boolean isTurn(String category, boolean progressBar, String title, String text) {
+    public static boolean isTurn(String pkg, String category, boolean progressBar, String title, String text) {
         if ("navigation".equals(category)) return true;
         if (title != null && isDistance(title) || text != null && isDistance(text)) return true;
-        return !progressBar && !"progress".equals(category) && !"service".equals(category);
+        return !OSMAND.equals(pkg) && !progressBar && !"progress".equals(category) && !"service".equals(category);
     }
 
     /** True when there is something to read: a player with no title may send none, an empty one or only spaces. */
@@ -46,11 +49,11 @@ public final class NotifText {
     /**
      * As much of a navigation app's trip text, such as "12 min · 8.4 km · ETA 09:12", as {@code fits}: all of it, or
      * what is left when its parts are taken out one at a time, from the last, until it does. The arrival time stays. The
-     * parts are split at a dot, or at a dash or a bar with a space on both sides, so "10:42-10:50" stays one part.
+     * parts are split at a dot, or at a hyphen or a bar with a space on both sides, so "10:42-10:50" stays one part.
      */
     public static String trip(String text, Predicate<String> fits) {
         while (!fits.test(text)) {
-            String[] parts = text.split("\\s*[·•]\\s*|\\s+[-–—|]\\s+");
+            String[] parts = text.split("\\s*[·•]\\s*|\\s+[-|]\\s+");
             if (parts.length < 2) break;
             int out = parts.length - 1;
             if (isClock(parts[out])) out--;
