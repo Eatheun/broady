@@ -47,14 +47,14 @@ STRINGS=$EN
 GAMES=(match3 breakout tubes)
 mkdir -p "$OUT"
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
 
-fail() { echo "FAILED: $*" >&2; keep_failure "$OUT"; exit 1; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 label() { python3 "$HERE/strkey.py" "$STRINGS" "$1"; }
 
 # mark_log and since_mark: each step puts a mark in the log, and reads only what comes after the last one.
 . "$HERE/applog.sh"
+trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 
 # Try a command up to 20 times, half a second apart.
 wait_for() {

@@ -42,13 +42,14 @@ OUT=${PERF_OUT:-$ROOT/perf-out}
 APK=$ROOT/build/broady.apk
 mkdir -p "$OUT"
 
-fail() { echo "FAILED: $*" >&2; keep_failure "$OUT"; exit 1; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
 shot() { screencap "$OUT/$1.png"; }
 median() { sort -n "$1" | awk '{a[NR]=$1} END {if (NR == 0) exit 1; print a[int((NR + 1) / 2)]}'; }
 
 . "$HERE/applog.sh"
+trap 'keep_on_exit $?' EXIT
 
 # Try a command up to 30 times, half a second apart.
 wait_for() {
@@ -87,7 +88,7 @@ feed() { # feed <knots>
     ) &
     FEED=$!
 }
-trap stop_feed EXIT
+trap 'keep_on_exit $?; stop_feed' EXIT
 
 # ---------- emulator ready ----------
 adb wait-for-device

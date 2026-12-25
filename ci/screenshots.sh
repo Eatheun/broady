@@ -95,6 +95,7 @@ DPI=160
 HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
+OUT=$SHOTS
 PREFS="/data/data/$PKG/shared_prefs/ui.xml"
 CARD_PREFS="/data/data/$PKG/shared_prefs/cards.xml"
 CARD_MARK="/data/data/$PKG/files/card-loading"
@@ -103,11 +104,12 @@ EN="$ROOT/res/values/strings.xml"
 ID="$ROOT/res/values-in/strings.xml"
 mkdir -p "$SHOTS"
 
-fail() { echo "FAILED: $*" >&2; keep_failure "$SHOTS"; exit 1; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
 log() { echo "== $*"; }
 
 # With mark_log and since_mark each check reads only what was logged since its own start.
 . "$HERE/applog.sh"
+trap 'keep_on_exit $?' EXIT
 
 # ---------- emulator ready ----------
 log "waiting for the emulator"
@@ -169,7 +171,7 @@ retry adb shell settings put secure location_mode 0
 mark_log
 
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 
 # The strings file of the pass in progress; ar-XB has no strings of its own, so it
 # reads the English file and shows the English interface in a mirrored layout.
@@ -1352,6 +1354,7 @@ retry adb shell setprop persist.log.tag.BroadyMap DEBUG || fail "could not set p
 boot_id() { retry adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r'; }
 before=$(boot_id)
 adb shell locksettings set-disabled true >/dev/null 2>&1 || true
+keep_if_restarted
 adb reboot || fail "the emulator did not take the reboot"
 sleep 10
 adb wait-for-device
