@@ -35,8 +35,8 @@ import java.util.Set;
  * last.
  * Read on a background thread, including the PNG copy each icon keeps. When apps are installed, updated or removed,
  * only those are read again, once for all that Android says within a second, and while Broady is hidden not before it
- * is shown. An icon has pixels only once a view shows it, until Broady is hidden ({@link #letGo}) or All Apps or an app
- * picker is left for a screen that does not show it ({@link #letGoUnused}).
+ * is shown. An icon has pixels only once a view shows it or is about to, until Broady is hidden ({@link #letGo}) or All
+ * Apps or an app picker is left for a screen that does not show it ({@link #letGoUnused}).
  */
 public final class Apps {
     public static final int OTHER = 0, NAV = 1, MEDIA = 2, SYSTEM = 3;

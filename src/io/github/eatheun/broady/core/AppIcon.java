@@ -24,8 +24,8 @@ import java.util.concurrent.Executors;
  * screen that showed the icon is left. {@link #prepare} decodes it on a background thread ahead of the first draw; a draw
  * that comes sooner decodes it itself, or waits for the decode under way, so an icon never blinks. Views show it through
  * {@link #drawable}, never as a bitmap of their own, so letting go needs nothing from them. PNG is lossless, so the icon
- * looks the same afterwards. Used on the main thread, except {@link #of}, which the app list loader calls on its own
- * thread before the icon is handed over.
+ * looks the same afterwards. Used on the main thread, except {@link #of} and {@link #same}, which the app list loader
+ * calls on its own thread.
  */
 public final class AppIcon {
     /** As BitmapDrawable paints, so an icon looks as it did when views showed the bitmap itself. */

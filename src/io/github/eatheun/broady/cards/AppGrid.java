@@ -79,7 +79,7 @@ public final class AppGrid extends FrameLayout {
         pageListener = l;
     }
 
-    /** Let go of the apps and their cells when the app list is reloaded: icons and labels can change after an update. */
+    /** Let go of the apps and their cells when the app list changes: an update can change icons and labels. */
     public void clearCache() {
         strip.removeAllViews();
         cells.clear();

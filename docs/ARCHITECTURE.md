@@ -119,9 +119,10 @@ Nothing that only showing needs is kept while Broady is hidden. `onStop` lets go
 memory, the map's waiting tile requests and the pixels of the app icons (`HomeActivity.letGo`, which
 logs `hidden: let go of ...`); a tile that finishes loading while hidden keeps no pixels either, and an app
 that changes meanwhile is read when Broady is shown again. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or
-above does the same, but Android sends it only once the process has dropped to the background, and the notification listener, once it has
-access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
-the disk cache or Broady's folder, and each icon is decoded again from its PNG copy as it is drawn.
+above does the same, but Android sends it only once the process has dropped to the background, and the
+notification listener, once it has access, keeps the process above that. When Home is shown again, the map
+asks for its tiles again from the disk cache or Broady's folder, and each icon is decoded again from its PNG
+copy as it is drawn.
 Android drops the drawn frames of a hidden window itself, and the timers of the cards and All Apps - the
 player's 1 s progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
 their card or screen is not seen.
