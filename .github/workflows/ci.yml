@@ -13,6 +13,12 @@ permissions:
 env:
   BT_VERSION: "35.0.0"
   PLATFORM: "android-34"
+  # The Java heap of every emulator: 576 MB, which the ones with 4 GB of memory ask for by themselves. The Android 10
+  # image sets the heap so late in the boot that Android can start before it, with 16 MB, and later die of
+  # OutOfMemoryError. So it also goes into /data/local.prop, which Android reads before it starts anything in Java;
+  # the image's own local.prop sets the log size, so the line is added to it. The action's heap-size does nothing.
+  EMULATOR_HEAP: "576m"
+  EMULATOR_LOCAL_PROP: "system-images/android-29/google_apis/x86_64/data/local.prop"
 
 jobs:
   build:
@@ -125,6 +131,9 @@ jobs:
           target: google_apis
           profile: pixel
           emulator-build: "17187113"
+          pre-emulator-launch-script: |
+            printf '\nvm.heapSize=%s\n' "$EMULATOR_HEAP" >> "$HOME/.android/avd/test.avd/config.ini"
+            printf '\ndalvik.vm.heapsize=%s\n' "$EMULATOR_HEAP" >> "$ANDROID_HOME/$EMULATOR_LOCAL_PROP"
           script: bash ci/${{ matrix.script }}
 
       - name: Upload screenshots
@@ -191,6 +200,9 @@ jobs:
           target: google_apis
           profile: pixel
           emulator-build: "17187113"
+          pre-emulator-launch-script: |
+            printf '\nvm.heapSize=%s\n' "$EMULATOR_HEAP" >> "$HOME/.android/avd/test.avd/config.ini"
+            printf '\ndalvik.vm.heapsize=%s\n' "$EMULATOR_HEAP" >> "$ANDROID_HOME/$EMULATOR_LOCAL_PROP"
           # Enough that nothing is swapped out, which would change the memory readings; ci/perf.sh checks it.
           ram-size: 4096M
           script: bash ci/${{ matrix.script }}
