@@ -1,0 +1,46 @@
+package io.github.eatheun.broady.core;
+
+import java.util.function.Predicate;
+
+/**
+ * Navigation notification text. Pure rules with no Android so they can be tested; NotifListener uses them.
+ */
+public final class NotifText {
+    private NotifText() { }
+
+    /** True when the text is a distance, for example "300 m", "1.5 km", "12 mi". */
+    public static boolean isDistance(String s) {
+        return s.matches("^\\s*[\\d.,]+\\s?(m|km|mi|ft|yd)\\b.*");
+    }
+
+    /** True when two texts are the same, treating two missing texts as the same. */
+    public static boolean same(String a, String b) {
+        return a == null ? b == null : a.equals(b);
+    }
+
+    /** True when the text has a time of day in it, for example "ETA 09:12", "10:42 AM", "Tiba 09.12". */
+    private static boolean isClock(String s) {
+        return s.matches(".*\\d{1,2}[:.]\\d{2}.*") && !isDistance(s);
+    }
+
+    /**
+     * As much of a navigation app's trip text, such as "12 min · 8.4 km · ETA 09:12", as {@code fits}: all of it, or
+     * what is left when its parts are taken out one at a time, from the last, until it does. The arrival time stays.
+     */
+    public static String trip(String text, Predicate<String> fits) {
+        while (!fits.test(text)) {
+            String[] parts = text.split("\\s*[·•]\\s*");
+            if (parts.length < 2) break;
+            int out = parts.length - 1;
+            if (isClock(parts[out])) out--;
+            StringBuilder rest = new StringBuilder();
+            for (int i = 0; i < parts.length; i++) {
+                if (i == out) continue;
+                if (rest.length() > 0) rest.append(" · ");
+                rest.append(parts[i]);
+            }
+            text = rest.toString();
+        }
+        return text;
+    }
+}

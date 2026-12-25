@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The name of this language, in this language. The Language list in Settings shows it. -->
+    <string name="language_name">Bahasa Indonesia</string>
+
+    <!-- Shell and screen names -->
+    <string name="nav_home">Home</string>
+    <string name="nav_maps">Maps</string>
+    <string name="nav_music">Musik</string>
+    <string name="nav_apps">Semua\nAplikasi</string>
+    <string name="nav_arcade">Arcade</string>
+    <string name="nav_settings">Pengaturan</string>
+
+    <!-- Common actions and states -->
+    <string name="action_cancel">Batal</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_open">Buka</string>
+    <string name="action_allow">Izinkan</string>
+    <string name="level_hint">Geser ke atas atau ke bawah</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_go_back">Kembali</string>
+    <string name="action_make_default">Jadikan utama</string>
+    <string name="action_done">Selesai</string>
+    <string name="action_clear">Kosongkan</string>
+    <string name="action_dev_options">Opsi pengembang</string>
+    <string name="status_active">Aktif</string>
+    <string name="status_allowed">Diizinkan</string>
+    <string name="toggle_on">Aktif</string>
+    <string name="toggle_off">Nonaktif</string>
+
+    <!-- Toasts and short messages -->
+    <string name="toast_cannot_open">Tidak bisa dibuka di headunit ini</string>
+    <string name="toast_app_not_installed">Aplikasi belum terpasang</string>
+    <string name="toast_no_music_player">Aplikasi pemutar musik belum terpasang</string>
+    <string name="toast_no_nav_app">Google Maps atau Waze belum terpasang</string>
+    <string name="toast_play_first">Putar musik dari aplikasi pemutar dulu</string>
+    <string name="toast_app_hidden">%1$s disembunyikan (kembalikan lewat Atur)</string>
+    <string name="toast_added_shortcut">%1$s ditambahkan ke pintasan</string>
+    <string name="toast_saved_shortcut">%1$s disimpan sebagai pintasan %2$d, tidak tampil di kartu Pintasan</string>
+    <string name="toast_no_hidden">Tidak ada aplikasi tersembunyi</string>
+    <string name="toast_volume_mcu">Volume headunit ini belum bisa diatur dari Broady. Pakai knob atau tombol setir.</string>
+    <string name="toast_brightness_perm">Izinkan \"Ubah setelan sistem\" supaya kecerahan berlaku di semua aplikasi</string>
+
+    <!-- All Apps screen -->
+    <string name="apps_title">Semua Aplikasi</string>
+    <string name="apps_search_hint">Cari aplikasi</string>
+    <string name="apps_search_parked">Cari saat parkir</string>
+    <string name="apps_manage">Atur</string>
+    <string name="apps_empty">Tidak ada aplikasi</string>
+    <string name="tab_all">Semua</string>
+    <string name="tab_nav">Navigasi</string>
+    <string name="tab_media">Media</string>
+    <string name="tab_system">Sistem</string>
+    <string name="menu_add_shortcut">Tambahkan ke Pintasan</string>
+    <string name="menu_app_info">Info aplikasi</string>
+    <string name="menu_hide">Sembunyikan</string>
+    <string name="replace_which">Ganti pintasan mana?</string>
+    <string name="shortcut_empty">Kosong</string>
+    <string name="shortcut_not_on_card">%1$s (tidak di kartu Pintasan)</string>
+    <string name="sort_az">A-Z, terbaru dulu</string>
+    <string name="sort_most_used">Urutkan paling sering dibuka</string>
+    <string name="hidden_apps_count">Aplikasi tersembunyi (%1$d)</string>
+    <string name="untick_to_show">Hapus centang untuk menampilkan lagi</string>
+
+    <!-- Home screen: shortcuts -->
+    <string name="shortcuts_title">Pintasan</string>
+    <string name="shortcuts_choose">Pilih satu</string>
+    <string name="shortcut_add">Pilih</string>
+    <string name="shortcut_n">Pintasan %1$d</string>
+
+    <!-- Home screen: media card and mini player -->
+    <string name="media_music">Musik</string>
+    <string name="media_player">Pemutar</string>
+    <string name="media_allow_notif">Izinkan akses notifikasi</string>
+    <string name="media_allow_notif_short">Izinkan akses</string>
+    <string name="media_tap_to_show">Ketuk di sini supaya musik yang diputar tampil</string>
+    <string name="media_tap_to_show_short">Agar lagu tampil</string>
+    <string name="media_nothing_playing">Tidak memutar</string>
+    <string name="media_no_music">Belum ada lagu</string>
+    <string name="media_tap_to_open">Tekan putar</string>
+    <string name="media_now_playing">Now Playing</string>
+    <string name="media_paused">Dijeda</string>
+    <string name="media_playing">Memutar</string>
+
+    <!-- Home screen: navigation panel -->
+    <string name="nav_hint">Navigasi</string>
+    <string name="nav_active_footer">Navigasi aktif - ketuk untuk membuka</string>
+    <string name="nav_active_short">Rute aktif</string>
+    <string name="nav_off_footer">Navigasi tidak aktif - ketuk untuk membuka Maps</string>
+    <string name="nav_need_notif">Izinkan akses notifikasi untuk petunjuk belokan</string>
+    <!-- Short forms, with nav_active_short above: two short lines on the speed card, one line at the foot of the drive card -->
+    <string name="nav_off_short">Tanpa rute</string>
+    <string name="nav_need_notif_short">Izinkan akses</string>
+
+    <!-- Home screen: clock and weather -->
+    <string name="weather_city">Cuaca</string>
+    <string name="weather_waiting_gps">Tanpa GPS</string>
+    <string name="weather_allow_location">Lokasi mati</string>
+    <string name="weather_clear">Cerah</string>
+    <string name="weather_partly">Awan tipis</string>
+    <string name="weather_cloudy">Berawan</string>
+    <string name="weather_fog">Berkabut</string>
+    <string name="weather_drizzle">Gerimis</string>
+    <string name="weather_rain_light">Hujan kecil</string>
+    <string name="weather_rain_moderate">Hujan</string>
+    <string name="weather_rain_heavy">Hujan lebat</string>
+    <string name="weather_rain">Hujan</string>
+    <string name="weather_snow">Salju</string>
+    <string name="weather_thunder">Hujan petir</string>
+
+    <!-- Home screen: speed and sliders -->
+    <string name="unit_kmh">km/j</string>
+    <string name="unit_mph">mph</string>
+    <string name="volume">Volume</string>
+    <string name="brightness">Kecerahan</string>
+
+    <!-- Settings screen: existing rows -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_auto">Otomatis</string>
+    <string name="side_left">Kiri</string>
+    <string name="side_right">Kanan</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_layout_title">Tata letak</string>
+    <string name="settings_menu_pos_title">Posisi menu</string>
+    <string name="settings_menu_pos_desc">Untuk tata letak dengan bilah di sisi</string>
+    <string name="settings_speedo_title">Speedometer</string>
+    <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
+    <string name="firstrun_title">Siapkan Broady</string>
+    <string name="settings_make_home_title">Jadikan tampilan utama</string>
+    <string name="settings_make_home_desc">Tampil tiap menyala. NWD perlu USB debugging aktif (tanpa komputer).</string>
+    <string name="settings_location_title">Lokasi (GPS)</string>
+    <string name="settings_location_desc">Untuk kecepatan, peta, cuaca, cari aplikasi.</string>
+    <string name="settings_notif_title">Akses notifikasi</string>
+    <string name="settings_notif_desc">Untuk pemutar dan petunjuk Maps/Waze. Notifikasi lain tidak dibaca.</string>
+    <string name="settings_brightness_title">Ubah kecerahan layar</string>
+    <string name="settings_brightness_desc">Supaya pengatur Kecerahan berlaku di semua layar, bukan hanya di home.</string>
+    <string name="settings_android_title">Pengaturan Android</string>
+    <string name="settings_android_desc">Buka pengaturan sistem headunit.</string>
+    <string name="settings_report_title">Laporan unit</string>
+    <string name="settings_report_desc">Ringkasan teks headunit ini di papan klip. Tidak ada yang dikirim.</string>
+    <string name="action_copy_unit_report">Salin laporan unit</string>
+    <string name="toast_report_copied">Laporan unit disalin</string>
+
+    <!-- Settings screen: language, accessibility, Permissions, Advanced -->
+    <string name="settings_lang_title">Bahasa</string>
+    <string name="lang_follow">Ikuti headunit</string>
+    <string name="settings_textsize_title">Ukuran teks</string>
+    <string name="text_normal">Normal</string>
+    <string name="text_large">Besar</string>
+    <string name="settings_contrast_title">Kontras tinggi</string>
+    <string name="settings_motion_title">Kurangi gerakan</string>
+    <string name="settings_permissions_title">Izin</string>
+    <string name="settings_advanced_title">Lanjutan</string>
+    <string name="settings_advanced_desc">Arcade, kartu kustom, mode pengembang, debugging USB, laporan unit.</string>
+
+    <!-- Content descriptions for controls that have no readable text -->
+    <string name="cd_edit">Ubah</string>
+    <string name="cd_done">Selesai</string>
+    <string name="cd_fold">Lipat pintasan</string>
+    <string name="cd_unfold">Buka pintasan</string>
+    <string name="cd_prev">Sebelumnya</string>
+    <string name="cd_play">Putar</string>
+    <string name="cd_pause">Jeda</string>
+    <string name="cd_next">Berikutnya</string>
+    <string name="cd_like">Suka</string>
+    <string name="cd_volume_down">Kecilkan volume</string>
+    <string name="cd_volume_up">Besarkan volume</string>
+    <string name="cd_open_player">Buka pemutar</string>
+
+    <!-- The unit report: the fixed list of fields it may name, and why a unit was picked -->
+    <string name="report_version">Versi Broady</string>
+    <string name="report_unit">Unit</string>
+    <string name="report_why">Alasan unit ini</string>
+    <string name="report_why_property">properti firmware NWD terpasang</string>
+    <string name="report_why_mcu">nilai volume MCU ada</string>
+    <string name="report_why_generic">tidak ada nilai khusus unit yang cocok</string>
+    <string name="report_maker">Pembuat</string>
+    <string name="report_model">Model</string>
+    <string name="report_device">Perangkat</string>
+    <string name="report_board">Board</string>
+    <string name="report_android">Versi Android</string>
+    <string name="report_api">Tingkat API</string>
+    <string name="report_display">Nama build</string>
+    <string name="report_processors">Jenis prosesor</string>
+    <string name="report_screen">Ukuran layar</string>
+    <string name="report_density">Kepadatan layar</string>
+    <string name="report_memory">Memori</string>
+    <string name="report_low_memory">Penanda memori rendah</string>
+    <string name="report_volume">Volume</string>
+    <string name="report_mcu_volume">Volume MCU</string>
+    <string name="report_launcher">Properti launcher</string>
+    <string name="report_launcher_stock">launcher bawaan</string>
+    <string name="report_launcher_other">launcher lain</string>
+    <string name="report_settings">Pengaturan sistem bisa ditulis</string>
+    <string name="report_usb">USB debugging</string>
+    <string name="value_yes">ya</string>
+    <string name="value_no">tidak</string>
+
+    <!-- Home switch dialogs -->
+    <string name="homeswitch_usb_prompt">Muncul pertanyaan \"Allow USB debugging?\": centang \"Always allow\", lalu ketuk OK.</string>
+    <string name="homeswitch_is_default">Broady sekarang tampilan utama</string>
+    <string name="homeswitch_restore_message">Kembali ke launcher bawaan? Broady tetap terpasang: buka dari daftar aplikasi untuk menjadikannya tampilan utama lagi.</string>
+    <string name="homeswitch_fail_not_allowed">Belum diizinkan. Ketuk tombolnya lagi, centang \"Always allow\" pada pertanyaan \"Allow USB debugging?\", lalu ketuk OK.</string>
+    <string name="homeswitch_fail_usb_off">ADB headunit belum aktif. Buka Pengaturan Android › Tentang perangkat, ketuk \"Nomor build\" 7 kali, lalu di Opsi pengembang nyalakan USB debugging. Setelah itu ketuk tombolnya lagi.</string>
+    <string name="homeswitch_fail_no_adb">USB debugging sudah aktif, tapi headunit ini belum membuka ADB untuk aplikasi (port 5555). Buka sekali dari komputer dengan: adb tcpip 5555, lalu ketuk tombolnya lagi.</string>
+    <string name="homeswitch_fail_refused">Headunit ini menolak mengganti tampilan utama lewat ADB.</string>
+    <string name="homeswitch_fail_title">Belum berhasil</string>
+
+    <!-- Custom cards: Settings rows and the approval prompts -->
+    <string name="settings_custom_cards_title">Kartu kustom</string>
+    <string name="settings_custom_cards_desc">Kartu HTML di folder Broady. Tekan lama tombol untuk mematikan semua.</string>
+    <string name="settings_arcade_title">Arcade</string>
+    <string name="settings_arcade_desc">Gim penumpang, dibuka dari bilah atau Semua Aplikasi.</string>
+    <string name="settings_devmode_title">Mode pengembang</string>
+    <string name="settings_devmode_desc">Kartu dimuat tanpa izin saat mengedit. Mati lagi saat restart.</string>
+    <string name="settings_usb_title">Debugging USB</string>
+    <string name="settings_usb_desc">Perintah sistem butuh ini aktif. Kartu biasa tidak butuh.</string>
+    <string name="settings_usb_warning">Aktif: siapa saja di jaringan sama bisa masuk. Matikan setelah dipakai.</string>
+    <string name="toast_custom_cards_off">Kartu kustom mati. Buka Pengaturan untuk menghidupkannya lagi.</string>
+    <string name="card_approve_title">Izinkan kartu ini?</string>
+    <string name="card_approve_needs">Kartu ini butuh:</string>
+    <string name="card_approve_internet">Akses internet ke:</string>
+    <string name="card_approve_data_warning">Kartu ini dapat membaca kecepatan, musik, cuaca, atau navigasi Anda. Kartu ini tetap bisa mengirim data itu keluar dari unit: daftar situs tidak dapat mencakup semua cara halaman web terhubung. Hanya izinkan kartu yang Anda percaya.</string>
+    <string name="card_approve_button">Izinkan</string>
+    <string name="card_deny_button">Bukan sekarang</string>
+    <string name="card_sys_warn_title">Perintah sistem</string>
+    <string name="card_sys_warn_message">Kartu ini dapat menjalankan perintah shell di head unit. Ini dapat mengubah cara unit bekerja. Hanya izinkan kartu yang Anda percaya. Perintah sistem butuh debugging USB aktif.</string>
+    <string name="card_sys_allow">Izinkan perintah sistem</string>
+    <string name="card_broken">%1$s rusak di baris %2$d. Versi terakhir yang berfungsi masih ditampilkan.</string>
+    <string name="card_broken_hidden">%1$s rusak di baris %2$d. Kartu tidak ditampilkan.</string>
+    <string name="card_stopped">%1$s berhenti merespons dan dikeluarkan dari Home. Kartu ini kembali saat filenya berubah.</string>
+    <string name="card_denied">Kartu ini tidak diizinkan. Ketuk di sini untuk ditanya lagi.</string>
+    <string name="card_perm_speed">Membaca kecepatan</string>
+    <string name="card_perm_music">Membaca yang sedang diputar</string>
+    <string name="card_perm_weather">Membaca cuaca</string>
+    <string name="card_perm_navigation">Membaca petunjuk navigasi</string>
+    <string name="card_perm_theme">Membaca tema (siang atau malam)</string>
+    <string name="card_perm_open_apps">Membuka aplikasi</string>
+    <string name="card_perm_music_control">Mengontrol pemutaran musik</string>
+    <string name="card_perm_volume">Mengubah volume</string>
+    <string name="card_perm_brightness">Mengubah kecerahan</string>
+    <string name="card_perm_system_commands">Menjalankan perintah sistem</string>
+
+    <!-- Arcade -->
+    <string name="arcade_all">Semua gim</string>
+    <string name="arcade_new">Gim baru</string>
+    <string name="arcade_new_short">Baru</string>
+    <string name="arcade_undo">Urung</string>
+    <string name="arcade_again">Ketuk untuk gim baru</string>
+    <string name="arcade_score">Skor</string>
+    <string name="arcade_pours">Tuangan</string>
+    <string name="arcade_balls">Bola</string>
+    <string name="arcade_best">Terbaik %1$s</string>
+    <string name="arcade_solved">Selesai %1$s</string>
+    <string name="arcade_carry">Lanjutkan</string>
+    <string name="arcade_carry_score">Lanjutkan, skor %1$s</string>
+    <string name="arcade_carry_pours">Lanjutkan, tuangan %1$s</string>
+    <string name="match3_name">Tukar Permata</string>
+    <string name="match3_line">Jajarkan tiga</string>
+    <string name="match3_how">Tukar dua yang bersebelahan agar tiga sejajar.</string>
+    <string name="breakout_name">Pecah Bata</string>
+    <string name="breakout_line">Habiskan temboknya</string>
+    <string name="breakout_how">Jaga bola dan habiskan temboknya.</string>
+    <string name="breakout_slide">Geser jari di sini</string>
+    <string name="breakout_over">Permainan selesai</string>
+    <string name="tubes_name">Tabung Cairan</string>
+    <string name="tubes_line">Pilah warnanya</string>
+    <string name="tubes_how">Tuang sampai tiap tabung satu warna.</string>
+    <string name="tubes_done">Selesai</string>
+</resources>

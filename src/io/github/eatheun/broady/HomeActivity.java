@@ -891,7 +891,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         }
         if (s == Shell.SETTINGS) settings.refresh();
         if (opened) apps.began = began;
-        if (left) Apps.letGoUnused(apps);
+        if (left) Apps.letGoUnused();
     }
 
     @Override protected void onStart() {

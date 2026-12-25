@@ -1,0 +1,323 @@
+package io.github.eatheun.broady.cards;
+
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.location.Location;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+
+import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Weather;
+import io.github.eatheun.broady.ui.LayoutFile;
+import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.units.Units;
+
+/**
+ * The shell: the one bar, on every screen, along the edge the layout names, with the items it lists in order from
+ * the start of that edge. Each item takes the length {@link LayoutFile#length} gives it, the same length the layout
+ * check counted, so the items never run past the shell. Buttons take the whole depth of the shell as their target.
+ *
+ * <p>The items are the menu (home, maps, music, apps, arcade, settings), the clock, the weather, the volume and brightness
+ * levels, which open the step dialog, a minus and a plus that move the volume one step for each tap, the WiFi and
+ * Bluetooth status, and favourites: the Shortcuts card's apps. Every item is one button long but the clock, the weather
+ * along the top or bottom, and the favourites.
+ */
+public final class Shell extends FrameLayout implements Loc.Listener, Apps.Listener, Runnable, View.OnClickListener,
+        DialogInterface.OnDismissListener, SharedPreferences.OnSharedPreferenceChangeListener {
+
+    /** The screens the menu can go to: Home, All Apps, Settings and the arcade, which all carry this shell. */
+    public interface Nav {
+        void go(int screen);
+    }
+
+    public static final int HOME = 0, APPS = 1, SETTINGS = 2, ARCADE = 3;
+    /**
+     * What a tap on a box does, kept as its tag: a screen, an app, a level, a volume step, or the app in
+     * the shortcut slot n at FAVOURITE + n.
+     */
+    private static final int MAPS = 4, MUSIC = 5, VOLUME = 6, BRIGHTNESS = 7, DOWN = 8, UP = 9, FAVOURITE = 10;
+    /** The menu buttons, in the order of {@link LayoutFile#ITEMS}: what each does, its icon and its label. */
+    private static final int[] DOES = {HOME, MAPS, MUSIC, APPS, ARCADE, SETTINGS};
+    private static final int[] ICON = {R.drawable.ic_home, R.drawable.ic_pin, R.drawable.ic_music, R.drawable.ic_grid,
+        R.drawable.ic_arcade, R.drawable.ic_tune};
+    private static final int[] LABEL = {R.string.nav_home, R.string.nav_maps, R.string.nav_music, R.string.nav_apps,
+        R.string.nav_arcade, R.string.nav_settings};
+
+    private final Context c;
+    private final Nav nav;
+    private final boolean wide;
+    private final float depth;
+    private TextView time, date, temp, cond, volValue, briValue;
+    private WeatherIcon weather;
+    private ImageView wifi, bt;
+    /** The two levels the buttons show and the dialog changes; one of each, so the dialog and the shell agree. */
+    private SliderCard.Source vol, bri;
+    private LevelDialog dialog;
+    private final List<FrameLayout> favourites = new ArrayList<FrameLayout>();
+    /** The menu buttons, in the order of {@link LayoutFile#ITEMS} among the menu items, with their marks and icons. */
+    private final List<FrameLayout> menuBox = new ArrayList<FrameLayout>();
+    private final List<ImageView> menuIcon = new ArrayList<ImageView>();
+    /** One current-screen mark, moved between the menu buttons by select() and kept behind the icon. */
+    private View mark;
+    private float menuW, menuH;
+    private final List<Integer> menuDoes = new ArrayList<Integer>();
+    private int current = HOME;
+
+    private final BroadcastReceiver rx = new BroadcastReceiver() {
+        @Override public void onReceive(Context ctx, Intent i) {
+            refresh();
+        }
+    };
+
+    /**
+     * A shell on {@code edge}, {@code w} by {@code h} units, holding {@code items}. {@code right} says a start shell
+     * is on the right of the screen, so its edge line faces the other way.
+     */
+    public Shell(Context c, Nav nav, String edge, List<String> items, boolean right, float w, float h) {
+        super(c);
+        this.c = c;
+        this.nav = nav;
+        boolean top = LayoutFile.TOP.equals(edge);
+        wide = top || LayoutFile.BOTTOM.equals(edge);
+        depth = wide ? h : w;
+        // Flat and solid, with a thin line on the side facing the content.
+        setBackgroundColor(Ui.SIDE_A);
+        View line = new View(c);
+        line.setBackgroundColor(Ui.STROKE);
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int px = Math.max(1, Env.px(1.5f)), all = ViewGroup.LayoutParams.MATCH_PARENT;
+        addView(line, wide ? new LayoutParams(all, px, top ? Gravity.BOTTOM : Gravity.TOP)
+                : new LayoutParams(px, all, right ? Gravity.LEFT : Gravity.RIGHT));
+
+        float at = LayoutFile.SHELL_PAD;
+        for (String item : items) {
+            int n = LayoutFile.favourites(item);
+            for (int i = 0; i < n; i++) favourites.add(slot(at + i * LayoutFile.SLOT, LayoutFile.SLOT));
+            float len = LayoutFile.length(item, wide);
+            if (n == 0) item(item, slot(at, len), len);
+            at += len;
+        }
+        if (!menuBox.isEmpty()) {
+            mark = new View(c);
+            mark.setBackground(Ui.surface(22, Ui.SELECT_T, Ui.SELECT_B));
+            select(current);
+        }
+        if (weather != null) Weather.load(c);
+        refresh();
+    }
+
+    /** The box of one item, {@code len} along the shell from {@code at}, and the whole depth across it. */
+    private FrameLayout slot(float at, float len) {
+        return wide ? Ui.add(this, new FrameLayout(c), at, 0, len, depth) : Ui.add(this, new FrameLayout(c), 0, at, depth, len);
+    }
+
+    private void item(String item, FrameLayout box, float len) {
+        float w = wide ? len : depth, h = wide ? depth : len, mid = h / 2;
+        if (vol == null && item.startsWith("volume")) vol = Units.get(c).volume(c);
+        int i = Arrays.asList(LayoutFile.ITEMS).indexOf(item);
+        if (i >= 0 && i < DOES.length) {
+            // A menu button: the whole box is the target, with the icon in the middle; the current screen's shows as
+            // current. The mark and the icon tint move with select(), so one shell serves every screen.
+            boolean on = DOES[i] == current;
+            if (menuBox.isEmpty()) {
+                menuW = w;
+                menuH = h;
+            }
+            ImageView icon = Ui.add(box, Ui.icon(c, ICON[i], on ? Ui.SELECT_FG : Ui.TEXT2), (w - 28) / 2,
+                    (h - 28) / 2, 28, 28);
+            box.setSelected(on);
+            menuBox.add(box);
+            menuDoes.add(DOES[i]);
+            menuIcon.add(icon);
+            tappable(box, c.getString(LABEL[i]), DOES[i]);
+        } else if ("clock".equals(item)) {
+            // Along the top or bottom, the time over the date; down the side, the time alone.
+            time = Ui.add(box, Ui.text(c, wide ? 34 : 32, Ui.medium, Ui.TEXT), 0, wide ? mid - 30 : mid - 15, w, 36);
+            if (wide) date = Ui.add(box, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 2, mid + 10, w, 32);
+            else time.setGravity(Gravity.CENTER_HORIZONTAL);
+        } else if ("weather".equals(item)) {
+            // Along the top or bottom, the icon beside the temperature over the conditions; down the side, the icon
+            // over the temperature.
+            weather = Ui.add(box, new WeatherIcon(c), wide ? 0 : (w - 44) / 2, mid - (wide ? 22 : 30), wide ? 58 : 44,
+                    wide ? 44 : 34);
+            temp = Ui.add(box, ClockCard.tempView(c, wide ? 28 : 24), wide ? 66 : 0, wide ? mid - 32 : mid + 6,
+                    wide ? w - 66 : w, 32);
+            if (wide) cond = Ui.add(box, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 66, mid + 4, w - 66, 32);
+            else temp.setGravity(Gravity.CENTER_HORIZONTAL);
+        } else if ("links".equals(item)) {
+            wifi = Ui.add(box, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), w / 2 - 28, mid - 12, 24, 24);
+            bt = Ui.add(box, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), w / 2 + 4, mid - 12, 24, 24);
+        } else if (item.startsWith("volume-")) {
+            boolean up = "volume-up".equals(item);
+            Ui.add(box, Ui.icon(c, up ? R.drawable.ic_add : R.drawable.ic_remove, Ui.TEXT2), (w - 28) / 2, (h - 28) / 2,
+                    28, 28);
+            tappable(box, c.getString(up ? R.string.cd_volume_up : R.string.cd_volume_down), up ? UP : DOWN);
+        } else {
+            boolean volume = "volume".equals(item);
+            if (!volume) bri = Units.get(c).brightness((Activity) c);
+            Ui.add(box, Ui.icon(c, volume ? R.drawable.ic_volume : R.drawable.ic_brightness, Ui.TEXT2), (w - 26) / 2,
+                    mid - 26, 26, 26);
+            TextView value = Ui.add(box, Ui.text(c, 24, Ui.medium, Ui.TEXT), 0, mid + 4, w, 32);
+            value.setGravity(Gravity.CENTER_HORIZONTAL);
+            if (volume) volValue = value;
+            else briValue = value;
+            tappable(box, c.getString(volume ? R.string.volume : R.string.brightness), volume ? VOLUME : BRIGHTNESS);
+        }
+    }
+
+    /**
+     * Mark {@code shown} as the current screen, so its menu button shows as current on this screen too. The arcade is
+     * opened from All Apps when this shell has no button for it, so then All Apps shows as current.
+     */
+    public void select(int shown) {
+        int screen = shown == ARCADE && !menuDoes.contains(ARCADE) ? APPS : shown;
+        current = screen;
+        for (int i = 0; i < menuBox.size(); i++) {
+            boolean on = menuDoes.get(i) == screen;
+            menuBox.get(i).setSelected(on);
+            menuIcon.get(i).setImageTintList(android.content.res.ColorStateList.valueOf(on ? Ui.SELECT_FG : Ui.TEXT2));
+            if (on && mark != null && mark.getParent() != menuBox.get(i)) {
+                if (mark.getParent() != null) ((ViewGroup) mark.getParent()).removeView(mark);
+                menuBox.get(i).addView(mark, 0, Ui.at((menuW - 56) / 2, (menuH - 56) / 2, 56, 56));
+            }
+        }
+    }
+
+    /** Make a box a target that does {@code does} when tapped, and say what it is. */
+    private void tappable(FrameLayout box, String label, int does) {
+        box.setContentDescription(label);
+        box.setTag(does);
+        Ui.pressable(box, 22);
+        box.setOnClickListener(this);
+    }
+
+    @Override public void onClick(View v) {
+        int does = (Integer) v.getTag();
+        if (does == MAPS) Menu.maps(c);
+        else if (does == MUSIC) Menu.music(c);
+        else if (does == VOLUME || does == BRIGHTNESS) open(does == VOLUME);
+        else if (does == DOWN || does == UP) step(does == UP);
+        else if (does >= FAVOURITE) Apps.get(c).launch(c, Shortcuts.get(c, does - FAVOURITE));
+        else nav.go(does);
+    }
+
+    /** Move the volume as a tap at that end of its slider does: one step from where it is, or is on its way to. */
+    private void step(boolean up) {
+        vol.set(LevelSteps.tap(vol.get(), up ? 1 : 0, vol.stepSize()));
+        vol.release();
+        showLevels();
+    }
+
+    private void open(boolean volume) {
+        dialog = LevelDialog.show((Activity) getContext(), volume, volume ? vol : bri);
+        dialog.setOnDismissListener(this);
+    }
+
+    @Override public void onDismiss(DialogInterface d) {
+        dialog = null;
+        showLevels();
+    }
+
+    /** A level or the weather changed: show them, and move the open dialog to the new level. */
+    @Override public void run() {
+        showLevels();
+        showWeather();
+        if (dialog != null) dialog.pull();
+    }
+
+    private void showLevels() {
+        if (volValue != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, LayoutFile.SLOT);
+        if (briValue != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, LayoutFile.SLOT);
+    }
+
+    /** Show the Shortcuts card's apps in its order ({@link ShortcutSlots#favourites}), then blank room. */
+    private void showFavourites() {
+        float w = wide ? LayoutFile.SLOT : depth, h = wide ? depth : LayoutFile.SLOT;
+        int[] slots = ShortcutSlots.favourites(Shortcuts.holds(c), favourites.size());
+        for (int i = 0; i < slots.length; i++) {
+            FrameLayout box = favourites.get(i);
+            box.removeAllViews();
+            Apps.App a = Shortcuts.get(c, slots[i]);
+            box.setVisibility(a != null ? VISIBLE : INVISIBLE);
+            if (a == null) continue;
+            ShortcutsCard.showIcon(Ui.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44), a);
+            tappable(box, a.label, FAVOURITE + slots[i]);
+        }
+    }
+
+    private void refresh() {
+        Date now = new Date();
+        if (time != null) time.setText(Clock.time(c, now));
+        if (date != null) Ui.textIn(date, Clock.shortDate(c, now), 24, LayoutFile.length("clock", true));
+        if (wifi != null) Menu.links(c, wifi, bt);
+        showWeather();
+    }
+
+    private void showWeather() {
+        if (weather == null) return;
+        temp.setText(ClockCard.tempText());
+        if (cond != null) Ui.textIn(cond, ClockCard.condText(c), 24, LayoutFile.length("weather", true) - 66);
+        weather.invalidate();
+    }
+
+    @Override public void onLocation(Location l) {
+        if (isShown()) Weather.update(c, l, Env.locale(c), this);
+    }
+
+    @Override public void onAppsChanged() {
+        showFavourites();
+    }
+
+    @Override public void onSharedPreferenceChanged(SharedPreferences p, String key) {
+        showFavourites();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        c.registerReceiver(rx, Menu.filter());
+        if (weather != null) Loc.get(c).add(this);
+        if (vol != null) vol.watch(this);
+        if (bri != null) bri.watch(this);
+        if (!favourites.isEmpty()) {
+            Apps.get(c).add(this);
+            Shortcuts.prefs(c).registerOnSharedPreferenceChangeListener(this);
+            showFavourites();
+        }
+    }
+
+    /** Home and the other screens each keep a shell of their own; the one that comes up shows things as they are now. */
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        if (!v) return;
+        refresh();
+        showLevels();
+        if (weather != null) Weather.update(c, Loc.get(c).last(), Env.locale(c), this);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        c.unregisterReceiver(rx);
+        Loc.get(c).remove(this);
+        if (vol != null) vol.unwatch();
+        if (bri != null) bri.unwatch();
+        Apps.get(c).remove(this);
+        Shortcuts.prefs(c).unregisterOnSharedPreferenceChangeListener(this);
+        if (dialog != null) dialog.dismiss();
+        super.onDetachedFromWindow();
+    }
+}

@@ -385,7 +385,7 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   `app list: read ...`. Each icon is an `AppIcon`: a PNG copy made on that background thread, and pixels that
   are decoded from it, on another one, as a view is given the icon or the page before it in All Apps shows; a draw
   that comes sooner decodes them itself, so no icon blinks. They are freed when Broady is hidden, and
-  when All Apps or an app picker is left, but for the icons other views show.
+  when All Apps or an app picker is left, but for the icons on the screen that is up then.
 
 ## Preferences
 

@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app name is not translated. -->
+    <string name="app_name" translatable="false">Broady</string>
+    <!-- The name of this language, in this language. The Language list in Settings shows it. -->
+    <string name="language_name">English</string>
+
+    <!-- Shell and screen names -->
+    <string name="nav_home">Home</string>
+    <string name="nav_maps">Maps</string>
+    <string name="nav_music">Music</string>
+    <string name="nav_apps">All\nApps</string>
+    <string name="nav_arcade">Arcade</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common actions and states -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_open">Open</string>
+    <string name="action_allow">Allow</string>
+    <string name="level_hint">Drag up or down</string>
+    <string name="action_close">Close</string>
+    <string name="action_go_back">Go back</string>
+    <string name="action_make_default">Make default</string>
+    <string name="action_done">Done</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_dev_options">Developer options</string>
+    <string name="status_active">Active</string>
+    <string name="status_allowed">Allowed</string>
+    <string name="toggle_on">On</string>
+    <string name="toggle_off">Off</string>
+
+    <!-- Toasts and short messages -->
+    <string name="toast_cannot_open">Cannot be opened on this head unit</string>
+    <string name="toast_app_not_installed">App is not installed</string>
+    <string name="toast_no_music_player">No music player is installed</string>
+    <string name="toast_no_nav_app">Google Maps or Waze is not installed</string>
+    <string name="toast_play_first">Play something in a music app first</string>
+    <string name="toast_app_hidden">%1$s hidden (restore it from Manage)</string>
+    <string name="toast_added_shortcut">%1$s added to shortcuts</string>
+    <string name="toast_saved_shortcut">%1$s saved as shortcut %2$d, not on the Shortcuts card</string>
+    <string name="toast_no_hidden">No hidden apps</string>
+    <string name="toast_volume_mcu">Broady cannot set this head unit\'s volume yet. Use the knob or steering wheel buttons.</string>
+    <string name="toast_brightness_perm">Allow \"Modify system settings\" so brightness applies in every app</string>
+
+    <!-- All Apps screen -->
+    <string name="apps_title">All Apps</string>
+    <string name="apps_search_hint">Search apps</string>
+    <string name="apps_search_parked">Search when parked</string>
+    <string name="apps_manage">Manage</string>
+    <string name="apps_empty">No apps</string>
+    <string name="tab_all">All</string>
+    <string name="tab_nav">Navigation</string>
+    <string name="tab_media">Media</string>
+    <string name="tab_system">System</string>
+    <string name="menu_add_shortcut">Add to Shortcuts</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_hide">Hide</string>
+    <string name="replace_which">Replace which shortcut?</string>
+    <string name="shortcut_empty">Empty</string>
+    <string name="shortcut_not_on_card">%1$s (not on the Shortcuts card)</string>
+    <string name="sort_az">A-Z, recent first</string>
+    <string name="sort_most_used">Sort by most used</string>
+    <string name="hidden_apps_count">Hidden apps (%1$d)</string>
+    <string name="untick_to_show">Untick to show again</string>
+
+    <!-- Home screen: shortcuts -->
+    <string name="shortcuts_title">Shortcuts</string>
+    <string name="shortcuts_choose">Pick one</string>
+    <string name="shortcut_add">Pick</string>
+    <string name="shortcut_n">Shortcut %1$d</string>
+
+    <!-- Home screen: media card and mini player -->
+    <string name="media_music">Music</string>
+    <string name="media_player">Player</string>
+    <string name="media_allow_notif">Allow notification access</string>
+    <string name="media_allow_notif_short">Allow access</string>
+    <string name="media_tap_to_show">Tap here to show what is playing</string>
+    <string name="media_tap_to_show_short">To show songs</string>
+    <string name="media_nothing_playing">Nothing playing</string>
+    <string name="media_no_music">No music yet</string>
+    <string name="media_tap_to_open">Press play</string>
+    <string name="media_now_playing">Now Playing</string>
+    <string name="media_paused">Paused</string>
+    <string name="media_playing">Playing</string>
+
+    <!-- Home screen: navigation panel -->
+    <string name="nav_hint">Navigation</string>
+    <string name="nav_active_footer">Navigation active - tap to open</string>
+    <string name="nav_active_short">Route active</string>
+    <string name="nav_off_footer">Navigation off - tap to open Maps</string>
+    <string name="nav_need_notif">Allow notification access for turn directions</string>
+    <!-- Short forms, with nav_active_short above: two short lines on the speed card, one line at the foot of the drive card -->
+    <string name="nav_off_short">No route</string>
+    <string name="nav_need_notif_short">Allow access</string>
+
+    <!-- Home screen: clock and weather -->
+    <string name="weather_city">Weather</string>
+    <string name="weather_waiting_gps">No GPS</string>
+    <string name="weather_allow_location">Location off</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_partly">Light cloud</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Foggy</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain_light">Light rain</string>
+    <string name="weather_rain_moderate">Rain</string>
+    <string name="weather_rain_heavy">Heavy rain</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_thunder">Thunder</string>
+
+    <!-- Home screen: speed and sliders -->
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="volume">Volume</string>
+    <string name="brightness">Brightness</string>
+
+    <!-- Settings screen: existing rows -->
+    <string name="settings_title">Settings</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_auto">Auto</string>
+    <string name="side_left">Left</string>
+    <string name="side_right">Right</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_layout_title">Layout</string>
+    <string name="settings_menu_pos_title">Menu position</string>
+    <string name="settings_menu_pos_desc">For a layout with its bar down the side</string>
+    <string name="settings_speedo_title">Speedometer</string>
+    <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
+    <string name="firstrun_title">Set up Broady</string>
+    <string name="settings_make_home_title">Make home screen</string>
+    <string name="settings_make_home_desc">Shows at every start. NWD needs USB debugging on (no computer).</string>
+    <string name="settings_location_title">Location (GPS)</string>
+    <string name="settings_location_desc">For speed, map, weather and app search.</string>
+    <string name="settings_notif_title">Notification access</string>
+    <string name="settings_notif_desc">For the player and Maps/Waze directions. Other notifications are not read.</string>
+    <string name="settings_brightness_title">Change screen brightness</string>
+    <string name="settings_brightness_desc">Makes the Brightness control work everywhere, not only on Home.</string>
+    <string name="settings_android_title">Android settings</string>
+    <string name="settings_android_desc">Open the head unit system settings.</string>
+    <string name="settings_report_title">Unit report</string>
+    <string name="settings_report_desc">A plain-text summary of this unit on the clipboard. Nothing is sent.</string>
+    <string name="action_copy_unit_report">Copy unit report</string>
+    <string name="toast_report_copied">Unit report copied</string>
+
+    <!-- Settings screen: language, accessibility, Permissions, Advanced -->
+    <string name="settings_lang_title">Language</string>
+    <string name="lang_follow">Follow unit</string>
+    <string name="settings_textsize_title">Text size</string>
+    <string name="text_normal">Normal</string>
+    <string name="text_large">Large</string>
+    <string name="settings_contrast_title">High contrast</string>
+    <string name="settings_motion_title">Reduced motion</string>
+    <string name="settings_permissions_title">Permissions</string>
+    <string name="settings_advanced_title">Advanced</string>
+    <string name="settings_advanced_desc">Arcade, custom cards, developer mode, USB debugging, unit report.</string>
+
+    <!-- Content descriptions for controls that have no readable text -->
+    <string name="cd_edit">Edit</string>
+    <string name="cd_done">Done</string>
+    <string name="cd_fold">Fold shortcuts</string>
+    <string name="cd_unfold">Unfold shortcuts</string>
+    <string name="cd_prev">Previous</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_next">Next</string>
+    <string name="cd_like">Like</string>
+    <string name="cd_volume_down">Volume down</string>
+    <string name="cd_volume_up">Volume up</string>
+    <string name="cd_open_player">Open player</string>
+
+    <!-- The unit report: the fixed list of fields it may name, and why a unit was picked -->
+    <string name="report_version">Broady version</string>
+    <string name="report_unit">Unit</string>
+    <string name="report_why">Why this unit</string>
+    <string name="report_why_property">an NWD firmware property is set</string>
+    <string name="report_why_mcu">the MCU volume value is present</string>
+    <string name="report_why_generic">no unit-specific value matched</string>
+    <string name="report_maker">Maker</string>
+    <string name="report_model">Model</string>
+    <string name="report_device">Device</string>
+    <string name="report_board">Board</string>
+    <string name="report_android">Android version</string>
+    <string name="report_api">API level</string>
+    <string name="report_display">Build display</string>
+    <string name="report_processors">Processor types</string>
+    <string name="report_screen">Screen size</string>
+    <string name="report_density">Screen density</string>
+    <string name="report_memory">Memory</string>
+    <string name="report_low_memory">Low-memory flag</string>
+    <string name="report_volume">Volume</string>
+    <string name="report_mcu_volume">MCU volume</string>
+    <string name="report_launcher">Launcher property</string>
+    <string name="report_launcher_stock">the stock launcher</string>
+    <string name="report_launcher_other">another launcher</string>
+    <string name="report_settings">System settings writable</string>
+    <string name="report_usb">USB debugging</string>
+    <string name="value_yes">yes</string>
+    <string name="value_no">no</string>
+
+    <!-- Home switch dialogs -->
+    <string name="homeswitch_usb_prompt">When \"Allow USB debugging?\" appears, tick \"Always allow\", then tap OK.</string>
+    <string name="homeswitch_is_default">Broady is now the home screen</string>
+    <string name="homeswitch_restore_message">Go back to the original launcher? Broady stays installed: open it from the app list to make it the home screen again.</string>
+    <string name="homeswitch_fail_not_allowed">Not allowed yet. Tap the button again, tick \"Always allow\" on the \"Allow USB debugging?\" prompt, then tap OK.</string>
+    <string name="homeswitch_fail_usb_off">USB debugging is off. Open Android settings › About device, tap \"Build number\" 7 times, then turn on USB debugging in Developer options. After that, tap the button again.</string>
+    <string name="homeswitch_fail_no_adb">USB debugging is on, but this head unit has not opened ADB to apps (port 5555). Open it once from a computer with: adb tcpip 5555, then tap the button again.</string>
+    <string name="homeswitch_fail_refused">This head unit refused to change the home screen over ADB.</string>
+    <string name="homeswitch_fail_title">That did not work</string>
+
+    <!-- Custom cards: Settings rows and the approval prompts -->
+    <string name="settings_custom_cards_title">Custom cards</string>
+    <string name="settings_custom_cards_desc">HTML cards from Broady\'s folder. Long-press the button to turn all off.</string>
+    <string name="settings_arcade_title">Arcade</string>
+    <string name="settings_arcade_desc">Games for passengers, opened from the bar or All Apps.</string>
+    <string name="settings_devmode_title">Developer mode</string>
+    <string name="settings_devmode_desc">Cards load unapproved while editing. Off again at restart.</string>
+    <string name="settings_usb_title">USB debugging</string>
+    <string name="settings_usb_desc">System commands need it on. Normal cards do not.</string>
+    <string name="settings_usb_warning">On: anyone on the same network can reach the unit. Turn it off after use.</string>
+    <string name="toast_custom_cards_off">Custom cards are off. Open Settings to turn them back on.</string>
+    <string name="card_approve_title">Allow this card?</string>
+    <string name="card_approve_needs">This card needs:</string>
+    <string name="card_approve_internet">Internet access to:</string>
+    <string name="card_approve_data_warning">This card can read your speed, music, weather or navigation. It could still send them off the unit: the site list cannot cover every way a web page can connect. Only allow cards you trust.</string>
+    <string name="card_approve_button">Allow</string>
+    <string name="card_deny_button">Not now</string>
+    <string name="card_sys_warn_title">System commands</string>
+    <string name="card_sys_warn_message">This card can run shell commands on the head unit. That can change how the unit works. Only allow cards you trust. System commands need USB debugging on.</string>
+    <string name="card_sys_allow">Allow system commands</string>
+    <string name="card_broken">%1$s is broken at line %2$d. The last working version is still shown.</string>
+    <string name="card_broken_hidden">%1$s is broken at line %2$d. The card is not shown.</string>
+    <string name="card_stopped">%1$s stopped responding and was taken off Home. It comes back when its files change.</string>
+    <string name="card_denied">This card is not allowed. Tap here to be asked again.</string>
+    <string name="card_perm_speed">Read the speed</string>
+    <string name="card_perm_music">Read what is playing</string>
+    <string name="card_perm_weather">Read the weather</string>
+    <string name="card_perm_navigation">Read navigation directions</string>
+    <string name="card_perm_theme">Read the theme (day or night)</string>
+    <string name="card_perm_open_apps">Open apps</string>
+    <string name="card_perm_music_control">Control music playback</string>
+    <string name="card_perm_volume">Change the volume</string>
+    <string name="card_perm_brightness">Change the brightness</string>
+    <string name="card_perm_system_commands">Run system commands</string>
+
+    <!-- Arcade -->
+    <string name="arcade_all">All games</string>
+    <string name="arcade_new">New game</string>
+    <string name="arcade_new_short">New</string>
+    <string name="arcade_undo">Undo</string>
+    <string name="arcade_again">Tap for a new game</string>
+    <string name="arcade_score">Score</string>
+    <string name="arcade_pours">Pours</string>
+    <string name="arcade_balls">Balls</string>
+    <string name="arcade_best">Best %1$s</string>
+    <string name="arcade_solved">Solved %1$s</string>
+    <string name="arcade_carry">Carry on</string>
+    <string name="arcade_carry_score">Carry on, score %1$s</string>
+    <string name="arcade_carry_pours">Carry on, pours %1$s</string>
+    <string name="match3_name">Gem Swap</string>
+    <string name="match3_line">Line up three</string>
+    <string name="match3_how">Swap two neighbours to line up three.</string>
+    <string name="breakout_name">Brick Break</string>
+    <string name="breakout_line">Clear the wall</string>
+    <string name="breakout_how">Keep the ball up and clear the wall.</string>
+    <string name="breakout_slide">Slide your finger here</string>
+    <string name="breakout_over">Game over</string>
+    <string name="tubes_name">Liquid Tubes</string>
+    <string name="tubes_line">Sort the colours</string>
+    <string name="tubes_how">Pour until each tube is one colour.</string>
+    <string name="tubes_done">Solved</string>
+</resources>

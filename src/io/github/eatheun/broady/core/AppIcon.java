@@ -9,7 +9,6 @@ import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 import android.view.View;
-import android.view.ViewParent;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
@@ -86,14 +85,10 @@ public final class AppIcon {
         });
     }
 
-    /** A view in a window, seen or not, has this icon and is not on {@code screen}. */
-    boolean usedOutside(View screen) {
+    /** A view of the screen or a dialog that is up has this icon; one on a screen that was left does not count. */
+    boolean used() {
         for (Shown s : showns) {
-            if (!(s.getCallback() instanceof View)) continue;
-            View v = (View) s.getCallback();
-            ViewParent p = v.getParent();
-            while (p != null && p != screen) p = p.getParent();
-            if (p == null && v.isAttachedToWindow()) return true;
+            if (s.getCallback() instanceof View && ((View) s.getCallback()).isShown()) return true;
         }
         return false;
     }
