@@ -19,7 +19,8 @@ Settings and the arcade.
 Each has a [variant](#variants) for small screens, so all three fit 1024x600 units. Solid keeps its four cards there, with
 the shortcuts below the turn and the speed below the player. Dock's bar shows three favourite apps there, not four. In
 both, the player is under 260 units high, so it leaves out the cover and the times. On a screen more than 1134 units
-wide, Solid needs 640 units of height.
+wide, Solid needs 640 units of height. None of the three bars has room for the arcade's button at 1024x600, so there a
+tile in All Apps opens the [arcade](ARCADE.md).
 
 ## Use your own
 

@@ -92,9 +92,9 @@ screen is only adding views, and it keeps the code free of incremental-update bu
 The arcade is the one screen that is never kept. It is built each time it is opened, in window units over what the
 shell leaves of the window (`HomeActivity.ensureArcade`), and taken off when another screen is shown and when Broady is
 hidden; a screen that is rebuilt while Broady is hidden goes without it. Taking it off is what ends the game in it:
-`ArcadeHost` saves the game and lets go of it as it leaves the window. When Broady comes back, or a setting rebuilds the
-screen, the game that was open is opened again from what it saved. With the arcade switched off, or never opened, none
-of its classes is loaded.
+`ArcadeHost` saves the game and lets go of it as it leaves the window. When Broady comes back, or the screen is rebuilt
+for a setting or for shared storage that comes late, the game that was open is opened again from what it saved. With the
+arcade switched off, or never opened, none of its classes is loaded.
 
 `onResume` starts the GPS and the media watch, `onPause` stops the GPS, and pressing HOME while
 Broady is already in front goes back to the Home screen.
@@ -571,7 +571,8 @@ default home app after the unlock, after one more HOME press and after a second 
 cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
 when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells.
 `ci/arcade.sh`, on an emulator of its own, switches the arcade on in Settings and takes its list and every game in the
-middle of play, in the same languages and looks as the other screens and at 1024x600. It fails when the arcade is
+middle of play, in the same languages and looks as the other screens and at 1024x600 in Column, and then the list,
+Brick Break and Liquid Tubes at 1024x600 in Solid, whose bar along the top leaves a lower field. It fails when the arcade is
 there before it is switched on, when a move in Gem Swap that lines up three does not score, when a game that is left
 for its list, Home, All Apps, Settings or another app is not let go or leaves a view in the window, when anything draws
 while nothing moves, or when StrictMode reports disk work.

@@ -66,11 +66,11 @@ public interface ArcadeGame {
 ```
 
 The arcade makes a game with no arguments and asks it either for its picture or for its field. `view` gets the
-size of the field in units, which follows the screen: about 870 by 590 at 1280x720 and 640 by 570 at 1024x600
-beside a shell on the start edge. `kept` is what `save` returned when the game was last left, maybe on a screen
-of another size, or null. A game that cannot read it starts a new one. `reads` says beforehand whether it can: the
-list offers to carry a game on only then, and one that does not fit this field stays kept until the first move in
-the new one.
+size of the field in units, which follows the screen and the shell: about 870 by 590 at 1280x720 under a shell
+along the top, and at 1024x600 about 740 by 470 under one, or 640 by 570 beside a shell on the start edge.
+`kept` is what `save` returned when the game was last left, maybe on a screen of another size, or null. A game
+that cannot read it starts a new one. `reads` says beforehand whether it can: the list offers to carry a game on
+only then, and one that does not fit this field stays kept until the first move in the new one.
 
 `onExit` is called once for each field, after `save`, and must leave no timer, frame, thread or listener
 running. A game that throws in either is dropped all the same.

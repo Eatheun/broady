@@ -233,14 +233,39 @@ public class BlueprintTest {
                 assertEquals(name, off.size() + 1, on.size());
             }
         }
-        LayoutFile small = at(read("res/raw/column.json"), 1024, 600);
-        assertNull(small.error);
-        assertEquals("628 units of items on 600", small.shown(false), small.shown(true));
         // Nothing but the arcade makes way: a shell too long without it is refused, as ever.
         String full = "\"home\", \"apps\", \"arcade\", \"settings\", \"maps\", \"maps\", \"maps\", \"maps\"";
         assertNull(at(file("{\"edge\": \"start\", \"items\": [" + full + "]}", "", ""), 1280, 600).error);
         assertEquals("needs 640 units for its shell items, more than 600",
                 at(file("{\"edge\": \"start\", \"items\": [" + full + ", \"maps\"]}", "", ""), 1280, 600).error);
+    }
+
+    /** Whether a curated layout, which must load in its small-screen variant, has the arcade's button on this screen. */
+    private static boolean smallHasArcade(String path, int w, int h) throws IOException {
+        LayoutFile f = at(read(path), w, h);
+        String where = path + " at " + w + "x" + h;
+        assertNull(where, f.error);
+        assertEquals(where, 1, f.variant);
+        List<String> on = f.shown(true), off = f.shown(false);
+        assertFalse(where, off.contains("arcade"));
+        if (on.equals(off)) return false;
+        assertEquals(where + ", right after All Apps", on.indexOf("apps") + 1, on.indexOf("arcade"));
+        return true;
+    }
+
+    /**
+     * At 1024x600 none of the three curated shells has room for the arcade's button, and each layout loads without it.
+     * On a screen just large enough its small-screen shell has it: by the lengths in LAYOUTS.md and 16 at either end,
+     * Solid needs 1096 units with it, Dock 1048 and Column 628.
+     */
+    @Test public void aSmallScreenHasTheArcadeOnlyWhereItFits() throws IOException {
+        for (String path : new String[] {SOLID, DOCK, COLUMN}) assertFalse(path, smallHasArcade(path, 1024, 600));
+        assertFalse(smallHasArcade(SOLID, 1095, 600));
+        assertTrue(smallHasArcade(SOLID, 1096, 600));
+        assertFalse(smallHasArcade(DOCK, 1047, 600));
+        assertTrue(smallHasArcade(DOCK, 1048, 600));
+        assertFalse(smallHasArcade(COLUMN, 1024, 627));
+        assertTrue(smallHasArcade(COLUMN, 1024, 628));
     }
 
     /** The first variant the screen is no wider than replaces the shell, panels and cards it gives, and keeps the rest. */

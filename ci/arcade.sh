@@ -20,9 +20,10 @@
 #     standing still  a game in which nothing moves draws no frame, nor does Settings after a
 #                     ball was left flying
 #     next turn       with ci/simapp navigating, a picture of a game with the turn beside it
-#     1024x600        Column's bar has no room for the button: All Apps has a tile for the
-#                     arcade and is marked while it is up. Here the move in Gem Swap is a
-#                     slide of the piece that is picked
+#     1024x600        no layout's bar has room for the button: All Apps has a tile for the
+#                     arcade and is marked while it is up. In Column the list and each game, where
+#                     the move in Gem Swap is a slide of the piece that is picked; in Solid, whose
+#                     bar along the top leaves a lower field, the list, Brick Break and Liquid Tubes
 #     StrictMode      no disk or exec work on the main thread in any of this
 #   Pictures and raw output are kept in $PERF_OUT (perf-out/ by default). The script exits
 #   non-zero when a check fails.
@@ -217,11 +218,12 @@ saved_score() { # saved_score <pass>
     return 1
 }
 
-arcade_shots() { # arcade_shots <pass> <Gem Swap's columns>: the list, and each game in play
-    local game score from to
+arcade_shots() { # arcade_shots <pass> <Gem Swap's columns> [game ...]: the list, and each game, or these, in play
+    local game score from to games=("${@:3}")
+    [ $# -gt 2 ] || games=("${GAMES[@]}")
     on_screen "$(label match3_line)" || fail "$1: the list of games did not come up"
     shot "$1-list"
-    for game in "${GAMES[@]}"; do
+    for game in "${games[@]}"; do
         adb logcat -c || fail "could not clear the log"
         open_game "$game"
         play "$game" "$2"
@@ -381,14 +383,20 @@ log "a small screen, where the way in is a tile in All Apps"
 W=1024 H=600
 adb shell wm size "${W}x${H}"
 adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG"
-start_with "$SMALL_BOARD" lang=en layout=column
-off_screen "$(label nav_arcade)" --desc || fail "the bar has an Arcade button it has no room for"
-tap "$(label nav_apps)"
-sleep 2
-picture small-apps
-tap "$(label nav_arcade)"
-sleep 1
+small_arcade() { # small_arcade <pass> <layout> <its name>: the arcade of a layout, opened from All Apps
+    start_with "$SMALL_BOARD" lang=en layout="$2"
+    logged "Home layout $3, variant 1, at ${W}x$H units" || fail "$1: Home does not use $3"
+    off_screen "$(label nav_arcade)" --desc || fail "$1: the bar has an Arcade button it has no room for"
+    tap "$(label nav_apps)"
+    sleep 2
+    picture "$1-apps"
+    tap "$(label nav_arcade)"
+    sleep 1
+}
+small_arcade small column Column
 arcade_shots small 8
+small_arcade small-solid solid Solid
+arcade_shots small-solid 9 breakout tubes
 
 # ---------- StrictMode ----------
 log "StrictMode in the arcade"

@@ -69,7 +69,7 @@ import io.github.eatheun.broady.units.Units;
  * plain backdrop stays up, and all of that waits for the unlock ({@link UnlockWait}), and then, up to a limit, for the
  * shared storage the user's files are on ({@link StorageWait}).
  *
- * <p>The arcade is the exception: it is there only while it is shown. It is built each time it is opened, beside the
+ * <p>The arcade is never kept: it is there only while it is shown. It is built each time it is opened, beside the
  * shell in window units, and taken off when it is left and when Broady is hidden, which also ends the game in it.
  *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
