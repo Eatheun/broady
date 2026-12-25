@@ -314,7 +314,7 @@ Bluetooth when Broady is installed, so they have no row there.
   unit by the map and the Auto theme: the weather waits for a live fix. If you set a tile source on
   the internet, the map may ask it for the tiles around that saved position.
 - Broady ships no map tile source. If you set one on the internet in `tiles.json`, the map downloads
-  256 px tiles for the area around the car from it, with your key if the file gives one, so that
+  tiles for the area around the car from it, with your key if the file gives one, so that
   provider can tell roughly where the car is. The tiles around the screen are kept in memory, and all
   of them in a disk cache that lives 7 days and is trimmed to about 40 MB. Tiles kept on the unit send
   nothing.

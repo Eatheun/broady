@@ -332,7 +332,7 @@ sana.
   Bila Anda mengatur sumber tile di internet, peta bisa meminta tile di sekitar posisi tersimpan itu
   dari sumber tersebut.
 - Broady tidak membawa sumber tile peta. Bila Anda mengatur sumber di internet di `tiles.json`, peta
-  mengunduh tile 256 px untuk area sekitar mobil dari sumber itu, bersama kunci Anda bila berkas itu
+  mengunduh tile untuk area sekitar mobil dari sumber itu, bersama kunci Anda bila berkas itu
   memberikannya, sehingga penyedia itu bisa tahu kira-kira di mana mobil berada. Tile di sekitar layar
   disimpan di memori, dan semuanya di cache disk yang hidup 7 hari dan dipangkas ke sekitar 40 MB.
   Tile yang disimpan di unit tidak mengirim apa pun.
