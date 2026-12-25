@@ -53,6 +53,7 @@ fail() { echo "FAILED: $*" >&2; keep_failure "$OUT"; exit 1; }
 log() { echo "== $*"; }
 label() { python3 "$HERE/strkey.py" "$STRINGS" "$1"; }
 
+# mark_log and since_mark: each step puts a mark in the log, and reads only what comes after the last one.
 . "$HERE/applog.sh"
 
 # Try a command up to 20 times, half a second apart.
@@ -92,7 +93,6 @@ retry adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fai
 retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not allow the notification listener"
 
 # ---------- what is logged ----------
-# mark_log, since_mark and crashed: each step puts a mark in the log, and only what comes after the last mark is read.
 logged() { grep -qF "$1" <<<"$(since_mark Broady:I)"; }
 
 # ---------- what is on screen ----------
