@@ -1,6 +1,6 @@
-# What the CI scripts share: trying an adb call again, starting Broady, and reading what was logged, from a point on, by
-# one process or of a crash. The scripts that source this file set pipefail, define PKG, ACT, OUT, fail and log, and call
-# keep_on_exit from their EXIT trap.
+# What the CI scripts share: trying an adb call again, keeping Android's log when a run fails or Android itself goes
+# down, starting Broady, and reading what was logged, from a point on, by one process or of a crash. The scripts that
+# source this file set pipefail, define PKG, ACT, OUT, fail and log, and call keep_on_exit from their EXIT trap.
 
 # Run an adb command, a few tries at most, and print what it said: on a busy emulator one call fails now and then. Only
 # for a call that can be run twice and does not fail because of what Broady did.
@@ -21,7 +21,9 @@ retry() { # retry <command...>
 }
 
 # Keep all of Android's log, and its own records of crashes (/data/tombstones and /data/system/dropbox, which need adb
-# root), as <name>-log.txt and <name>-crashes.tar. The limits are for a device that is gone.
+# root), as <name>-log.txt and <name>-crashes.tar in $OUT. The name is failed for a run that failed, which keeps the
+# screen as failed.png too; android-down for the first call to be tried again because Android went down; and
+# android-restarted for a restart of Android that failed nothing. The limits are for a device that is gone.
 keep_android() { # keep_android <name>
     timeout 30 adb logcat -d -b all > "$OUT/$1-log.txt" 2>/dev/null || true
     timeout 30 adb exec-out 'cd /data && tar -cf - tombstones system/dropbox 2>/dev/null' \

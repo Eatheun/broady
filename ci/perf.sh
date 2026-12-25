@@ -45,8 +45,8 @@
 #                     Broady and of system_server over that drive
 #     APK size        build/broady.apk
 #   Raw dumpsys output is kept in $PERF_OUT (perf-out/ by default), and
-#   after a failure the screen and Android's log too, as failed.png and
-#   failed-log.txt.
+#   Android's log too when the run fails or Android itself goes down;
+#   ci/applog.sh names the files.
 #   One line per metric is printed at the end. Memory on Home and
 #   hidden, the view count, the map's frames while parked and APK size
 #   are checked against their budgets in ci/perf-budgets; cold and hot

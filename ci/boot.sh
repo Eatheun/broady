@@ -29,9 +29,9 @@
 #                      its settings and the crash record must be as saved here too
 #   The home apps offered are printed before and after the unlock, but for the boots with no PIN, where the time before
 #   it is too short to ask.
-#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and after a failure the screen and Android's
-#   log too, as failed.png and failed-log.txt. The script exits non-zero when a check fails, and also when the emulator
-#   does not keep the user locked, as then nothing was tested.
+#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too when the run fails or
+#   Android itself goes down; ci/applog.sh names the files. The script exits non-zero when a check fails, and also when
+#   the emulator does not keep the user locked, as then nothing was tested.
 #
 # The emulator must already be running, on an image that allows `adb root` (google_apis). The script leaves it with a
 # PIN and without its own home apps, and reboots it, so it has a CI job of its own.

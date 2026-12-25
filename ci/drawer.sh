@@ -22,9 +22,9 @@
 #                     show the apps that match, the app opened last first; when the car moves
 #                     off, the keyboard and the text must go; and with location off, so with no
 #                     speed, it must be off again
-#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and after a failure
-#   the screen and Android's log too, as failed.png and failed-log.txt. The script exits non-zero
-#   when a check fails or a measurement cannot be taken.
+#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too
+#   when the run fails or Android itself goes down; ci/applog.sh names the files. The script exits
+#   non-zero when a check fails or a measurement cannot be taken.
 #
 # The emulator must already be running, on an image that allows `adb root` (google_apis). It is
 # the setup ci/perf.sh uses; the two run in separate CI jobs, so neither changes the other's state.

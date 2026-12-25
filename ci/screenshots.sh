@@ -69,7 +69,7 @@
 # The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
 # before this build; it is not in the repository, so a normal build never offers it.
 #
-# After a failure the screen and Android's log are kept with the screenshots, as failed.png and failed-log.txt.
+# Android's log is kept with the screenshots when the run fails or Android itself goes down; ci/applog.sh names the files.
 #
 # Fails when the app crashes, is not in front, the screen is not the one expected, the
 # screenshot size is wrong, the screenshot is blank, a setting is not stored, the last

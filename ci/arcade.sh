@@ -25,9 +25,9 @@
 #                     the move in Gem Swap is a slide of the piece that is picked; in Solid, whose
 #                     bar along the top leaves a lower field, the list, Brick Break and Liquid Tubes
 #     StrictMode      no disk or exec work on the main thread in any of this
-#   Pictures and raw output are kept in $PERF_OUT (perf-out/ by default), and after a failure the
-#   screen and Android's log too, as failed.png and failed-log.txt. The script exits non-zero when a
-#   check fails.
+#   Pictures and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too when
+#   the run fails or Android itself goes down; ci/applog.sh names the files. The script exits non-zero
+#   when a check fails.
 #
 # The emulator must already be running, on an image that allows `adb root` (google_apis).
 set -euo pipefail
