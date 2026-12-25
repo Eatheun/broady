@@ -72,7 +72,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: Emulator screenshots, script: screenshots.sh, artifact: screenshots, path: "shots/*.png"}
+          - {name: Emulator screenshots, script: screenshots.sh, artifact: screenshots, path: "shots/*"}
           - {name: Arcade checks, script: arcade.sh, artifact: arcade, path: "perf-out/*"}
     runs-on: ubuntu-latest
     timeout-minutes: 60

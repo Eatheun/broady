@@ -16,6 +16,28 @@ retry() { # retry <command...>
     return 1
 }
 
+# Keep the screen and all of Android's log with a run that failed. The limits are for a device that is gone.
+keep_failure() { # keep_failure <folder>
+    timeout 30 adb exec-out screencap -p > "$1/failed.png" 2>/dev/null || rm -f "$1/failed.png"
+    timeout 30 adb logcat -d -b all > "$1/failed-log.txt" 2>/dev/null || true
+}
+
+# Do something on the screen, once: a second tap, swipe or text could change what is checked. When it fails because
+# Android itself went down, the run says so. It is not done again even then, as that could hide Broady bringing it down.
+once() { # once <what it does> <command...>
+    local what=$1 out why=
+    shift
+    if out=$("$@" 2>&1); then
+        [ -z "$out" ] || printf '%s\n' "$out"
+        return 0
+    fi
+    printf '%s\n' "$out" >&2
+    if grep -qE "DeadSystemException|DeadObjectException|Failure calling service|Can't find service" <<<"$out"; then
+        why=", because Android itself went down"
+    fi
+    fail "could not ${what//$'\n'/ }$why"
+}
+
 screencap() { # screencap <file>
     retry sh -c 'adb exec-out screencap -p > "$1"' sh "$1" || fail "could not take the screenshot $1"
 }

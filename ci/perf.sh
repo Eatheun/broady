@@ -129,7 +129,7 @@ APK=$ROOT/build/broady.apk
 SIM_APK=$HERE/simapp/build/sim.apk
 mkdir -p "$OUT"
 
-fail() { echo "FAILED: $*" >&2; exit 1; }
+fail() { echo "FAILED: $*" >&2; keep_failure "$OUT"; exit 1; }
 log() { echo "== $*"; }
 
 # ---------- budgets ----------

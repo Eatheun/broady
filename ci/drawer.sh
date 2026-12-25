@@ -22,8 +22,9 @@
 #                     show the apps that match, the app opened last first; when the car moves
 #                     off, the keyboard and the text must go; and with location off, so with no
 #                     speed, it must be off again
-#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default). The script exits
-#   non-zero when a check fails or a measurement cannot be taken.
+#   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and after a failure
+#   the screen and Android's log too, as failed.png and failed-log.txt. The script exits non-zero
+#   when a check fails or a measurement cannot be taken.
 #
 # The emulator must already be running, on an image that allows `adb root` (google_apis). It is
 # the setup ci/perf.sh uses; the two run in separate CI jobs, so neither changes the other's state.
@@ -41,7 +42,7 @@ OUT=${PERF_OUT:-$ROOT/perf-out}
 APK=$ROOT/build/broady.apk
 mkdir -p "$OUT"
 
-fail() { echo "FAILED: $*" >&2; exit 1; }
+fail() { echo "FAILED: $*" >&2; keep_failure "$OUT"; exit 1; }
 log() { echo "== $*"; }
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
 shot() { screencap "$OUT/$1.png"; }
@@ -138,16 +139,19 @@ stop_old() { # stops Broady, and keeps its process in new_process's old
     retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
 }
 new_process
-wait_for python3 "$HERE/tapbytext.py" "$(label action_done)" --exact || fail "the first-run card could not be closed"
+wait_for python3 "$HERE/expecttext.py" "$(label firstrun_title)" || fail "the first-run card is not up after a fresh install"
+once "close the first-run card" python3 "$HERE/tapbytext.py" "$(label action_done)" --exact
 sleep 1
 
 # The shell's two buttons, found once, so the timed taps wait for no view dump.
 where() { # where <string key>: tap that button and print where it is
-    python3 "$HERE/tapbytext.py" "$(label "$1")" --exact | sed -n 's/.* at \([0-9]* [0-9]*\)$/\1/p'
+    once "tap $(label "$1")" python3 "$HERE/tapbytext.py" "$(label "$1")" --exact | sed -n 's/.* at \([0-9]* [0-9]*\)$/\1/p'
 }
-APPS_AT=$(where nav_apps) && [ -n "$APPS_AT" ] || fail "no All Apps button"
+APPS_AT=$(where nav_apps)
+[ -n "$APPS_AT" ] || fail "no All Apps button"
 sleep 1
-HOME_AT=$(where nav_home) && [ -n "$HOME_AT" ] || fail "no Home button"
+HOME_AT=$(where nav_home)
+[ -n "$HOME_AT" ] || fail "no Home button"
 sleep 1
 
 # The newest "All Apps drawn" line, with its time and process, or empty.
@@ -162,7 +166,7 @@ open_drawer() {
     local before now
     before=$(last_open) || fail "could not read the log"
     # shellcheck disable=SC2086
-    adb shell input tap $APPS_AT
+    once "tap All Apps" adb shell input tap $APPS_AT
     for _ in $(seq 1 30); do
         now=$(last_open) || fail "could not read the log"
         if [ -n "$now" ] && [ "$now" != "$before" ]; then
@@ -176,7 +180,7 @@ open_drawer() {
 }
 go_home() {
     # shellcheck disable=SC2086
-    adb shell input tap $HOME_AT
+    once "tap Home" adb shell input tap $HOME_AT
     sleep 0.5
 }
 
@@ -227,7 +231,7 @@ for _ in $(seq 1 5); do
     before=$(in_window drawer-window1.txt)
     one=$(views drawer-page1.txt)
     shot drawer-page1
-    adb shell input swipe 1000 430 300 430 200
+    once "swipe to the second page" adb shell input swipe 1000 430 300 430 200
     sleep 1
     two=$(views drawer-page2.txt)
     shot drawer-page2
@@ -264,7 +268,7 @@ PY
 log "an app opened from the drawer leads it"
 go_home
 open_drawer >/dev/null
-python3 "$HERE/tapbytext.py" Clock --exact || fail "no Clock app in the drawer"
+once "tap Clock in the drawer" python3 "$HERE/tapbytext.py" Clock --exact
 in_front() { # in_front <text>
     local windows
     windows=$(adb shell dumpsys window) || return 1
@@ -291,7 +295,7 @@ log "moving: search is off"
 feed 54
 sleep 3
 says apps_search_parked || fail "search is not off while the car moves"
-python3 "$HERE/tapbytext.py" "$(label apps_search_parked)" --exact
+once "tap search while the car moves" python3 "$HERE/tapbytext.py" "$(label apps_search_parked)" --exact
 sleep 2
 no_keyboard || fail "a tap on search while the car moves: the keyboard is up, or its state is unknown"
 shot drawer-moving
@@ -299,9 +303,9 @@ shot drawer-moving
 log "parked: search takes text, and the app opened last leads the results"
 feed 0
 wait_for says apps_search_hint || fail "search is not on while the car is parked"
-python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
+once "tap search while the car is parked" python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
 wait_for keyboard || fail "a tap on search brought up no keyboard while the car is parked"
-adb shell input text c
+once "type in search" adb shell input text c
 wait_for python3 "$HERE/expecttext.py" c || fail "search took no text while the car is parked"
 clock_leads c || fail "the results for \"c\" are not the matching apps with the app opened last first"
 shot drawer-parked

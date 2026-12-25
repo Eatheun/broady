@@ -51,6 +51,13 @@ def dump():
     sys.exit("uiautomator dump failed: " + out[:300])
 
 
+def tap(x, y):
+    """Tap the screen once, and exit with what the device said when it did not take the tap."""
+    done = adb("shell", "input", "tap", str(x), str(y))
+    if done.returncode:
+        sys.exit("the tap at %d %d failed: %s" % (x, y, (done.stdout + done.stderr).decode("utf-8", "replace").strip()))
+
+
 def norm(text):
     """Collapse whitespace, so a two-line label matches its one-line form."""
     return " ".join(text.split())
@@ -91,7 +98,7 @@ def main():
     if "--where" in args:
         print(cx, cy)
         return
-    adb("shell", "input", "tap", str(cx), str(cy))
+    tap(cx, cy)
     print("tapped %r at %d %d" % (text, cx, cy))
 
 

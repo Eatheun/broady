@@ -69,6 +69,8 @@
 # The APK needs a res/values-ar-rXB/strings.xml for it, which the workflow adds
 # before this build; it is not in the repository, so a normal build never offers it.
 #
+# After a failure the screen and Android's log are kept with the screenshots, as failed.png and failed-log.txt.
+#
 # Fails when the app crashes, is not in front, the screen is not the one expected, the
 # screenshot size is wrong, the screenshot is blank, a setting is not stored, the last
 # Settings row cannot be scrolled to, a clickable or adjustable control has no spoken
@@ -100,7 +102,7 @@ EN="$ROOT/res/values/strings.xml"
 ID="$ROOT/res/values-in/strings.xml"
 mkdir -p "$SHOTS"
 
-fail() { echo "FAILED: $*" >&2; exit 1; }
+fail() { echo "FAILED: $*" >&2; keep_failure "$SHOTS"; exit 1; }
 log() { echo "== $*"; }
 
 # With mark_log and since_mark each check reads only what was logged since its own start.
@@ -236,12 +238,23 @@ check_alive() {
 # Buttons are found by their text, so the script needs neither the stage scale nor the
 # system bar layout. The text comes from the strings file of the current pass.
 tap_text() {
-    python3 "$HERE/tapbytext.py" "$@" || fail "could not tap: $*"
+    once "tap: $*" python3 "$HERE/tapbytext.py" "$@"
 }
 
 tap_key() { # tap_key <string key> [tapbytext flags]
     local key=$1; shift
     tap_text "$(label "$key")" "$@"
+}
+
+# Open Settings from the shell. A slow page is waited for; the tap is not made again.
+open_settings() {
+    tap_key nav_settings --exact
+    sleep 4
+    for _ in $(seq 1 10); do
+        if python3 "$HERE/expecttext.py" "$(label settings_advanced_title)" 2>/dev/null; then return 0; fi
+        sleep 1
+    done
+    fail "Settings did not open"
 }
 
 # A clickable or adjustable control with no spoken description fails the run.
@@ -283,7 +296,7 @@ scroll_to() { # scroll_to <string key> <swipe from y> <swipe to y> [swipe ms]
     local row
     row=$(label "$1")
     for _ in 1 2 3; do
-        adb shell input swipe 640 "$2" 640 "$3" "${4:-300}"
+        once "swipe" adb shell input swipe 640 "$2" 640 "$3" "${4:-300}"
         sleep 2
         if python3 "$HERE/expecttext.py" "$row"; then return 0; fi
     done
@@ -336,8 +349,7 @@ take_pass() { # take_pass <name> <strings file> [preference name=value ...]
     tap_key nav_apps --exact
     sleep 4
     shot "apps-$name" tab_nav
-    tap_key nav_settings --exact
-    sleep 4
+    open_settings
     shot_settings "$name"
 }
 
@@ -410,8 +422,7 @@ fi
 # No setting is stored yet: the emulator's own language, English, and the light theme.
 log "choosing the theme"
 open_app
-tap_key nav_settings --exact
-sleep 4
+open_settings
 tap_key theme_light --exact
 check_pref theme light
 tap_key theme_dark --exact
@@ -426,8 +437,7 @@ sleep 4
 shot apps-dark tab_nav
 
 log "choosing the speedometer"
-tap_key nav_settings --exact
-sleep 4
+open_settings
 # km/h first, so that each tap after it is a change: the emulator's own locale starts on mph.
 for key in unit_kmh unit_mph toggle_off unit_kmh; do
     tap_text "$(label settings_speedo_title), $(label "$key")" --exact
@@ -460,8 +470,7 @@ take_pass arxb "$EN" lang=ar-XB
 log "right-to-left menu position, under Column"
 apply_prefs lang=ar-XB layout=column
 open_app
-tap_key nav_settings --exact
-sleep 4
+open_settings
 tap_text "$(label settings_layout_title), Column" --exact
 sleep 3
 check_rtl left
@@ -499,8 +508,7 @@ put_look layouts/broken.json '{"format": 2'
 mark_log
 open_app
 on_screen shortcuts_title || fail "a layout in the layouts folder changed Home before it was picked"
-tap_key nav_settings --exact
-sleep 4
+open_settings
 tap_text "$(label settings_layout_title), Solid" --exact
 sleep 3
 logged "layouts/broken.json is not offered: it is not a JSON object" ||
@@ -656,8 +664,7 @@ tap_key card_approve_button --exact
 sleep 4
 logged "card hello web view made" || fail "the card made no web view on Home"
 mark_log
-tap_key nav_settings --exact
-sleep 4
+open_settings
 logged "card hello web view let go" || fail "the card kept its web view behind Settings"
 # Only what the rebuild does may count: the log is read again from once the card is off screen, not
 # while Home still showed it, when making a web view is allowed.
@@ -746,8 +753,7 @@ tap_key card_approve_button --exact
 sleep 4
 card_shot custom-card-file-saved
 
-tap_key nav_settings --exact
-sleep 4
+open_settings
 tap_key theme_dark --exact
 check_pref theme dark
 sleep 4
@@ -771,8 +777,7 @@ sleep 4
 # The hello card is approved and on Home now. Off, Advanced must take it off and keep it from loading
 # at the next start too, with its files and approval kept.
 log "Advanced off: no custom card loads"
-tap_key nav_settings --exact
-sleep 4
+open_settings
 mark_log
 set_advanced off
 tap_key nav_home --exact
@@ -856,8 +861,7 @@ open_app
 check_alive
 on_screen shortcuts_title || fail "recovery mode still used the layout file in Broady's folder"
 logged "recovery mode is on: layout.json is not read" || fail "recovery mode did not report the layout file it left off"
-tap_key nav_settings --exact
-sleep 4
+open_settings
 check_settings off "$(label settings_custom_cards_title)"
 tap_text "$(label settings_custom_cards_title), $(label toggle_off)" --exact
 sleep 4
@@ -1075,8 +1079,7 @@ for theme in light dark; do
     THEME=$theme layout_shot "solid$night-1024x600" solid 1024 600 yes "$SOLID"
     THEME=$theme layout_shot "dock$night-1024x600" dock 1024 600 no "$DOCK"
     # The Layout page, with a tile and a drawing for each layout that fits the window.
-    tap_key nav_settings --exact
-    sleep 4
+    open_settings
     tap_text "$(label settings_layout_title), Dock" --exact
     sleep 3
     offers_all
@@ -1247,7 +1250,7 @@ in_broady() { # in_broady <spoken description of a button on the first-run card>
 }
 in_android() { # in_android <resource-id pattern> <what it is>
     ANDROID_TAPS=$((ANDROID_TAPS + 1))
-    python3 "$HERE/tapbyid.py" "$1" || fail "could not tap $2"
+    once "tap $2" python3 "$HERE/tapbyid.py" "$1"
     sleep 4
 }
 card_shows() { # card_shows <row title key> <button key>: the row's button says this
@@ -1258,7 +1261,7 @@ card_shows() { # card_shows <row title key> <button key>: the row's button says 
 back_home() {
     retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
     sleep 4
-    adb shell input keyevent KEYCODE_HOME
+    once "press Home" adb shell input keyevent KEYCODE_HOME
     sleep 6
     check_alive
 }
@@ -1287,7 +1290,7 @@ tap_text "$(label app_name)" --exact
 sleep 3
 in_android '^android:id/button1$' "Allow on Android's notification access warning"
 ANDROID_TAPS=$((ANDROID_TAPS + 1))
-adb shell input keyevent KEYCODE_BACK
+once "press Back" adb shell input keyevent KEYCODE_BACK
 sleep 4
 check_alive
 card_shows settings_notif_title status_allowed
