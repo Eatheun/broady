@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["icons 0", "icons 160", "icons 300", "changes 160", "changes 300", "pictures 160", "drawer before", "drawer noleave", "drawer twice", "drawer hiddenread", "drawer asis"]
+        job: ["pictures 160"]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -54,7 +54,7 @@ jobs:
         if: always()
         run: |
           for f in perf-out/*.mp4; do [ -f "$f" ] || continue; command -v ffmpeg >/dev/null || { sudo apt-get update -q; sudo apt-get install -qy ffmpeg; } >/dev/null
-            d="${f%.mp4}-frames"; mkdir -p "$d"; ffmpeg -v error -i "$f" -vsync 0 -vf scale=640:-1 -frame_pts 1 "$d/%06d.jpg"; done
+            d="${f%.mp4}-frames"; mkdir -p "$d"; ffmpeg -v info -i "$f" -fps_mode passthrough -enc_time_base 1:90000 -vf scale=640:-1,showinfo "$d/%04d.jpg" 2>&1 | grep -oE "pts_time:[0-9.]+" > "$d/times.txt"; ls "$d" | wc -l; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
