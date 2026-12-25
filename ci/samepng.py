@@ -12,7 +12,7 @@ hundreds of pixels: without the smallest app icon on Home, the player's, over 40
 non-zero, with how many pixels differ and where the first one is, when more than STRAY compared
 pixels differ by more than TOLERANCE. PNG decoding uses only the standard library, as in pngcheck.py.
 
-Use: samepng.py <first.png> <second.png> <first row to compare>
+Use: samepng.py <first.png> <second.png> <first row to compare> [<columns from the left to compare, all if left out>]
 """
 import struct
 import sys
@@ -49,6 +49,7 @@ def pixels(path):
 
 def main():
     first, second, top = sys.argv[1], sys.argv[2], int(sys.argv[3])
+    columns = int(sys.argv[4]) if len(sys.argv) > 4 else sys.maxsize
     w1, h1, bpp1, rows1 = pixels(first)
     w2, h2, bpp2, rows2 = pixels(second)
     if (w1, h1, bpp1) != (w2, h2, bpp2):
@@ -58,7 +59,7 @@ def main():
         a, b = rows1[y], rows2[y]
         if a == b:
             continue
-        for x in range(w1):
+        for x in range(min(w1, columns)):
             p, q = a[x * bpp1:(x + 1) * bpp1], b[x * bpp1:(x + 1) * bpp1]
             if p != q and max(abs(i - j) for i, j in zip(p, q)) > TOLERANCE:
                 differ += 1

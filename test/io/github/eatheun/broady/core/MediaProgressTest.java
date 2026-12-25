@@ -39,6 +39,13 @@ public class MediaProgressTest {
     @Test public void playingAndBufferingAreShownAsPlaying() {
         assertTrue(MediaProgress.isPlaying(PLAYING));
         assertTrue(MediaProgress.isPlaying(BUFFERING));
+        // Next passes through a skipping state before the new track plays: the card must not flash "Paused".
+        for (int skipping = 9; skipping <= 11; skipping++) assertTrue(MediaProgress.isPlaying(skipping));
+        assertTrue(MediaProgress.isPlaying(FAST_FORWARDING));
+        assertTrue(MediaProgress.isPlaying(REWINDING));
+        assertFalse(MediaProgress.isPlaying(1));
+        assertFalse(MediaProgress.isPlaying(7));
+        assertFalse(MediaProgress.isPlaying(8));
         assertFalse(MediaProgress.isPlaying(PAUSED));
         assertFalse(MediaProgress.isPlaying(NONE));
     }

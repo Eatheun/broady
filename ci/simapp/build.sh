@@ -10,7 +10,8 @@
 # picks up that package, so the drive with music and navigation really
 # exercises the navigation path. The simulator itself is one media
 # session with large album art and a navigation notification a second,
-# and a receiver that changes the emulator's language.
+# a receiver that changes the emulator's language, one that takes one step
+# of a player or a navigation app at a time, and a small window.
 set -euo pipefail
 cd "$(dirname "$0")"
 

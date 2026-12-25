@@ -95,6 +95,7 @@
     <!-- Home screen: clock and weather -->
     <string name="weather_city">Cuaca</string>
     <string name="weather_waiting_gps">Tanpa GPS</string>
+    <string name="weather_none">Tanpa data</string>
     <string name="weather_allow_location">Lokasi mati</string>
     <string name="weather_clear">Cerah</string>
     <string name="weather_partly">Awan tipis</string>

@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 190 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 195 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
   Settings are designed for a 1280x720 screen and scale.
 - No account, no ads, no analytics, and no server of its own.
@@ -39,11 +39,11 @@ described under [Languages and accessibility](#languages-and-accessibility).
 
 | Card | What it does |
 |---|---|
-| Shell | Home's one bar, on the edge its layout names, across the top in the built-in layout: Home, Maps, music, All Apps and Settings as icons, the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. A layout may also give it favourites, the same apps in the same order as the Shortcuts card, and a minus and a plus for the volume, as Dock does. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km. |
+| Shell | Home's one bar, on the edge its layout names, across the top in the built-in layout: Home, Maps, music, All Apps and Settings as icons, the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. A layout may also give it favourites, the same apps in the same order as the Shortcuts card, and a minus and a plus for the volume, as Dock does. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km, and no longer shown once it is 3 hours old. |
 | Volume and brightness | The shell's Volume and Brightness buttons each show their level and open a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. A minus and a plus in the shell move the volume by the same step for each tap. On an NWD head unit Broady asks the firmware for its real volume, as the unit's own slider does, one level at a time, and leaves it alone during a call. This is not tested on the unit yet. |
 | Map | The map fills the screen, with no card border; the panels below float over it. It is centred on your position, with a car marker, and the last position is kept, so the map shows it as soon as the unit starts, even with GPS off. Broady ships no map tiles: with no tile source set, the map is a plain backdrop in the theme's map colour with the car marker. With a source you set in `tiles.json` (below), it shows those tiles, muted in the theme's colours. It draws again only when the picture changes, so a parked car costs no map frames. |
 | Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
-| Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It falls back to 0 when the GPS signal is lost (a tunnel, a basement) instead of keeping a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
+| Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It shows a dash in an empty ring when the GPS signal is lost (a tunnel, a basement) instead of 0 or a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
 | Shortcuts | Four app icons in a 2x2 grid as wide as the card, with room for their names. Tap the title bar to fold them away or bring them back. Tap the pencil, or long-press an icon, to change them. An unset slot falls back to a matching app on the unit. Six can be saved: the apps you picked are shown before the unset ones, in the order they are saved, and one that does not fit stays saved. Clear a shown one to bring it up, or see all six with Add to Shortcuts in All Apps, which marks the ones not on the Shortcuts card. |
 | Player | Album cover, title, artist, progress and previous/play/next controls for any app that publishes a media session (Spotify, YouTube Music, radio, and so on). The like button appears when the playing app offers one. With nothing playing, the play button and the Music button open the app that played music last, or a fallback player when none is recorded. |
 
@@ -289,7 +289,7 @@ adb uninstall io.github.eatheun.broady
 
 | Permission | Why |
 |---|---|
-| Fine and coarse location | The speedometer, the map, the weather and the Auto theme all need your position, and search in All Apps needs the GPS speed. It is read only while Broady is in front. The speedometer, the Auto theme, the map and search use it on the unit only; the weather, and a map tile source on the internet if you set one, send it out as described in [Privacy](#privacy). |
+| Fine and coarse location | The speedometer, the map, the weather and the Auto theme all need your position, and search in All Apps needs the GPS speed. It is read only while Broady is on screen, also when a small window covers part of it. The speedometer, the Auto theme, the map and search use it on the unit only; the weather, and a map tile source on the internet if you set one, send it out as described in [Privacy](#privacy). |
 | Internet | To download current weather from Open-Meteo, and map tiles from the tile source you set, if it is on the internet; and for a custom card you add, to reach the sites its `card.json` lists. |
 | Network state | To draw the WiFi status icon in the shell, and to download map tiles only when the unit is online. |
 | Bluetooth | To draw the Bluetooth status icon in the shell. |
