@@ -863,7 +863,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     /** Put screen {@code s} up on the stage as it is, building it on its first visit; Home is built already. */
     private void show(int s) {
         long began = SystemClock.uptimeMillis();
-        boolean opened = s == Shell.APPS && screen != s;
+        boolean opened = s == Shell.APPS && screen != s, left = screen == Shell.APPS && screen != s;
         if (s != Shell.APPS && apps != null) apps.hideKeyboard();
         // Settings opens on its rows, so a page of it goes when it is left.
         if (s != Shell.SETTINGS && page != SettingsScreen.ROWS) {
@@ -891,6 +891,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         }
         if (s == Shell.SETTINGS) settings.refresh();
         if (opened) apps.began = began;
+        if (left) Apps.letGoUnused(apps);
     }
 
     @Override protected void onStart() {

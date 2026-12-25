@@ -162,7 +162,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
 
     /** Remember the app that last played, as long as it can be opened from the launcher (not a Bluetooth service and so on). */
     private void remember(String pkg) {
-        if (pkg == null || pkg.equals(lastPkg(ctx)) || Apps.get(ctx).find(pkg) == null) return;
+        if (pkg == null || pkg.equals(lastPkg(ctx)) || !Apps.get(ctx).opens(pkg)) return;
         last = pkg;
         Prefs.get(ctx, "media").edit().putString("last", pkg).apply();
     }

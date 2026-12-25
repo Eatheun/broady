@@ -15,10 +15,13 @@ import android.graphics.Canvas;
 import android.graphics.Path;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
+import android.util.Log;
+import android.view.View;
 
 import java.text.Collator;
 import java.util.ArrayList;
@@ -31,9 +34,10 @@ import java.util.Set;
 /**
  * The installed app list with icons, category (Navigation/Media/System), hidden apps, open counts and the apps opened
  * last.
- * Loaded on a background thread, including the PNG copy each icon keeps, and reloaded automatically when an app
- * is installed, updated or removed. While Broady is hidden the icons keep no pixels ({@link #letGo}); each is
- * decoded again, on a background thread, when it is next drawn.
+ * Read on a background thread, including the PNG copy each icon keeps. When apps are installed, updated or removed,
+ * only those are read again, once for all that Android says within a second, and while Broady is hidden not before it
+ * is shown. An icon has pixels only once a view shows it, until Broady is hidden ({@link #letGo}) or the last screen
+ * that showed it is left ({@link #letGoUnused}).
  */
 public final class Apps {
     public static final int OTHER = 0, NAV = 1, MEDIA = 2, SYSTEM = 3;
@@ -53,6 +57,8 @@ public final class Apps {
         /** Null when the app's icon could not be drawn. */
         public final AppIcon icon;
         private final String key;
+        /** The label's words, for {@link #findLabel}: worked out once, on the loader's thread. */
+        private final String words;
 
         public App(ComponentName cn, String label, int cat, AppIcon icon) {
             this.cn = cn;
@@ -60,6 +66,7 @@ public final class Apps {
             this.cat = cat;
             this.icon = icon;
             key = cn.flattenToShortString();
+            words = LabelWords.of(label);
         }
 
         public String key() {
@@ -80,9 +87,12 @@ public final class Apps {
         public void onAppsChanged();
     }
 
+    /** How long to wait for more after Android says an app changed: an update is told in more than one message. */
+    private static final int SETTLE_MS = 1000;
+
     private static Apps instance;
-    /** Broady is hidden, from {@link #letGo} until {@link #shown}. Main thread only. */
-    private static boolean hidden;
+    /** Broady is hidden: until it is first {@link #shown}, and from {@link #letGo} until the next time. Main thread only. */
+    private static boolean hidden = true;
 
     private final Context ctx;
     private final SharedPreferences prefs;
@@ -90,6 +100,9 @@ public final class Apps {
     private final List<Listener> listeners = new ArrayList<>();
     private List<App> all = Collections.emptyList();
     private boolean loaded, loading, again;
+    /** The packages that changed since the list was read; null when all of it is to be read again. */
+    private Set<String> changed = new HashSet<>();
+    private final Runnable read = this::read;
 
     public static Apps get(Context c) {
         if (instance == null) instance = new Apps(c.getApplicationContext());
@@ -97,23 +110,35 @@ public final class Apps {
     }
 
     /**
-     * Broady is hidden: free every icon's pixels, and those of a list that finishes loading before it is shown again.
-     * The list is not loaded for this when nothing has needed it yet. Returns how many icons let go.
+     * Broady is hidden: free every icon's pixels, and leave apps that change to be read when it is shown again. The list
+     * is not loaded for this when nothing has needed it yet. Returns how many icons let go.
      */
     public static int letGo() {
         hidden = true;
-        return instance == null ? 0 : free(instance.all);
+        if (instance == null) return 0;
+        instance.main.removeCallbacks(instance.read);
+        return instance.free(true, null);
     }
 
-    /** Broady can be seen again: an icon keeps its pixels once more after it is drawn. */
+    /** A screen or dialog was left: free the pixels of the icons that only it, or nothing, shows. */
+    public static void letGoUnused(View left) {
+        if (instance != null) instance.free(false, left);
+    }
+
+    private int free(boolean used, View left) {
+        int n = 0;
+        for (App a : all) if (a.icon != null && (used || !a.icon.usedOutside(left)) && a.icon.letGo()) n++;
+        return n;
+    }
+
+    /** Broady can be seen again: read the apps that changed while it was hidden. */
     public static void shown() {
         hidden = false;
+        if (instance != null) instance.read();
     }
 
-    private static int free(List<App> list) {
-        int n = 0;
-        for (App a : list) if (a.icon != null && a.icon.letGo()) n++;
-        return n;
+    static boolean hidden() {
+        return hidden;
     }
 
     private Apps(Context c) {
@@ -121,7 +146,14 @@ public final class Apps {
         prefs = Prefs.get(c, "apps");
         BroadcastReceiver rx = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
-                reload();
+                // An update takes the old version away first; the new one is told right after.
+                if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                        && Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())) return;
+                Uri app = intent.getData();
+                if (app == null) changed = null;
+                else if (changed != null) changed.add(app.getSchemeSpecificPart());
+                main.removeCallbacks(read);
+                if (!hidden) main.postDelayed(read, SETTLE_MS);
             }
         };
         IntentFilter f = new IntentFilter();
@@ -159,25 +191,26 @@ public final class Apps {
     }
 
     public List<App> visible() {
-        Set<String> hidden = hidden();
-        List<App> out = new ArrayList<>();
-        for (App a : all) if (!hidden.contains(a.key())) out.add(a);
-        return out;
+        return listed(false);
     }
 
     public List<App> hiddenApps() {
-        Set<String> hidden = hidden();
+        return listed(true);
+    }
+
+    private List<App> listed(boolean hid) {
+        Set<String> keys = hiddenKeys();
         List<App> out = new ArrayList<>();
-        for (App a : all) if (hidden.contains(a.key())) out.add(a);
+        for (App a : all) if (keys.contains(a.key()) == hid) out.add(a);
         return out;
     }
 
-    private Set<String> hidden() {
+    private Set<String> hiddenKeys() {
         return new HashSet<>(prefs.getStringSet("hidden", Collections.<String>emptySet()));
     }
 
     public void setHidden(App a, boolean hide) {
-        Set<String> h = hidden();
+        Set<String> h = hiddenKeys();
         if (hide) h.add(a.key());
         else h.remove(a.key());
         prefs.edit().putStringSet("hidden", h).apply();
@@ -201,6 +234,12 @@ public final class Apps {
         return null;
     }
 
+    /** The launcher can open this package. Android is asked about one that changed and is not read again yet. */
+    boolean opens(String pkg) {
+        return find(pkg) != null || changed != null && changed.contains(pkg)
+                && ctx.getPackageManager().resolveActivity(launcher().setPackage(pkg), 0) != null;
+    }
+
     public App byKey(String key) {
         for (App a : all) if (a.key().equals(key)) return a;
         return null;
@@ -209,16 +248,13 @@ public final class Apps {
     /** The first app whose label contains one of the words (a short word must stand alone). */
     public App findLabel(String... words) {
         for (String w : words) {
-            for (App a : all) {
-                String l = " " + a.label.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ") + " ";
-                if (w.length() > 3 ? l.contains(w) : l.contains(" " + w + " ")) return a;
-            }
+            for (App a : all) if (LabelWords.has(a.words, w)) return a;
         }
         return null;
     }
 
     public boolean launch(Context c, App a) {
-        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(a.cn)
+        Intent i = launcher().setComponent(a.cn)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         if (!Env.start(c, i)) return false;
         prefs.edit().putInt("n:" + a.key(), count(a) + 1).putString("recent", AppOrder.opened(recent(), a.key())).apply();
@@ -231,40 +267,59 @@ public final class Apps {
         return a != null && launch(c, a);
     }
 
+    private static Intent launcher() {
+        return new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+    }
+
+    /** Read every app again, as for another language. */
     public void reload() {
-        if (loading) {
-            again = true;
-            return;
-        }
+        changed = null;
+        read();
+    }
+
+    /** Read what changed since the last read, if anything did. While a read runs this waits for its end. */
+    private void read() {
+        main.removeCallbacks(read);
+        if (changed != null && changed.isEmpty()) return;
+        again = loading;
+        if (loading) return;
         loading = true;
         final int size = Math.max(96, Env.px(124));
+        final Set<String> pkgs = changed;
+        changed = new HashSet<>();
         new Thread(() -> {
-            final List<App> list = load(size);
+            final List<App> list = load(size, pkgs);
             main.post(() -> {
-                if (hidden) free(list);
-                all = list;
-                loaded = true;
                 loading = false;
-                for (Listener l : new ArrayList<>(listeners)) l.onAppsChanged();
-                if (again) {
-                    again = false;
-                    reload();
+                // An app without a launcher entry changes now and then, and then nothing on screen does.
+                if (!loaded || !list.equals(all)) {
+                    all = list;
+                    loaded = true;
+                    for (Listener l : new ArrayList<>(listeners)) l.onAppsChanged();
                 }
+                if (again && !hidden) read();
             });
         }, "apps").start();
     }
 
-    private List<App> load(int size) {
+    /** The list now: apps of {@code pkgs}, or all when that is null, read again, and the others as they are in the list. */
+    private List<App> load(int size, Set<String> pkgs) {
+        int read = 0;
         PackageManager pm = ctx.getPackageManager();
-        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> ris = pm.queryIntentActivities(i, 0);
         List<App> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (ResolveInfo ri : ris) {
+        for (ResolveInfo ri : pm.queryIntentActivities(launcher(), 0)) {
             ActivityInfo ai = ri.activityInfo;
             if (ai == null || ai.packageName.equals(ctx.getPackageName())) continue;
             ComponentName cn = new ComponentName(ai.packageName, ai.name);
-            if (!seen.add(cn.flattenToShortString())) continue;
+            String key = cn.flattenToShortString();
+            if (!seen.add(key)) continue;
+            App was = byKey(key);
+            if (was != null && pkgs != null && !pkgs.contains(ai.packageName)) {
+                out.add(was);
+                continue;
+            }
+            read++;
             String label = String.valueOf(ri.loadLabel(pm)).trim();
             AppIcon icon;
             try {
@@ -272,10 +327,15 @@ public final class Apps {
             } catch (RuntimeException e) {
                 icon = null;
             }
-            out.add(new App(cn, label, categorize(ai.applicationInfo, label), icon));
+            // The same picture as before stays the same icon, with its pixels, so it does not blink.
+            if (was != null && icon != null && icon.same(was.icon)) icon = was.icon;
+            int cat = categorize(ai.applicationInfo, label);
+            boolean same = was != null && icon == was.icon && cat == was.cat && label.equals(was.label);
+            out.add(same ? was : new App(cn, label, cat, icon));
         }
         final Collator col = Collator.getInstance(Env.locale(ctx));
         Collections.sort(out, (a, b) -> col.compare(a.label, b.label));
+        Log.i("Broady", "app list: read " + read + " of " + out.size() + " apps");
         return out;
     }
 

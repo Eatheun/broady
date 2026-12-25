@@ -10,8 +10,11 @@ import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
+import android.view.ViewParent;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -19,17 +22,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * One app's icon. Its pixels are kept only while Broady can be seen; {@link #letGo} frees them when it is hidden,
- * and the next view that draws the icon decodes them again from a PNG copy, a small fraction of their size, made
- * when the icon was drawn. The decode runs on a background thread, so a draw after a hide shows nothing for a frame
- * and then redraws when the pixels are ready. Views show it through {@link #drawable}, never as a bitmap of their
+ * One app's icon. It is kept as a PNG copy, a small fraction of its pixels' size, made when the app list is read. The
+ * pixels are decoded from it once a view shows the icon, and {@link #letGo} frees them when Broady is hidden or the
+ * screen that showed the icon is left. The decode runs on a background thread, so the first draw can show nothing for a
+ * frame and then redraws when the pixels are ready. Views show it through {@link #drawable}, never as a bitmap of their
  * own, so letting go needs nothing from them. PNG is lossless, so the icon looks the same afterwards. Used on the
  * main thread, except {@link #of}, which the app list loader calls on its own thread before the icon is handed over.
  */
 public final class AppIcon {
     /** As BitmapDrawable paints, so an icon looks as it did when views showed the bitmap itself. */
     private static final int PAINT = Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG;
-    /** One decoder, so a screen full of icons after a hide decodes in turn instead of forking a thread per icon. */
+    /** One decoder, so a screen full of icons decodes in turn instead of forking a thread per icon. */
     private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "app-icons");
         t.setDaemon(true);
@@ -56,17 +59,38 @@ public final class AppIcon {
         pixels = drawn;
     }
 
-    /** The icon drawn into this square bitmap, which it then owns. Off the main thread: it PNG-encodes the icon. */
+    /** The icon drawn into this square bitmap, which it frees. Off the main thread: it PNG-encodes the icon. */
     static AppIcon of(Bitmap drawn) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        return new AppIcon(drawn.compress(Bitmap.CompressFormat.PNG, 100, out) ? out.toByteArray() : null, drawn);
+        AppIcon i = new AppIcon(drawn.compress(Bitmap.CompressFormat.PNG, 100, out) ? out.toByteArray() : null, drawn);
+        i.letGo();
+        return i;
+    }
+
+    /** The two show the same picture. */
+    boolean same(AppIcon o) {
+        return o != null && png != null && Arrays.equals(png, o.png);
     }
 
     /** A drawable for one view: each view needs its own, as a drawable has one size and one owner. */
     public Drawable drawable(Resources res) {
         Shown s = new Shown(res.getDisplayMetrics().densityDpi);
         showns.add(s);
+        // Ahead of the first draw, which then often finds the pixels ready.
+        if (!Apps.hidden()) pixels();
         return s;
+    }
+
+    /** A view in a window, seen or not, has this icon and is not on {@code screen}. */
+    boolean usedOutside(View screen) {
+        for (Shown s : showns.toArray(new Shown[0])) {
+            if (!(s.getCallback() instanceof View)) continue;
+            View v = (View) s.getCallback();
+            ViewParent p = v.getParent();
+            while (p != null && p != screen) p = p.getParent();
+            if (p == null && v.isAttachedToWindow()) return true;
+        }
+        return false;
     }
 
     /**
