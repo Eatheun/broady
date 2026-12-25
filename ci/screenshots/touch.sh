@@ -152,9 +152,8 @@ night no
 pic night-manage
 ! sees "$MANAGE" || fail "an open list stayed up in the old theme"
 [ "$(app_names)" = "$media" ] || fail "a night switch left the Media tab"
-tap_key nav_home --exact
+tap_key tab_all --exact
 sleep 2
-open_apps
 once "swipe to the second page" adb shell input swipe 1000 430 300 430 200
 sleep 2
 tap_key nav_home --exact
