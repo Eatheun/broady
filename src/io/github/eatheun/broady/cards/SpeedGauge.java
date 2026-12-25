@@ -7,10 +7,11 @@ import android.graphics.RectF;
 import android.view.View;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.GpsSpeed;
 import io.github.eatheun.broady.ui.Ui;
 
 /** Speedometer: a 270 degree ring (a gap at the bottom) filled blue up to 140 km/h, with a large number in the
- *  middle. The number reads in km/h or mph per the Settings choice; the ring always fills by the same physical speed. */
+ *  middle, or a dash in an empty ring while the speed is not known. The number reads in km/h or mph per the Settings choice; the ring always fills by the same physical speed. */
 public final class SpeedGauge extends View {
     private static final float MAX = 140f;
     /** Miles per kilometre, for a speed shown in mph. */
@@ -22,7 +23,7 @@ public final class SpeedGauge extends View {
     private final boolean mph;
     private final String unitLabel;
     /** The speed in km/h; the ring fills by it and the number is shown in the chosen unit. */
-    private int speed;
+    private int speed = GpsSpeed.UNKNOWN;
 
     public SpeedGauge(Context c) {
         super(c);
@@ -59,9 +60,10 @@ public final class SpeedGauge extends View {
         float r = Math.min(w, h) / 2f - sw, cx = w / 2f, cy = h / 2f;
         oval.set(cx - r, cy - r, cx + r, cy + r);
         c.drawArc(oval, 135, 270, false, track);
-        float sweep = 270f * Math.min(1f, speed / MAX);
+        boolean known = speed != GpsSpeed.UNKNOWN;
+        float sweep = known ? 270f * Math.min(1f, speed / MAX) : 0;
         if (sweep > 0) c.drawArc(oval, 135, sweep, false, fill);
-        String shown = String.valueOf(mph ? Math.round(speed * KMH_TO_MPH) : speed);
+        String shown = known ? String.valueOf(mph ? Math.round(speed * KMH_TO_MPH) : speed) : "\u2013";
         // Three digits at the large text size are wider than the inside of the ring, so the number stops growing there,
         // and never grows wider than the gauge.
         float size = Ui.pxf(62) * Ui.fontScale;

@@ -12,6 +12,7 @@ import java.util.Locale;
 import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.cards.SpeedGauge;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.GpsSpeed;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
@@ -71,12 +72,13 @@ public final class BroadyBridge {
 
     // ---------- reading ----------
 
-    /** Current speed in the speed unit {@link #getSpeedUnit} reports, or 0 when there is no GPS fix. */
+    /** Current speed in the speed unit {@link #getSpeedUnit} reports, or null while it is not known, as with no recent GPS fix. */
     @JavascriptInterface public String getSpeed() {
         BridgeRules.Decision d = allow(CardPermissions.SPEED);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
         try {
             int kmh = Loc.get(activity).speedKmh();
+            if (kmh == GpsSpeed.UNKNOWN) return "{\"speed\":null}";
             return "{\"speed\":" + (Ui.speedKmh(activity) ? kmh : Math.round(kmh * SpeedGauge.KMH_TO_MPH)) + "}";
         } catch (RuntimeException e) {
             return "{\"error\":\"unavailable\"}";

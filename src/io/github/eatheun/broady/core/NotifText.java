@@ -13,6 +13,26 @@ public final class NotifText {
         return s.matches("^\\s*[\\d.,]+\\s?(m|km|mi|ft|yd)\\b.*");
     }
 
+    /**
+     * True when a navigation app's notice may be a turn. A notice of work going on, such as a map download or "Maps is
+     * running", is not: it says so by its category or its progress bar. One that gives a distance, or that the app calls
+     * navigation, always is, so a turn is never lost to how an app labels it.
+     */
+    public static boolean isTurn(String category, boolean progressBar, String title, String text) {
+        if ("navigation".equals(category)) return true;
+        if (title != null && isDistance(title) || text != null && isDistance(text)) return true;
+        return !progressBar && !"progress".equals(category) && !"service".equals(category);
+    }
+
+    /** True when there is something to read: a player with no title may send none, an empty one or only spaces. */
+    public static boolean shown(CharSequence s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            if (!Character.isWhitespace(s.charAt(i)) && !Character.isSpaceChar(s.charAt(i))) return true;
+        }
+        return false;
+    }
+
     /** True when two texts are the same, treating two missing texts as the same. */
     public static boolean same(String a, String b) {
         return a == null ? b == null : a.equals(b);
@@ -25,11 +45,12 @@ public final class NotifText {
 
     /**
      * As much of a navigation app's trip text, such as "12 min · 8.4 km · ETA 09:12", as {@code fits}: all of it, or
-     * what is left when its parts are taken out one at a time, from the last, until it does. The arrival time stays.
+     * what is left when its parts are taken out one at a time, from the last, until it does. The arrival time stays. The
+     * parts are split at a dot, or at a dash or a bar with a space on both sides, so "10:42-10:50" stays one part.
      */
     public static String trip(String text, Predicate<String> fits) {
         while (!fits.test(text)) {
-            String[] parts = text.split("\\s*[·•]\\s*");
+            String[] parts = text.split("\\s*[·•]\\s*|\\s+[-–—|]\\s+");
             if (parts.length < 2) break;
             int out = parts.length - 1;
             if (isClock(parts[out])) out--;

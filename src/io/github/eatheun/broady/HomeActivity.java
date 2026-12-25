@@ -272,6 +272,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
         Tiles.dropOld(this);
+        if (started) Loc.get(this).start(this);
         if (resumed) resume();
     }
 
@@ -898,6 +899,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         started = true;
         Tiles.shown();
         Apps.shown();
+        if (ready) Loc.get(this).start(this);
     }
 
     /**
@@ -907,6 +909,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      */
     @Override protected void onStop() {
         started = false;
+        if (ready) Loc.get(this).stop(this);
         letGo();
         super.onStop();
     }
@@ -936,14 +939,15 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     }
 
     /**
-     * In front with the start files loaded: follow what changed meanwhile, start the GPS and the media watch, check the
-     * grants.
+     * In front with the start files loaded: follow what changed meanwhile, start the GPS if it could not start before,
+     * and the media watch, check the grants. The GPS runs from {@link #onStart} to {@link #onStop}: Home and its speed
+     * are still seen behind a small window, which only pauses Broady.
      */
     private void resume() {
         syncLocale();
         applyThemeIfAuto();
         if (screen == Shell.ARCADE && arcade == null && !homeCards.waiting) go(Shell.ARCADE);
-        Loc.get(this).start();
+        Loc.get(this).start(this);
         Media.get(this).start();
         if (settings != null) settings.refresh();
         checkSetup();
@@ -951,7 +955,6 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     @Override protected void onPause() {
         resumed = false;
-        if (ready) Loc.get(this).stop();
         super.onPause();
     }
 
@@ -974,7 +977,9 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         // Refused with "Don't ask again", or by a policy: Android shows no dialog any more, but app info still can.
         locationBlocked = code == REQ_LOC && results.length > 0 && !Loc.allowed(this)
                 && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION);
-        Loc.get(this).start();
+        // Broady is still started behind Android's dialog: ask again with what was just granted.
+        Loc.get(this).stop(this);
+        Loc.get(this).start(this);
         if (settings != null) settings.refresh();
     }
 }
