@@ -1,0 +1,101 @@
+package net.osmand;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.drawable.Icon;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.SystemClock;
+
+/**
+ * One step at a time of what players and navigation apps do, for ci/screenshots.sh: the {@code do} extra names the
+ * step. Two players share this one app, and neither moves its position, so nothing on Home changes between two steps.
+ */
+public final class Signals extends BroadcastReceiver {
+    private static final String TURN = "Turn at Example Street";
+    private static final String TRIP = "Arrive 10:42 PM - 1 hr 12 min - 128.4 km - via Example Highway";
+    private static MediaSession first, second;
+
+    @Override public void onReceive(Context context, Intent i) {
+        Context c = context.getApplicationContext();
+        if (first == null) {
+            first = player(c, "First Song", "First Artist");
+            second = player(c, "Second Song", "Second Artist");
+        }
+        switch (i.getStringExtra("do")) {
+            case "first-plays": state(first, PlaybackState.STATE_PLAYING); break;
+            case "first-pauses": state(first, PlaybackState.STATE_PAUSED); break;
+            case "second-plays": state(second, PlaybackState.STATE_PLAYING); break;
+            case "second-pauses": state(second, PlaybackState.STATE_PAUSED); break;
+            case "second-skips": state(second, PlaybackState.STATE_SKIPPING_TO_NEXT); break;
+            case "second-blank": track(second, " ", " "); break;
+            case "turn-right": post(c, turn(c).setLargeIcon(arrow(true))); break;
+            case "turn-left": post(c, turn(c).setLargeIcon(arrow(false))); break;
+            // Two icons Android draws rather than keeps as a picture.
+            case "turn-drawn": post(c, turn(c).setLargeIcon(Icon.createWithResource(c, android.R.drawable.btn_star))); break;
+            case "turn-drawn-other": post(c, turn(c).setLargeIcon(Icon.createWithResource(c, android.R.drawable.btn_radio))); break;
+            case "download": post(c, note(c).setContentTitle("Downloading Example Region").setContentText("12 of 80 MB")
+                    .setProgress(80, 12, false)); break;
+            case "running": post(c, note(c).setContentTitle("Example Maps is running")
+                    .setCategory(Notification.CATEGORY_SERVICE)); break;
+            default: throw new IllegalArgumentException("no such step");
+        }
+    }
+
+    private static MediaSession player(Context c, String title, String artist) {
+        MediaSession s = new MediaSession(c, title);
+        track(s, title, artist);
+        state(s, PlaybackState.STATE_PAUSED);
+        s.setActive(true);
+        return s;
+    }
+
+    private static void track(MediaSession s, String title, String artist) {
+        s.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, 240_000).build());
+    }
+
+    private static void state(MediaSession s, int state) {
+        s.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY_PAUSE
+                | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+                .setState(state, 60_000, 0f, SystemClock.elapsedRealtime()).build());
+    }
+
+    private static Notification.Builder note(Context c) {
+        return new Notification.Builder(c, "signals").setSmallIcon(android.R.drawable.ic_menu_directions).setOngoing(true);
+    }
+
+    private static Notification.Builder turn(Context c) {
+        return note(c).setContentTitle("300 m").setContentText(TURN).setSubText(TRIP)
+                .setCategory(Notification.CATEGORY_NAVIGATION);
+    }
+
+    private static void post(Context c, Notification.Builder b) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("signals", "Signals", NotificationManager.IMPORTANCE_LOW));
+        nm.notify(2, b.build());
+    }
+
+    /** A plain arrow to the right or to the left on a clear background, as navigation apps send. */
+    private static Bitmap arrow(boolean right) {
+        Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        if (!right) c.scale(-1, 1, 64, 64);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStrokeWidth(16);
+        c.drawLine(24, 112, 24, 48, p);
+        c.drawLine(16, 48, 104, 48, p);
+        c.drawLine(104, 48, 72, 16, p);
+        c.drawLine(104, 48, 72, 80, p);
+        return b;
+    }
+}

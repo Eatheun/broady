@@ -67,6 +67,41 @@ public class NotifTextTest {
         assertEquals("Tiba 09.12", trip("12 mnt \u00b7 8,4 km \u00b7 Tiba 09.12", 10));
     }
 
+    @Test public void aTripSplitByDashesOrBarsIsShortenedToo() {
+        String maps = "Arrive 10:42 PM - 1 hr 12 min - 128.4 km - via Example Highway";
+        assertEquals(maps, trip(maps, 80));
+        assertEquals("Arrive 10:42 PM \u00b7 1 hr 12 min", trip(maps, 34));
+        assertEquals("Arrive 10:42 PM", trip(maps, 16));
+        assertEquals("ETA 09:12", trip("12 min | 8.4 km | ETA 09:12", 10));
+        assertEquals("ETA 09:12", trip("12 min \u2013 8.4 km \u2014 ETA 09:12", 10));
+    }
+
+    @Test public void aDashInsideAPartDoesNotSplitIt() {
+        assertEquals("10:42-10:50", trip("10:42-10:50 - 8.4 km", 12));
+    }
+
+    @Test public void aNoticeOfWorkGoingOnIsNotATurn() {
+        assertFalse(NotifText.isTurn("progress", true, "Downloading Example Region", "12 of 80 MB"));
+        assertFalse(NotifText.isTurn(null, true, "Downloading Example Region", null));
+        assertFalse(NotifText.isTurn("service", false, "Example Maps is running", null));
+    }
+
+    @Test public void aTurnIsATurnHoweverTheAppLabelsIt() {
+        assertTrue(NotifText.isTurn("navigation", false, "Turn left", null));
+        assertTrue(NotifText.isTurn("navigation", true, "Turn left", null));
+        assertTrue(NotifText.isTurn(null, false, "Turn left", "Example Street"));
+        assertTrue(NotifText.isTurn("service", false, "300 m", "Turn left"));
+        assertTrue(NotifText.isTurn("service", true, "Turn left", "300 m"));
+    }
+
+    @Test public void aTextOfOnlySpacesHasNothingToRead() {
+        assertFalse(NotifText.shown(null));
+        assertFalse(NotifText.shown(""));
+        assertFalse(NotifText.shown(" "));
+        assertFalse(NotifText.shown(" \t\n\u00a0\u2003"));
+        assertTrue(NotifText.shown(" a "));
+    }
+
     @Test public void aDistanceIsNotAnArrivalTime() {
         assertEquals("12 min", trip("12 min \u00b7 10.25 km", 10));
     }

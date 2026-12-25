@@ -2,6 +2,7 @@ package io.github.eatheun.broady.core;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -11,7 +12,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.text.TextUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +28,9 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
         public void onMediaChanged();
     }
 
+    /** The setting that names the listeners with notification access; {@code Settings.Secure} hides its name. */
+    private static final String ACCESS = "enabled_notification_listeners";
+
     private static Media instance;
 
     private final Context ctx;
@@ -35,7 +38,13 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<Listener> listeners = new ArrayList<>();
     private MediaController cur;
-    private boolean watching;
+    private boolean watching, following;
+    /** Notification access given or taken away: Android tells the sessions listener of neither. */
+    private final ContentObserver access = new ContentObserver(main) {
+        @Override public void onChange(boolean self) {
+            start();
+        }
+    };
     private String last;
     // The last metadata and state the session reported, fetched each time a session is picked (on
     // start() and on a session list change) and kept up by its callbacks. Cards read these instead
@@ -45,24 +54,47 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     private volatile MediaMetadata cachedMeta;
     private volatile PlaybackState cachedState;
 
-    private final MediaController.Callback cb = new MediaController.Callback() {
+    /**
+     * The listed sessions, the current one among them. Android tells of a session that comes or goes, not of one that
+     * starts to play, so each is listened to.
+     */
+    private final List<Session> sessions = new ArrayList<>();
+
+    private final class Session extends MediaController.Callback {
+        final MediaController controller;
+        private boolean played;
+
+        Session(MediaController c) {
+            controller = c;
+        }
+
         @Override public void onPlaybackStateChanged(PlaybackState state) {
+            boolean plays = isPlaying(state), began = plays && !played;
+            played = plays;
+            if (controller != cur) {
+                if (began) start();
+                return;
+            }
             cachedState = state;
             // This one stopped: perhaps another app is playing.
-            if (!playing()) start();
-            changed();
+            if (plays) changed();
+            else start();
         }
 
         @Override public void onMetadataChanged(MediaMetadata metadata) {
+            if (controller != cur) return;
             cachedMeta = metadata;
             changed();
         }
 
         @Override public void onSessionDestroyed() {
+            controller.unregisterCallback(this);
+            sessions.remove(this);
+            if (controller != cur) return;
             setCur(null);
             start();
         }
-    };
+    }
 
     public static Media get(Context c) {
         if (instance == null) instance = new Media(c.getApplicationContext());
@@ -75,7 +107,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     }
 
     public static boolean allowed(Context c) {
-        String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+        String s = Settings.Secure.getString(c.getContentResolver(), ACCESS);
         if (s == null) return false;
         ComponentName cn = new ComponentName(c, NotifListener.class);
         return s.contains(cn.flattenToString()) || s.contains(cn.flattenToShortString());
@@ -89,14 +121,21 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
         listeners.remove(l);
     }
 
-    /** Start watching the sessions (safe to call repeatedly, for example on every onResume). */
+    /**
+     * Start watching the sessions (safe to call repeatedly, for example on every onResume), or stop when notification
+     * access is gone: Android then drops the listener by itself, and one must be added again once access is back.
+     */
     public void start() {
-        if (!allowed(ctx)) {
-            setCur(null);
-            return;
-        }
         MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
         if (msm == null) return;
+        if (!following) {
+            following = true;
+            ctx.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(ACCESS), false, access);
+        }
+        if (!allowed(ctx)) {
+            stop(msm);
+            return;
+        }
         try {
             if (!watching) {
                 msm.addOnActiveSessionsChangedListener(this, listener, main);
@@ -104,47 +143,59 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
             }
             onActiveSessionsChanged(msm.getActiveSessions(listener));
         } catch (SecurityException e) {
-            watching = false;
-            setCur(null);
+            stop(msm);
         }
+    }
+
+    private void stop(MediaSessionManager msm) {
+        msm.removeOnActiveSessionsChangedListener(this);
+        watching = false;
+        onActiveSessionsChanged(null);
     }
 
     @Override public void onActiveSessionsChanged(List<MediaController> list) {
-        MediaController pick = null;
-        if (list != null) {
-            for (MediaController m : list) {
-                if (isPlaying(m)) {
-                    pick = m;
-                    break;
-                }
-            }
-            if (pick == null && cur != null) {
-                for (MediaController m : list) {
-                    if (m.getSessionToken().equals(cur.getSessionToken())) {
-                        pick = m;
-                        break;
-                    }
-                }
-            }
-            if (pick == null && !list.isEmpty()) pick = list.get(0);
+        List<MediaController> now = list != null ? list : new ArrayList<>();
+        for (Session s : new ArrayList<>(sessions)) {
+            if (find(now, s.controller) != null) continue;
+            s.controller.unregisterCallback(s);
+            sessions.remove(s);
         }
+        MediaController pick = null;
+        for (MediaController m : now) {
+            boolean listed = false;
+            for (Session s : sessions) listed |= same(s.controller, m);
+            if (!listed) {
+                Session s = new Session(m);
+                sessions.add(s);
+                m.registerCallback(s, main);
+            }
+            if (pick == null && isPlaying(m)) pick = m;
+        }
+        if (pick == null && cur != null) pick = find(now, cur);
+        if (pick == null && !now.isEmpty()) pick = now.get(0);
         setCur(pick);
     }
 
+    private static boolean same(MediaController a, MediaController b) {
+        return a.getSessionToken().equals(b.getSessionToken());
+    }
+
+    /** The one of {@code list} for the same session as {@code m}, or null. */
+    private static MediaController find(List<MediaController> list, MediaController m) {
+        for (MediaController c : list) if (same(c, m)) return c;
+        return null;
+    }
+
+    /** Show the session of {@code m}, which is one of {@link #sessions}, or none. */
     private void setCur(MediaController m) {
-        if (cur != null && m != null && cur.getSessionToken().equals(m.getSessionToken())) {
-            refreshCache();
-            changed();
-            return;
+        MediaController next = null;
+        if (m != null) for (Session s : sessions) if (same(s.controller, m)) next = s.controller;
+        if (next != cur) {
+            cur = next;
+            cachedMeta = null;
+            cachedState = null;
         }
-        if (cur != null) cur.unregisterCallback(cb);
-        cur = m;
-        cachedMeta = null;
-        cachedState = null;
-        if (cur != null) {
-            cur.registerCallback(cb, main);
-            refreshCache();
-        }
+        refreshCache();
         changed();
     }
 
@@ -216,7 +267,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
         if (m == null) return null;
         for (String k : keys) {
             CharSequence v = m.getText(k);
-            if (!TextUtils.isEmpty(v)) return v.toString();
+            if (NotifText.shown(v)) return v.toString();
         }
         return null;
     }

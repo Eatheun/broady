@@ -21,9 +21,9 @@ import io.github.eatheun.broady.core.NotifText;
  */
 public final class NotifListener extends NotificationListenerService {
     static final String[] NAV_PKGS = {"com.google.android.apps.maps", "com.waze", "com.sygic.aura", "net.osmand"};
-    // The one bitmap a drawn (non-bitmap) large icon is drawn into, reused for every post instead
-    // of allocating a fresh 128x128 bitmap each time.
-    private Bitmap iconReuse;
+    // The two bitmaps a drawn (non-bitmap) large icon is drawn into, reused for every post instead of allocating a
+    // fresh 128x128 bitmap each time: the one held in Nav, and the one the next post is drawn into to compare.
+    private Bitmap iconHeld, iconNext;
     // The key of the notification the held instruction came from, or null when none is held.
     private String currentKey;
 
@@ -43,8 +43,10 @@ public final class NotifListener extends NotificationListenerService {
         // another notification posts, or the held one no longer carries an instruction.
         if (!isNav(sbn.getPackageName())) return;
         String[] text = instruction(sbn);
+        // Another notice that is no instruction, such as a download that posts its progress, changes nothing.
+        if (text == null && !sbn.getKey().equals(currentKey)) return;
         if (text != null && (currentKey == null || sbn.getKey().equals(currentKey))) hold(sbn, text);
-        else if (currentKey != null) scan();
+        else scan();
     }
 
     @Override public void onNotificationRemoved(StatusBarNotification sbn) {
@@ -81,8 +83,17 @@ public final class NotifListener extends NotificationListenerService {
     private void hold(StatusBarNotification sbn, String[] text) {
         Notification n = sbn.getNotification();
         currentKey = sbn.getKey();
-        if (Nav.unchanged(text[0], text[1], text[2])) Nav.open = n.contentIntent;
-        else Nav.set(text[0], text[1], text[2], largeIcon(n), n.contentIntent);
+        // The icon too: an app may change only the arrow.
+        Bitmap icon = largeIcon(n);
+        if (Nav.unchanged(text[0], text[1], text[2], icon)) {
+            Nav.open = n.contentIntent;
+            return;
+        }
+        Nav.set(text[0], text[1], text[2], icon, n.contentIntent);
+        if (icon != null && icon == iconNext) {
+            iconNext = iconHeld;
+            iconHeld = icon;
+        }
     }
 
     private void clear() {
@@ -100,6 +111,9 @@ public final class NotifListener extends NotificationListenerService {
         String title = str(e.getCharSequence(Notification.EXTRA_TITLE));
         String text = str(e.getCharSequence(Notification.EXTRA_TEXT));
         if (title == null && text == null) return null;
+        boolean bar = e.getInt(Notification.EXTRA_PROGRESS_MAX) > 0
+                || e.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE);
+        if (!NotifText.isTurn(n.category, bar, title, text)) return null;
         // The distance ("300 m") is shown large and the instruction below it, whatever order the app sends them in.
         if (text != null && NotifText.isDistance(text) && (title == null || !NotifText.isDistance(title))) {
             String t = title;
@@ -120,11 +134,11 @@ public final class NotifListener extends NotificationListenerService {
                 Drawable d = ic.loadDrawable(this);
                 if (d instanceof BitmapDrawable) return ((BitmapDrawable) d).getBitmap();
                 if (d != null) {
-                    if (iconReuse == null) iconReuse = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
-                    else iconReuse.eraseColor(0);
+                    if (iconNext == null) iconNext = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+                    else iconNext.eraseColor(0);
                     d.setBounds(0, 0, 128, 128);
-                    d.draw(new Canvas(iconReuse));
-                    return iconReuse;
+                    d.draw(new Canvas(iconNext));
+                    return iconNext;
                 }
             }
             Object o = n.extras.get(Notification.EXTRA_LARGE_ICON);
