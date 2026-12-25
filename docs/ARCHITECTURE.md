@@ -368,11 +368,10 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   3 redirects, and the time in all with the redirects: 15 s for a tile, 20 s for the weather. A tile that
   failed may be asked for again once 30 s have passed, the next time the map draws; with a source on the
   internet, also at once when a network comes up or first gains internet: a network callback clears the
-  failed marks and the map
-  draws once to ask for them. A one-off failure on a network that already has internet waits for the
-  map's next draw. Nothing times a retry, so a parked car draws no other map frames. `TilesCache`
-  holds the queue, the ages and the retry delay as pure rules. The disk cache of the builds before
-  tile sources, `cacheDir/tiles`, is deleted at start.
+  failed marks and the map draws once to ask for them. A one-off failure on a network that already has
+  internet waits for the map's next draw. Nothing times a retry, so a parked car draws no other map
+  frames. `TilesCache` holds the queue, the ages and the retry delay as pure rules. The disk cache of the
+  builds before tile sources, `cacheDir/tiles`, is deleted at start.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The shell
   and the clock card ask for it (`ClockCard.askWeather`) only while on screen: as they come up, with
