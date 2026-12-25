@@ -12,9 +12,9 @@
 #                     Report-only: timing on GitHub's runners is too noisy for a budget
 #     views           Broady's views with the first page open, and after a swipe to the second.
 #                     The second page's cells must appear only then, so an open that builds
-#                     hidden pages fails. Counted again when Android had Broady reload its app
-#                     list in between, which rebuilds the grid. Both counts are checked against
-#                     their budgets in ci/perf-budgets
+#                     hidden pages fails. Counted again when the app list changed in between,
+#                     which rebuilds the grid. Both counts are checked against their budgets in
+#                     ci/perf-budgets
 #     recent first    an app opened from the drawer must have the first cell on the next visit,
 #                     with the A to Z part following it on the same row
 #     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
@@ -224,9 +224,9 @@ in_window() { # in_window <out file>
     sed -nE 's/^ *([[:alnum:]_.$]+\{[0-9a-f]+) [VIG][F.].*/\1/p' "$OUT/$1" | LC_ALL=C sort -u | grep . ||
         fail "no views in Broady's window"
 }
-# When an app is installed or changed, Broady loads its app list again and only the page in view gets cells. The
-# emulator's own apps change for a while after boot. Such a reload between the counts takes the first page's cells
-# away, so the counts are compared only when every view from before the first is still there after the second.
+# When an app that is installed or updated changes the app list, the grid is rebuilt and only the page in view gets
+# cells. The emulator's own apps change for a while after boot. Such a change between the counts takes the first page's
+# cells away, so the counts are compared only when every view from before the first is still there after the second.
 log "views with one page, then two"
 same=
 for _ in $(seq 1 5); do
