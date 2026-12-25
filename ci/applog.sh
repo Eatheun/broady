@@ -57,7 +57,9 @@ keep_on_exit() { # keep_on_exit <exit status>
     if [ "$1" -eq 0 ]; then keep_if_restarted; return 0; fi
     timeout 30 adb exec-out screencap -p > "$OUT/failed.png" 2>/dev/null || rm -f "$OUT/failed.png"
     # A reboot takes root away.
-    timeout 30 adb root >/dev/null 2>&1 || true
+    if [ "$(timeout 30 adb shell getprop ro.kernel.qemu 2>/dev/null | tr -d '\r')" = 1 ]; then
+        timeout 30 adb root >/dev/null 2>&1 || true
+    fi
     timeout 30 adb wait-for-device >/dev/null 2>&1 || true
     keep_android failed
 }
@@ -96,10 +98,11 @@ crashed() {
 # the whole run. A crash of Broady is never repeated: it fails the run.
 START_RETRIES=2
 start_app() { # start_app <command...>
+    local status
     while :; do
         "$@"
-        if AM_SAID=$(adb shell am start -W -n "$ACT" 2>&1 | tr -d '\r'); then return 0; fi
-        ! went_down 1 "$AM_SAID" || keep_down
+        if AM_SAID=$(adb shell am start -W -n "$ACT" 2>&1 | tr -d '\r'); then return 0; else status=$?; fi
+        ! went_down "$status" "$AM_SAID" || keep_down
         adb wait-for-device
         ! crashed || fail "Broady crashed at a start"
         [ "$START_RETRIES" -gt 0 ] || fail "am start -W failed, with no start left to repeat: $AM_SAID"

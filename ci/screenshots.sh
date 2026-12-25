@@ -1365,6 +1365,8 @@ done
 [ "$(retry adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || fail "the emulator did not boot again"
 after=$(boot_id)
 [ "$after" != "$before" ] || fail "the emulator did not boot again: the boot id is the same"
+retry adb root >/dev/null || true
+adb wait-for-device
 # The log is a new one, without the mark: all of it is read. The system server's starts are counted anew too.
 LOG_MARK=
 STARTS=$(android_starts)
