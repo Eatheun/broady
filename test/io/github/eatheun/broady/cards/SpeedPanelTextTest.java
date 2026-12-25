@@ -146,7 +146,7 @@ public class SpeedPanelTextTest {
     }
 
     @Test public void aTurnIsHeldBackAtTheLargeSizeOnlyAsFarAsNeeded() {
-        TurnBox b = new TurnBox(300, 170);
+        TurnBox b = new TurnBox(320, 147);
         assertEquals("a distance", TEXT * LARGE, TextFit.size(TEXT, LARGE, s -> onLines("300 m", s, b.bigW, b.arrow)), 0);
         float size = TextFit.size(TEXT, LARGE, s -> onLines(TURN, s, b.textW, b.textH));
         assertTrue("held back to " + size, size > TEXT && size < TEXT * LARGE);

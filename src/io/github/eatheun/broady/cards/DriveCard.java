@@ -33,6 +33,8 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     private final FrameLayout navPanel;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean visible;
+    /** The trip text measured last, as the navigation app sent it, and what of it fits. */
+    private String tripOf, tripFits;
 
     /** GPS fixes can stop arriving (a tunnel, basement parking): show the speed as unknown without waiting for a new one. */
     private final Runnable stale = new Runnable() {
@@ -94,8 +96,11 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         map.carAt(Nav.active ? car : null);
         if (Nav.active) {
             turn.showTurn();
-            foot = trip ? NotifText.trip(Nav.footer, t -> Ui.fits(footText, t, TurnBox.DRIVING, footW, TurnBox.TRIP_H))
-                    : c.getString(R.string.nav_active_short);
+            if (trip && !Nav.footer.equals(tripOf)) {
+                tripOf = Nav.footer;
+                tripFits = NotifText.trip(tripOf, t -> Ui.fits(footText, t, TurnBox.DRIVING, footW, TurnBox.TRIP_H));
+            }
+            foot = trip ? tripFits : c.getString(R.string.nav_active_short);
             spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, c.getString(R.string.nav_active_footer));
         } else {
             boolean allowed = Media.allowed(c);

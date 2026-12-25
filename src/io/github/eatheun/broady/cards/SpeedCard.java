@@ -30,6 +30,8 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     private final float placeW, hintW, tripH;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean visible;
+    /** The trip text shown last, as the navigation app sent it: a new distance to the turn leaves it as it is. */
+    private String tripOf;
 
     /** GPS fixes can stop arriving (a tunnel, basement parking): show the speed as unknown without waiting for a new one. */
     private final Runnable stale = new Runnable() {
@@ -88,10 +90,12 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
         pin.setVisibility(on ? GONE : VISIBLE);
         place.setVisibility(on ? GONE : VISIBLE);
         hint.setVisibility(on ? GONE : VISIBLE);
-        if (on) {
+        if (on && !Nav.footer.equals(tripOf)) {
+            tripOf = Nav.footer;
             Ui.textIn(trip, NotifText.tripLines(Nav.footer, t -> Ui.fits(trip, t, TurnBox.DRIVING, hintW, tripH)),
-                    TurnBox.DRIVING, hintW, tripH);
-        } else {
+                    TurnBox.DRIVING, hintW, tripH, true);
+        }
+        if (!on) {
             Ui.textIn(place, c.getString(Nav.active ? R.string.nav_active_short : allowed ? R.string.nav_off_short
                     : R.string.nav_need_notif_short), TurnBox.OTHER, placeW, Ui.boxH(place));
             Ui.textIn(hint, c.getString(R.string.nav_hint), TurnBox.OTHER, hintW, 48);

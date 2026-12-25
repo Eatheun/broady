@@ -369,14 +369,19 @@ public final class Ui {
 
     /**
      * Show a text of the given size wrapped onto as many lines as fit in a box w by h; a larger text size is held back
-     * as far as needed for all of it to fit, and for lines of its own to stay whole. A text that does not fit even at
+     * as far as needed for all of it to fit. A text that does not fit even at
      * the normal size ends in an ellipsis, on the last line that is whole: a script with taller letters gets fewer.
      * For a text already placed, h is the room in the box it really has: {@link #boxH}.
      */
     public static void textIn(TextView t, String text, float size, float w, float h) {
+        textIn(t, text, size, w, h, false);
+    }
+
+    /** The same; with {@code whole}, a larger text size is held back too where it would break a line that was whole. */
+    public static void textIn(TextView t, String text, float size, float w, float h, boolean whole) {
         if (shows(t, text, size, w, h)) return;
         int room = Env.px(h);
-        int own = text.indexOf('\n') < 0 ? Integer.MAX_VALUE : wrap(t, text, pxf(size), w).getLineCount();
+        int own = whole ? wrap(t, text, pxf(size), w).getLineCount() : Integer.MAX_VALUE;
         float px = TextFit.size(pxf(size), fontScale, s -> {
             StaticLayout l = wrap(t, text, s, w);
             return l.getHeight() <= room && l.getLineCount() <= own;

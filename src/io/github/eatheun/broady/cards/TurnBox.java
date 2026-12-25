@@ -11,9 +11,9 @@ final class TurnBox {
     static final float DRIVING = 32, OTHER = 24;
     private static final float TWO_DRIVING = 76, TWO_OTHER = 57;
     /** The start of the arrow, the gap after it, and the least and the most room it gets. */
-    private static final float X = 14, GAP = 10, LEAST = 42, MOST = 66;
+    private static final float X = 14, GAP = 10, LEAST = 42, MOST = 56;
     /** Where the drive card's box starts on its map, and its largest size. */
-    static final float AT = 12, W = 300, H = 162;
+    static final float AT = 12, W = 300, H = 170;
     /** The drive card's trip line: its height, and how far its top is from the foot of the map. */
     static final float TRIP_H = 48, TRIP_UP = TRIP_H + 12;
     /** The room the car and the circle around it need on the map. */
@@ -31,7 +31,7 @@ final class TurnBox {
     TurnBox(float w, float h) {
         size = h >= LEAST + TWO_DRIVING ? DRIVING : OTHER;
         float two = size == DRIVING ? TWO_DRIVING : TWO_OTHER, spare = h - LEAST - two;
-        y = Math.max(0, Math.min(10, spare / 2));
+        y = Math.max(0, Math.min(8, spare / 2));
         arrow = Math.min(MOST, h - two - 2 * y);
         bigX = X + arrow + GAP;
         bigW = w - bigX - X;
