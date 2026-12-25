@@ -2,8 +2,9 @@ package io.github.eatheun.broady.core;
 
 /**
  * The map's rules, pure with no Android so they are tested without a device: where the car is drawn, where a position
- * falls on the map, when it has moved far enough to draw again, how many tiles to keep in memory, when a fix is worth saving for the next start, and the
- * muted colours tiles are drawn in. {@code LiveMap} draws the map, and {@link Loc} saves the fix.
+ * falls on the map, when it has moved far enough to draw again, how many tiles to keep in memory, when a fix is worth
+ * saving for the next start, and the muted colours tiles are drawn in. {@code LiveMap} draws the map, and {@link Loc}
+ * saves the fix.
  */
 public final class MapRules {
     /** The car position in the box (a fraction of width/height, from the start edge): slightly low and away from the instruction box. */
