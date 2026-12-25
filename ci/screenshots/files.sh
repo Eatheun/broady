@@ -11,6 +11,30 @@ check_alive
 on_screen nav_hint || fail "Home does not show the speed panel the layout file names"
 ! on_screen shortcuts_title || fail "Home did not follow the layout file: the shortcuts are still there"
 
+# While shared storage is gone the screen cannot be read, as the view dump goes there: the log tells instead.
+log "a theme switch while shared storage is gone keeps the layout file"
+apply_prefs lang=en theme=auto
+retry adb shell cmd uimode night no >/dev/null
+open_app
+mark_log
+retry adb shell sm unmount emulated >/dev/null || fail "could not unmount shared storage"
+sleep 3
+retry adb shell cmd uimode night yes >/dev/null
+sleep 6
+screencap "$SHOTS/storage-gone.png"
+logged "auto theme: dark" || fail "the theme did not switch while shared storage was gone"
+swapped=
+! logged "from the built-in" || swapped=1
+retry adb shell sm mount emulated >/dev/null || fail "could not mount shared storage"
+sleep 10
+screencap "$SHOTS/storage-back.png"
+[ -z "$swapped" ] || fail "the built-in layout took the place of the layout file while shared storage was gone"
+check_alive
+logged "units, from layout.json" || fail "the files were not read again once shared storage was back"
+on_screen nav_hint || fail "Home does not show the speed panel once shared storage is back"
+! on_screen shortcuts_title || fail "Home lost the layout file when shared storage was gone"
+retry adb shell cmd uimode night no >/dev/null
+
 log "a layout in the layouts folder, picked in Settings"
 clear_look
 apply_prefs lang=en
@@ -209,6 +233,30 @@ check_alive
 logged "card sys approved without system commands" ||
     fail "Not now on the system command warning did not approve the card without them"
 
+# What the Home key sends to the home screen that is in front already. It closes a prompt without an answer, so the card
+# must say it was not allowed, also when only the system command warning was left.
+log "custom cards: the Home key closes a prompt, which allows nothing"
+home_key() {
+    retry adb shell am start -n "$ACT" -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null ||
+        fail "could not press Home"
+    sleep 3
+}
+apply_prefs lang=en advanced=true
+mark_log
+open_app
+on_screen card_approve_title || fail "the card did not ask"
+home_key
+screencap "$SHOTS/home-key-approval.png"
+on_screen card_denied || fail "the Home key did not close the card's prompt, or left no note on the card"
+tap_key card_denied --exact
+sleep 2
+tap_key card_approve_button --exact
+sleep 2
+on_screen card_sys_warn_title || fail "system commands were not asked about separately"
+home_key
+on_screen card_denied || fail "the Home key did not close the system command warning, or left no note on the card"
+! logged "card sys approved" || fail "the Home key on a prompt approved the card"
+
 # The web view lives only while the card is on screen: Home shown and Broady in front. Choosing
 # a theme in Settings rebuilds Settings and drops Home behind it, and that must not start the card
 # either.
@@ -313,6 +361,19 @@ tap_key card_approve_button --exact
 sleep 4
 card_shot custom-card-file-saved
 
+# A second activity takes over in the same process, and the first one goes only after that.
+was=$(pid_now)
+retry adb shell am start --activity-clear-task -n "$ACT" >/dev/null || fail "could not start Broady with its task cleared"
+sleep 12
+[ "$(pid_now)" = "$was" ] || fail "Broady is in another process after a start with its task cleared"
+mark_log
+cat "$TMP/style.css" - > "$TMP/style2.css" <<<'#card { border: 12px solid blue; }'
+retry adb push "$TMP/style2.css" "$CARDS/hello/style.css" >/dev/null || fail "could not save the card's style"
+sleep 6
+one_home "a card's file was saved, with a second activity"
+tap_key card_approve_button --exact
+sleep 4
+
 open_settings
 tap_key theme_dark --exact
 check_pref theme dark
@@ -325,8 +386,17 @@ one_home "Home was dropped and opened again"
 logged "card hello web view made" || fail "the card did not come back after Home was dropped"
 card_shot custom-card-home-dropped
 
+log "a language change closes an open list"
+tap_key nav_apps --exact
+sleep 4
+tap_key apps_manage --exact
+sleep 2
+on_screen sort_most_used || fail "the Manage list did not open"
 STRINGS=$EN
 unit_language en-US en_US
+sleep 4
+screencap "$SHOTS/list-language.png"
+on_screen tab_nav || fail "an open list stayed up in the old language"
 retry adb shell settings delete global hidden_api_policy >/dev/null
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en theme=dark advanced=true

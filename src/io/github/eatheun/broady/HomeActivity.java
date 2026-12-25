@@ -18,6 +18,7 @@ import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -41,6 +42,7 @@ import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.core.Tiles;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
@@ -74,7 +76,7 @@ import io.github.eatheun.broady.units.Units;
  *
  * <p>Nothing is kept that only showing needs while Broady is hidden: see {@link #letGo}.
  */
-public final class HomeActivity extends Activity implements Shell.Nav {
+public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.Owner {
     private static final String TAG = "Broady";
     static final int REQ_LOC = 1;
     /** The gap between the content and the screen edge away from a start shell, or on both sides of the others. */
@@ -106,6 +108,12 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     private boolean right, atEnd;
     /** What Settings shows: its rows, or its Permissions or Layout page ({@link SettingsScreen}). */
     int page = SettingsScreen.ROWS;
+    /** Where the rows of Settings were scrolled to when a page of it was opened, in design units. */
+    private float rowsAt;
+    /** The dialogs open over this window, and the taps it ignores. */
+    private final Dialogs dialogs = new Dialogs();
+    /** What a changed custom card file does: Home is built again, so the new version is checked and shown. */
+    private final Runnable hotReload = this::rebuildHome;
     /** Home, if there is one, is out of date: it is built again before it is next shown. */
     private boolean homeDirty;
     /** The whole stage is out of date, Home with it: it is laid out again before anything else is shown. */
@@ -187,9 +195,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
                 super.onSizeChanged(w, h, ow, oh);
                 // Fallback only: Home is normally built at the window's size once the start files are loaded. This
                 // catches a window that had no size yet then, and a later size change.
-                if (w > 0 && h > 0) post(() -> {
-                    if (!fits()) build(screen, null);
-                });
+                if (w > 0 && h > 0) post(() -> refit());
             }
         };
         setContentView(root);
@@ -260,8 +266,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      */
     private void loaded(Map<String, CardStore.Loaded> cards) {
         ready = true;
-        // A custom card file changed: rebuild Home so the new version is checked and shown.
-        CustomCards.hotReload = this::rebuildHome;
+        CustomCards.hotReload = hotReload;
         applyLocale();
         Ui.loadDisplay(this);
         // The theme and the Home layout come from files the user may have replaced, read again only when the day or
@@ -283,7 +288,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
             unregisterReceiver(tick);
             Loc.get(this).remove(firstFix);
         }
-        CustomCards.hotReload = null;
+        // Another activity may have taken over already, with a hot reload of its own.
+        if (CustomCards.hotReload == hotReload) CustomCards.hotReload = null;
         homeCards.end();
         super.onDestroy();
     }
@@ -330,6 +336,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         super.onConfigurationChanged(c);
         if (!ready) return;
         syncLocale();
+        // The density can change with no change of size, or after it.
+        refit();
         applyThemeIfAuto();
     }
 
@@ -358,7 +366,8 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /**
      * Off the main thread, check the custom cards Home's layout names, when Home is up or waited for, having first read
-     * the user's files again for a theme switch, {@code look}. Then Home is shown with them, or the theme switched. When
+     * the user's files again for a theme switch, {@code look}. While shared storage is gone the files read before are
+     * kept, and all of it is read again once it is back. Then Home is shown with them, or the theme switched. When
      * {@code mark} is no longer the newest they are dropped: only the theme is still switched, and Home checks them again.
      */
     private void checkCards(final int mark, final boolean look) {
@@ -367,13 +376,15 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         final boolean forHome = screen == Shell.HOME || homeCards.waiting;
         final float s = scale();
         new Thread(() -> {
-            if (look) Look.preload(app);
+            boolean there = CustomCards.storageMounted();
+            if (look && there) Look.preload(app);
             Map<String, CardStore.Loaded> cards = HomeScreen.check(app, forHome ? Look.layout(app, w, h, s) : null);
             runOnUiThread(() -> {
                 boolean newest = mark == homeCards.mark;
                 if (look) themeLoaded(newest ? cards : null);
                 else if (newest) showHome(cards);
             });
+            if (!there) storage.again();
         }, "look").start();
     }
 
@@ -492,6 +503,11 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         return stage != null && !stale && builtW == windowW() && builtH == windowH() && Env.s == scale();
     }
 
+    /** Build what is up again when it no longer fits the window: its size or its density changed. */
+    private void refit() {
+        if (!fits()) build(screen, null);
+    }
+
     /**
      * Lay the stage out again and show screen {@code s} on it, building only that: once at start, again only if the
      * size or scale changes, or when a setting changes how the views are built. The other screens are built on first
@@ -509,9 +525,14 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         if (homeCards.waiting) showHome(null);
     }
 
-    /** A new, empty stage for the window as it is now; Settings keeps its scroll position when it stays up. */
+    /**
+     * A new, empty stage for the window as it is now. What stays up keeps its place: Settings its scroll position, and
+     * All Apps its tab, page and search text. An open dialog closes, as it is in the look and language of the old one.
+     */
     private void layStage(int s) {
         float scrolled = stage != null && screen == Shell.SETTINGS && settings != null ? settings.position() : 0;
+        AppsScreen visited = s == Shell.APPS && apps != null && apps.visited() ? apps : null;
+        dialogs.close();
         builtW = windowW();
         builtH = windowH();
         stale = false;
@@ -527,6 +548,10 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         stage = Ui.stage(root);
         placeShell();
         if (s == Shell.SETTINGS) ensureSettings(scrolled);
+        if (visited != null) {
+            ensureApps();
+            apps.resume(visited);
+        }
         if (setupUp) showSetup();
     }
 
@@ -747,8 +772,10 @@ public final class HomeActivity extends Activity implements Shell.Nav {
      * show the choice.
      */
     void changeSpeed(boolean show, boolean kmh) {
+        boolean same = show == Ui.showSpeed(this) && (!show || kmh == Ui.speedKmh(this));
         Ui.setShowSpeed(this, show);
         if (show) Ui.setSpeedUnitKmh(this, kmh);
+        if (same) return;
         refreshSettings();
         rebuildHome();
     }
@@ -773,10 +800,14 @@ public final class HomeActivity extends Activity implements Shell.Nav {
         rebuildHome();
     }
 
-    /** Settings goes to one of its pages, or back to its rows. */
+    /** Settings goes to one of its pages, or back to its rows, where they were left. */
     void showPage(int p) {
+        if (page == SettingsScreen.ROWS) rowsAt = settings.position();
         page = p;
-        rebuildSettings();
+        dropSettings();
+        ensureSettings(p == SettingsScreen.ROWS ? rowsAt : 0);
+        show(screen);
+        dialogs.pause();
     }
 
     /** The layout Home uses in the window as it is now, or null when none loads. */
@@ -810,6 +841,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /** The text size choice from Settings. */
     void changeTextSize(String size) {
+        if (size.equals(Ui.textSizePref(this))) return;
         Ui.setTextScale(this, size);
         Ui.fontScale = Ui.textScale(this);
         rebuild();
@@ -817,6 +849,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /** The reduced motion choice from Settings. */
     void changeMotion(boolean on) {
+        if (on == Ui.reducedMotion(this)) return;
         Ui.setReducedMotion(this, on);
         Ui.reduceMotion = on;
         rebuild();
@@ -824,6 +857,7 @@ public final class HomeActivity extends Activity implements Shell.Nav {
 
     /** The high-contrast choice from Settings: recompute the theme colours and rebuild what is shown. */
     void changeContrast(boolean on) {
+        if (on == Ui.highContrast(this)) return;
         Ui.setHighContrast(this, on);
         Ui.contrast = on;
         Ui.theme(Look.theme(this), Ui.wantDark(this));
@@ -962,7 +996,17 @@ public final class HomeActivity extends Activity implements Shell.Nav {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         // The HOME button pressed while the launcher is already in front: go back to the Home screen.
-        if (Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_HOME)) go(Shell.HOME);
+        if (!Intent.ACTION_MAIN.equals(i.getAction()) || !i.hasCategory(Intent.CATEGORY_HOME)) return;
+        dialogs.close();
+        go(Shell.HOME);
+    }
+
+    @Override public Dialogs dialogs() {
+        return dialogs;
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        return dialogs.ignores(e) || super.dispatchTouchEvent(e);
     }
 
     @Override public void onBackPressed() {

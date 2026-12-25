@@ -79,6 +79,16 @@ public final class AppGrid extends FrameLayout {
         pageListener = l;
     }
 
+    /** The page in view, from 0. */
+    public int page() {
+        return page;
+    }
+
+    /** Show this page, or the last one there is, when apps next go on without going back to the first. */
+    public void startAt(int p) {
+        page = p;
+    }
+
     /** Let go of the apps and their cells when the app list changes: an update can change icons and labels. */
     public void clearCache() {
         strip.removeAllViews();

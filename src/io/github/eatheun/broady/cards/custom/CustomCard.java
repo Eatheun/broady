@@ -2,6 +2,7 @@ package io.github.eatheun.broady.cards.custom;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -29,6 +30,7 @@ import java.util.Map;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -151,7 +153,7 @@ public final class CustomCard extends FrameLayout {
         String message = CardPermissions.approvalText(loaded.card, this::permissionName,
                 activity.getString(R.string.card_approve_needs), activity.getString(R.string.card_approve_internet),
                 activity.getString(R.string.card_approve_data_warning));
-        dialog = new AlertDialog.Builder(activity, Ui.DIALOG)
+        dialog = Dialogs.show(activity, new AlertDialog.Builder(activity, Ui.DIALOG)
                 .setTitle(R.string.card_approve_title)
                 .setMessage(message)
                 .setNegativeButton(R.string.card_deny_button, (d, w) -> denied())
@@ -159,8 +161,8 @@ public final class CustomCard extends FrameLayout {
                     if (CardPermissions.wantsSystemCommands(loaded.card.permissions)) askSystemApproval();
                     else approve(false);
                 })
-                .setOnCancelListener(d -> denied())
-                .show();
+                .setOnDismissListener(this::closed)
+                .create());
     }
 
     /**
@@ -168,13 +170,19 @@ public final class CustomCard extends FrameLayout {
      * card without them: its other permissions still work, and every system command is denied.
      */
     private void askSystemApproval() {
-        dialog = new AlertDialog.Builder(activity, Ui.DIALOG)
+        dialog = Dialogs.show(activity, new AlertDialog.Builder(activity, Ui.DIALOG)
                 .setTitle(R.string.card_sys_warn_title)
                 .setMessage(R.string.card_sys_warn_message)
                 .setNegativeButton(R.string.card_deny_button, (d, w) -> approve(false))
                 .setPositiveButton(R.string.card_sys_allow, (d, w) -> approve(true))
                 .setOnCancelListener(d -> approve(false))
-                .show();
+                .setOnDismissListener(this::closed)
+                .create());
+    }
+
+    /** A prompt closed: with no answer while the card is still up, as the Home key closes it, that is "Not now". */
+    private void closed(DialogInterface d) {
+        if (d == dialog) denied();
     }
 
     private void approve(boolean systemCommands) {

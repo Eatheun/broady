@@ -15,8 +15,8 @@ public class StorageWaitTest {
 
     /** A unit with a clock of its own, which only the wait moves on, and a log of what was read. */
     private static class Unit extends StorageWait {
-        final int mounts, ends;
-        int now, looks;
+        final int ends;
+        int mounts, now, looks;
         /** How long building Home takes the first time. */
         int reading;
         final List<String> did = new ArrayList<>();
@@ -102,5 +102,38 @@ public class StorageWaitTest {
         Unit u = run(20_000, 10_000);
         assertEquals(Arrays.asList("first"), u.did);
         within("the looking ended", 10_000, 11_500, u.now);
+    }
+
+    @Test public void storageGoneLaterTheFilesAreReadOnceMoreWhenItIsBack() {
+        Unit u = run(0, NEVER);
+        u.mounts = 18_000;
+        u.again();
+        assertEquals(Arrays.asList("first", "again"), u.did);
+        within("read again", 18_000, 19_500, u.at.get(1));
+    }
+
+    @Test public void storageBackBeforeTheFirstLookIsStillReadAgain() {
+        Unit u = run(0, NEVER);
+        u.again();
+        assertEquals(Arrays.asList("first", "again"), u.did);
+    }
+
+    @Test public void askedAgainWhileItLooksItDoesNotLookTwice() {
+        Unit u = new Unit(20_000, NEVER) {
+            @Override void pause(int ms) {
+                super.pause(ms);
+                again();
+            }
+        };
+        u.run();
+        assertEquals(Arrays.asList("first", "again"), u.did);
+    }
+
+    @Test public void storageGoneLaterAnActivityGoneReadsNothingMore() {
+        Unit u = new Unit(0, 10_000);
+        u.run();
+        u.mounts = 20_000;
+        u.again();
+        assertEquals(Arrays.asList("first"), u.did);
     }
 }

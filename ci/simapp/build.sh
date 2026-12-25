@@ -11,7 +11,7 @@
 # exercises the navigation path. The simulator itself is one media
 # session with large album art and a navigation notification a second,
 # a receiver that changes the emulator's language, one that takes one step
-# of a player or a navigation app at a time, and a small window.
+# of a player or a navigation app at a time, a small window, and a double tap.
 set -euo pipefail
 cd "$(dirname "$0")"
 

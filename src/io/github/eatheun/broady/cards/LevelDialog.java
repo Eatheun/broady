@@ -22,6 +22,7 @@ import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -38,8 +39,7 @@ public final class LevelDialog extends Dialog {
 
     /** Show the dialog for volume, or for brightness when volume is false, moving the level {@code src}. */
     public static LevelDialog show(Activity a, boolean volume, SliderCard.Source src) {
-        LevelDialog d = new LevelDialog(a, volume, src);
-        d.show();
+        LevelDialog d = Dialogs.show(a, new LevelDialog(a, volume, src));
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(null);

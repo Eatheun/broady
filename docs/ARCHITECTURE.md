@@ -75,14 +75,16 @@ unit tells when. So `StorageWait` looks, off the main thread, whether it is moun
 it is, as at every start but the one at boot, they are read at once. When it is not, it looks again every 100 ms, and Home
 waits for at most 3 s; then Home is built without those files, and it looks on once a second, until the activity goes.
 When the storage comes, the files are read once more and what is shown is built again from them, as when custom files are
-switched on in Settings. An update that would set where the Advanced switch starts by the card folders leaves it unset
+switched on in Settings. Storage that goes later is waited for the same way when a theme switch or a custom card's check
+finds it gone; until it is back the files read before are kept. An update that would set where the Advanced switch starts by the card folders leaves it unset
 until they can be seen.
 
 Nothing is updated in place but the choices and statuses Settings shows: a change builds again only what it touches. When the screen size, the
 theme, the picked layout, the language, the text size, high contrast, reduced motion, the custom files switch or the
 unit's own locale changes, the stage is rebuilt from scratch with only the screen that is up, and the
-others are built on their next visit. A change of Android's display size that leaves the window's pixels as they
-were does the same the next time a screen is opened or Home is built. Showing or hiding the speedometer,
+others are built on their next visit. So it is for a change of Android's display size, also one that leaves the window's
+pixels as they were. Settings keeps its scroll position through that, and All Apps its tab, page and search text; an open
+dialog closes. Showing or hiding the speedometer,
 changing the speed unit and saving a custom card's file rebuild only Home, now if it is up or else on its
 next visit, and a speedometer choice also refreshes the buttons in Settings; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
 is on the start edge. The Advanced and Arcade switches rebuild the same; opening or
@@ -550,9 +552,11 @@ break and needs no device:
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `UnlockWait` - that a start with the user unlocked goes on at once and listens for nothing, that one before the unlock
   goes on once and only after it, also when the unlock comes as it starts to listen, and never once its activity is gone.
+- `TouchPause` - that the second tap of a double tap is ignored after something new came up, and any touch under an open
+  dialog, while a touch that began before is taken to its end.
 - `StorageWait` - that with shared storage mounted the user's files are read at once, after one look; that Home waits for
   a late mount and is built once; that after the limit it is built without them and they are read once more when the mount
-  comes; and that with no mount, or once the activity is gone, nothing more is read and the looking ends with it.
+  comes, or when storage that went later is back; and that with no mount, or once the activity is gone, nothing more is read and the looking ends with it.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working

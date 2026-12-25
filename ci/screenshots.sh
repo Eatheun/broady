@@ -23,8 +23,14 @@
 # on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
+# Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
+# leave what its first tap opened, and nothing else. The Home key must close the Manage list, an app's menu, the
+# language list, the shortcut picker and the volume dialog. A night switch must close an open list and keep the page
+# and the tab of All Apps. Settings must come back from a page scrolled as it was, a tap on the choice already made must
+# keep every view, and Home must follow another density in a window of the same size at once.
 #
-# files: the look files and the custom cards. A layout.json put in Broady's own folder must change Home; a layout in the
+# files: the look files and the custom cards. A layout.json put in Broady's own folder must change Home, and stay there
+# through a theme switch while shared storage is gone; a layout in the
 # layouts folder there must be offered in Settings, go on Home as it is tapped and be saved as the pick,
 # and give way to Column once its file is gone; a
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the
@@ -35,10 +41,10 @@
 # Then the custom cards: a broken card.json, a card over the limit and a card whose script throws
 # must leave Home up, Broady must keep no copy of a card over the limit or removed, Home must come
 # back with its card and read no card file on the main thread
-# when the unit's language changes while Broady is hidden, a card's file is saved or Home was
-# dropped behind Settings, a card whose script loops forever, once its page has loaded or from
+# when the unit's language changes while Broady is hidden, a card's file is saved, also after a second activity
+# took over, or Home was dropped behind Settings, a language change must close an open list, a card whose script loops forever, once its page has loaded or from
 # the start, must be taken off with Home still usable, "Not now" must leave a note that
-# asks again on a tap, "Not now" on the system command warning must still approve the rest
+# asks again on a tap, and so must the Home key on either prompt, which allows nothing, "Not now" on the system command warning must still approve the rest
 # of a card, a card's web view must live only while the card is on screen, three kills while a
 # card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and recovery
 # mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
