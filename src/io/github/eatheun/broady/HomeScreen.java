@@ -89,10 +89,11 @@ final class HomeScreen extends FrameLayout {
     /**
      * Check the custom cards {@code layout} names now, on the calling thread, off the main one, for the Home about to
      * be built from it. A card whose check throws is null in the result, as one that cannot be shown is, so Home leaves
-     * it out.
+     * it out. What Broady keeps of a card whose folder is gone is deleted first.
      */
     static Map<String, CardStore.Loaded> check(Context c, LayoutFile layout) {
         Map<String, CardStore.Loaded> cards = new HashMap<>();
+        if (layout != null) CustomCards.dropRemoved(c);
         for (String id : HomeCards.named(layout)) {
             cards.put(id, null);
             try {

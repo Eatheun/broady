@@ -28,6 +28,7 @@ It looks like CSS, but it is not CSS: there are no selectors, no units and no `v
 | `day-contrast` | The colours that change while High contrast is on by day. |
 | `night-contrast` | The same by night. |
 
+- **The file** is at most 256 KB.
 - **Colours** are `#RGB`, `#RRGGBB` or `#RRGGBBAA`, where `AA` is the opacity, from `00` to `FF`.
 - **Corners and spacing** are plain numbers in units. A unit is a pixel on a 1280x720 screen at 160 dpi.
 - **Fonts** are the name of a font family the unit has, such as `sans-serif`, `sans-serif-condensed` or `serif`.
@@ -36,7 +37,7 @@ It looks like CSS, but it is not CSS: there are no selectors, no units and no `v
   missing rule, and the whole file is left unread. The rules marked *may be left out* came later, so an older file
   without them still reads and takes the built-in value; the same goes for anything in the two contrast blocks. The
   exception is `on-accent` outside the contrast blocks: beside a `fill-top` or `fill-bottom` of your own it is white, as
-  it was before the rule came.
+  it was before the rule came. A number out of [its range](#corners-spacing-and-fonts) does not stop the file either.
 
 ## Every rule
 
@@ -115,7 +116,14 @@ brightness, not only in hue: Liquid Tubes tells its liquids apart by colour alon
 
 ### Corners, spacing and fonts
 
-These go in `both`, and none may be left out.
+These go in `both`, and none may be left out. A number out of its range is not used: the built-in value takes its place,
+the rest of the file still counts, and the log names it.
+
+| Rule | Range |
+|---|---|
+| `corner-card`, `corner-inner` | 0 to 360, or -1 for a circle; more than 360 counts as 360 |
+| `content-edge` | 0 to 160: further in, the rows of Settings have no room for their titles |
+| `sidebar-width` | Any |
 
 | Rule | Value | Sets |
 |---|---|---|

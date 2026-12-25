@@ -1,6 +1,8 @@
 package io.github.eatheun.broady.ui;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -47,6 +49,12 @@ public final class ThemeFile {
     static final String[] NUMBERS = {
         "corner-card", "corner-inner", "sidebar-width", "content-edge",
     };
+    /**
+     * The least and the most of each of {@link #NUMBERS}, but {@code sidebar-width}, which nothing uses. Past them a
+     * screen could come up empty or its rows too narrow for their titles. A corner may also be -1, a circle, and one
+     * past the most is held at the most, where a shape is as round as it gets.
+     */
+    private static final float[][] RANGES = {{0, 360}, {0, 360}, null, {0, 160}};
     /** The font rules, in the {@code both} block. Every one must be set. */
     static final String[] FONTS = {"font-regular", "font-medium", "font-bold"};
 
@@ -60,9 +68,12 @@ public final class ThemeFile {
     public final Map<String, Float> numbers = new HashMap<String, Float>();
     public final Map<String, String> fonts = new HashMap<String, String>();
 
+    /** The numbers a user's file set out of their range, which are the built-in ones instead. */
+    public final List<String> outOfRange = new ArrayList<String>();
+
     private ThemeFile() { }
 
-    /** The theme this text describes, or null when it is damaged, unknown or missing a rule. */
+    /** The theme this text describes, or null when it is damaged, unknown, missing a rule or has one out of range. */
     public static ThemeFile parse(String text) {
         return parse(text, null);
     }
@@ -70,7 +81,8 @@ public final class ThemeFile {
     /**
      * A user's theme in this text, or null when it is damaged, unknown or missing a rule. A rule in {@link #ADDED} that
      * the text leaves out is taken from {@code builtIn}, the built-in look, but for an {@code on-accent} on a night
-     * fill of the text's own ({@link #whiteOnOwnFill}).
+     * fill of the text's own ({@link #whiteOnOwnFill}). So is a number out of its range ({@link #RANGES}), but
+     * for a corner above it.
      */
     public static ThemeFile parse(String text, ThemeFile builtIn) {
         if (text == null) return null;
@@ -104,9 +116,28 @@ public final class ThemeFile {
             addMissing(t.dayContrast, builtIn.dayContrast);
             addMissing(t.nightContrast, builtIn.nightContrast);
         }
-        for (String rule : NUMBERS) if (!t.numbers.containsKey(rule)) return null;
+        for (int k = 0; k < NUMBERS.length; k++) {
+            String rule = NUMBERS[k];
+            Float f = t.numbers.get(rule);
+            if (f == null) return null;
+            if (isCorner(rule) && f > RANGES[k][1]) t.numbers.put(rule, f = RANGES[k][1]);
+            if (inRange(k, f)) continue;
+            if (builtIn == null) return null;
+            t.numbers.put(rule, builtIn.numbers.get(rule));
+            t.outOfRange.add(rule);
+        }
         for (String rule : FONTS) if (!t.fonts.containsKey(rule)) return null;
         return t;
+    }
+
+    /** Whether the k-th of {@link #NUMBERS} may be {@code f}. */
+    private static boolean inRange(int k, float f) {
+        float[] range = RANGES[k];
+        return range == null || f >= range[0] && f <= range[1] || f == -1 && isCorner(NUMBERS[k]);
+    }
+
+    private static boolean isCorner(String rule) {
+        return rule.startsWith("corner-");
     }
 
     /**

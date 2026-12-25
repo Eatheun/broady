@@ -62,6 +62,31 @@ logged "layout.json is not used at " || fail "the broken layout.json was not rep
 logged "Home layout Column, variant 0, at " || fail "the built-in fallback did not come up for the broken layout.json"
 clear_look
 
+log "files made to break Broady: a theme.css of 300 MB, and a layout.json and a tiles.json of nothing but brackets"
+apply_prefs lang=en
+put_look theme.css ''
+retry adb shell truncate -s 300M "$LOOK/theme.css" || fail "could not make the huge theme.css"
+put_look layout.json "$(printf '%016000d' 0 | tr 0 '[')"
+put_look tiles.json "$(printf '%0100000d' 0 | tr 0 '[')"
+mark_log
+open_app
+check_alive
+logged "theme.css is over 256 KB" || fail "the huge theme.css was not reported in the log"
+logged "layout.json is not used at " || fail "the deeply nested layout.json was not reported in the log"
+logged "tiles.json was not read" || fail "the deeply nested tiles.json was not reported in the log"
+logged "Home layout Column, variant 0, at " || fail "Home did not come up in the fallback for the deeply nested layout.json"
+clear_look
+
+log "a theme.css with a content edge past the far side"
+apply_prefs lang=en layout=column
+put_look theme.css "$(cat "$ROOT/res/raw/theme.css"; echo 'both { content-edge: 99999; }')"
+mark_log
+open_app
+open_settings
+logged "theme.css: content-edge is out of its range" || fail "the content edge out of its range was not reported in the log"
+shot settings-content-edge settings_theme_title
+clear_look
+
 log "a card that throws as it is attached"
 apply_prefs lang=en shortcutsFolded=broken
 mark_log
@@ -88,8 +113,32 @@ check_alive
 on_screen shortcuts_title || fail "Home did not open with a broken card.json"
 logged "card.json is broken at line" || fail "the broken card.json was not reported in the log"
 
+log "custom cards: one over the limit is not copied, and the copy of a removed one goes"
+SNAPSHOTS="/data/data/$PKG/files/card-snapshots"
+kept() { # kept <card id>: whether Broady has files of its own for the card
+    local there
+    there=$(retry adb shell "[ ! -e $SNAPSHOTS/$1 ] || echo yes") || fail "could not look for Broady's copy of the $1 card"
+    grep -q '^yes' <<<"$there"
+}
+# With Broady stopped, or it would load the card before the big file is in it.
+retry adb shell am force-stop "$PKG"
+retry adb push "$ROOT/examples/cards/hello/." "$CARDS/hello/" >/dev/null || fail "could not put the hello card"
+retry adb shell truncate -s 200M "$CARDS/hello/video.mp4" || fail "could not put a big file in the hello card"
+retry adb shell rm -rf "$SNAPSHOTS" || fail "could not clear Broady's copies of the cards"
+mark_log
+open_app
+check_alive
+on_screen shortcuts_title || fail "Home did not open with a card over the limit"
+logged "card hello: cards/hello is over 5 MB" || fail "the card over the limit was not reported in the log"
+! kept hello || fail "the card over the limit was copied"
+retry adb shell rm "$CARDS/hello/video.mp4" || fail "could not take the big file out of the hello card"
+sleep 6
+kept hello || fail "the hello card did not load once it was under the limit"
+retry adb shell rm -rf "$CARDS/hello" || fail "could not remove the hello card"
+sleep 6
+! kept hello || fail "Broady's copy of the hello card is still there after the card was removed"
+
 log "custom cards: a script that throws"
-adb shell rm -rf "$CARDS/hello" >/dev/null 2>&1 || true
 adb shell mkdir -p "$CARDS/crashy" >/dev/null 2>&1 || true
 retry adb push "$ROOT/examples/cards/crashy/." "$CARDS/crashy/" >/dev/null || fail "could not put the crashy card"
 put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:crashy", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'

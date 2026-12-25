@@ -138,6 +138,19 @@ nothing runs. Leaving USB debugging on also leaves the unit open to anyone on th
 says plainly. Normal cards do not need it. Commands are capped at 256 characters and run on a background thread;
 the page is told the result through `broadyResult`.
 
+## Limits
+
+Home waits while its cards' files are read, so they have limits:
+
+| What | At most |
+|---|---|
+| All the files in the card's folder and its subfolders | 5 MB |
+| `card.json` | 64 KB, nested 32 deep |
+
+A card over one is not loaded: the last working version stays, and a message names `card.json`, or the folder as
+`cards/<id>`, and the size it is over. A `card.json` nested too deep is reported as broken instead, like any other that
+does not read. Put a video or other large file on a site the card lists in `internet`.
+
 ## Files and hot loading
 
 Saving a file reloads the card without a restart; files in subfolders are watched too. The cards folder is watched
@@ -153,7 +166,9 @@ missing file is reported at the line of `index.html` that names it. A reference 
 by itself, such as a module's imports or a `fetch`, are not checked. A copy that passes becomes the
 card's snapshot, and the card is served from that snapshot, never from the folder you edit. If a check fails, the
 copy is thrown away: the last working snapshot stays, with its own approval, and a message names the file and the
-line. The snapshot is on disk, so it is still there after a restart and costs no memory.
+line. The snapshot is on disk, so it is still there after a restart and costs no memory. It is checked against its
+fingerprint before each use: one that a power cut damaged is made again from your folder, and never shown. Remove a
+card's folder and Broady deletes its snapshot the next time it reads Home's files.
 
 This is a balance check, not a parser: it does not catch a script that runs and throws, or one that loops
 forever. Those are contained while the card runs. More than three uncaught script errors, or a dead renderer, drop

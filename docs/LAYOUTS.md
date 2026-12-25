@@ -253,7 +253,7 @@ The log gives the reason after `it`:
 | Reason | What to do |
 |---|---|
 | `is missing` | The picked file is gone or cannot be read, or recovery mode is on. |
-| `is not a JSON object` | Look for a missing or extra comma, quote or bracket. JSON has no comments. |
+| `is not a JSON object` | Look for a missing or extra comma, quote or bracket. JSON has no comments. Brackets more than 32 deep are refused too. |
 | `has no format this app knows` | Set `"format": 2`. |
 | `is 16 KB or more` | Shorten it. |
 | `has no shell`, `has no apps in its shell` | Add the shell, or the required item. |
@@ -308,5 +308,6 @@ to fit the screen, under a shell across the top:
 
 `default` is the list of cards, in design units, the first furthest back. The names are those of format 2, and `map` is a
 card too. `screens` may be left out; each entry gives a `width` and a `height`, in pixels of the area Broady is drawn in,
-and its own `cards`, and the first whose size matches is used instead of `default`. An unknown name, a missing number or
-a `w` or `h` of zero or less refuses the file. For a new layout, use format 2.
+and its own `cards`, and the first whose size matches is used instead of `default`. An unknown name, a missing number,
+a `w` or `h` of zero or less, or a card that is not wholly on the stage or is there twice refuses the file. The log then
+says, for example, `puts media outside the 1280x720 stage` or `has media twice`. For a new layout, use format 2.

@@ -110,6 +110,11 @@ in_state() { [ "$(user_state)" = "$1" ]; }
 # The home activity Android starts now: a home app's, or its own chooser.
 home_now() { retry adb shell cmd package resolve-activity --brief "${HOME_INTENT[@]}" | tr -d '\r' | tail -1; }
 home_is() { [ "$(home_now)" = "$1" ]; }
+# Broady is made the home screen when Android starts it as one, whatever the command answers: when Android has other
+# default apps to set first, as after a first boot, it answers after 15 s that it failed, and still does it later, as in
+# https://github.com/Eatheun/broady/actions/runs/51857091015.
+set_home() { adb shell cmd package set-home-activity "$ACT"; home_is "$ACT"; }
+make_home() { wait_for 10 set_home || fail "could not make Broady the home screen, Android starts $(home_now)"; }
 # Every home activity Android offers now, one to a line.
 homes() { retry adb shell cmd package query-activities --brief "${HOME_INTENT[@]}" | tr -d '\r' | grep -oE '[^ ]+/[^ ]+' | sort; }
 offered() { # offered <boot> <before|after>: print and keep the home apps Android offers now
@@ -293,8 +298,7 @@ retry adb shell "cat /sdcard/ui.xml > $DATA/ui.xml" || fail "could not save the 
 sed "s/\"Solid\"/\"$LAYOUT\"/" "$ROOT/res/raw/solid.json" > "$TMP/layout.json"
 grep -qF "\"$LAYOUT\"" "$TMP/layout.json" || fail "solid.json has no name to change"
 retry adb push "$TMP/layout.json" "/sdcard/Android/data/$PKG/files/layout.json" >/dev/null || fail "could not put layout.json in Broady's folder"
-retry adb shell cmd package set-home-activity "$ACT" || fail "could not make Broady the home screen"
-home_is "$ACT" || fail "the home screen is $(home_now), not Broady"
+make_home
 
 stays_locked() {
     in_state RUNNING_LOCKED ||
@@ -444,8 +448,7 @@ echo "Broady: the home screen from before the unlock, with nothing asked and not
 CASE="with a home app that cannot run before the unlock"
 log "installing a third home app and making Broady the home screen again"
 home_app io.github.eatheun.testhome.three "Test home three" false
-retry adb shell cmd package set-home-activity "$ACT" || fail "could not make Broady the home screen"
-home_is "$ACT" || fail "the home screen is $(home_now), not Broady"
+make_home
 set_pin
 choose_broady() { # choose_broady <boot>: Broady and Always in Android's chooser, as a driver would
     local app
