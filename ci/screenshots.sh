@@ -66,7 +66,8 @@
 # dark where it is solar midnight, and light again. Then the map, with made-up tiles kept in
 # Broady's folder and named in tiles.json (ci/maptiles.py): they must show, muted in the
 # theme's colours, by day and by night, and the map must draw no frame for a parked car's
-# fixes, which move it by under a pixel, and draw again for a move of a few pixels.
+# fixes, which move it by under a pixel, and draw again for a move of a few pixels. With tiles of 512 px
+# and the same picture Home must look the same, and the parked map must draw no frame.
 #
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated

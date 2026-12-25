@@ -9,10 +9,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.List;
 import java.util.Locale;
 
@@ -25,6 +21,9 @@ import org.json.JSONObject;
 public final class Weather {
     public static final int NONE = -1, SUN = 0, PARTLY = 1, CLOUD = 2, FOG = 3, RAIN = 4, STORM = 5, SNOW = 6;
     public static final int NO_TEMP = Integer.MIN_VALUE;
+
+    /** A reply is well under 1 KB; one larger than this is not the weather. */
+    private static final int MAX_BYTES = 64 << 10;
 
     public static String city;
     public static int temp = NO_TEMP;
@@ -80,7 +79,7 @@ public final class Weather {
             try {
                 String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
                         + "&current=temperature_2m,weather_code,is_day&timezone=auto", la, lo);
-                JSONObject cur = new JSONObject(get(url)).getJSONObject("current");
+                JSONObject cur = new JSONObject(new String(Fetch.get(url, null, 10_000, MAX_BYTES), "UTF-8")).getJSONObject("current");
                 t = (int) Math.round(cur.getDouble("temperature_2m"));
                 cd = cur.getInt("weather_code");
                 d = cur.optInt("is_day", 1) == 1;
@@ -128,20 +127,6 @@ public final class Weather {
             return n.replaceFirst("^(Kota|Kabupaten|Kab\\.|Kecamatan)\\s+", "");
         } catch (Exception e) {
             return null;
-        }
-    }
-
-    private static String get(String url) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-        con.setConnectTimeout(10_000);
-        con.setReadTimeout(10_000);
-        try (InputStream in = con.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            return out.toString("UTF-8");
-        } finally {
-            con.disconnect();
         }
     }
 

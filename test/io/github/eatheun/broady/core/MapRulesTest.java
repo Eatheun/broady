@@ -17,6 +17,30 @@ public class MapRulesTest {
     private static final double TILE_PX = 256;
     private static final long MINUTE = 60_000L;
 
+    @Test public void memoryHoldsEveryTileTheMapCanDrawWhereverTheCarIs() {
+        int[][] sizes = {{1280, 720}, {1024, 600}, {1920, 1080}, {2560, 1440}, {2560, 1600}, {256, 256}, {300, 1}};
+        for (int[] s : sizes) {
+            for (double ts : new double[] {192, 256, 256.5, 384}) {
+                int most = 0;
+                for (double a = 0; a < 1; a += 0.01) {
+                    for (double b = 0; b < 1; b += 0.01) {
+                        int cols = (int) (Math.floor(a + s[0] / ts) - Math.floor(a)) + 1;
+                        int rows = (int) (Math.floor(b + s[1] / ts) - Math.floor(b)) + 1;
+                        most = Math.max(most, cols * rows);
+                    }
+                }
+                int held = MapRules.tilesHeld(s[0], s[1], ts);
+                assertTrue(s[0] + "x" + s[1] + " at " + ts + ": " + held + " held, " + most + " drawn", held > most);
+            }
+        }
+    }
+
+    @Test public void memoryHoldsNoMoreThanOneRowOverTheMap() {
+        // 6 x 4 tiles at most, and 6 more: 3.75 MB of plain tiles.
+        assertEquals(30, MapRules.tilesHeld(1280, 720, 256));
+        assertEquals(0, MapRules.tilesHeld(0, 0, 256));
+    }
+
     @Test public void projectsLikeTheTileServers() {
         // The map's centre is the middle of the middle tiles, and the date line and the poles of the square are edges.
         assertEquals(32768.0, MapRules.tileX(0, ZOOM), 1e-9);

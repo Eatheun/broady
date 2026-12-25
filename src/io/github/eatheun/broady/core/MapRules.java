@@ -2,7 +2,7 @@ package io.github.eatheun.broady.core;
 
 /**
  * The map's rules, pure with no Android so they are tested without a device: where the car is drawn, where a position
- * falls on the map, when it has moved far enough to draw again, when a fix is worth saving for the next start, and the
+ * falls on the map, when it has moved far enough to draw again, how many tiles to keep in memory, when a fix is worth saving for the next start, and the
  * muted colours tiles are drawn in. {@code LiveMap} draws the map, and {@link Loc} saves the fix.
  */
 public final class MapRules {
@@ -36,6 +36,16 @@ public final class MapRules {
      */
     public static boolean moved(double x0, double y0, double x, double y, double tilePx) {
         return Math.abs(x - x0) * tilePx >= 1 || Math.abs(y - y0) * tilePx >= 1;
+    }
+
+    /**
+     * How many tiles {@code tilePx} pixels wide to keep in memory for a map this large: the most it can draw wherever
+     * the car is, and one more row or column, so going back over a tile's edge loads nothing.
+     */
+    public static int tilesHeld(int w, int h, double tilePx) {
+        if (w <= 0 || h <= 0) return 0;
+        int cols = (int) Math.ceil(w / tilePx) + 1, rows = (int) Math.ceil(h / tilePx) + 1;
+        return cols * rows + Math.max(cols, rows);
     }
 
     /**

@@ -91,6 +91,14 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
         invalidate();
     }
 
+    @Override public int tilesHeld() {
+        return MapRules.tilesHeld(getWidth(), getHeight(), Ui.pxf(TILE));
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        if (tiles != null) tiles.fit();
+    }
+
     @Override protected void onDraw(Canvas c) {
         c.drawColor(Ui.MAP);
         if (TRACING) Log.d(TRACE, hasFix ? "map drawn at a position" : "map drawn with no position");

@@ -333,9 +333,9 @@ sana.
   dari sumber tersebut.
 - Broady tidak membawa sumber tile peta. Bila Anda mengatur sumber di internet di `tiles.json`, peta
   mengunduh tile 256 px untuk area sekitar mobil dari sumber itu, bersama kunci Anda bila berkas itu
-  memberikannya, sehingga penyedia itu bisa tahu kira-kira di mana mobil berada. Tile itu disimpan
-  dalam cache memori 8 MB dan cache disk yang hidup 7 hari dan dipangkas ke sekitar 40 MB. Tile yang
-  disimpan di unit tidak mengirim apa pun.
+  memberikannya, sehingga penyedia itu bisa tahu kira-kira di mana mobil berada. Tile di sekitar layar
+  disimpan di memori, dan semuanya di cache disk yang hidup 7 hari dan dipangkas ke sekitar 40 MB.
+  Tile yang disimpan di unit tidak mengirim apa pun.
 - Untuk cuaca, koordinat Anda dibulatkan ke 4 desimal (sekitar 11 m) dikirim ke
   [Open-Meteo](https://open-meteo.com), paling sering setiap 30 menit, atau lebih cepat saat Anda
   bergerak lebih dari 10 km.
