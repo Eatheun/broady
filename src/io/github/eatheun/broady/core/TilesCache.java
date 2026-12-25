@@ -14,11 +14,17 @@ import java.util.Set;
  */
 public final class TilesCache {
     private static final long MAX_AGE = 7L * 24 * 3600_000L, RETRY = 30_000L, DISK_MAX = 40L * 1024 * 1024;
-    private static final int QUEUE_MAX = 24;
+    private static final int QUEUE_MIN = 24;
 
     private final LinkedList<String> queue = new LinkedList<>();
     private final Set<String> pending = new HashSet<>();
     private final Map<String, Long> failed = new HashMap<>();
+    private int queueMax = QUEUE_MIN;
+
+    /** Let as many requests wait as memory holds tiles, and never fewer than {@link #QUEUE_MIN}. */
+    public void fit(int tiles) {
+        queueMax = Math.max(QUEUE_MIN, tiles);
+    }
 
     /** Request one tile. False when it is already requested or failed recently; a full queue drops the oldest request. */
     public boolean request(String key, long now) {
@@ -26,7 +32,7 @@ public final class TilesCache {
         if (pending.contains(key) || (f != null && now - f < RETRY)) return false;
         pending.add(key);
         queue.addFirst(key);
-        while (queue.size() > QUEUE_MAX) pending.remove(queue.removeLast());
+        while (queue.size() > queueMax) pending.remove(queue.removeLast());
         return true;
     }
 

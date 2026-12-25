@@ -12,7 +12,10 @@ import java.net.URL;
  * is tested without a device; {@link Tiles} and {@link Weather} download through it.
  */
 final class Fetch {
-    /** The time for one download in all, looked at between reads, so the last read can add its own time limit. */
+    /**
+     * The time for one download in all, redirects included. It is looked at before each request and between reads of the
+     * body, so a wait under way when it ends can still run to its own limit.
+     */
     static final int TOTAL_MS = 15_000;
     static final int REDIRECTS = 3;
 
@@ -20,13 +23,19 @@ final class Fetch {
 
     /** The body at this address. {@code waitMs} limits connecting and each read, and {@code agent} may be null. */
     static byte[] get(String address, String agent, int waitMs, int max) throws IOException {
-        long end = System.nanoTime() + TOTAL_MS * 1_000_000L;
+        return get(address, agent, waitMs, max, System.nanoTime() + TOTAL_MS * 1_000_000L);
+    }
+
+    /** As above, given up once {@link System#nanoTime} is past {@code end}. */
+    static byte[] get(String address, String agent, int waitMs, int max, long end) throws IOException {
         URL url = new URL(address);
         for (int hop = 0; hop <= REDIRECTS; hop++) {
+            int wait = (int) Math.min(waitMs, (end - System.nanoTime()) / 1_000_000L);
+            if (wait <= 0) throw new IOException("limit");
             HttpURLConnection con = (HttpURLConnection) url.openConnection();
             con.setInstanceFollowRedirects(false);
-            con.setConnectTimeout(waitMs);
-            con.setReadTimeout(waitMs);
+            con.setConnectTimeout(wait);
+            con.setReadTimeout(wait);
             if (agent != null) con.setRequestProperty("User-Agent", agent);
             try (InputStream in = con.getInputStream()) {
                 if (con.getResponseCode() / 100 != 3) return read(in, con.getContentLength(), max, end);
