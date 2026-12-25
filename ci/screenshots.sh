@@ -78,6 +78,7 @@
 # does not come back the same after being hidden (ci/samepng.py).
 # The F13 size lint runs on Home in a debug build of the app and logs its verdict: a clickable under 76 units or
 # text under 24 units fails the run here, as does a layout that does not load as expected.
+# The run stops too when Android's own system server restarted under it, and says that no check of Broady failed.
 #
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
@@ -821,7 +822,7 @@ logged "card hello web view made" || fail "the card in use did not come up after
 # killed outright, so no exception is marked, and all that is left is the mark of the card that was loading.
 # The hello card is approved and on Home now, and its mark must go once it has loaded and stayed up.
 # Android starts Broady again by itself as soon as it is killed, so what the killed process logged and what the
-# new one logs are told apart by the process, never by when the log was cleared.
+# new one logs are told apart by the process, not by a mark in the log.
 log "custom cards: a kill once a card has stayed up is no crash, and three while it loads turn recovery mode on"
 marked() {
     local there

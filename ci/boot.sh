@@ -447,7 +447,7 @@ chooser_crashed() {
     crash=$(adb logcat -d -b crash) || fail "could not read the crash log"
     grep -qF "Process: system:ui," <<<"$crash" && grep -qF "$RESOLVER.onButtonClick(" <<<"$crash"
 }
-after_unlock_as_driver() { # after_unlock_as_driver <boot>: Home comes up as it was saved, and Android asks once at most
+after_unlock_as_driver() { # after_unlock_as_driver <boot>: Home comes up as it was saved, and Android asks no more than it may
     local unlock before after allowed=1
     offered "$1" after
     grep -qF testhome.three/ "$OUT/$1-homes-after.txt" || fail "$1: Android does not offer the third home app after the unlock"

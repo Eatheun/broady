@@ -9,8 +9,9 @@ so ':id/permission_allow' matches every allow button of the permission dialog wh
 its package. When several views match, the one nearest the top wins.
 
 Use: tapbyid.py <pattern>
-Exits 0 after the tap, non-zero when no view matches; then the views on screen that have
-a resource-id or a text are listed, to show what was there instead.
+Exits 0 after the tap, non-zero when the device did not take it or when no view matches;
+for no match the views on screen that have a resource-id or a text are listed, to show
+what was there instead.
 """
 import re
 import sys
