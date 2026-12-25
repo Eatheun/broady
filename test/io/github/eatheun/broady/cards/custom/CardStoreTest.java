@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
@@ -244,5 +245,141 @@ public class CardStoreTest {
         write("card.json", "{\"format\": 1, \"id\": \"hello\", \"title\": \"Hello\", \"author\": \"me\"}");
         List<String> unknown = load().unknownKeys;
         assertEquals(Arrays.asList("author"), unknown);
+    }
+
+    /** Some editors on Windows save "UTF-8 with BOM"; layout.json and theme.css read with the mark, so a card does. */
+    @Test public void aCardSavedWithAByteOrderMarkLoads() throws IOException {
+        write("card.json", "\uFEFF" + CARD_JSON);
+        write("index.html", "\uFEFF" + INDEX);
+        CardStore.Result r = load();
+        assertNull(r.brokenFile);
+        assertEquals("Hello", r.loaded.card.title);
+    }
+
+    /** A card.json of nothing but brackets is a broken file like any other. */
+    @Test public void aCardJsonNestedTooDeepIsRefused() throws IOException {
+        char[] deep = new char[60_000];
+        Arrays.fill(deep, '[');
+        write("card.json", new String(deep));
+        CardStore.Result r = load();
+        assertNull(r.loaded);
+        assertEquals("card.json", r.brokenFile);
+        assertEquals(1, r.brokenLine);
+    }
+
+    private void writeBig(String path, long bytes) throws IOException {
+        try (RandomAccessFile f = new RandomAccessFile(new File(live, path), "rw")) {
+            f.setLength(bytes);
+        }
+    }
+
+    /** Home waits for a card's files, so a folder over the limit is refused unread, and nothing of it is copied. */
+    @Test public void aFolderOverTheLimitIsRefusedAndKeepsTheLastWorkingVersion() throws IOException {
+        writeBig("video.mp4", CardStore.MAX_FOLDER);
+        CardStore.Result r = load();
+        assertNull(r.loaded);
+        assertEquals(CardStore.FOLDER, r.brokenFile);
+        assertEquals(CardStore.MAX_FOLDER, r.limit);
+        assertFalse("nothing is copied", new File(snapshots, "hello").exists());
+
+        new File(live, "video.mp4").delete();
+        CardStore.Loaded first = load().loaded;
+        writeBig("video.mp4", CardStore.MAX_FOLDER);
+        r = load();
+        assertEquals(CardStore.MAX_FOLDER, r.limit);
+        assertEquals(first.fingerprint, r.loaded.fingerprint);
+
+        writeBig("video.mp4", CardStore.MAX_FOLDER / 2);
+        r = load();
+        assertNull(r.brokenFile);
+        assertEquals(0, r.limit);
+    }
+
+    /** A copy made before there was a limit is not read at every start, nor kept. */
+    @Test public void aSnapshotOverTheLimitIsDeleted() throws IOException {
+        CardStore.Loaded first = load().loaded;
+        try (RandomAccessFile f = new RandomAccessFile(new File(first.dir, "video.mp4"), "rw")) {
+            f.setLength(CardStore.MAX_FOLDER);
+        }
+        writeBig("video.mp4", CardStore.MAX_FOLDER);
+        assertNull(load().loaded);
+        assertFalse(first.dir.exists());
+    }
+
+    /** What is read as text is held in memory whole, so each such file has a limit of its own. */
+    @Test public void aTextFileOverItsLimitIsNamed() throws IOException {
+        writeBig("app.js", CardStore.MAX_TEXT + 1);
+        CardStore.Result r = load();
+        assertNull(r.loaded);
+        assertEquals("app.js", r.brokenFile);
+        assertEquals(CardStore.MAX_TEXT, r.limit);
+        writeBig("card.json", CardStore.MAX_MANIFEST + 1);
+        r = load();
+        assertEquals("card.json", r.brokenFile);
+        assertEquals(CardStore.MAX_MANIFEST, r.limit);
+        write("card.json", CARD_JSON);
+        write("app.js", APP_V1);
+        writeBig("index.html", CardStore.MAX_TEXT + 1);
+        r = load();
+        assertEquals("index.html", r.brokenFile);
+        assertEquals(CardStore.MAX_TEXT, r.limit);
+    }
+
+    /** A power cut can leave Broady's own copy empty or cut short: it is made again from the user's whole folder. */
+    @Test public void aDamagedSnapshotIsMadeAgain() throws IOException {
+        for (String name : new String[] {"app.js", "card.json", "index.html", "style.css"}) {
+            for (int length : new int[] {0, 7}) {
+                CardStore.Loaded first = load().loaded;
+                try (RandomAccessFile f = new RandomAccessFile(new File(first.dir, name), "rw")) {
+                    f.setLength(length);
+                }
+                CardStore.Result r = load();
+                assertNull(name, r.brokenFile);
+                assertEquals(name, first.fingerprint, r.loaded.fingerprint);
+                assertEquals(name, first.fingerprint, CardStore.fingerprint(r.loaded.dir));
+            }
+        }
+        File gone = new File(load().loaded.dir, "app.js");
+        gone.delete();
+        assertNotNull(load().loaded);
+        assertTrue("a file the copy lost is back", gone.isFile());
+    }
+
+    /** With the user's folder broken as well there is nothing whole to show, and never the damaged copy. */
+    @Test public void aDamagedSnapshotIsNeverTheLastWorkingVersion() throws IOException {
+        CardStore.Loaded first = load().loaded;
+        try (RandomAccessFile f = new RandomAccessFile(new File(first.dir, "app.js"), "rw")) {
+            f.setLength(3);
+        }
+        write("app.js", "function f( {\n");
+        CardStore.Result r = load();
+        assertEquals("app.js", r.brokenFile);
+        assertNull(r.loaded);
+    }
+
+    /** Making the copy again is not a change of the card's files, so a version that hung stays off. */
+    @Test public void aVersionThatHungStaysOffWhenItsSnapshotIsMadeAgain() throws IOException {
+        CardStore.Loaded first = load().loaded;
+        new CardStore(snapshots).markHung(first);
+        new File(first.dir, "app.js").delete();
+        CardStore.Result r = load();
+        assertTrue(r.hung);
+        assertNull(r.loaded);
+        assertTrue(load().hung);
+    }
+
+    /** The copy of a card whose folder is gone goes too; one whose folder is there stays. */
+    @Test public void theSnapshotOfARemovedCardIsDeleted() throws IOException {
+        CardStore.Loaded kept = load().loaded;
+        File gone = new File(snapshots, "gone/" + kept.fingerprint);
+        assertTrue(gone.mkdirs());
+        Files.write(new File(gone, "app.js").toPath(), new byte[10]);
+        new CardStore(snapshots).dropRemoved(live.getParentFile());
+        assertFalse(new File(snapshots, "gone").exists());
+        assertTrue(new File(kept.dir, "app.js").isFile());
+
+        new CardStore(new File(snapshots, "none")).dropRemoved(live.getParentFile());
+        new CardStore(snapshots).dropRemoved(new File(live, "no-cards-folder"));
+        assertEquals(0, snapshots.list().length);
     }
 }

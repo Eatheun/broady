@@ -73,4 +73,21 @@ public class JsonTest {
     @Test public void rejectsANullText() {
         assertNull(Json.parse(null));
     }
+
+    /** Brackets in brackets are read by calls in calls, so a file of nothing else must be refused, not end Broady. */
+    @Test public void rejectsTextNestedTooDeep() {
+        assertTrue(Json.parse(nested("[", 32) + nested("]", 32)) instanceof List);
+        assertNull(Json.parse(nested("[", 33) + nested("]", 33)));
+        assertNull(Json.parse(nested("[", 100_000)));
+        assertNull(Json.parse(nested("{\"a\":", 100_000)));
+        assertNull(Json.parse(nested("[{\"a\":", 100_000)));
+        // Depth is what counts, not how many there are.
+        assertEquals(1000, ((List<?>) Json.parse("[" + nested("[],", 999) + "[]]")).size());
+    }
+
+    private static String nested(String part, int times) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < times; i++) b.append(part);
+        return b.toString();
+    }
 }

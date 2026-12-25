@@ -31,7 +31,7 @@ import io.github.eatheun.broady.cards.custom.CardFile;
  * the first screen whose size matches the real one in pixels wins, and the {@code default} list is used when no
  * screen matches. Every card is an object with an {@code id} and the four numbers {@code x}, {@code y}, {@code w} and
  * {@code h}, in design units on the 1280x720 stage, which is scaled to fit the screen; {@code w} and {@code h} must be
- * more than zero.
+ * more than zero, the whole card must be on the stage, and no card may be there twice.
  *
  * <p>A file that is damaged, too big, of a format this reader does not know, or that names a card or shell item this
  * app does not know, is rejected whole, whichever screen size or variant the mistake is in, so it shows on every unit.
@@ -44,6 +44,8 @@ import io.github.eatheun.broady.cards.custom.CardFile;
 public final class LayoutFile {
     /** The formats this reader understands: absolute positions, and the blueprint grid. */
     public static final int FORMAT = 1, GRID = 2;
+    /** Format 1: the stage its cards are placed on. */
+    private static final float STAGE_W = 1280, STAGE_H = 720;
     /** A layout file is refused from this size up, in bytes. */
     public static final int MAX_BYTES = 16 * 1024;
 
@@ -267,6 +269,15 @@ public final class LayoutFile {
         Object format = file.get("format");
         if (Double.valueOf(GRID).equals(format)) return grid(file, width / scale, height / scale);
         if (!Double.valueOf(FORMAT).equals(format)) return refused(null, "has no format this app knows");
+        try {
+            return fixed(file, width, height, known);
+        } catch (IllegalArgumentException e) {
+            return refused(null, e.getMessage());
+        }
+    }
+
+    /** A format 1 file for a screen of {@code width} by {@code height} pixels. */
+    private static LayoutFile fixed(Map<String, Object> file, int width, int height, String[] known) {
         List<Card> def = cards(file.get("default"), known);
         if (def == null) return refused(null, "is damaged");
         List<Card> hit = null;
@@ -288,10 +299,15 @@ public final class LayoutFile {
                 Collections.<Card>emptyList(), hit != null ? hit : def);
     }
 
-    /** A list of format 1 cards, or null when it is not a list or any card in it is malformed. */
+    /**
+     * A list of format 1 cards, or null when it is not a list or any card in it is malformed. One that is not wholly on
+     * the stage or is there twice, or more custom cards than {@link #MAX_CARDS}, stops the file with the reason.
+     */
     private static List<Card> cards(Object list, String[] known) {
         if (!(list instanceof List)) return null;
         List<Card> out = new ArrayList<Card>();
+        List<Object> ids = new ArrayList<Object>();
+        int custom = 0;
         for (Object item : (List<?>) list) {
             if (!(item instanceof Map)) return null;
             @SuppressWarnings("unchecked") Map<String, Object> o = (Map<String, Object>) item;
@@ -301,8 +317,16 @@ public final class LayoutFile {
             Float w = number(o.get("w")), h = number(o.get("h"));
             if (x == null || y == null || w == null || h == null) return null;
             if (w <= 0 || h <= 0) return null;
+            // Half a unit over is a rounded number, not a card that is off the stage.
+            if (!(x >= -0.5f && y >= -0.5f && x + w <= STAGE_W + 0.5f && y + h <= STAGE_H + 0.5f)) {
+                throw no("puts " + id + " outside the 1280x720 stage");
+            }
+            if (ids.contains(id)) throw no("has " + id + " twice");
+            ids.add(id);
+            if (isCustom((String) id)) custom++;
             out.add(new Card((String) id, x, y, w, h));
         }
+        if (custom > MAX_CARDS) throw no("has " + custom + " custom cards on Home, " + MAX_CARDS + " at most");
         return out;
     }
 

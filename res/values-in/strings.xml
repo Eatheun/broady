@@ -230,6 +230,8 @@
     <string name="card_sys_allow">Izinkan perintah sistem</string>
     <string name="card_broken">%1$s rusak di baris %2$d. Versi terakhir yang berfungsi masih ditampilkan.</string>
     <string name="card_broken_hidden">%1$s rusak di baris %2$d. Kartu tidak ditampilkan.</string>
+    <string name="card_too_big">%1$s lebih dari %2$s. Versi terakhir yang berfungsi masih ditampilkan.</string>
+    <string name="card_too_big_hidden">%1$s lebih dari %2$s. Kartu tidak ditampilkan.</string>
     <string name="card_stopped">%1$s berhenti merespons dan dikeluarkan dari Home. Kartu ini kembali saat filenya berubah.</string>
     <string name="card_denied">Kartu ini tidak diizinkan. Ketuk di sini untuk ditanya lagi.</string>
     <string name="card_perm_speed">Membaca kecepatan</string>

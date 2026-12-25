@@ -28,6 +28,7 @@ It looks like CSS, but it is not CSS: there are no selectors, no units and no `v
 | `day-contrast` | The colours that change while High contrast is on by day. |
 | `night-contrast` | The same by night. |
 
+- **The file** is at most 256 KB.
 - **Colours** are `#RGB`, `#RRGGBB` or `#RRGGBBAA`, where `AA` is the opacity, from `00` to `FF`.
 - **Corners and spacing** are plain numbers in units. A unit is a pixel on a 1280x720 screen at 160 dpi.
 - **Fonts** are the name of a font family the unit has, such as `sans-serif`, `sans-serif-condensed` or `serif`.
@@ -115,7 +116,14 @@ brightness, not only in hue: Liquid Tubes tells its liquids apart by colour alon
 
 ### Corners, spacing and fonts
 
-These go in `both`, and none may be left out.
+These go in `both`, and none may be left out. A number out of its range is not used: the built-in value takes its place,
+the rest of the file still counts, and the log names it.
+
+| Rule | Range |
+|---|---|
+| `corner-card`, `corner-inner` | 0 to 360, or -1 for a circle |
+| `content-edge` | 0 to 160: further in, the rows of Settings have no room for their titles |
+| `sidebar-width` | Any |
 
 | Rule | Value | Sets |
 |---|---|---|

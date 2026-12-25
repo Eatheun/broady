@@ -12,12 +12,16 @@ import java.util.Map;
  *
  * <p>{@link #parse} returns the root value, or {@code null} when the text is not well-formed JSON. A damaged file is
  * therefore simply not used and the caller uses the built-in fallback; nothing here can throw at a caller that has
- * not asked for a value. Numbers are read as {@link Double}, and trailing text after the root value is a failure, so
+ * not asked for a value. Text nested deeper than {@link #MAX_DEPTH} is refused too, since each level is a call inside the
+ * last one and enough of them would end Broady. Numbers are read as {@link Double}, and trailing text after the root value is a failure, so
  * a file with two documents in it is rejected rather than half-read.
  */
 public final class Json {
+    /** The most objects and lists inside each other. No file Broady reads needs more than 5. */
+    private static final int MAX_DEPTH = 32;
+
     private final String s;
-    private int i;
+    private int i, depth;
     private boolean bad;
 
     private Json(String s) {
@@ -49,8 +53,12 @@ public final class Json {
         if (i >= s.length()) return fail();
         char c = s.charAt(i);
         switch (c) {
-            case '{': return object();
-            case '[': return array();
+            case '{':
+            case '[':
+                if (++depth > MAX_DEPTH) return fail();
+                Object v = c == '{' ? object() : array();
+                depth--;
+                return v;
             case '"': return string();
             case 't': return word("true", Boolean.TRUE);
             case 'f': return word("false", Boolean.FALSE);

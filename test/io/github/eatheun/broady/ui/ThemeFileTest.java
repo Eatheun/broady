@@ -312,4 +312,30 @@ public class ThemeFileTest {
         }
         return 0.2126 * part[0] + 0.7152 * part[1] + 0.0722 * part[2];
     }
+
+    /**
+     * A number no screen can show, such as a content edge past the far side, would leave Settings empty. The rest of
+     * the file is fine, so only that number is the built-in one, and it is named for the log.
+     */
+    @Test public void aNumberOutOfItsRangeKeepsTheBuiltInValue() {
+        ThemeFile builtIn = ThemeFile.parse(complete());
+        String[][] bad = {{"content-edge", "99999"}, {"content-edge", "161"}, {"content-edge", "-1"},
+                {"corner-card", "1e20"}, {"corner-card", "-12"}, {"corner-inner", "361"}, {"corner-inner", "-0.5"}};
+        for (String[] b : bad) {
+            String text = complete() + "both { " + b[0] + ": " + b[1] + "; }\nday { text: #FFFFFF; }\n";
+            ThemeFile t = ThemeFile.parse(text, builtIn);
+            assertNotNull(b[0] + " " + b[1], t);
+            assertEquals(b[0] + " " + b[1], Float.valueOf(20f), t.numbers.get(b[0]));
+            assertEquals(Integer.valueOf(0xFFFFFFFF), t.day.get("text"));
+            assertEquals("[" + b[0] + "]", t.outOfRange.toString());
+            assertNull("the built-in file has nothing to fall back to", ThemeFile.parse(text));
+        }
+        String[][] good = {{"content-edge", "0"}, {"content-edge", "160"}, {"corner-card", "0"}, {"corner-card", "-1"},
+                {"corner-inner", "360"}, {"sidebar-width", "5000"}};
+        for (String[] g : good) {
+            ThemeFile t = ThemeFile.parse(complete() + "both { " + g[0] + ": " + g[1] + "; }\n", builtIn);
+            assertEquals(Float.valueOf(g[1]), t.numbers.get(g[0]));
+            assertTrue(t.outOfRange.isEmpty());
+        }
+    }
 }

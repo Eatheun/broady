@@ -72,7 +72,12 @@ public class HomeCardsTest {
     }
 
     @Test public void homeWaitsUntilEveryCustomCardItNamesWasChecked() {
-        LayoutFile f = layout("map", "custom:hello", "custom:clock", "custom:hello");
+        // Only format 2 may name a card twice.
+        String home = Stream.of("hello", "clock", "hello").map(id -> "{\"card\": \"custom:" + id + "\", \"col\": COL, "
+                + "\"row\": 1, \"cols\": 1, \"rows\": 1}").collect(Collectors.joining(", "));
+        for (int col = 1; col <= 3; col++) home = home.replaceFirst("COL", "" + col);
+        LayoutFile f = LayoutFile.parse("{\"format\": 2, \"shell\": {\"edge\": \"top\", \"items\": [\"home\", \"apps\", "
+                + "\"settings\"]}, \"home\": [" + home + "]}", 1280, 720, LayoutFile.CARDS);
         assertEquals(Arrays.asList("hello", "clock"), HomeCards.named(f));
         assertFalse(HomeCards.covers(f, null));
         Map<String, CardStore.Loaded> found = new HashMap<>();

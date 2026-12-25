@@ -30,8 +30,10 @@
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the
 # built-in fallback layout, Column, and Home must still open; and a damaged setting that
 # makes the shortcuts card throw as it is attached must leave that card out, and Home must
-# still open. Then the custom cards: a broken card.json and a card whose script throws
-# must leave Home up, Home must come back with its card and read no card file on the main thread
+# still open. A theme.css of 300 MB and a layout.json and a tiles.json of nothing but brackets must be named in the
+# log with Home up, and a theme.css whose content edge is past the far side must leave Settings as it is.
+# Then the custom cards: a broken card.json, a card over the limit and a card whose script throws
+# must leave Home up, Broady must keep no copy of a card over the limit or removed, Home must come back with its card and read no card file on the main thread
 # when the unit's language changes while Broady is hidden, a card's file is saved or Home was
 # dropped behind Settings, a card whose script loops forever, once its page has loaded or from
 # the start, must be taken off with Home still usable, "Not now" must leave a note that

@@ -124,4 +124,34 @@ public class LayoutFileTest {
         assertNull(LayoutFile.parse(text, 1024, 600, KNOWN));
         assertNull(LayoutFile.parse(text, 800, 480, KNOWN));
     }
+
+    private static String card(String id, String x, String y, String w, String h) {
+        return "{\"id\": \"" + id + "\", \"x\": " + x + ", \"y\": " + y + ", \"w\": " + w + ", \"h\": " + h + "}";
+    }
+
+    private static String error(String cards) {
+        return LayoutFile.read(file(cards), 1280, 720, 1, KNOWN).error;
+    }
+
+    /** A card nobody can see whole, or that is there twice, refuses the file, as it does in format 2. */
+    @Test public void rejectsACardOffTheStageOrThereTwice() {
+        assertNull(error(card("clock", "0", "0", "1280", "720")));
+        assertNull("rounded thirds still end at the edge", error(card("clock", "853.34", "0", "426.67", "720")));
+        String off = "puts clock outside the 1280x720 stage";
+        String[][] places = {{"0", "0", "1e40", "100"}, {"0", "0", "100", "1e40"}, {"0", "4000", "100", "100"},
+                {"-1e40", "0", "1e40", "100"}, {"-20", "0", "100", "100"}, {"0", "-20", "100", "100"},
+                {"1200", "0", "100", "100"}, {"0", "700", "100", "100"}};
+        for (String[] p : places) assertEquals(off, error(card("clock", p[0], p[1], p[2], p[3])));
+        assertEquals("has clock twice", error(card("clock", "0", "0", "100", "100") + ","
+                + card("media", "0", "0", "100", "100") + "," + card("clock", "200", "0", "100", "100")));
+    }
+
+    /** Each custom card is a web page of its own, so format 1 holds as many as format 2 does. */
+    @Test public void rejectsTooManyCustomCards() {
+        StringBuilder six = new StringBuilder(card("clock", "0", "0", "100", "100"));
+        for (int i = 0; i < 6; i++) six.append(",").append(card("custom:c" + i, "0", "0", "100", "100"));
+        assertNull(error(six.toString()));
+        assertEquals("has 7 custom cards on Home, 6 at most",
+                error(six + "," + card("custom:c6", "0", "0", "100", "100")));
+    }
 }
