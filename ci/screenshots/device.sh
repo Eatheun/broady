@@ -396,6 +396,12 @@ shot nav-turn-drawn shortcuts_title
 signal turn-drawn-other
 shot nav-turn-drawn-other shortcuts_title
 differ nav-turn-drawn nav-turn-drawn-other 100 || fail "the old arrow stays when only a drawn arrow changes"
+log "an arrow on a solid background keeps its colours"
+signal turn-solid
+shot nav-turn-solid shortcuts_title
+signal turn-solid-other
+shot nav-turn-solid-other shortcuts_title
+differ nav-turn-solid nav-turn-solid-other 100 || fail "an arrow on a solid background is a square of one colour"
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en
 

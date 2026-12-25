@@ -35,7 +35,7 @@ import io.github.eatheun.broady.ui.Ui;
  *
  * <p>A format 2 layout fills the whole screen, laid out on the grid {@link LayoutFile} has already checked for this
  * size: the map or a plain backdrop, solid panels, the cards, and the shell on its edge. A card that fills its area
- * (drive, media, shortcuts, custom cards) is built at that size; every other card keeps the size it draws at, centred
+ * (turn, speed, drive, media, shortcuts, custom cards) is built at that size; every other card keeps the size it draws at, centred
  * in its area. When the shell is at the start edge and the menu position puts it on the other side, the whole grid is
  * mirrored so the shell stays next to the cards it was placed beside. A format 1 layout sits on the 1280x720 stage at
  * the positions it gives, under a shell across the top that holds design A's menu.
@@ -166,13 +166,19 @@ final class HomeScreen extends FrameLayout {
             panel.setBackgroundColor(Ui.WINDOW);
             return panel;
         }
+        float[] least = LayoutFile.min(id);
+        // A format 1 layout may give a card less room than it draws in: it is then drawn at its least size, and cut.
+        if (!grid && least != null) {
+            w = Math.max(w, least[0]);
+            h = Math.max(h, least[1]);
+        }
         // In the order of LayoutFile.CARDS.
         switch (Arrays.asList(LayoutFile.CARDS).indexOf(id)) {
             case 0: return new MapBackdrop(a);
             case 1: return new ClockCard(a);
             case 2: return new DriveCard(a, w, h);
-            case 3: return new TurnCard(a);
-            case 4: return new SpeedCard(a);
+            case 3: return new TurnCard(a, w, h);
+            case 4: return new SpeedCard(a, w, h);
             case 5: return new ShortcutsCard(a, w, h);
             case 6: return new MediaCard(a, w, h);
             case 7: return SliderCard.volume(a);

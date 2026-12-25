@@ -6,6 +6,9 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,15 +25,12 @@ import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.TextFit;
 
 /**
- * The drive status texts on Home are 24 units and must fit their boxes in full at the normal text size, in every
- * language the app ships; a longer one would end in an ellipsis. Each box is the smallest its card draws it, with the
- * speedometer shown: the speed card's destination, 106 wide and 58 tall beside the pin, and its hint, 132 by 48 under
- * it; the drive card's footer, 244 by 42 at the card's least width of 518; and the conditions in a top or bottom
- * shell, 134 by 32. While the navigation app says something about the trip, the speed card's hint makes room for it,
- * 106 by 106, and what does not fit a card is left out, but never the arrival time. At the large text size, 1.2 times
- * the normal one, a box of two lines grows, and a text in it is held back only when it still does not fit: the turn
- * card's instruction, 178 by 58, the drive card's, 196 by 58, and the speed card's destination. The distance over the
- * turn card's instruction, 178 wide, is held back the same way.
+ * The texts Broady shows of its own on the speed card, in the drive card's footer and in the shell are 24 units and must
+ * fit their boxes in full at the normal text size, in every language the app ships; a longer one would end in an
+ * ellipsis. Each box is the smallest its card draws it, with the speedometer shown. What is read while driving, the next
+ * turn and the trip, is 32 units in every curated layout on every screen, and shows whole: a common instruction in its two
+ * lines, and of the trip as many parts as fit, always with the arrival time. At the large text size, 1.2 times the
+ * normal one, a text is held back only as far as its box needs.
  *
  * <p>The widths are the advance widths of Roboto Medium, the font Android 10 draws sans-serif-medium with, from the
  * hmtx table of Roboto-Medium.ttf in AOSP platform/external/roboto-fonts (android10-release): 2048 units to the em,
@@ -40,6 +40,8 @@ import io.github.eatheun.broady.ui.TextFit;
  */
 public class SpeedPanelTextTest {
     private static final float UPEM = 2048, ASCENDER = 1900, DESCENDER = -500;
+    /** The height of a line of size 1. */
+    private static final float LINE = (ASCENDER - DESCENDER) / UPEM;
     private static final String CHARS =
             " %',-.0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\u00b7";
     private static final int[] ADVANCE = {
@@ -59,62 +61,121 @@ public class SpeedPanelTextTest {
         "weather_drizzle", "weather_fog", "weather_none", "weather_partly", "weather_rain", "weather_rain_heavy", "weather_rain_light",
         "weather_rain_moderate", "weather_snow", "weather_thunder", "weather_waiting_gps"};
 
+    private static final String TURN = "Turn right onto Example Street", TRIP = "12 min \u00b7 8.4 km \u00b7 ETA 09:12";
+    private static final float TEXT = TurnBox.DRIVING;
+    /** Every card a curated layout puts on these screens, and what is left of a drive card's map. */
+    private static final int[][] SCREENS = {{1280, 720}, {1280, 672}, {1024, 600}, {1920, 1080}, {1920, 720}};
+
     @Test public void theSpeedCardDestinationFitsTwoLines() throws Exception {
-        fits(NAV, 254 - 148, 86 - 28);
+        fits(NAV, speedText(264, 140) - 26, 58);
     }
 
     @Test public void theSpeedCardHintFitsOneLine() throws Exception {
-        fits(new String[] {"nav_hint"}, 254 - 122, 48);
+        fits(new String[] {"nav_hint"}, speedText(264, 140), 48);
     }
 
     @Test public void theDriveCardFooterFitsOneLine() throws Exception {
-        fits(NAV, 518 - 184 - 10 - 80, 42);
+        fits(NAV, mapW(518) - 80, TurnBox.TRIP_H);
     }
 
-    @Test public void theSpeedCardShowsTheArrivalTime() {
-        assertEquals("12 min \u00b7 ETA 09:12", trip("12 min \u00b7 8.4 km \u00b7 ETA 09:12", 254 - 148, 134 - 28));
-        assertEquals("10:42 AM ETA", trip("1 hr 25 min \u00b7 108 km \u00b7 10:42 AM ETA", 254 - 148, 134 - 28));
+    @Test public void theSpeedCardShowsTheTripInDrivingSize() throws Exception {
+        for (LayoutFile.Card c : curated("speed")) {
+            float w = speedText(c.w, c.h);
+            assertEquals(c.w + "x" + c.h, "12 min\n8.4 km\nETA 09:12", NotifText.tripLines(TRIP, t -> onLines(t, w, c.h - 24)));
+            for (String part : TRIP.split(" \u00b7 ")) assertTrue(part + " in " + w, width(part, TEXT) <= w);
+        }
     }
 
-    @Test public void theDriveCardShowsTheArrivalTime() {
-        float width = 518 - 184 - 10 - 80;
-        assertEquals("12 min \u00b7 ETA 09:12", trip("12 min \u00b7 8.4 km \u00b7 ETA 09:12", width, 42));
-        assertEquals("10:42 AM ETA", trip("1 hr 25 min \u00b7 108 km \u00b7 10:42 AM ETA", width, 42));
+    @Test public void theDriveCardShowsTheArrivalTime() throws Exception {
+        for (LayoutFile.Card c : curated("drive")) {
+            float w = mapW(c.w) - 80;
+            String shown = NotifText.trip(TRIP, t -> onLines(t, w, TurnBox.TRIP_H));
+            assertTrue(c.w + ": " + shown, shown.startsWith("12 min") && shown.endsWith("ETA 09:12"));
+        }
+        assertEquals("the least card", "ETA 09:12",
+                NotifText.trip(TRIP, t -> onLines(t, mapW(518) - 80, TurnBox.TRIP_H)));
     }
 
-    @Test public void theTurnCardShowsTheWholeInstructionAtTheLargeSize() {
-        String text = "Turn right onto Example Street";
-        float box = grown(58);
-        assertTrue("it is cut at the full large size", linesAt(SIZE * LARGE, text, 178) > linesIn(SIZE * LARGE, box));
-        float size = sizeIn(text, 178, box);
-        assertTrue("whole at " + size, linesAt(size, text, 178) <= linesIn(size, box));
-        assertTrue("larger than normal, at " + size, size > SIZE);
+    @Test public void theNextTurnIsInDrivingSizeAndWholeInEveryCuratedLayout() throws Exception {
+        for (LayoutFile.Card c : curated("turn")) turnIsWhole(c.w, c.h);
+        for (LayoutFile.Card c : curated("drive")) {
+            turnIsWhole(TurnBox.width(mapW(c.w)), TurnBox.height(c.h - 20));
+        }
     }
 
-    @Test public void aTextOfTwoLinesKeepsTheFullLargeSize() {
-        assertEquals("turn card", SIZE * LARGE, sizeIn("Turn left onto Elm Street", 178, grown(58)), 0);
-        float drive = new TurnBox(LayoutFile.min("drive")[1]).textH;
-        assertEquals("drive card", SIZE * LARGE, sizeIn("Turn left onto Elm Street", 196, grown(drive)), 0);
-        assertEquals("speed card", SIZE * LARGE, sizeIn("Allow access", 254 - 148, grown(86 - 28)), 0);
+    private static void turnIsWhole(float w, float h) {
+        String where = w + "x" + h;
+        TurnBox b = new TurnBox(w, h);
+        assertEquals(where, TurnBox.DRIVING, b.size, 0);
+        for (String far : new String[] {"300 m", "1.5 km", "in 300 m"}) {
+            assertTrue(where + " " + far, width(far, TEXT) <= b.bigW);
+        }
+        assertTrue(where, onLines(TURN, b.textW, b.textH));
+        assertTrue(where + " with no distance", onLines(TURN, b.bigW, b.allH));
+        assertInside(where, b, w, h);
     }
 
-    @Test public void theLowestDriveCardShowsTheWholeInstruction() {
-        float card = LayoutFile.min("drive")[1];
-        TurnBox box = new TurnBox(card);
-        assertTrue("two lines in " + box.textH,
-                linesAt(SIZE, "Turn right onto Example Street", 196) <= linesIn(SIZE, box.textH));
-        assertTrue("the instruction ends in the box", box.textY + box.textH <= box.h);
-        assertTrue("the distance starts in the box, at " + box.titleY, box.titleY >= 0);
-        assertTrue("the instruction is under the distance", box.titleY + TurnBox.TITLE_H <= box.textY);
-        assertTrue("the box ends over the footer", TurnBox.Y + box.h <= card - 74);
+    private static void assertInside(String where, TurnBox b, float w, float h) {
+        assertTrue(where, b.y >= 0 && b.textY >= b.y + b.arrow && b.textY + b.textH <= h && b.y + b.allH <= h);
+        assertTrue(where, b.arrow >= TEXT * LINE && b.bigX + b.bigW <= w && b.textX + b.textW <= w);
     }
 
-    @Test public void theTurnCardTitleIsHeldBackOnlyWhenItIsTooWide() {
-        assertEquals(SIZE * LARGE, TextFit.size(SIZE, LARGE, s -> linesAt(s, "300 m", 178) == 1), 0);
-        float size = TextFit.size(SIZE, LARGE, s -> linesAt(s, "Example Street", 178) == 1);
-        assertTrue("held back to " + size, size > SIZE && size < SIZE * LARGE);
-        assertEquals("never under normal", SIZE,
-                TextFit.size(SIZE, LARGE, s -> linesAt(s, "Turn right onto Example Street", 178) == 1), 0);
+    /** A card at its least size keeps the whole instruction, in smaller text. */
+    @Test public void theLeastCardsShowTheWholeInstruction() {
+        float[][] boxes = {{264, 100}, {TurnBox.width(mapW(518)), TurnBox.height(200 - 20)}};
+        for (float[] box : boxes) {
+            TurnBox b = new TurnBox(box[0], box[1]);
+            assertTrue(box[0] + "x" + box[1], wrap(TURN, b.textW * SIZE / b.size).size() * b.size * LINE <= b.textH);
+            assertInside(box[0] + "x" + box[1], b, box[0], box[1]);
+        }
+    }
+
+    @Test public void theCarIsClearOfTheTurnAndTheTripOnTheCardsMap() throws Exception {
+        List<LayoutFile.Card> cards = curated("drive");
+        for (LayoutFile.Card c : cards) carIsClear(mapW(c.w), c.h - 20);
+        carIsClear(mapW(518), 200 - 20);
+        carIsClear(518 - 20, 200 - 20);
+    }
+
+    private static void carIsClear(float w, float h) {
+        float[] car = TurnBox.car(w, h);
+        float r = TurnBox.CAR / 2, right = TurnBox.AT + TurnBox.width(w), bottom = TurnBox.AT + TurnBox.height(h);
+        String where = w + "x" + h + ": " + car[0] + ", " + car[1];
+        assertTrue(where, car[0] - r >= right || car[1] - r >= bottom);
+        assertTrue(where, car[0] - r >= 0 && car[0] + r <= w && car[1] - r >= 0 && car[1] + r <= h - TurnBox.TRIP_UP);
+    }
+
+    @Test public void aTurnIsHeldBackAtTheLargeSizeOnlyAsFarAsNeeded() {
+        TurnBox b = new TurnBox(300, 170);
+        assertEquals("a distance", TEXT * LARGE, TextFit.size(TEXT, LARGE, s -> onLines("300 m", s, b.bigW, b.arrow)), 0);
+        float size = TextFit.size(TEXT, LARGE, s -> onLines(TURN, s, b.textW, b.textH));
+        assertTrue("held back to " + size, size > TEXT && size < TEXT * LARGE);
+        assertEquals("never under normal", TEXT,
+                TextFit.size(TEXT, LARGE, s -> onLines(TURN + " " + TURN, s, b.textW, b.textH)), 0);
+    }
+
+    /** The cards of this name in the curated layouts, on every screen. */
+    private static List<LayoutFile.Card> curated(String id) throws Exception {
+        List<LayoutFile.Card> out = new ArrayList<LayoutFile.Card>();
+        for (String layout : new String[] {"solid", "dock", "column"}) {
+            String text = new String(Files.readAllBytes(Paths.get("res/raw/" + layout + ".json")), StandardCharsets.UTF_8);
+            for (int[] s : SCREENS) {
+                for (LayoutFile.Card c : LayoutFile.read(text, s[0], s[1], 1, LayoutFile.CARDS).cards()) {
+                    if (id.equals(c.id)) out.add(c);
+                }
+            }
+        }
+        assertTrue("no curated layout has " + id, out.size() >= SCREENS.length);
+        return out;
+    }
+
+    /** The width of the texts on a speed card, and of the map on a drive card, with the speedometer shown. */
+    private static float speedText(float w, float h) {
+        return w - (10 + Dial.box(w, h) + 12) - 10;
+    }
+
+    private static float mapW(float w) {
+        return w - 10 - 184;
     }
 
     @Test public void theShellConditionsFitOneLine() throws Exception {
@@ -149,30 +210,15 @@ public class SpeedPanelTextTest {
         assertTrue("both shipped languages are checked", languages >= 2);
     }
 
-    /** What a card shows of a trip text in a box of this size. */
-    private static String trip(String text, float width, float height) {
-        return NotifText.trip(text, t -> wrap(t, width).size() <= lines(height));
+    /** Whether a text of driving size, its own line breaks kept, fits a box of this size. */
+    private static boolean onLines(String text, float width, float height) {
+        return onLines(text, TEXT, width, height);
     }
 
-    /** The height of a box of two lines placed this high, once it has grown for the large text size. */
-    private static float grown(float height) {
-        float size = SIZE * LARGE;
-        return TextFit.grow(height, -ASCENDER / UPEM * size, -DESCENDER / UPEM * size, 2, LARGE)[1];
-    }
-
-    /** The size a text is shown at in a box of this size, with the large text size chosen. */
-    private static float sizeIn(String text, float width, float height) {
-        return TextFit.size(SIZE, LARGE, s -> linesAt(s, text, width) <= linesIn(s, height));
-    }
-
-    /** How many lines a text of this size takes in a box of this width. */
-    private static int linesAt(float size, String text, float width) {
-        return wrap(text, width * SIZE / size).size();
-    }
-
-    /** How many lines of text of this size a box of this height holds. */
-    private static int linesIn(float size, float height) {
-        return lines(height * SIZE / size);
+    private static boolean onLines(String text, float size, float width, float height) {
+        int n = 0;
+        for (String line : text.split("\n")) n += wrap(line, width * SIZE / size).size();
+        return n * size * LINE <= height;
     }
 
     /** How many lines of text a box of this height holds. */
@@ -196,6 +242,10 @@ public class SpeedPanelTextTest {
         }
         lines.add(line);
         return lines;
+    }
+
+    private static float width(String s, float size) {
+        return width(s) * size / SIZE;
     }
 
     /** The width of a text of 24 units in Roboto Medium, in design units. */

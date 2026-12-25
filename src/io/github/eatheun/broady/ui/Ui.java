@@ -10,6 +10,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.location.Location;
+import android.os.Build;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -23,11 +24,13 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Prefs;
@@ -356,39 +359,68 @@ public final class Ui {
 
     /** Show a one-line text of the given size; a larger text size is held back as far as needed to fit in w. */
     public static void textIn(TextView t, String text, float size, float w) {
-        t.setText(text);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, TextFit.size(pxf(size), fontScale, px -> {
-            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-            return width(t) <= w;
+        if (shows(t, text, size, w, 0)) return;
+        TextPaint p = new TextPaint(t.getPaint());
+        put(t, text, TextFit.size(pxf(size), fontScale, px -> {
+            p.setTextSize(px);
+            return p.measureText(text) / Env.s <= w;
         }));
     }
 
     /**
      * Show a text of the given size wrapped onto as many lines as fit in a box w by h; a larger text size is held back
-     * as far as needed for all of it to fit. A text that does not fit even at the normal size ends in an ellipsis.
+     * as far as needed for all of it to fit, and for lines of its own to stay whole. A text that does not fit even at
+     * the normal size ends in an ellipsis, on the last line that is whole: a script with taller letters gets fewer.
      * For a text already placed, h is the room in the box it really has: {@link #boxH}.
      */
     public static void textIn(TextView t, String text, float size, float w, float h) {
+        if (shows(t, text, size, w, h)) return;
         int room = Env.px(h);
-        t.setText(text);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, TextFit.size(pxf(size), fontScale, px -> {
-            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-            return height(text, t.getPaint(), w) <= room;
-        }));
-        t.setMaxLines(Math.max(1, room / t.getLineHeight()));
+        int own = text.indexOf('\n') < 0 ? Integer.MAX_VALUE : wrap(t, text, pxf(size), w).getLineCount();
+        float px = TextFit.size(pxf(size), fontScale, s -> {
+            StaticLayout l = wrap(t, text, s, w);
+            return l.getHeight() <= room && l.getLineCount() <= own;
+        });
+        StaticLayout l = wrap(t, text, px, w);
+        put(t, text, px);
+        int lines = 1;
+        while (lines < l.getLineCount() && l.getLineBottom(lines) <= room) lines++;
+        if (lines == l.getLineCount()) lines = Math.max(lines, room / t.getLineHeight());
+        // Setting it asks for a layout of the whole screen, even when it is the same.
+        if (lines != t.getMaxLines()) t.setMaxLines(lines);
     }
 
     /** Whether a text of the given size, in the font of t, wraps into a box w by h at the normal text size. */
     public static boolean fits(TextView t, String text, float size, float w, float h) {
-        TextPaint p = new TextPaint(t.getPaint());
-        p.setTextSize(pxf(size));
-        return height(text, p, w) <= pxf(h);
+        return wrap(t, text, pxf(size), w).getHeight() <= pxf(h);
     }
 
-    /** The height in pixels of a text wrapped at a width of w design units. */
-    private static int height(String s, TextPaint p, float w) {
-        return StaticLayout.Builder.obtain(s, 0, s.length(), p, Math.round(pxf(w)))
-                .setIncludePad(false).build().getHeight();
+    /**
+     * Whether t already shows this text, asked for in this size and box; if not, that is what it is asked for now. The
+     * text is measured and laid out only when one of them changes, not each time a card is told of news.
+     */
+    private static boolean shows(TextView t, String text, float size, float w, float h) {
+        float[] ask = {size, w, h};
+        // The key must be an id of the app's own; any will do.
+        boolean same = Arrays.equals(ask, (float[]) t.getTag(R.string.app_name)) && TextUtils.equals(text, t.getText());
+        if (!same) t.setTag(R.string.app_name, ask);
+        return same;
+    }
+
+    private static void put(TextView t, String text, float px) {
+        if (px != t.getTextSize()) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
+        t.setText(text);
+    }
+
+    /** A text wrapped at a width of w design units, at a size in pixels, as t itself will wrap it. */
+    private static StaticLayout wrap(TextView t, String s, float px, float w) {
+        TextPaint p = new TextPaint(t.getPaint());
+        p.setTextSize(px);
+        StaticLayout.Builder b = StaticLayout.Builder.obtain(s, 0, s.length(), p, Env.px(w)).setIncludePad(false)
+                .setBreakStrategy(t.getBreakStrategy()).setHyphenationFrequency(t.getHyphenationFrequency());
+        // From Android 9 a line is as high as the tallest font in it.
+        if (Build.VERSION.SDK_INT >= 28) b.setUseLineSpacingFromFallbacks(t.isFallbackLineSpacing());
+        return b.build();
     }
 
     /** The spoken description of a control made of several texts; empty ones are skipped. */

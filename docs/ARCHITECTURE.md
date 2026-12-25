@@ -170,7 +170,8 @@ direction. The labels live in
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
-Text is 24 units or more and touch targets 76 units or more on every screen Broady draws; Android's own
+Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
+and the speed are 32 or more in every curated layout; Android's own
 dialogs, such as the app menus All Apps opens, keep the system's sizes. The one smaller text Broady draws is
 the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
 rather than text to read while driving. The sizes hold on screen on a format 2
@@ -178,7 +179,9 @@ Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settin
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
-and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box.
+and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what
+fits its box. Both return at once when the text already shows as it was asked for, and measure without touching the view, so news that changes one text lays out nothing else. A card fills in its texts only while it can be
+seen, and once when it comes up.
 
 ### The theme and layout files
 
@@ -287,8 +290,10 @@ bar, on the edge the layout names, and the other screens carry the same shell.
   while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
 - `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch` - the map that fills
   Home.
-- `TurnCard`, `Nav` - the turn instruction.
-- `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
+- `TurnCard`, `TurnPanel`, `TurnBox`, `Nav` - the turn instruction: the card, what it shares with the drive card, where
+  the arrow and the texts sit, and the instruction held.
+- `SpeedCard`, `SpeedGauge`, `Dial` - the speedometer, whose number, unit and ring never touch (`Dial`), and what the
+  navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `ShortcutSlots`, `AppPicker` - the six saved shortcuts and the four of them
   the card shows, which fold away.
 - `MediaCard`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player.
@@ -534,11 +539,12 @@ break and needs no device:
   76-unit target passes on a scale where 76 units rounds down to fewer pixels.
 - `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
-  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium,
-  that both cards show the arrival time of a trip text that does not fit whole, that the turn instruction
-  has two lines on the lowest drive card a layout can ask for (`TurnBox`), that at the large text size
-  (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows, and
-  that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
+  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium;
+  that the next turn and the trip are 32 units and whole in every curated layout, and the trip always has the
+  arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that the car
+  on the drive card's map is clear of the turn and the trip; that the large text size (`TextFit`) is held back
+  only as far as needed; and that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
+- `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
   shorter ones at its least width.

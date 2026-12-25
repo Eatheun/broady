@@ -22,6 +22,8 @@ import android.os.SystemClock;
 public final class Signals extends BroadcastReceiver {
     private static final String TURN = "Turn at Example Street";
     private static final String TRIP = "Arrive 10:42 PM - 1 hr 12 min - 128.4 km - via Example Highway";
+    private static final String STREET = "Turn right onto Example Street";
+    private static final String SCRIPTS = "\u0627\u0646\u0639\u0637\u0641 \u064a\u0645\u064a\u0646\u0627 \u4e2d\u6587 Example Street";
     private static MediaSession first, second;
 
     @Override public void onReceive(Context context, Intent i) {
@@ -42,6 +44,13 @@ public final class Signals extends BroadcastReceiver {
             // Two icons Android draws rather than keeps as a picture.
             case "turn-drawn": post(c, turn(c).setLargeIcon(Icon.createWithResource(c, android.R.drawable.btn_star))); break;
             case "turn-drawn-other": post(c, turn(c).setLargeIcon(Icon.createWithResource(c, android.R.drawable.btn_radio))); break;
+            // An arrow on a solid background, in two colours.
+            case "turn-solid": post(c, turn(c).setLargeIcon(solid(0xFFC62828))); break;
+            case "turn-solid-other": post(c, turn(c).setLargeIcon(solid(0xFF2E7D32))); break;
+            // No distance, a distance that is a text of its own, and scripts with tall letters.
+            case "turn-street": post(c, turn(c).setContentTitle(STREET).setContentText(null).setLargeIcon(arrow(true))); break;
+            case "turn-in": post(c, turn(c).setContentTitle(STREET).setContentText("in 300 m").setLargeIcon(arrow(true))); break;
+            case "turn-scripts": post(c, turn(c).setContentText(SCRIPTS).setLargeIcon(arrow(true))); break;
             case "download": post(c, note(c).setContentTitle("Downloading Example Region").setContentText("12 of 80 MB")
                     .setProgress(80, 12, false)); break;
             case "running": post(c, note(c).setContentTitle("Example Maps is running")
@@ -85,6 +94,14 @@ public final class Signals extends BroadcastReceiver {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("signals", "Signals", NotificationManager.IMPORTANCE_LOW));
         nm.notify(2, b.build());
+    }
+
+    private static Bitmap solid(int color) {
+        Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(color);
+        c.drawBitmap(arrow(true), 0, 0, null);
+        return b;
     }
 
     /** A plain arrow to the right or to the left on a clear background, as navigation apps send. */

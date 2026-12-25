@@ -52,6 +52,8 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
     private boolean hasFix;
     private float bearing;
     private boolean hasBearing;
+    /** Where the car is drawn, in units from the start edge and the top, or null for its usual place. */
+    private float[] car;
 
     public LiveMap(Context c) {
         super(c);
@@ -66,6 +68,13 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
         attr.setTextAlign(Paint.Align.RIGHT);
         attrBg.setColor(Ui.OVER_B);
         if (tiles != null) tilePaint.setColorFilter(new ColorMatrixColorFilter(MapRules.muted(Ui.MAP, Ui.MAP_INK)));
+    }
+
+    /** Draw the car at a place in units from the start edge and the top, clear of what lies on the map; null: as usual. */
+    void carAt(float[] at) {
+        if (at == car) return;
+        car = at;
+        invalidate();
     }
 
     @Override public void onLocation(Location l) {
@@ -104,7 +113,8 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
         if (TRACING) Log.d(TRACE, hasFix ? "map drawn at a position" : "map drawn with no position");
         if (!hasFix) return;
         float w = getWidth(), h = getHeight(), ts = Ui.pxf(TILE);
-        float cx = w * (Ui.layoutRtl ? 1 - MapRules.CAR_X : MapRules.CAR_X), cy = h * MapRules.CAR_Y;
+        float cx = car == null ? w * MapRules.CAR_X : Ui.pxf(car[0]), cy = car == null ? h * MapRules.CAR_Y : Ui.pxf(car[1]);
+        if (Ui.layoutRtl) cx = w - cx;
 
         if (tiles != null) {
             int n = 1 << ZOOM;

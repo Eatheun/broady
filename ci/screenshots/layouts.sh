@@ -203,23 +203,88 @@ nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
         fi
         sleep 2
     done
+    # What is read while driving: the turn and the trip, at least 32 units and whole.
+    ! driving_text "Home texts under 32 units" || fail "nav-$1: driving text is under 32 units"
+    ! driving_text "Home texts cut" || fail "nav-$1: driving text is cut"
+    ! driving_text "Home texts past their box" || fail "nav-$1: driving text is drawn past its box"
     logged "$SAVED_FIX" || fail "nav-$1: Home did not start from the saved position"
     check_home_sizes
     check_alive
     screencap "$file"
     python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot nav-$1 has a problem"
     log "screenshot nav-$1 ($(stat -c%s "$file") bytes)"
+    # A new distance and a new second of the track each change one text in place: Home is not laid out again for them.
+    mark_log
+    sleep 10
+    passes=$(since_mark Broady:I | grep -c "Home size check" || true)
+    log "nav-$1: Home was laid out $passes times in 10 s"
+    [ "$passes" -le 2 ] || fail "nav-$1: Home is laid out again for news that moves nothing: $passes times in 10 s"
+}
+
+# Home's last line of this kind names a text about the turn or the trip.
+driving_text() { # driving_text <start of the line in the log>
+    local lines
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    lines=$(grep -F "$1" <<<"$lines" | tail -1)
+    [ -n "$lines" ] || fail "Home did not log '$1'"
+    grep -E '\| ([0-9]+ m|[^|]*(Example Street|ETA 09:12)[^|]*) \|' <<<"$lines"
+}
+
+start_sim() {
+    retry adb shell "am force-stop $SIM_PKG && am start-foreground-service -n $SIM_PKG/.Sim" >/dev/null ||
+        fail "could not start the music and navigation simulator"
+}
+
+unseen_stays() { # unseen_stays <what covers Home>: no text on Home changes in 8 s, though the news goes on
+    local lines
+    sleep 3
+    mark_log
+    sleep 8
+    lines=$(since_mark Broady:W) || fail "could not read the log"
+    ! grep -F "Home changed a text that nobody can see" <<<"$lines" || fail "Home fills in its texts behind $1"
 }
 
 log "Home while navigating with music on"
 install_sim
-retry adb shell "am force-stop $SIM_PKG && am start-foreground-service -n $SIM_PKG/.Sim" >/dev/null ||
-    fail "could not start the music and navigation simulator"
+start_sim
 nav_shot solid
 nav_shot dock
 nav_shot column
 screen_size 1024 600 nobar
 for layout in solid dock; do WANT_W=1024 WANT_H=600 nav_shot "$layout" -1024x600; done
 screen_size "$WANT_W" "$WANT_H" bar
+
+log "nothing on Home is filled in while it cannot be seen"
+# The simulator starts once Settings is up: the Settings button cannot be looked up while Home moves each second.
+for layout in solid dock; do
+    retry adb shell am force-stop "$SIM_PKG" || fail "could not stop the simulator"
+    apply_prefs lang=en layout="$layout"
+    open_app
+    open_settings
+    start_sim
+    unseen_stays "Settings, in $layout"
+    retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
+    unseen_stays "another app, in $layout"
+done
+
+# A step is sent before Home opens, so Home is laid out, and judged, with it.
+log "turns with no distance, with one in words, and in scripts with tall letters"
+retry adb shell am force-stop "$SIM_PKG" || fail "could not stop the simulator"
+for layout in solid dock; do
+    for step in turn-street turn-in turn-scripts; do
+        retry adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Signals" --es do "$step" >/dev/null || fail "could not send $step"
+        apply_prefs lang=en layout="$layout"
+        mark_log
+        open_app
+        check_alive
+        ! driving_text "Home texts past their box" || fail "$layout, $step: a line of the instruction is cut through"
+        # Two lines of tall letters may not fit; then the first shows whole.
+        [ "$step" = turn-scripts ] || ! driving_text "Home texts cut" ||
+            fail "$layout, $step: the instruction is cut though it has room"
+        screencap "$SHOTS/nav-$layout-$step.png"
+        python3 "$HERE/pngcheck.py" "$SHOTS/nav-$layout-$step.png" "$WANT_W" "$WANT_H" ||
+            fail "screenshot nav-$layout-$step has a problem"
+    done
+done
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en
