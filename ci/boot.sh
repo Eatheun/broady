@@ -190,7 +190,7 @@ log "waiting for the emulator"
 adb wait-for-device
 wait_for 300 booted || fail "the emulator did not finish booting"
 [ "$(retry prop ro.kernel.qemu)" = 1 ] || fail "the device is not an emulator"
-be_root || fail "adb is not root; the image must allow it"
+wait_for 10 be_root || fail "adb is not root; the image must allow it"
 crypto=$(retry prop ro.crypto.type) || fail "could not read how the storage is encrypted"
 echo "storage encryption: $(retry prop ro.crypto.state) $crypto"
 if [ "$crypto" != file ]; then
@@ -202,10 +202,10 @@ if [ "$crypto" != file ]; then
     wait_for 10 be_root || fail "adb is not root after the boot"
 fi
 set_screen
-retry adb shell settings put global stay_on_while_plugged_in 7
-retry adb shell settings put secure location_mode 0
+retry adb shell settings put global stay_on_while_plugged_in 7 || fail "could not keep the screen on"
+retry adb shell settings put secure location_mode 0 || fail "could not switch location off"
 # Room for the whole boot in the log.
-retry adb shell setprop persist.logd.size 16M
+retry adb shell setprop persist.logd.size 16M || fail "could not set the size of the log"
 
 # ---------- the apps ----------
 # In CI, the build-tools and platform the APK itself was built with; otherwise build.sh's own pick.

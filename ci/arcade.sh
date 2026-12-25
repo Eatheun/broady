@@ -74,22 +74,22 @@ retry adb root >/dev/null || true
 adb wait-for-device
 [ "$(retry adb shell id -u | tr -d '\r')" = 0 ] || fail "adb is not root; writing the preferences needs it"
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
-    retry adb shell settings put global "$scale" 0
+    retry adb shell settings put global "$scale" 0 || fail "could not set $scale"
 done
-retry adb shell settings put system accelerometer_rotation 0
-retry adb shell settings put system user_rotation 0
-retry adb shell settings put secure location_mode 0
-retry adb shell wm size 1280x720
-retry adb shell wm density 160
+retry adb shell settings put system accelerometer_rotation 0 || fail "could not switch auto-rotate off"
+retry adb shell settings put system user_rotation 0 || fail "could not set the rotation"
+retry adb shell settings put secure location_mode 0 || fail "could not switch location off"
+retry adb shell wm size 1280x720 || fail "could not set the screen size"
+retry adb shell wm density 160 || fail "could not set the screen density"
 W=1280 H=720
 
 # ---------- install ----------
 [ -f "$APK" ] || BROADY_DEBUG=1 bash "$ROOT/build.sh" >/dev/null || fail "build.sh failed"
 retry adb install -r "$APK" >/dev/null || fail "could not install the APK"
 retry adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
-retry adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
-retry adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
-retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener"
+retry adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || fail "could not grant fine location"
+retry adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || fail "could not grant coarse location"
+retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not allow the notification listener"
 
 # ---------- what is logged ----------
 # mark_log, since_mark and crashed: each step puts a mark in the log, and only what comes after the last mark is read.
@@ -391,8 +391,8 @@ retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simap
 # ---------- 1024x600 ----------
 log "a small screen, where the way in is a tile in All Apps"
 W=1024 H=600
-retry adb shell wm size "${W}x${H}"
-retry adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG"
+retry adb shell wm size "${W}x${H}" || fail "could not set the screen size"
+retry adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG" || fail "could not hide the navigation bar"
 small_arcade() { # small_arcade <pass> <layout> <its name>: the arcade of a layout, opened from All Apps
     start_with "$SMALL_BOARD" lang=en layout="$2"
     logged "Home layout $3, variant 1, at ${W}x$H units" || fail "$1: Home does not use $3"
