@@ -107,11 +107,7 @@ public final class Weather {
         if (busy || !Loc.live(l)) return;
         long now = System.currentTimeMillis();
         boolean moved = last == null || distance(l) > 10_000;
-        boolean fresh = last != null && last.at <= now && now - last.at < 30 * 60_000L;
-        if (!moved && fresh) return;
-        // Limit the attempts: 5 minutes when not moving (for example when there is no internet), 1 minute once the city has changed.
-        long gap = moved ? 60_000L : 5 * 60_000L;
-        if (lastTry > 0 && Math.abs(now - lastTry) < gap) return;
+        if (!due(now, moved, lastTry)) return;
         lastTry = now;
         busy = true;
         final Context app = c.getApplicationContext();
@@ -135,6 +131,18 @@ public final class Weather {
                 if (ended(got)) save(app);
             });
         }, "weather").start();
+    }
+
+    /**
+     * Whether a request may start at {@code now}, when the last one started at {@code tried}, or 0 for none. Weather under
+     * 30 minutes old is asked for again only once the car has {@code moved} to another city. Attempts, for example with no
+     * internet, are 5 minutes apart, or 1 minute after such a move or while there is no weather to show.
+     */
+    static boolean due(long now, boolean moved, long tried) {
+        boolean fresh = last != null && last.at <= now && now - last.at < 30 * 60_000L;
+        if (!moved && fresh) return false;
+        long gap = moved || at(now) == null ? 60_000L : 5 * 60_000L;
+        return tried == 0 || Math.abs(now - tried) >= gap;
     }
 
     /**

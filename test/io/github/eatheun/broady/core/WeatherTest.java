@@ -17,12 +17,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 
 /**
- * WMO weather codes to icon shape and text key, how long a result counts as the weather now, what a request that ended
- * changes and whom it tells, and the time a reply and a city name get. descKey() returns a stable key that the interface
- * turns into a translated string.
+ * WMO weather codes to icon shape and text key, how long a result counts as the weather now, when the next request may
+ * start, what a request that ended changes and whom it tells, and the time a reply and a city name get. descKey() returns
+ * a stable key that the interface turns into a translated string.
  */
 public class WeatherTest {
-    private static final long HOUR = 60 * 60_000L, AT = 1_800_000_000_000L;
+    private static final long MINUTE = 60_000L, HOUR = 60 * MINUTE, AT = 1_800_000_000_000L;
 
     private static int kindOf(int code) {
         return Weather.kind(code);
@@ -48,6 +48,36 @@ public class WeatherTest {
         Weather.ended(result("Hereville", 21));
         assertEquals(21, Weather.at(AT - 60_000).temp);
         assertNull(Weather.at(AT - 24 * HOUR));
+    }
+
+    @Test public void withNoWeatherToShowTheNextTryIsAMinuteLater() {
+        Weather.ended(result("Hereville", 21));
+        long tried = AT + 8 * HOUR;
+        assertTrue(Weather.due(tried, false, 0));
+        assertFalse(Weather.due(tried + MINUTE - 1, false, tried));
+        assertTrue(Weather.due(tried + MINUTE, false, tried));
+    }
+
+    @Test public void weatherThatGetsTooOldAfterATryEndsTheLongerWait() {
+        Weather.ended(result("Hereville", 21));
+        long tried = AT + 3 * HOUR - 2 * MINUTE;
+        assertFalse(Weather.due(AT + 3 * HOUR - 1, false, tried));
+        assertTrue(Weather.due(AT + 3 * HOUR, false, tried));
+    }
+
+    @Test public void whileWeatherShowsTheNextTryIsFiveMinutesLater() {
+        Weather.ended(result("Hereville", 21));
+        long tried = AT + HOUR;
+        assertFalse(Weather.due(tried + 5 * MINUTE - 1, false, tried));
+        assertTrue(Weather.due(tried + 5 * MINUTE, false, tried));
+    }
+
+    @Test public void newWeatherIsAskedForAfterHalfAnHourOrInAnotherCity() {
+        Weather.ended(result("Hereville", 21));
+        assertFalse(Weather.due(AT + 30 * MINUTE - 1, false, AT));
+        assertTrue(Weather.due(AT + 30 * MINUTE, false, AT));
+        assertFalse(Weather.due(AT + MINUTE - 1, true, AT));
+        assertTrue(Weather.due(AT + MINUTE, true, AT));
     }
 
     @Test public void aFailedRequestChangesNothingAndHasNothingToSave() {

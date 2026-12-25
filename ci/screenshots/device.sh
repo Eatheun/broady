@@ -27,9 +27,10 @@ python3 "$HERE/samepng.py" "$SHOTS/home-before-hidden.png" "$SHOTS/home-after-hi
 # ---------- the weather says what is true ----------
 # In a layout of one's own that shows the weather twice, in the shell and on the clock card, which must always agree.
 # Weather saved 4 hours ago must not show, and weather saved an hour ago must. Location allowed while Broady is on
-# screen must take "Location off" away within the minute. With a fix and no network the reason must not be the GPS.
-# Once the network is back the weather must come with no new fix, in both places at once. Whether it can come is up to
-# the network, so when it does not, a start with new fixes tells whose fault that is.
+# screen must take "Location off" away within the minute. With a fix, no network and only the weather saved there 4 hours
+# ago, the reason must not be the GPS. Once the network is back the weather must come within 3 minutes with no new fix, in
+# both places at once. Whether it can come is up to the network, so when it does not, a start with new fixes tells whose
+# fault that is.
 log "the weather: its age, why there is none, and two places that show it"
 WEATHER_PREFS="$(dirname "$PREFS")/weather.xml"
 weather_reads() { # weather_reads <temperature> <condition>: exits 0 when both places say this; prints what they say
@@ -42,13 +43,13 @@ print("the weather reads %s, and '%s' is there %d times" % (temps, sys.argv[2], 
 sys.exit(not (temps == [sys.argv[1]] * 2 and texts.count(sys.argv[2]) == 2))
 PY
 }
-weather_saved() { # weather_saved <hours ago>: Broady starts next with 21 degrees and Clear saved then
+weather_saved() { # weather_saved <hours ago>: Broady starts next with 21 degrees and Clear saved then, where weather_fix is
     local at
     at=$(retry adb shell date +%s | tr -d '\r') || fail "could not read the emulator's clock"
     printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
         '    <string name="city">Hereville</string>' '    <int name="temp" value="21" />' '    <int name="code" value="0" />' \
         '    <boolean name="day" value="true" />' "    <long name=\"at\" value=\"$(((at - $1 * 3600) * 1000))\" />" \
-        '    <long name="lat" value="0" />' '    <long name="lon" value="0" />' "</map>" > "$TMP/weather.xml"
+        '    <long name="lat" value="4607182418800017408" />' '    <long name="lon" value="4621819117588971520" />' "</map>" > "$TMP/weather.xml"
     retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
     retry adb push "$TMP/weather.xml" /sdcard/broady-weather.xml >/dev/null || fail "could not push the saved weather"
     retry adb shell "cat /sdcard/broady-weather.xml > $WEATHER_PREFS && chown \$(stat -c %u:%g $PREFS) $WEATHER_PREFS && chmod 660 $WEATHER_PREFS && restorecon $WEATHER_PREFS && rm /sdcard/broady-weather.xml" ||
@@ -123,7 +124,7 @@ done
 weather_shot allowed
 
 network disable
-no_weather_saved
+weather_saved 4
 weather_fix
 retry adb shell settings put secure location_mode 3
 open_app

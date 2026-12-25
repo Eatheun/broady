@@ -370,13 +370,13 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   and the clock card ask for it (`ClockCard.askWeather`) only while on screen: as they come up, with
   each new fix and every minute, the shell also when the network changes, so a parked car with no new
   fix still gets new weather, for its last position in this run. After a failed request the next one
-  waits 5 minutes, or 1 minute with no weather yet or after a move of more than 10 km. A result
-  3 hours old is no longer shown (`Weather.now`). The city name comes from Android's own Geocoder and
-  changes only together with the weather. A request gets 20 s in all: the name gets what the weather
-  left of it, and when none came by then the weather shows without a name, never with the old one. No
-  other lookup starts while one still hangs. A failed request saves nothing, and every place that shows
-  the weather is told when a request ends. With no weather to show, the text says why: location is off,
-  there is no fix in this run, or only the weather is missing.
+  waits at least 5 minutes, or 1 minute while there is no weather to show or after a move of more than
+  10 km (`Weather.due`). A result 3 hours old is no longer shown (`Weather.now`). The city name comes
+  from Android's own Geocoder and changes only together with the weather. A request gets 20 s in all:
+  the name gets what the weather left of it, and when none came by then the weather shows without a
+  name, never with the old one. No other lookup starts while one still hangs. A failed request saves
+  nothing, and every place that shows the weather is told when a request ends. With no weather to show,
+  the text says why: location is off, there is no fix in this run, or only the weather is missing.
 - `Media` follows the active media session for the player card and the mini player, and remembers the
   app that played music last so the play button has somewhere to go when nothing is playing. The cards
   read the metadata and state it holds from the session's callbacks, not the session itself, and
@@ -477,7 +477,8 @@ break and needs no device:
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts, the age a result
-  may have, what a request changes when it ends, and the time a reply and a city name get.
+  may have, when the next request may start, what a request changes when it ends, and the time a reply
+  and a city name get.
 - `Sun` - sunrise and sunset at given places and dates against the US Naval Observatory's times, the
   midnight sun and the polar night, and the Auto theme's rule with the night mode, with a fix and with
   the clock fallback.
