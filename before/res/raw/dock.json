@@ -1,0 +1,21 @@
+{
+  "format": 2,
+  "name": "Dock",
+  "description": "Everything within reach: a dock along the bottom with four favourites, and two big cards on the map.",
+  "shell": { "edge": "bottom", "items": ["home", "apps", "arcade", "settings", "favourites:4", "volume-down", "volume", "volume-up", "brightness", "clock"] },
+  "backdrop": "map",
+  "home": [
+    { "card": "drive", "col": 1, "row": 1, "cols": 6, "rows": 3 },
+    { "card": "media", "col": 1, "row": 4, "cols": 6, "rows": 3 }
+  ],
+  "variants": [
+    {
+      "maxWidth": 1083,
+      "shell": { "edge": "bottom", "items": ["home", "apps", "arcade", "settings", "favourites:3", "volume-down", "volume", "volume-up", "brightness", "clock"] },
+      "home": [
+        { "card": "drive", "col": 1, "row": 1, "cols": 7, "rows": 3 },
+        { "card": "media", "col": 1, "row": 4, "cols": 7, "rows": 3 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+#!/bin/bash
+# Build Broady without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
+# Use: ./build.sh            build only                     -> build/broady.apk
+#        BROADY_DEBUG=1 ./build.sh
+#                                   debug build: StrictMode reports disk and exec work on the main
+#                                   thread (see DebugStrict below), and the size check in debug/ logs
+#                                   whether Home keeps the car sizes; CI's screenshots jobs build this way.
+#                                   Its stack traces show source files and line numbers.
+#                                   A plain build is a release build: no StrictMode code, no size check, and
+#                                   stack traces name the methods without source files or line numbers.
+#        ./build.sh install    build, install on the head unit over ADB, grant permissions, make it the default launcher
+#        DEVICE=<unit-ip>:5555 ./build.sh install   when more than one ADB device is attached
+#
+# Signing: point BROADY_KEYSTORE at a keystore and BROADY_KEYSTORE_PASS_FILE at a file holding its password.
+# With neither set, this script makes a throwaway development key under .keys/ so a build always works; that key
+# is not a release key and must never be used to update an app other people installed.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+PKG=io.github.eatheun.broady
+VERSION_NAME=${VERSION_NAME:-0.3.0}
+VERSION_CODE=${VERSION_CODE:-4}
+MODE=${1:-}
+
+SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}
+[ -d "$SDK" ] || { echo "Android SDK not found in $SDK (set ANDROID_HOME)." >&2; exit 1; }
+
+# Newest installed build-tools and platform (can be overridden with BT=... and JAR=...)
+if [ -z "${BT:-}" ]; then
+    BT=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | tail -1); BT=${BT%/}
+fi
+if [ -z "${JAR:-}" ]; then
+    best=0
+    for f in "$SDK"/platforms/android-*/android.jar; do
+        [ -f "$f" ] || continue
+        n=$(basename "$(dirname "$f")"); n=${n#android-}
+        case $n in (*[!0-9]*) continue ;; esac
+        if [ "$n" -gt "$best" ]; then best=$n; JAR=$f; fi
+    done
+fi
+[ -x "$BT/aapt2" ] || { echo "build-tools not found in $SDK/build-tools." >&2; exit 1; }
+[ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms." >&2; exit 1; }
+
+rm -rf build
+mkdir -p build/classes build/dex build/gen
+
+# The theme goes in without its comments and the layouts without their descriptions, which are for whoever reads the
+# source, the theme without its indentation and the layouts without theirs and their line breaks: about 1 KB smaller.
+cp -R res build/res
+sed -e '/^ *\/\*.*\*\/ *$/d' -e '/^ *\/\*/,/\*\/ *$/d' -e 's/^ *//' res/raw/theme.css > build/res/raw/theme.css
+for f in res/raw/*.json; do sed -e '/^ *"description":/d' -e 's/^ *//' "$f" | tr -d '\n' > "build/$f"; done
+"$BT/aapt2" compile --dir build/res -o build/res.zip
+"$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
+    --min-sdk-version 24 --target-sdk-version 29 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
+    --java build/gen build/res.zip
+# Inside the APK only: every resource keeps its ID, but the files get short paths (res/drawable/ic_home.xml becomes
+# res/3T.xml) and the names in the resource table, stored uncompressed, become one shared name. About 6 KB smaller.
+# Broady looks up no resource by name or path, and its own views have no resource-ids; ci/ reads res/ from the source.
+"$BT/aapt2" optimize --shorten-resource-paths --collapse-resource-names --deduplicate-entry-values \
+    -o build/optimized.apk build/base.apk
+mv build/optimized.apk build/base.apk
+
+# The languages Settings offers: English from res/values, then every res/values-<language> with a strings.xml.
+TAGS='"en"'
+for f in res/values-*/strings.xml; do
+    [ -f "$f" ] || continue
+    tag=$(basename "$(dirname "$f")"); tag=${tag#values-}
+    case $tag in
+        b+*) tag=${tag#b+}; tag=${tag//+/-} ;;   # b+sr+Latn -> sr-Latn
+        *) tag=${tag/-r/-} ;;                    # pt-rBR -> pt-BR
+    esac
+    TAGS="$TAGS, \"$tag\""
+done
+cat > "build/gen/$(tr . / <<<"$PKG")/Languages.java" <<EOF
+package $PKG;
+
+/** Made by build.sh from the strings.xml files in res/. */
+public final class Languages {
+    public static final String[] TAGS = {$TAGS};
+}
+EOF
+
+# StrictMode exists only in a debug build: build.sh generates DebugStrict with the real policy when
+# BROADY_DEBUG=1 and a no-op when it is not set, so a release APK contains no StrictMode reference at all.
+# The Home size check is the same: a debug build compiles debug/, and a release build a no-op HomeSizeCheck.
+# Debug info too: a debug build keeps javac's default, the source file and line numbers stack traces show;
+# a release build leaves them out (-g:none): about 10 KB less compressed dex, two of the APK's 4 KB pages.
+SOURCES=(src build/gen)
+if [ "${BROADY_DEBUG:-0}" = "1" ]; then
+    DEBUG_INFO=-g:source,lines
+    SOURCES+=(debug)
+    cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
+package $PKG;
+
+import android.os.StrictMode;
+import android.util.Log;
+
+/**
+ * Made by build.sh for a debug build: disk and exec work on the main thread, logged so CI can fail on it. A getprop
+ * run shows as a disk read of its output. Added to the policy Android set, so its checks and penalties stay, and only
+ * builder calls that exist on Android 7.0 are used.
+ */
+public final class DebugStrict {
+    private DebugStrict() { }
+
+    public static void enable() {
+        StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder(StrictMode.getThreadPolicy())
+                .detectDiskReads()
+                .detectDiskWrites()
+                .penaltyLog()
+                .build());
+        Log.i("Broady", "StrictMode enabled: disk and exec on the main thread are logged");
+    }
+}
+EOF
+else
+    DEBUG_INFO=-g:none
+    cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
+package $PKG;
+
+/** Made by build.sh for a release build: no StrictMode in a release APK. */
+public final class DebugStrict {
+    private DebugStrict() { }
+
+    public static void enable() { }
+}
+EOF
+    mkdir -p "build/gen/$(tr . / <<<"$PKG")/ui"
+    cat > "build/gen/$(tr . / <<<"$PKG")/ui/HomeSizeCheck.java" <<EOF
+package $PKG.ui;
+
+/** Made by build.sh for a release build: no size check in a release APK. */
+public final class HomeSizeCheck {
+    private HomeSizeCheck() { }
+
+    public static void watch(android.view.View home) { }
+}
+EOF
+fi
+
+javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
+    -d build/classes $(find "${SOURCES[@]}" -name '*.java')
+# The generic signatures javac writes are read by reflection alone, which Broady does none of. Under a name d8 does not
+# know, of the same length, it leaves them out: about 1.4 KB less compressed dex.
+find build/classes -name '*.class' -exec perl -pi -e 's/\x01\x00\x09Signature/\x01\x00\x09Unwritten/g' {} +
+"$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
+
+cp build/base.apk build/unaligned.apk
+(cd build/dex && zip -qX ../unaligned.apk classes.dex)
+# -z recompresses every deflated entry with Zopfli: about 9 KB smaller than zip's and aapt2's own deflate, with
+# the same files inside. apksigner pads the APK to whole 4 KB pages, so a few bytes can cost a whole page.
+"$BT/zipalign" -f -p -z 4 build/unaligned.apk build/aligned.apk
+
+# Signing key. A release build takes both paths from the environment; a plain build makes a development key.
+# Back a release keystore up: without the same key a new APK cannot update an app that is already installed.
+DEV_KEYS=.keys
+DEV_KEYSTORE=$DEV_KEYS/broady-dev-keystore
+DEV_PASS_FILE=$DEV_KEYS/broady-dev-keystore-pass
+if [ -n "${BROADY_KEYSTORE:-}" ] || [ -n "${BROADY_KEYSTORE_PASS_FILE:-}" ]; then
+    if [ -z "${BROADY_KEYSTORE:-}" ]; then
+        echo "BROADY_KEYSTORE_PASS_FILE is set but BROADY_KEYSTORE is not. Set both, or neither for a development key." >&2
+        exit 1
+    fi
+    if [ -z "${BROADY_KEYSTORE_PASS_FILE:-}" ]; then
+        echo "BROADY_KEYSTORE is set but BROADY_KEYSTORE_PASS_FILE is not. Set both, or neither for a development key." >&2
+        exit 1
+    fi
+    [ -f "$BROADY_KEYSTORE" ] || { echo "Keystore not found: $BROADY_KEYSTORE" >&2; exit 1; }
+    [ -f "$BROADY_KEYSTORE_PASS_FILE" ] || { echo "Keystore password file not found: $BROADY_KEYSTORE_PASS_FILE" >&2; exit 1; }
+    [ -s "$BROADY_KEYSTORE_PASS_FILE" ] || { echo "Keystore password file is empty: $BROADY_KEYSTORE_PASS_FILE" >&2; exit 1; }
+    KS=$BROADY_KEYSTORE
+    export KS_PASS=$(cat "$BROADY_KEYSTORE_PASS_FILE")
+    echo "Signing with the release key named by BROADY_KEYSTORE."
+else
+    mkdir -p "$DEV_KEYS"
+    chmod 700 "$DEV_KEYS"
+    # A keystore without its password file can never be opened again, so the pair is made together.
+    REPLACED=
+    if [ -f "$DEV_KEYSTORE" ] && [ ! -s "$DEV_PASS_FILE" ]; then
+        rm -f "$DEV_KEYSTORE"
+        REPLACED=1
+    fi
+    if [ ! -s "$DEV_PASS_FILE" ]; then
+        (umask 077; printf '%s' "$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-32)" > "$DEV_PASS_FILE")
+    fi
+    [ -s "$DEV_PASS_FILE" ] || { echo "Development keystore password file is empty: $DEV_PASS_FILE" >&2; exit 1; }
+    export KS_PASS=$(cat "$DEV_PASS_FILE")
+    if [ ! -f "$DEV_KEYSTORE" ]; then
+        (umask 077; keytool -genkeypair -keystore "$DEV_KEYSTORE" -storepass:env KS_PASS -keypass:env KS_PASS \
+            -alias broady-dev -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Broady development" \
+            >/dev/null 2>&1) || { echo "Could not create the development keystore at $DEV_KEYSTORE." >&2; exit 1; }
+        if [ -n "$REPLACED" ]; then
+            echo "The development keystore had no password file, so a new pair was made." >&2
+        fi
+    fi
+    KS=$DEV_KEYSTORE
+    echo "WARNING: $KS is a throwaway development key made by build.sh, not a release key." >&2
+    echo "         An APK signed with it cannot update an app installed with the release key." >&2
+    echo "         For a release set BROADY_KEYSTORE and BROADY_KEYSTORE_PASS_FILE." >&2
+fi
+# No v1 (JAR) signature: Android 7.0 (API 24), the oldest Broady runs on, checks the v2 and v3 schemes and
+# ignores v1 when they are there, and the v1 files cost about 4 KB.
+"$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS --v1-signing-enabled false \
+    --out build/broady.apk build/aligned.apk
+unset KS_PASS
+ls -lh build/broady.apk
+
+if [ "$MODE" = "install" ]; then
+    ADB=(adb); [ -n "${DEVICE:-}" ] && ADB=(adb -s "$DEVICE")
+    "${ADB[@]}" install -r build/broady.apk
+    run() { "${ADB[@]}" shell "$@" || true; }
+    run pm grant $PKG android.permission.ACCESS_FINE_LOCATION
+    run pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
+    run appops set $PKG WRITE_SETTINGS allow
+    run cmd notification allow_listener $PKG/$PKG.NotifListener
+    # Ahead-of-time now: background dexopt waits for the device to be idle and charging, which a head unit almost never is
+    run cmd package compile -m speed -f $PKG
+    run cmd package set-home-activity $PKG/.HomeActivity
+    # NWD firmware picks the launcher from this property (undo with: setprop persist.nwd.launcher.default com.android.launcher)
+    run setprop persist.nwd.launcher.default $PKG
+    run am start -a android.intent.action.MAIN -c android.intent.category.HOME
+fi

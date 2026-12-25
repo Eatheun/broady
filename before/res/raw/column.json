@@ -1,0 +1,21 @@
+{
+  "format": 2,
+  "name": "Column",
+  "shell": { "edge": "start", "items": ["home", "maps", "apps", "arcade", "settings", "clock", "volume", "brightness"] },
+  "backdrop": "map",
+  "panels": [{ "col": 1, "row": 1, "cols": 6, "rows": 6 }],
+  "home": [
+    { "card": "drive", "col": 1, "row": 1, "cols": 6, "rows": 3 },
+    { "card": "media", "col": 1, "row": 4, "cols": 6, "rows": 3 }
+  ],
+  "variants": [
+    {
+      "maxWidth": 1199,
+      "panels": [{ "col": 1, "row": 1, "cols": 8, "rows": 6 }],
+      "home": [
+        { "card": "drive", "col": 1, "row": 1, "cols": 8, "rows": 3 },
+        { "card": "media", "col": 1, "row": 4, "cols": 8, "rows": 3 }
+      ]
+    }
+  ]
+}

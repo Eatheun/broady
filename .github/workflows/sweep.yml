@@ -1,0 +1,64 @@
+name: Measure app icons
+on:
+  push:
+    branches: [fm/broady-fix-apps-measure]
+permissions:
+  contents: read
+env:
+  BT_VERSION: "35.0.0"
+  PLATFORM: "android-34"
+  EMULATOR_HEAP: "576m"
+  EMULATOR_LOCAL_PROP: "system-images/android-29/google_apis/x86_64/data/local.prop"
+jobs:
+  measure:
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ["icons 0", "icons 160", "icons 300", "changes 160", "changes 300", "pictures 160", "drawer before", "drawer noleave", "drawer twice", "drawer hiddenread", "drawer asis"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install pinned build-tools and platform
+        run: |
+          set -euo pipefail
+          SDKM=$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
+      - name: Build
+        run: |
+          export BT="$ANDROID_HOME/build-tools/$BT_VERSION" JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar"
+          bash ci/sweep/builds.sh "${{ matrix.job }}"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: ${{ matrix.job }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 29
+          arch: x86_64
+          target: google_apis
+          profile: pixel
+          emulator-build: "17187113"
+          ram-size: 4096M
+          pre-emulator-launch-script: |
+            printf '\ndalvik.vm.heapsize=%s\n' "$EMULATOR_HEAP" >> "$ANDROID_HOME/$EMULATOR_LOCAL_PROP"
+          script: bash ci/sweep/run.sh "${{ matrix.job }}"
+      - name: Frames of the films
+        if: always()
+        run: |
+          for f in perf-out/*.mp4; do [ -f "$f" ] || continue; command -v ffmpeg >/dev/null || { sudo apt-get update -q; sudo apt-get install -qy ffmpeg; } >/dev/null
+            d="${f%.mp4}-frames"; mkdir -p "$d"; ffmpeg -v error -i "$f" -vsync 0 -vf scale=640:-1 -frame_pts 1 "$d/%06d.jpg"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: ${{ matrix.job }}
+          path: perf-out/
+          if-no-files-found: warn
+          retention-days: 90
