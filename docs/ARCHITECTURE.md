@@ -362,8 +362,8 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   downloads are also in a disk cache that lives 7 days and is trimmed to about 40 MB; one that was cut off,
   by the connection or by a power cut as it was written, is not saved or not used (`TileImage`). Two threads
   work through a queue of at most 24 tiles, newest first, because the car keeps moving. `Fetch` limits each
-  download, for the weather too: its size, 15 s in all, and 3 redirects. A tile that failed may be asked for again once
-  30 s have passed, the next time the map draws; with a source on the internet, also at once when a
+  download, for the weather too: its size, 15 s in all, and 3 redirects. A tile
+  that failed may be asked for again once 30 s have passed, the next time the map draws; with a source on the internet, also at once when a
   network comes up or first gains internet: a network callback clears the failed marks and the map
   draws once to ask for them. A one-off failure on a network that already has internet waits for the
   map's next draw. Nothing times a retry, so a parked car draws no other map frames. `TilesCache`
@@ -458,7 +458,8 @@ break and needs no device:
 - `Fetch`, `TileImage` - the limits on a download, against a server that never ends, drips or redirects in a
   loop; which tile files are cut off, and how far a large tile is made smaller.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
-  least a pixel, that memory holds every tile a map can draw, when a fix is saved, and the muted tile colours from the theme.
+  least a pixel, that memory holds every tile a map can draw, when a fix is saved, and the muted tile
+  colours from the theme.
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
   address.
 - `VolumeSteps` - that each volume request is one level from the stored one and inside the range, that a turn
