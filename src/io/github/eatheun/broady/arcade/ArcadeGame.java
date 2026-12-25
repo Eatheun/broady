@@ -21,8 +21,8 @@ public interface ArcadeGame {
     boolean reads(float w, float h, String kept);
 
     /**
-     * Build the field, {@code w} by {@code h} units, for the game that was {@code kept} when it was last left, or a new
-     * one when that is null or does not read. It tells {@code table} what to show beside the field.
+     * Build the field, {@code w} by {@code h} units, for the game that was {@code kept}, or a new one when that is null
+     * or does not read. It tells {@code table} what to show beside the field.
      */
     View view(Context c, float w, float h, String kept, Table table);
 
