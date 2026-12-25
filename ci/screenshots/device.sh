@@ -132,12 +132,12 @@ for _ in $(seq 1 15); do
 done
 if [ -n "$came" ]; then
     weather_shot came
-    python3 - "$reads" <<'PY' || fail "the weather came in one place and not in the other: $reads"
+    python3 - "$reads" <<'PY' || fail "the weather came in one place and not in the other: ${reads%%, and*}"
 import re, sys
 temps = re.findall(r"'([^']*°)'", sys.argv[1])
 sys.exit(not (len(temps) == 2 and temps[0] == temps[1]))
 PY
-    log "the weather came, in both places at once: $reads"
+    log "the weather came, in both places at once: ${reads%%, and*}"
 else
     log "the weather did not come, so whether both places show it at once was not checked"
 fi
