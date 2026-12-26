@@ -230,7 +230,8 @@ variant gives both cards 5 columns, which is 361.
 ### A layout with a custom card
 
 The clock card from [THEMING.md](THEMING.md#your-own-css-and-scripts), with real CSS and a script of its own, above the
-player. It shows once Advanced is on in Settings and the card is approved; until then its place is empty.
+player. It shows once Advanced is on in Settings and the card is approved; until then a note in its place says so, and
+a tap on it asks.
 
 ```json layout
 {

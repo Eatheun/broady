@@ -342,8 +342,8 @@ sana.
 - Nama kota datang dari Geocoder Android sendiri, yang mendapat posisi sama dan mungkin mencarinya
   lewat layanan jaringan di unit.
 - Kartu kustom yang Anda tambahkan bisa menjangkau situs yang tercantum di `card.json`-nya, dan lewat
-  WebRTC juga host lain; permintaan persetujuan menyebut situs itu dan, bagi kartu yang membaca
-  kecepatan, musik, cuaca, atau navigasi, memperingatkan hal ini. Broady tidak
+  WebRTC juga host lain; permintaan persetujuan menyebut situs itu, mengatakan bahwa situs itu dapat
+  menjalankan kode dengan izin kartu dan, bagi kartu yang membaca kecepatan, musik, cuaca, atau navigasi, memperingatkan hal ini. Broady tidak
   memasang kartu kustom apa pun. Lihat
   [What a card can reach](docs/CUSTOM_CARDS.md#what-a-card-can-reach).
 - Satu-satunya koneksi lain adalah koneksi USB debugging opsional ke ADB unit sendiri, yang dipakai

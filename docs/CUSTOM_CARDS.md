@@ -58,7 +58,7 @@ working version stays on the dash.
 |---|---|---|
 | `format` | yes | Must be `1`. |
 | `id` | yes | Lower-case letters, digits, `-` and `_`, starting with a letter, up to 64 characters. Must match the folder name. |
-| `title` | yes | The name shown in the approval prompt. |
+| `title` | yes | The name shown in the approval prompt and on the card until it is approved. One line of up to 60 letters: a longer one is cut, and line breaks become spaces. |
 | `permissions` | no | What the card needs (see below). Default empty. An unknown name, or one listed twice, refuses the file. |
 | `internet` | no | Host names the card may reach over https (and wss), such as `example.com`. Each one is that exact host: `example.com` does not cover `api.example.com`, so list each one. No scheme, path, port or wildcard. Default empty. |
 
@@ -70,10 +70,12 @@ The reader reports the line a damaged file breaks on, and the dash says which fi
 ## Permissions
 
 A card lists what it needs and the user approves it once. The approval is tied to a fingerprint of every file in
-the folder and its subfolders, so a new version of any file asks again. "Not now", or closing the prompt, is not
-remembered: the card says it is not allowed, and a tap on that asks again. The approval prompt names each permission
-in plain language, and for a card that reads the speed, music, weather or navigation it also says the card could
-still send them off the unit (see [What a card can reach](#what-a-card-can-reach)):
+the folder and its subfolders, so a new version of any file needs a new one. No prompt comes up by itself: a card that
+is not approved shows a note with its title in its place on Home, and a tap on that note asks. After "Not now", or
+closing the prompt, the note stays, and Broady does not ask again until it is tapped. The approval prompt names each
+permission in plain language and the sites the card lists, and says that those sites can run code with the card's
+permissions. For a card that reads the speed, music, weather or navigation it also says the card could still send them
+off the unit (see [What a card can reach](#what-a-card-can-reach)):
 
 | Permission | Opens |
 |---|---|
@@ -108,7 +110,8 @@ Android closing Broady for memory while it is hidden.
 One object, added to the page as `broady`, one method group per permission. Every method checks its permission
 afresh on every call; a denied call returns an error object or `false`, never throws into the page. Getters
 return JSON strings; actions are run on the app's main thread and return `true` when they were allowed and
-queued. The speed is in the unit `getSpeedUnit` reports, and `null` while it is not known, as in a tunnel.
+queued. `setVolume` and `setBrightness` hold a number between 0 and 1; for anything that is not a number, such as
+`undefined`, they return `false` and change nothing. The speed is in the unit `getSpeedUnit` reports, and `null` while it is not known, as in a tunnel.
 
 ```js
 JSON.parse(broady.getSpeed())        // {speed: 42}        (speed)
@@ -171,7 +174,7 @@ line. The snapshot is on disk, so it is still there after a restart and costs no
 fingerprint before each use: one that a power cut damaged is made again from your folder, and never shown. Remove a
 card's folder and Broady deletes its snapshot the next time it reads Home's files.
 
-This is a balance check, not a parser: it does not catch a script that runs and throws, or one that loops
+This is a balance check, not a parser, and lets through what it is not sure of: it does not catch a script that runs and throws, or one that loops
 forever. Those are contained while the card runs. More than three uncaught script errors, or a dead renderer, drop
 the card, and the rest of the dash keeps going; a request that fails or is refused, and a `console.error`, do not
 count. On Android 7 the page renders inside Broady's own process, so there a dead renderer ends Broady too;
@@ -198,7 +201,9 @@ The page is served from `https://<id>.card.broady.invalid/`, a name that never r
 its own, so no card shares another's origin or the storage that goes with it (IndexedDB, caches, cookies). Broady
 answers every request the web engine asks it about: the card's own files come from its snapshot, a site listed in `internet` is
 reached over https, and any other such request is refused. That covers what the page loads and fetches: pages,
-scripts, styles, images, fonts and media, `fetch` and `XMLHttpRequest`. The page never navigates away from its own
+scripts, styles, images, fonts and media, `fetch` and `XMLHttpRequest`. A script from a listed site runs in the card's
+page like the card's own, with every permission the card has, as the approval prompt says. List only sites you trust.
+The page never navigates away from its own
 files, so no other page gets the `broady` object. Every file is served with a Content-Security-Policy that holds
 WebSockets (wss), frames and forms to the same rules: only the card's own content may be framed, because every frame
 would get `broady` too. Plain http is not reached at all.
@@ -212,11 +217,15 @@ this way, so the approval prompt says so plainly for such a card. Approve those 
 
 The engine starts only while a custom card is on screen - Home shown and Broady in front - and the view is
 destroyed when it is not: when another of Broady's screens hides Home, another app comes in front, or the card leaves.
-Coming back starts the page again from the beginning. The approval prompt, too, waits until the card is on
-screen. If the engine cannot be started, as on a unit whose WebView is missing or updating, the card is taken
+Coming back starts the page again from the beginning. If the engine cannot be started, as on a unit whose WebView is missing or updating, the card is taken
 off Home and the rest of the dash stays. The unit's WebView version is unknown, so only APIs present on Android
 7, the oldest Android Broady runs on, are called unguarded, and the version is logged at first creation. DOM
 storage, the database, and file and content access are off.
+
+Until the page is drawn, the card has the theme's card colour, and so does a page that sets no background of its own;
+text it gives no colour has the theme's text colour. A card that sets one of the two should set the other as well, or its
+text may not be readable in the other theme. A page's own dialogs, `alert`, `confirm` and `prompt`, are not shown: they
+return at once, as if they were cancelled.
 
 ## Examples
 

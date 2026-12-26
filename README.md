@@ -324,8 +324,8 @@ Bluetooth when Broady is installed, so they have no row there.
 - The city name comes from Android's own Geocoder, which gets the same position and may look it up
   through a network service on the unit.
 - A custom card you add can reach the sites its `card.json` lists, and through WebRTC other hosts too;
-  the approval prompt names the sites and, for a card that reads the speed, music, weather or
-  navigation, warns about this. Broady installs no custom card. See
+  the approval prompt names the sites, says that they can run code with the card's permissions and, for
+  a card that reads the speed, music, weather or navigation, warns about this. Broady installs no custom card. See
   [What a card can reach](docs/CUSTOM_CARDS.md#what-a-card-can-reach).
 - The only other connection is the optional USB debugging one to the unit's own ADB, which the button
   on the "Make home screen" row and a custom card's system commands use, and which stays on 127.0.0.1.

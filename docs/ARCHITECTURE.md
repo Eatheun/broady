@@ -315,9 +315,9 @@ flag, and, while Home's layout names a custom card, watches the folder and its s
 reloads Home, even for a card that is not on screen. The cards Home's layout names are checked off the main
 thread before every Home that is built (`HomeActivity.showHome`): what was on screen stays up until then, only the
 newest check counts (`HomeCards`), and a layout that names no custom card waits for nothing. The folders to watch are
-listed off it too. `CustomCard` creates the web view, and asks for approval,
-only while the card is on screen - Home shown and Broady in front - and destroys it when Home is hidden,
-another app comes in front, or the card leaves, so a layout without a `custom:` card never loads the engine;
+listed off it too. `CustomCard` shows a note with the card's title until the card is approved, asks when that is
+tapped, and creates the web view only while the card is on screen - Home shown and Broady in front - and destroys it
+when Home is hidden, another app comes in front, or the card leaves, so a layout without a `custom:` card never loads the engine;
 it serves the page from the snapshot and answers every request the engine asks about through `CardRequests`
 (WebRTC does not ask, which the approval prompt says). A watchdog asks the page for an answer the whole time
 the card is on screen; a page that stops responding is taken off Home, and on Android 10 and later its
