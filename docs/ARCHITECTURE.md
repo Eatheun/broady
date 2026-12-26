@@ -22,6 +22,7 @@ debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
 ci/, .github/workflows/    build, unit tests, string and colour checks, emulator screenshots, performance and boot checks on GitHub Actions
 res/                       vector icons, the strings, the theme, the network security config, ISRG roots
+languages/                 the texts of a language to download, a file for each; not in the APK
 src/io/github/eatheun/broady/
                            HomeActivity, Home, All Apps, Settings, NotifListener
 src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env: no views
@@ -172,6 +173,13 @@ direction. The labels live in
 `res/values/strings.xml` (English, the default) with `res/values-in/strings.xml` (Indonesian) as the
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
+
+The parts for languages that are downloaded are there but not switched on: no language file is loaded and nothing
+downloads one. `languages/<language>.properties` has a language's texts by name. `Texts` puts a loaded file in front of
+the app's own texts, in `HomeActivity.getResources` and in the toasts of `CustomCards`, which go through the app's
+context; a text the file lacks, or has with other placeholders, stays the app's own. The APK keeps no names of texts,
+so `build.sh` writes them into `Languages.java`, in the order of their numbers. `LanguageStore` downloads a file, keeps
+only the one with the SHA-256 the caller names, and gives no file when the kept one is damaged.
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
 and the speed are 32 or more in every curated layout. Android's own lists, such as the app menus All Apps opens, have
@@ -529,6 +537,9 @@ break and needs no device:
 - `Fetch`, `TileImage` - the limits on a download, against a server that never answers, never ends, drips or
   redirects in a loop; stopping one, an unchanged copy, and the wait an error asks for; which tile files are
   cut off, and how far a large tile is made smaller.
+- `LanguageStore` - which texts of a language file are shown and which stay English, that every file in
+  `languages` is shown whole, and, against a server on this machine, that only the very file named by its SHA-256 is
+  kept, only over https, and that a missing, damaged or half file is none.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
   least a pixel, that memory holds every tile a map can draw, that the car's own is fetched first, that no
   card covers the provider's credit, when a fix is saved, and the muted tile
