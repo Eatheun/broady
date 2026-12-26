@@ -1,0 +1,65 @@
+package io.github.eatheun.broady.cards;
+
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+/** The app grid turns its page the way the finger went, and a key goes from page to page along the row. */
+public class GridRulesTest {
+    private static final float WIDTH = 1128;
+
+    private static int turn(float dx, float vx) {
+        return GridRules.turn(dx, vx, WIDTH);
+    }
+
+    @Test public void aSlowDragTurnsFromAQuarterPage() {
+        assertEquals(1, turn(-300, 0));
+        assertEquals(-1, turn(300, 0));
+        assertEquals(0, turn(-250, -100));
+        assertEquals(0, turn(250, 100));
+    }
+
+    @Test public void aFlingTurnsAfterAShortDrag() {
+        assertEquals(1, turn(-60, -1500));
+        assertEquals(-1, turn(60, 1500));
+    }
+
+    /** Dragged past a quarter page one way and flung back the other: neither the page dragged to nor the one behind. */
+    @Test public void aFlingBackStays() {
+        assertEquals(0, turn(-400, 1500));
+        assertEquals(0, turn(400, -1500));
+        assertEquals(0, turn(-60, 1500));
+    }
+
+    /** Dragged one way, then flung past where the finger came down: the page goes with the fling. */
+    @Test public void aFlingPastTheStartTurnsWithTheFling() {
+        assertEquals(1, turn(-20, -1500));
+        assertEquals(-1, turn(20, 1500));
+    }
+
+    @Test public void aKeyGoesAlongTheRow() {
+        assertEquals(1, GridRules.beside(0, 1, 30));
+        assertEquals(0, GridRules.beside(1, -1, 30));
+        assertEquals(10, GridRules.beside(11, -1, 30));
+    }
+
+    @Test public void aKeyAtTheEndOfARowGoesToTheSameRowOfTheNextPage() {
+        assertEquals(12, GridRules.beside(5, 1, 30));
+        assertEquals(18, GridRules.beside(11, 1, 30));
+        assertEquals(5, GridRules.beside(12, -1, 30));
+        assertEquals(11, GridRules.beside(18, -1, 30));
+    }
+
+    /** The last page may have nothing on its second row. */
+    @Test public void aKeyGoesToTheFirstAppWhenTheRowIsEmptyThere() {
+        assertEquals(24, GridRules.beside(23, 1, 27));
+    }
+
+    @Test public void aKeyLeavesTheGridAtItsEnds() {
+        assertEquals(-1, GridRules.beside(0, -1, 30));
+        assertEquals(-1, GridRules.beside(6, -1, 30));
+        assertEquals(-1, GridRules.beside(29, 1, 30));
+        assertEquals(-1, GridRules.beside(26, 1, 27));
+        assertEquals(-1, GridRules.beside(5, 1, 12));
+    }
+}

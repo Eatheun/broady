@@ -71,7 +71,7 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     "$SRC/cards/custom/CardStore.java" "$SRC/cards/custom/CardRequests.java" "$SRC/cards/custom/PageWatch.java" \
     "$SRC/arcade/ArcadeGame.java" "$SRC/arcade/Table.java" "$SRC/arcade/Session.java" "$SRC/arcade/TurnRow.java" \
     "$SRC/arcade/match3/Match3Board.java" "$SRC/arcade/breakout/BreakoutRules.java" "$SRC/arcade/tubes/TubeRules.java" \
-    "$SRC/HomeCards.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/LevelSteps.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/ClockFormats.java" \
+    "$SRC/HomeCards.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/LevelSteps.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/GridRules.java" "$SRC/cards/ClockFormats.java" \
     "$SRC/core/Weather.java" "$SRC/core/Loc.java" "$SRC/core/Prefs.java" $(find test -name '*.java')
 
 TESTS=$(cd test && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g')

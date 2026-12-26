@@ -15,6 +15,12 @@
 #                     hidden pages fails. Counted again when the app list changed in between,
 #                     which rebuilds the grid. Both counts are checked against their budgets in
 #                     ci/perf-budgets
+#     touch and keys  exact touches from ci/simapp's Touch: a slide that a finger or a long press stops
+#                     goes on to its page; a fling back stays; a touch Android takes over, a second
+#                     finger and a finger still down behind an app's menu turn no page; two fingers open
+#                     no two apps; with one page of apps a swipe opens nothing. Right and left at the end
+#                     of a row turn the page. An app list that changes under a finger waits for it. On
+#                     Home the second page's cells are gone. Every one is tried before the run fails
 #     recent first    an app opened from the drawer must have the first cell on the next visit,
 #                     with the A to Z part following it on the same row
 #     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
@@ -47,6 +53,7 @@ HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
 OUT=${PERF_OUT:-$ROOT/perf-out}
 APK=$ROOT/build/broady.apk
+SIM_APK=$HERE/simapp/build/sim.apk
 mkdir -p "$OUT"
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
@@ -119,6 +126,8 @@ retry adb install -r "$APK" >/dev/null || fail "could not install the APK"
 retry adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
 retry adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
 retry adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
+[ -f "$SIM_APK" ] || bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
+retry adb push "$SIM_APK" /data/local/tmp/sim.apk >/dev/null || fail "could not copy the touch tool"
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
 # Start Broady in a new process and wait until that has drawn Home. Stopping Broady brings the stock launcher to the
@@ -254,6 +263,161 @@ done
 [ "$two" -ge $((one + 3)) ] ||
     fail "the second page added no cells ($one views, then $two): it was built before it was shown, or there is none"
 
+# ---------- touch and keys ----------
+touch_it() { # touch_it <words of ci/simapp's Touch>
+    once "touch the grid" adb shell "CLASSPATH=/data/local/tmp/sim.apk app_process /system/bin net.osmand.Touch $1"
+}
+# The grid's cells in view with their left edges, so a page that is not at rest reads differently; with "focus", only the
+# names of cells that have the focus.
+grid_now() { # grid_now [focus]
+    python3 - "$HERE" "${1:-}" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+for v in nodes(dump()):
+    left, top, right, bottom = v["bounds"]
+    if (v["package"] == "io.github.eatheun.broady" and v["clickable"] == "true" and v["content-desc"]
+            and top > 250 and bottom - top >= 100 and (sys.argv[2] != "focus" or v["focused"] == "true")):
+        print("%s@%d,%d" % (v["content-desc"], left, top))
+PY
+}
+wrong=0
+wrong() { echo "WRONG: $*" >&2; wrong=$((wrong + 1)); }
+# After a touch the grid must be at rest on the page given, with Broady in front; then the first page is up again.
+stays_on() { # stays_on <page as grid_now prints it> <what was done>
+    local now
+    sleep 0.7
+    now=$(grid_now)
+    if in_front "$PKG/" && [ "$now" = "$1" ]; then echo "ok: $2"; else
+        wrong "$2: the grid shows $(tr '\n' ' ' <<<"$now")"
+        shot "drawer-wrong-$wrong"
+    fi
+    [ "$now" = "$PAGE1" ] && in_front "$PKG/" || first_page
+}
+first_page() {
+    start_app true
+    go_home
+    open_drawer >/dev/null
+    sleep 0.5
+}
+in_front() { # in_front <text>
+    local windows
+    windows=$(adb shell dumpsys window) || return 1
+    grep -qF "$1" <<<"$(grep -F mCurrentFocus <<<"$windows")"
+}
+log "touches and keys on the grid"
+# CI switches Android's animations off, and with them the slide between pages.
+SCALE=$(retry adb shell settings get global animator_duration_scale | tr -d '\r')
+retry adb shell settings put global animator_duration_scale 1
+new_process
+sleep 1
+first_page
+PAGE1=$(grid_now)
+touch_it "d 0 1000 430 m 0 500 430 200 u 0"
+sleep 0.7
+PAGE2=$(grid_now)
+[ -n "$PAGE1" ] && [ -n "$PAGE2" ] && [ "$PAGE1" != "$PAGE2" ] || fail "a swipe does not turn the page"
+first_page
+# The first row's top is 28 under the card's, so a touch 10 above it is on no app.
+read -r CELL_X CELL_Y <<<"$(head -1 <<<"$PAGE1" | sed 's/.*@\([0-9]*\),\([0-9]*\)$/\1 \2/')"
+GAP_Y=$((CELL_Y - 10)); ROW_Y=$((CELL_Y + 60)); CELL_X=$((CELL_X + 90))
+SLIDE="d 0 1000 $ROW_Y m 0 600 $ROW_Y 60 u 0 w 60"
+touch_it "$SLIDE d 0 700 $GAP_Y w 40 u 0"
+stays_on "$PAGE2" "a touch between the apps during a slide"
+touch_it "$SLIDE d 0 $CELL_X $ROW_Y w 900 u 0"
+sleep 0.5
+once "press Back" adb shell input keyevent KEYCODE_BACK
+stays_on "$PAGE2" "a long press during a slide"
+touch_it "d 0 1100 $ROW_Y m 0 400 $ROW_Y 500 m 0 700 $ROW_Y 60 u 0"
+stays_on "$PAGE1" "a fling back after a drag"
+touch_it "d 0 1000 $ROW_Y m 0 600 $ROW_Y 200 c"
+stays_on "$PAGE1" "a touch that Android takes over"
+touch_it "d 0 1100 $ROW_Y m 0 1000 $ROW_Y 300 w 100 d 1 500 $ROW_Y w 100 u 0 w 50 m 1 490 $ROW_Y 100 w 100 u 1"
+stays_on "$PAGE1" "a drag that goes on with a second finger"
+touch_it "d 0 $CELL_X $ROW_Y w 900 m 0 $((CELL_X + 600)) $ROW_Y 100 m 0 $CELL_X $ROW_Y 300 w 100 u 0"
+once "press Back" adb shell input keyevent KEYCODE_BACK
+stays_on "$PAGE1" "a finger that moves behind the app's menu"
+mark_log
+touch_it "d 0 $CELL_X $ROW_Y d 1 $((CELL_X + 190)) $ROW_Y w 60 u 1 u 0"
+sleep 2
+opened=$(since_mark ActivityTaskManager:I | grep -c "START u0.*LAUNCHER" || true)
+if [ "$opened" -le 1 ]; then echo "ok: two fingers on two apps open $opened"; else wrong "two fingers opened $opened apps"; fi
+first_page
+
+once "tap the Navigation tab" python3 "$HERE/tapbytext.py" "$(label tab_nav)" --exact
+sleep 0.5
+NAV=$(grid_now)
+[ -n "$NAV" ] && [ "$(wc -l <<<"$NAV")" -le 12 ] || fail "no single page of navigation apps to swipe on"
+for move in "$((CELL_X + 60)) $ROW_Y" "$CELL_X $((ROW_Y - 50))"; do
+    touch_it "d 0 $CELL_X $((ROW_Y + 50)) m 0 $move 200 u 0"
+    sleep 1
+    if in_front "$PKG/"; then echo "ok: a swipe to $move on the only page opens nothing"; else
+        wrong "a swipe to $move on the only page opened an app"
+        start_app true
+        sleep 1
+        once "tap the Navigation tab" python3 "$HERE/tapbytext.py" "$(label tab_nav)" --exact
+    fi
+done
+once "tap the All tab" python3 "$HERE/tapbytext.py" "$(label tab_all)" --exact
+first_page
+PAGE1=$(grid_now)
+
+for _ in $(seq 1 10); do
+    once "press a key" adb shell input keyevent KEYCODE_DPAD_DOWN
+    [ -z "$(grid_now focus)" ] || break
+done
+[ -n "$(grid_now focus)" ] || fail "no app on the grid can be reached with keys"
+once "press a key" adb shell input keyevent DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT
+sleep 0.7
+at=$(grid_now focus)
+shot drawer-keys
+if [ -n "$at" ] && [ "$(grid_now | sed 's/@.*//' | sort)" != "$(sed 's/@.*//' <<<"$PAGE1" | sort)" ]; then
+    echo "ok: right at the end of a row turns the page, to $at"
+else
+    wrong "right at the end of a row turns no page: the focus is on '$at'"
+fi
+once "press a key" adb shell input keyevent DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT
+stays_on "$PAGE1" "left at the start of a row"
+
+# Calendar goes from the list while a finger holds the page a little to the side, so that no long press comes.
+HELD=$(retry adb shell pm list packages calendar | tr -d '\r' | sed -n 's/^package:\(com\.\(google\.\)\{0,1\}android\.calendar\)$/\1/p' | head -1)
+[ -n "$HELD" ] || fail "no Calendar app to take off the list"
+before=$(in_window drawer-window3.txt)
+mark_log
+touch_it "d 0 1000 $ROW_Y m 0 970 $ROW_Y 100 w 12000 u 0" &
+finger=$!
+sleep 1
+retry adb shell pm disable-user "$HELD" >/dev/null || fail "could not disable Calendar"
+for _ in $(seq 1 16); do
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    ! grep -q 'app list: read' <<<"$lines" || break
+    sleep 0.5
+done
+grep -q 'app list: read' <<<"$lines" || fail "the app list was not read again without Calendar"
+kill -0 "$finger" 2>/dev/null || fail "the finger was up before the app list was read"
+gone=$(LC_ALL=C comm -23 <(echo "$before") <(in_window drawer-window4.txt) | wc -l)
+kill -0 "$finger" 2>/dev/null || fail "the finger was up before the views were read"
+if [ "$gone" -eq 0 ]; then echo "ok: an app list that changes waits for the finger"; else
+    wrong "an app list that changed took $gone views away under the finger"
+fi
+wait "$finger" || fail "the finger did not come up"
+wait_for python3 "$HERE/expecttext.py" Calendar --gone || wrong "the new app list is not shown once the finger is up"
+retry adb shell pm enable "$HELD" >/dev/null || fail "could not enable Calendar"
+wait_for python3 "$HERE/expecttext.py" Calendar || fail "Calendar did not come back"
+
+touch_it "d 0 1000 $ROW_Y m 0 500 $ROW_Y 200 u 0"
+sleep 0.7
+with_two=$(in_window drawer-window5.txt | wc -l)
+go_home
+sleep 0.5
+at_home=$(in_window drawer-window6.txt | wc -l)
+echo "views in the window: $with_two with two pages, $at_home on Home after them"
+if [ "$at_home" -lt "$with_two" ]; then echo "ok: the second page's cells are gone on Home"; else
+    wrong "the second page's cells are still there on Home"
+fi
+retry adb shell settings put global animator_duration_scale "$SCALE"
+[ "$wrong" -eq 0 ] || fail "$wrong of the touches and keys on the grid went wrong; see the lines above"
+
 # ---------- recent apps first ----------
 clock_leads() { # clock_leads [text]: Clock has the first cell, before Calendar, and every cell's name has the text
     python3 - "$HERE" "${1:-}" <<'PY'
@@ -277,11 +441,6 @@ log "an app opened from the drawer leads it"
 go_home
 open_drawer >/dev/null
 once "tap Clock in the drawer" python3 "$HERE/tapbytext.py" Clock --exact
-in_front() { # in_front <text>
-    local windows
-    windows=$(adb shell dumpsys window) || return 1
-    grep -qF "$1" <<<"$(grep -F mCurrentFocus <<<"$windows")"
-}
 wait_for in_front deskclock || fail "the Clock app did not open"
 start_app true
 wait_for in_front "$PKG" || fail "Broady did not come back"
@@ -367,7 +526,7 @@ go_home
 sleep 1
 shot drawer-left
 held_after=$(icons_held)
-# All Apps is still built, with the cells of both pages, and the picker lists the same apps. An empty shortcut opens it.
+# All Apps is still built, with the cells of its first page, and the picker lists the same apps. An empty shortcut opens it.
 start_app true
 sleep 2
 once "tap the empty shortcut" python3 "$HERE/tapbytext.py" "$(label shortcut_add)" --exact
