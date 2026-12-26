@@ -72,4 +72,5 @@ def main():
           % (first, second, top, TOLERANCE, differ))
 
 
-main()
+if __name__ == "__main__":
+    main()
