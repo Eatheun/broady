@@ -32,6 +32,20 @@ ANDROID_HOME=/path/to/sdk BT=$ANDROID_HOME/build-tools/35.0.0 \
 `./build.sh install` builds, installs over ADB, grants the permissions and makes Broady the default
 launcher. Use `DEVICE=<unit>:5555` when more than one ADB device is attached.
 
+R8, which comes with the build-tools, leaves out of the APK what no code uses. It does not see what is found by a name
+in a text (reflection, a method a web page calls), so that needs a rule in [`shrink.pro`](shrink.pro);
+`ci/check_by_name.py` fails when such code comes in.
+
+R8 also puts small methods into the ones that call them. A stack trace names Broady's own classes and methods, but some
+may be missing and the lines are not those of the source. `build/mapping.txt` puts both right. The same source gives the
+same file, so for a crash report check out its version, run `./build.sh` with the build-tools and platform CI pins, and
+then:
+
+```bash
+java -cp $ANDROID_HOME/build-tools/35.0.0/lib/d8.jar com.android.tools.r8.retrace.Retrace \
+  build/mapping.txt crash.txt
+```
+
 ## Test
 
 ```bash
@@ -42,7 +56,8 @@ That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-
 `*Test` class under `test/`. Test code lives outside `src/`, so it is never compiled into the APK, and
 CI fails if a test class does end up in there. The script needs `curl`, `sha256sum` and `python3`.
 Before the unit tests it runs the string checks, that every translation has the same keys and the
-same placeholders as the default, and the colour check, that no colour is written in the code.
+same placeholders as the default, the colour check, that no colour is written in the code, and the check that the code
+finds nothing by name (`ci/check_by_name.py`).
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
 turn instructions, GPS speed, the tile cache, the volume stepping, which unit a head unit is, the unit
@@ -58,7 +73,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 
 - Build the APK with a pinned JDK, build-tools and platform.
 - Run the unit tests and the string checks: a missing or extra translation key or different
-  placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`).
+  placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`) or something found by
+  name (`ci/check_by_name.py`).
 - Fail if the APK contains any test class.
 - Take screenshots of Home, All Apps, Settings and the first-run card on an Android 10 emulator at
   1280x720, upload them as artifacts, and check on the way that Broady works there. Six jobs share the work, each on
@@ -88,7 +104,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   one that cannot, for which Android may drop the default after the unlock, a known limit: they print whether it
   did, choose Broady and Always when Android asks, and fail when it asks before the unlock or more than once in
   a boot; one question more is let through only when Android's own chooser crashed on the first answer. The same
-  build without `directBootAware` must fail to be offered, so the check is known to see the fault.
+  build without `directBootAware` must fail to be offered, so the check is known to see the fault. Last, the page of a
+  custom card must be able to call every method of the bridge, in this build as people install it.
 
 The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The

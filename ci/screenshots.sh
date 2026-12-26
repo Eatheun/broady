@@ -41,7 +41,7 @@
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the
 # built-in fallback layout, Column, and Home must still open; and a damaged setting that
 # makes the shortcuts card throw as it is attached must leave that card out, and Home must
-# still open. A theme.css of 300 MB and a layout.json and a tiles.json of nothing but brackets must be named in the
+# still open; the stack trace it logs must name the lines of the source once it is read with build/mapping.txt. A theme.css of 300 MB and a layout.json and a tiles.json of nothing but brackets must be named in the
 # log with Home up, and a theme.css whose content edge is past the far side must leave Settings as it is.
 # Then the custom cards: a broken card.json, a card over the limit and a card whose script throws
 # must leave Home up, Broady must keep no copy of a card over the limit or removed, Home must come

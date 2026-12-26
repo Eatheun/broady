@@ -16,9 +16,11 @@ LIB=test/lib
 OUT=test/out
 
 # The string checks first: they are fast, need no device, and fail on a missing or extra
-# translation key or different placeholders. So is the check that no colour is written in the code.
+# translation key or different placeholders. So are the checks that no colour is written in the code and
+# that the code finds nothing by name, which R8 could have left out of the APK.
 python3 ci/check_strings.py
 python3 ci/check_colours.py
+python3 ci/check_by_name.py
 
 mkdir -p "$LIB" "$OUT"
 

@@ -12,7 +12,7 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 211 KB.
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 190 KB.
 - Butuh Android 7.0 atau lebih baru. Home memenuhi layar landscape apa pun, tanpa letterbox; Semua
   Aplikasi dan Pengaturan dirancang untuk layar 1280x720, terskala, dan memakai seluruh lebar layar
   yang lebih lebar.
@@ -191,7 +191,7 @@ export ANDROID_HOME=/path/to/android-sdk
 ./test.sh           # jalankan pemeriksaan string dan warna, unduh JUnit yang dipin, lalu jalankan uji unit
 ```
 
-`build.sh` menjalankan aapt2, javac, d8, zip, zipalign, dan apksigner langsung. Tanpa Gradle dan
+`build.sh` menjalankan aapt2, javac, R8, zip, zipalign, dan apksigner langsung. Tanpa Gradle dan
 tanpa wrapper untuk diunduh. [CONTRIBUTING.md](CONTRIBUTING.md#test) menjelaskan uji unit.
 
 ### Penandatanganan

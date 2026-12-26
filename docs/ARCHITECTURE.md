@@ -11,13 +11,14 @@ One Android package root, `io.github.eatheun.broady`, with five sub-packages and
 of its own; see [ARCADE.md](ARCADE.md)). The activity and the notification
 listener stay in the root package, because the manifest names them and a firmware's default launcher
 setting follows the activity's name; the screens stay next to them. There is no
-Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly, and
+Gradle: `build.sh` calls `aapt2`, `javac`, R8 from the build-tools, `zip`, `zipalign` and `apksigner` directly, and
 `test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
 downloaded at run time except weather, and map tiles from a tile source the owner sets.
 
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
+shrink.pro                 what R8 must keep when it leaves out what nothing uses
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
 ci/, .github/workflows/    build, unit tests, string and colour checks, emulator screenshots, performance and boot checks on GitHub Actions
