@@ -42,6 +42,19 @@ final class TurnBox {
         allH = h - 2 * y;
     }
 
+    /**
+     * The top and the height of the distance when its line is {@code line} units high; the instruction starts at its
+     * foot. Tall letters, which make a line higher than the arrow, take the margin over it too, and more if they need it.
+     */
+    float[] big(float line) {
+        return line <= arrow ? new float[] {y, arrow} : new float[] {0, Math.max(line, textY)};
+    }
+
+    /** The height of the trip line's box for a line {@code line} units high: tall letters take the room under it. */
+    static float tripH(float line) {
+        return Math.max(TRIP_H, Math.min(TRIP_UP, line));
+    }
+
     /** The width of the box on a drive card's map {@code mapW} units wide: it leaves room for the car beside it. */
     static float width(float mapW) {
         return Math.min(W, mapW - AT - CAR - 8);

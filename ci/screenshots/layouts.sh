@@ -231,7 +231,7 @@ driving_text() { # driving_text <start of the line in the log>
     lines=$(since_mark Broady:I) || fail "could not read the log"
     lines=$(grep -F "$1" <<<"$lines" | tail -1)
     [ -n "$lines" ] || fail "Home did not log '$1'"
-    grep -E '\| ((in )?[0-9]+ m|[^|]*(Example Street|ETA 09:12)[^|]*) \|' <<<"$lines"
+    grep -E '\| ((in )?[0-9]+ (m|米)|[^|]*(Example Street|人民路|ETA 09:12)[^|]*) \|' <<<"$lines"
 }
 
 start_sim() {
@@ -278,27 +278,32 @@ done
 # A step is sent before Home opens, so Home is laid out, and judged, with it.
 log "turns with no distance, with one in words, and in scripts with tall letters"
 retry adb shell am force-stop "$SIM_PKG" || fail "could not stop the simulator"
+turn_step() { # turn_step <curated layout> <step> [ending of the picture's name]
+    local file="$SHOTS/nav-$1-$2${3:-}.png" turn
+    case $2 in
+        turn-street) turn=("Turn right onto Example Street") ;;
+        turn-in) turn=("in 300 m" "Turn right onto Example Street") ;;
+        turn-scripts) turn=("300 m" "انعطف يمينا 中文 Example Street") ;;
+        turn-chinese) turn=("300 米" "右转进入人民路") ;;
+    esac
+    retry adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Signals" --es do "$2" >/dev/null || fail "could not send $2"
+    apply_prefs lang=en layout="$1"
+    mark_log
+    open_app
+    wait_sizes_passed_with "$1, $2" "${turn[@]}"
+    check_alive
+    ! driving_text "Home texts past their box" || fail "$1, $2: a line of the instruction is cut through"
+    # Two lines of tall letters may not fit; then the first shows whole.
+    [ "$2" = turn-scripts ] || ! driving_text "Home texts cut" || fail "$1, $2: the instruction is cut though it has room"
+    screencap "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot nav-$1-$2${3:-} has a problem"
+}
 for layout in solid dock; do
-    for step in turn-street turn-in turn-scripts; do
-        case $step in
-            turn-street) turn=("Turn right onto Example Street") ;;
-            turn-in) turn=("in 300 m" "Turn right onto Example Street") ;;
-            turn-scripts) turn=("300 m" "انعطف يمينا 中文 Example Street") ;;
-        esac
-        retry adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Signals" --es do "$step" >/dev/null || fail "could not send $step"
-        apply_prefs lang=en layout="$layout"
-        mark_log
-        open_app
-        wait_sizes_passed_with "$layout, $step" "${turn[@]}"
-        check_alive
-        ! driving_text "Home texts past their box" || fail "$layout, $step: a line of the instruction is cut through"
-        # Two lines of tall letters may not fit; then the first shows whole.
-        [ "$step" = turn-scripts ] || ! driving_text "Home texts cut" ||
-            fail "$layout, $step: the instruction is cut though it has room"
-        screencap "$SHOTS/nav-$layout-$step.png"
-        python3 "$HERE/pngcheck.py" "$SHOTS/nav-$layout-$step.png" "$WANT_W" "$WANT_H" ||
-            fail "screenshot nav-$layout-$step has a problem"
-    done
+    for step in turn-street turn-in turn-scripts; do turn_step "$layout" "$step"; done
 done
+# The lowest turn box of the three: a distance in tall letters keeps its place beside the arrow there.
+screen_size 1024 600 nobar
+WANT_W=1024 WANT_H=600 turn_step dock turn-chinese -1024x600
+screen_size "$WANT_W" "$WANT_H" bar
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en

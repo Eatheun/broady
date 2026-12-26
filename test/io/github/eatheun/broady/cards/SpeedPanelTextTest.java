@@ -130,6 +130,43 @@ public class SpeedPanelTextTest {
         }
     }
 
+    /**
+     * A line of size 1 in Noto Sans CJK, Android's font for Chinese, by the font's own metrics: ascender 1160 and
+     * descender -288, 1000 to the em. Each letter is one em wide.
+     */
+    private static final float TALL = 1.448f;
+
+    /** Whatever the height of the box, a distance in tall letters is whole and leaves a whole line under it. */
+    @Test public void aDistanceInTallLettersIsWholeOverTheInstruction() {
+        for (float h = 100; h <= TurnBox.H; h++) {
+            TurnBox b = new TurnBox(264, h);
+            float[] big = b.big(TEXT * TALL);
+            float foot = big[0] + big[1], end = b.textY + b.textH;
+            assertTrue(h + ": the distance is cut", big[0] >= 0 && big[1] >= TEXT * TALL);
+            assertTrue(h + ": the instruction is cut", foot >= b.textY && end - foot >= b.size * TALL && end <= h);
+            assertEquals(h + ": the top of a Latin distance", b.y, b.big(TEXT * LINE)[0], 0);
+            assertEquals(h + ": the height of a Latin distance", b.arrow, b.big(TEXT * LINE)[1], 0);
+        }
+    }
+
+    /** Dock at 1024x600: a street of seven letters is too wide to stand beside the arrow, and whole under it. */
+    @Test public void aStreetInTallLettersIsWholeUnderItsDistanceInDock() {
+        TurnBox b = new TurnBox(300, 128);
+        float[] big = b.big(TEXT * TALL);
+        assertTrue("beside the arrow", 7 * TEXT > b.bigW && 3 * TEXT <= b.bigW);
+        assertTrue("under it", 7 * TEXT <= b.textW && TEXT * TALL <= b.textH);
+        assertEquals("the instruction stays where it is", b.textY, big[0] + big[1], 0);
+    }
+
+    /** The trip's box is as high as its line, on the map and over nothing; for Latin text it is as it was. */
+    @Test public void theTripBoxHoldsALineOfTallLetters() {
+        for (float scale : new float[] {1, LARGE}) {
+            assertEquals("Latin at " + scale, 48, TurnBox.tripH(TEXT * scale * LINE), 0);
+            assertTrue("tall at " + scale, TurnBox.tripH(TEXT * scale * TALL) >= TEXT * scale * TALL);
+        }
+        assertTrue("it ends on the map", TurnBox.tripH(200) <= TurnBox.TRIP_UP);
+    }
+
     @Test public void theCarIsClearOfTheTurnAndTheTripOnTheCardsMap() throws Exception {
         List<LayoutFile.Card> cards = curated("drive");
         for (LayoutFile.Card c : cards) carIsClear(mapW(c.w), c.h - 20);

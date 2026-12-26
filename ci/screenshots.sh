@@ -69,7 +69,8 @@
 # layout, and under Solid and Dock at 1024x600 too, while ci/simapp navigates and plays music, so the size
 # lint judges the turn panels and the like button too. The turn and the trip must be 32 units or more and not cut, and a new
 # distance or second must not lay Home out again; behind Settings or another app no text on Home may change; and a turn
-# with no distance, with one in words, and in Arabic and Chinese must show whole.
+# with no distance, with one in words, and in Arabic and Chinese must show whole, in Dock at 1024x600 with the distance
+# in Chinese too.
 #
 # device: first, Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few

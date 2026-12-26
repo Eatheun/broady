@@ -357,14 +357,18 @@ public final class Ui {
         return t.getPaint().measureText(t.getText().toString()) / Env.s;
     }
 
-    /** Show a one-line text of the given size; a larger text size is held back as far as needed to fit in w. */
-    public static void textIn(TextView t, String text, float size, float w) {
-        if (shows(t, text, size, w, 0)) return;
+    /**
+     * Show a one-line text of the given size; a larger text size is held back as far as needed to fit in w. False when
+     * t shows it already.
+     */
+    public static boolean textIn(TextView t, String text, float size, float w) {
+        if (shows(t, text, size, w, 0)) return false;
         TextPaint p = new TextPaint(t.getPaint());
         put(t, text, TextFit.size(pxf(size), fontScale, px -> {
             p.setTextSize(px);
             return p.measureText(text) / Env.s <= w;
         }));
+        return true;
     }
 
     /**
@@ -398,6 +402,15 @@ public final class Ui {
     /** Whether a text of the given size, in the font of t, wraps into a box w by h at the normal text size. */
     public static boolean fits(TextView t, String text, float size, float w, float h) {
         return wrap(t, text, pxf(size), w).getHeight() <= pxf(h);
+    }
+
+    /**
+     * The height in design units of the one line a text of the given size, in the font of t, makes at a width of w, or 0
+     * when it takes more lines. A script with tall letters makes a higher line.
+     */
+    public static float lineH(TextView t, String text, float size, float w) {
+        StaticLayout l = wrap(t, text, pxf(size), w);
+        return l.getLineCount() == 1 ? l.getHeight() / Env.s : 0;
     }
 
     /**

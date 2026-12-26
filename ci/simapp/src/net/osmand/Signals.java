@@ -24,6 +24,7 @@ public final class Signals extends BroadcastReceiver {
     private static final String TRIP = "Arrive 10:42 PM - 1 hr 12 min - 128.4 km - via Example Highway";
     private static final String STREET = "Turn right onto Example Street";
     private static final String SCRIPTS = "\u0627\u0646\u0639\u0637\u0641 \u064a\u0645\u064a\u0646\u0627 \u4e2d\u6587 Example Street";
+    private static final String CHINESE = "\u53f3\u8f6c\u8fdb\u5165\u4eba\u6c11\u8def";
     private static MediaSession first, second;
 
     @Override public void onReceive(Context context, Intent i) {
@@ -51,6 +52,7 @@ public final class Signals extends BroadcastReceiver {
             case "turn-street": post(c, turn(c).setContentTitle(STREET).setContentText(null).setLargeIcon(arrow(true))); break;
             case "turn-in": post(c, turn(c).setContentTitle(STREET).setContentText("in 300 m").setLargeIcon(arrow(true))); break;
             case "turn-scripts": post(c, turn(c).setContentText(SCRIPTS).setLargeIcon(arrow(true))); break;
+            case "turn-chinese": post(c, turn(c).setContentTitle("300 \u7c73").setContentText(CHINESE).setLargeIcon(arrow(true))); break;
             case "download": post(c, note(c).setContentTitle("Downloading Example Region").setContentText("12 of 80 MB")
                     .setProgress(80, 12, false)); break;
             case "running": post(c, note(c).setContentTitle("Example Maps is running")

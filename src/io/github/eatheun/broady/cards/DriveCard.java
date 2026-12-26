@@ -10,6 +10,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
@@ -25,8 +26,9 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     private final SpeedGauge gauge;
     private final LiveMap map;
     private final TurnPanel turn;
+    private final FrameLayout footer;
     private final TextView footText;
-    private final float footW;
+    private final float footY, footW;
     /** Where the car is on the card's map while the turn is on it too. */
     private final float[] car;
     /** The navigation panel: the map with the turn instruction, which is tapped to open the navigation app. */
@@ -70,12 +72,14 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         turn = Ui.add(navPanel, new TurnPanel(c, turnW, turnH), TurnBox.AT, TurnBox.AT, turnW, turnH);
         car = TurnBox.car(mapW, mapH);
 
-        FrameLayout footer = Ui.add(navPanel, new FrameLayout(c), 12, mapH - TurnBox.TRIP_UP, mapW - 24, TurnBox.TRIP_H);
+        footY = mapH - TurnBox.TRIP_UP;
+        footer = Ui.add(navPanel, new FrameLayout(c), 12, footY, mapW - 24, TurnBox.TRIP_H);
         footer.setBackground(Ui.over(TurnBox.TRIP_H / 2));
         Ui.add(footer, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 14, (TurnBox.TRIP_H - 22) / 2, 22, 22);
         footW = mapW - 80;
         footText = Ui.text(c, TurnBox.OTHER, Ui.medium, Ui.TEXT);
         footer.addView(footText, Ui.at(44, 0, footW, TurnBox.TRIP_H));
+        footText.getLayoutParams().height = ViewGroup.LayoutParams.MATCH_PARENT;
         footText.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
 
         Ui.pressable(navPanel, 20);
@@ -98,7 +102,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             turn.showTurn();
             if (trip && !Nav.footer.equals(tripOf)) {
                 tripOf = Nav.footer;
-                tripFits = NotifText.trip(tripOf, t -> Ui.fits(footText, t, TurnBox.DRIVING, footW, TurnBox.TRIP_H));
+                tripFits = NotifText.trip(tripOf, t -> Ui.lineH(footText, t, TurnBox.DRIVING, footW) > 0);
             }
             foot = trip ? tripFits : c.getString(R.string.nav_active_short);
             spoken = Ui.spoken(Nav.primary, Nav.secondary, Nav.footer, c.getString(R.string.nav_active_footer));
@@ -107,7 +111,10 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
             foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
             spoken = c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif);
         }
-        Ui.textIn(footText, foot, trip ? TurnBox.DRIVING : TurnBox.OTHER, footW);
+        if (Ui.textIn(footText, foot, trip ? TurnBox.DRIVING : TurnBox.OTHER, footW)) {
+            float line = Ui.lineH(footText, foot, footText.getTextSize() / Env.s, footW);
+            TurnPanel.place(footer, footY, TurnBox.tripH(line));
+        }
         navPanel.setContentDescription(spoken);
     }
 

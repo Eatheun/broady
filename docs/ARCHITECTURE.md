@@ -542,7 +542,8 @@ break and needs no device:
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
   language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium;
   that the next turn and the trip are 32 units and whole in every curated layout, and the trip always has the
-  arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that the car
+  arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that a
+  distance, an instruction and a trip in a script with tall letters have the height for their line; that the car
   on the drive card's map is clear of the turn and the trip; that the large text size (`TextFit`) is held back
   only as far as needed, and found in a few measurements; and that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
 - `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size, and

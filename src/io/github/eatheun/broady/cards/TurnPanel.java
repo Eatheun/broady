@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -46,27 +45,35 @@ class TurnPanel extends FrameLayout {
         // An app's arrow is tinted to match the theme; a full picture keeps its own colours.
         arrow.setImageTintList(Nav.picture ? null : ColorStateList.valueOf(Ui.ACCENT));
         String top = Nav.primary, below = Nav.secondary;
-        // What fits beside the arrow, the distance as a rule, goes there, and the other text gets the lines under it.
-        if (below != null && !besideArrow(top)) {
-            boolean swap = besideArrow(below);
-            below = swap ? top : null;
-            top = swap ? Nav.secondary : top + "\n" + Nav.secondary;
+        // What is one line beside the arrow, the distance as a rule, goes there, and the other text gets the lines under it.
+        float line = below == null ? 0 : besideArrow(top);
+        if (below != null && line == 0) {
+            line = besideArrow(below);
+            below = line > 0 ? top : null;
+            top = line > 0 ? Nav.secondary : top + "\n" + Nav.secondary;
         }
         boolean alone = below == null;
-        height(arrow, alone ? at.allH : at.arrow);
-        height(big, alone ? at.allH : at.arrow);
+        float[] box = alone ? new float[] {at.y, at.allH} : at.big(line);
+        place(arrow, at.y, alone ? at.allH : at.arrow);
+        place(big, box[0], box[1]);
         small.setVisibility(alone ? GONE : VISIBLE);
-        Ui.textIn(big, top, TurnBox.DRIVING, at.bigW, alone ? at.allH : at.arrow);
-        if (!alone) Ui.textIn(small, below, at.size, at.textW, at.textH);
+        Ui.textIn(big, top, TurnBox.DRIVING, at.bigW, box[1]);
+        if (alone) return;
+        float foot = box[0] + box[1], h = at.textH - (foot - at.textY);
+        place(small, foot, h);
+        Ui.textIn(small, below, at.size, at.textW, h);
     }
 
-    private boolean besideArrow(String s) {
-        return Ui.fits(big, s, TurnBox.DRIVING, at.bigW, at.arrow);
+    /** The height of the line {@code s} makes beside the arrow, or 0 when it takes more than one there. */
+    private float besideArrow(String s) {
+        return Ui.lineH(big, s, TurnBox.DRIVING, at.bigW);
     }
 
-    private static void height(View v, float h) {
-        ViewGroup.LayoutParams lp = v.getLayoutParams();
-        if (lp.height == Env.px(h)) return;
+    /** Give a view another top and height; it is laid out again only when one of them changes. */
+    static void place(View v, float y, float h) {
+        LayoutParams lp = (LayoutParams) v.getLayoutParams();
+        if (lp.topMargin == Env.px(y) && lp.height == Env.px(h)) return;
+        lp.topMargin = Env.px(y);
         lp.height = Env.px(h);
         v.setLayoutParams(lp);
     }
