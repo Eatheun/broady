@@ -173,7 +173,7 @@ the `res/values-*` folders that hold a `strings.xml`; there is no list to keep b
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
 and the speed are 32 or more in every curated layout; Android's own dialogs, such as the app menus All Apps opens, keep
 the system's sizes. The one smaller text Broady draws is
-the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
+the map's attribution, the tile provider's credit line: it stays small fine print, a legal line
 rather than text to read while driving. The sizes hold on screen on a format 2
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
@@ -263,9 +263,9 @@ file in Broady's folder, `tiles.json`, read by `Look.tiles` and `core/TileSource
 in it, if there is one, becomes `key`, so the key is written once and never goes to the log. Or
 `url` is a path inside Broady's folder, such as `tiles/{z}/{x}/{y}.png`, for tiles kept on the unit,
 which are read from there and never downloaded. `attribution` is drawn small on the map, as most
-providers require: in a bottom corner, or else at the first place along the edges that no card or box
-covers (`MapRules.credit`). Each map draws its own, the drive card's too. A file with no
-`url`, a `url` without the three places or with any other `{name}` in it, such as the `{s}` and `{r}`
+providers require: in a bottom corner, or else at the first place that no card, box or car marker covers,
+along the edges and then beside a card (`MapRules.credit`). Each map draws its own, the drive card's too. A
+file with no `url`, a `url` without the three places or with any other `{name}` in it, such as the `{s}` and `{r}`
 of some providers' examples, an address that is not https or a path that leaves the folder, or a
 `{key}` with no `key` is not read: the log says so, and the map stays plain. `tiles.json` is read when the
 [other files](#the-theme-and-layout-files) are, and not at all in recovery mode. The map asks for tiles at
@@ -366,10 +366,10 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   position.
 - `LiveMap` draws the map at the position, and draws again only when its picture changes: the first
   position, a turn of the marker, tiles that arrive, a turn instruction that comes or goes on the
-  drive card, which moves the car clear of it (`TurnBox.car`), or, with tiles, a move of at least a whole
-  pixel (`MapRules.moved`), and once when it can be seen again. It asks for the tiles it misses at each
-  draw, the car's own last, which is fetched first (`MapRules.nearestLast`). Without tiles a move changes
-  nothing on screen, so it draws nothing. A
+  drive card, which moves the car clear of it (`TurnBox.car`), a card or box that comes or goes and moves
+  the provider's credit, or, with tiles, a move of at least a whole pixel (`MapRules.moved`), and once when
+  it can be seen again. It asks for the tiles it misses at each draw, the car's own last, which is fetched
+  first (`MapRules.nearestLast`). Without tiles a move changes nothing on screen, so it draws nothing. A
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
@@ -395,10 +395,10 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   are kept. `Fetch` limits each download, for the weather too: its size, 3 redirects, and the time in all
   with the redirects: 15 s for a tile, 20 s for the weather. A tile that failed may be asked for again once
   30 s have passed, the next time the map draws; with a source on the internet, also at once when a network
-  comes up or first gains internet: a network callback clears the failed marks and the map draws once to ask
-  for them. A one-off failure on a network that already has internet waits for the map's next draw. Nothing
-  times a retry, so a parked car draws no other map frames. A tile the server does not have (404, 410) is
-  left alone for a day. A server that refuses (401, 429, or 503 with a `Retry-After`) is asked for
+  comes up or first gains internet: a network callback clears these marks, not the longer waits below, and the
+  map draws once to ask for them. A one-off failure on a network that already has internet waits for the
+  map's next draw. Nothing times a retry, so a parked car draws no other map frames. A tile the server does
+  not have (404, 410) is left alone for a day. A server that refuses (401, 429, or 503 with a `Retry-After`) is asked for
   nothing for as long as its `Retry-After` says, a day at most, or for 1 minute, then twice as long each
   time up to 30. Some servers answer 403 for a single tile they do not have, so one 403 holds back only its
   tile, for an hour, or twice its `Retry-After` when that is longer. 403s in a row with no tile in between
@@ -517,7 +517,8 @@ break and needs no device:
   hidden, the waits after a failure or a refusal and that they never hold back the disk, the retry when a
   network comes up, age and disk trimming.
 - `Fetch`, `TileImage` - the limits on a download, against a server that never answers, never ends, drips or
-  redirects in a loop; stopping one, an unchanged copy, and the wait an error asks for; which tile files are cut off, and how far a large tile is made smaller.
+  redirects in a loop; stopping one, an unchanged copy, and the wait an error asks for; which tile files are
+  cut off, and how far a large tile is made smaller.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
   least a pixel, that memory holds every tile a map can draw, that the car's own is fetched first, that no
   card covers the provider's credit, when a fix is saved, and the muted tile

@@ -132,8 +132,8 @@ public final class Tiles {
     }
 
     /**
-     * For a source on the internet: start the threads that ask it. Once a network comes up, and again the first time it gains internet, the tiles that failed are asked for again: the
-     * listeners draw once and ask for them.
+     * For a source on the internet: start the threads that ask it. Once a network comes up, and again the first time it
+     * gains internet, the tiles that failed are asked for again: the listeners draw once and ask for them.
      */
     private void watch() {
         if (watching) return;

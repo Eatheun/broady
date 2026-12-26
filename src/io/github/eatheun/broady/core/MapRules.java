@@ -6,8 +6,7 @@ import java.util.Arrays;
  * The map's rules, pure with no Android so they are tested without a device: where the car is drawn, where a position
  * falls on the map, when it has moved far enough to draw again, how many tiles to keep in memory and which to ask for
  * first, where the provider's credit goes, when a fix is worth saving for the next start, and the muted colours tiles
- * are drawn in. {@code LiveMap} draws the map, and {@link Loc}
- * saves the fix.
+ * are drawn in. {@code LiveMap} draws the map, and {@link Loc} saves the fix.
  */
 public final class MapRules {
     /**
@@ -79,8 +78,9 @@ public final class MapRules {
     /**
      * Where the provider's credit, {@code tw} by {@code th}, goes on a map {@code w} by {@code h}, as its left and top:
      * the first place nothing covers, along the bottom edge from the end corner, then along the top edge, then beside
-     * what covers the map, nearest the end first. When there is none, the place where least of it is covered. {@code over} has the left, top,
-     * right and bottom of each thing over the map; {@code gap} is kept from the edges, or nothing where only that is free.
+     * what covers the map, nearest the end first. When there is none, the place where least of it is covered.
+     * {@code over} has the left, top, right and bottom of each thing over the map; {@code gap} is kept from the edges, or
+     * nothing where only that is free.
      */
     public static float[] credit(float w, float h, float tw, float th, float gap, boolean rtl, float[] over) {
         int n = over.length / 4;
