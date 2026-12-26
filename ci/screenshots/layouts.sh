@@ -189,7 +189,7 @@ sizes_passed_with() { # sizes_passed_with <text or spoken description>...
 }
 
 nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
-    local file="$SHOTS/nav-$1${2:-}.png" try
+    local file="$SHOTS/nav-$1${2:-}.png" try lines
     apply_prefs lang=en layout="$1"
     mark_log
     open_app
@@ -216,7 +216,8 @@ nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
     # A new distance and a new second of the track each change one text in place: Home is not laid out again for them.
     mark_log
     sleep 10
-    passes=$(since_mark Broady:I | grep -c "Home size check" || true)
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    passes=$(grep -c "Home size check" <<<"$lines" || true)
     log "nav-$1: Home was laid out $passes times in 10 s"
     [ "$passes" -le 2 ] || fail "nav-$1: Home is laid out again for news that moves nothing: $passes times in 10 s"
 }
