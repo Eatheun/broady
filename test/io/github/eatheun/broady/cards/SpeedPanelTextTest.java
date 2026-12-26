@@ -208,6 +208,22 @@ public class SpeedPanelTextTest {
         }
     }
 
+    /** Solid at 1280x720: at the large text size this title is held back, and the artist, which would fit, with it. */
+    @Test public void anArtistIsNeverLargerThanTheTitleOverIt() {
+        String title = "Long Drive Home", artist = "The Example Band";
+        float w = 191;
+        for (String[] track : new String[][] {{title, "Short"}, {"Short", title + artist}, {title, artist}, {"A", "B"}}) {
+            float[] size = TextFit.titled(SIZE, LARGE, s -> width(track[0], s) <= w, s -> width(track[1], s) <= w);
+            assertTrue(track[0] + " at " + size[0] + " over " + track[1] + " at " + size[1], size[0] >= size[1]);
+            assertTrue("under normal", size[1] >= SIZE);
+        }
+        float[] both = TextFit.titled(SIZE, LARGE, s -> width(title, s) <= w, s -> true);
+        assertTrue("the title is held back to " + both[0], both[0] < SIZE * LARGE);
+        assertEquals("the artist is as large as the title", both[0], both[1], 0);
+        assertEquals("a short title is not held back by the artist", SIZE * LARGE,
+                TextFit.titled(SIZE, LARGE, s -> true, s -> false)[0], 0);
+    }
+
     /** Whatever the room, the size is the largest quarter step that fits, or the normal one. */
     @Test public void theLargeSizeIsHeldBackToTheFirstStepThatFits() {
         for (float room = 30; room <= 40; room += 0.1f) {
@@ -252,6 +268,12 @@ public class SpeedPanelTextTest {
     @Test public void theLocationRowFitsOneLineAtTheLargeSize() throws Exception {
         float row = 1024 - 24 - 128;
         fits(new String[] {"settings_location_desc"}, (row - 2 * 28 - 200 - 24) / LARGE, 32);
+    }
+
+    /** The Custom cards row on the 1280-unit stage, which is scaled by 0.8 at 1024x600, with Column's shell down its side. */
+    @Test public void theCustomCardsRowFitsOneLineInColumn() throws Exception {
+        float row = (1024 - 104 - 2 * LayoutFile.GAP) / 0.8f;
+        fits(new String[] {"settings_custom_cards_desc"}, row - 2 * 28 - (2 * 120 + 8) - 24, 32);
     }
 
     /** Each of {@code keys}, in every strings.xml, wrapped at {@code width} fits the lines {@code height} holds. */

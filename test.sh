@@ -62,7 +62,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
     -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/Nav.java" "$SRC/core/MediaProgress.java" "$SRC/core/GpsSpeed.java" "$SRC/core/AppOrder.java" "$SRC/core/LabelWords.java" "$SRC/core/TilesCache.java" "$SRC/core/Sun.java" \
     debug/io/github/eatheun/broady/ui/CarSizes.java \
-    "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/TileImage.java" \
+    "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/Pause.java" "$SRC/core/TileImage.java" \
     "$SRC/units/LocalAdb.java" "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
     "$SRC/ui/Json.java" "$SRC/ui/TextFile.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" "$SRC/ui/TouchPause.java" \
     "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \

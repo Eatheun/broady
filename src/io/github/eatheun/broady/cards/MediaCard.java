@@ -212,8 +212,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
     /** Show the player's state, the track and who it is by. */
     private void say(String state, String track, String by) {
         Ui.textIn(status, state, 24, textW);
-        Ui.textIn(title, track, 24, textW);
-        Ui.textIn(artist, by, 24, textW);
+        Ui.titled(title, track, artist, by, 24, textW);
     }
 
     /** The "like" icon comes from the playing app, so the liked or not-liked state matches that app. */

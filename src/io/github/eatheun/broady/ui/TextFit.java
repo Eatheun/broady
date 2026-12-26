@@ -11,7 +11,21 @@ public final class TextFit {
      * only as far as needed to be one that {@code fits}, and never under {@code normal}, whether that fits or not.
      */
     public static float size(float normal, float scale, Predicate<Float> fits) {
-        float size = normal * scale;
+        return held(normal, normal * scale, fits);
+    }
+
+    /**
+     * The sizes of a title and of the line under it: each as {@link #size} has it, but the line never larger than the
+     * title.
+     */
+    public static float[] titled(float normal, float scale, Predicate<Float> title, Predicate<Float> under) {
+        float top = size(normal, scale, title);
+        return new float[] {top, held(normal, top, under)};
+    }
+
+    /** The size {@code most}, held back only as far as needed to fit, and never under {@code normal}. */
+    private static float held(float normal, float most, Predicate<Float> fits) {
+        float size = most;
         if (size <= normal || fits.test(size)) return size;
         // Of the quarter steps down to normal, the first that fits, looked for by halves: each test measures the text.
         int over = 0, held = (int) Math.ceil((size - normal) * 4);
