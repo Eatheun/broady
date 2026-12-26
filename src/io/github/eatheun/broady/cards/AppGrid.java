@@ -1,9 +1,9 @@
 package io.github.eatheun.broady.cards;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
@@ -50,8 +50,8 @@ public final class AppGrid extends FrameLayout {
 
     private final float pageDesign;
     private final Host host;
-    private final ValueAnimator slide = new ValueAnimator();
-    /** The cells on the grid. An app that is updated or gets another name or icon is another {@link Apps.App}. */
+    private final FrameLayout strip;
+    /** The cells on the strip. An app that is updated or gets another name or icon is another {@link Apps.App}. */
     private final Map<Apps.App, View> cells = new HashMap<>();
     private final int slop;
     /** 1 when the next page lies to the right, -1 when it lies to the left (right-to-left). */
@@ -62,9 +62,9 @@ public final class AppGrid extends FrameLayout {
     /** From {@link #setApps}: the apps on the grid, and which pages have cells. */
     private List<Apps.App> apps = Collections.emptyList();
     private boolean[] built = new boolean[1];
-    /** The finger followed, by its pointer id, where it came down, and how far the grid was scrolled then. */
-    private int finger, startX;
-    private float downX, downY;
+    /** The finger followed, by its pointer id, where it came down, and where the strip was then. */
+    private int finger;
+    private float downX, downY, startTx;
     /** The page follows the finger; the rest of this touch does nothing, as the app's menu is up. */
     private boolean dragging, ignored;
     /** A touch is under way, or its tap still has to be carried out; and what waits for its end. */
@@ -84,13 +84,11 @@ public final class AppGrid extends FrameLayout {
         rowStep = ROW_STEP * fit;
         iconSize = cellH - 48;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        strip = new FrameLayout(c);
         // One finger at a time: a second one never presses another app.
         setMotionEventSplittingEnabled(false);
-        slide.setInterpolator(new DecelerateInterpolator());
-        slide.addUpdateListener(s -> {
-            setScrollX((int) s.getAnimatedValue());
-            if (getScrollX() == rest()) keep(page - 1, page + 1);
-        });
+        strip.setMotionEventSplittingEnabled(false);
+        addView(strip, new LayoutParams(Env.px(pageWidth), LayoutParams.MATCH_PARENT));
     }
 
     public void setOnPage(PageListener l) {
@@ -125,7 +123,7 @@ public final class AppGrid extends FrameLayout {
 
     /** The grid is hidden: only the first page, where the next visit starts, keeps its cells. */
     public void letGo() {
-        slide.cancel();
+        strip.animate().cancel();
         removeCallbacks(released);
         held = false;
         waiting = null;
@@ -134,15 +132,18 @@ public final class AppGrid extends FrameLayout {
 
     /** Show these apps in this order: only the page in view gets its cells. */
     public void setApps(List<Apps.App> list, boolean reset) {
-        slide.cancel();
+        strip.animate().cancel();
         Map<Apps.App, View> had = new HashMap<>(cells);
-        removeAllViews();
+        strip.removeAllViews();
         cells.clear();
         apps = list;
         pages = Math.max(1, (list.size() + PER - 1) / PER);
         built = new boolean[pages];
+        LayoutParams lp = (LayoutParams) strip.getLayoutParams();
+        lp.width = Env.px(pageDesign) * pages;
+        strip.setLayoutParams(lp);
         page = reset ? 0 : Math.min(page, pages - 1);
-        setScrollX(rest());
+        strip.setTranslationX(rest());
         buildPage(page, had);
         if (pageListener != null) pageListener.onPage(page, pages);
     }
@@ -152,7 +153,7 @@ public final class AppGrid extends FrameLayout {
         for (int p = 0; p < pages; p++) {
             if (!built[p] || p >= first && p <= last) continue;
             built[p] = false;
-            for (int i = p * PER; i < end(p); i++) removeView(cells.remove(apps.get(i)));
+            for (int i = p * PER; i < end(p); i++) strip.removeView(cells.remove(apps.get(i)));
         }
     }
 
@@ -178,7 +179,7 @@ public final class AppGrid extends FrameLayout {
             View v = had.get(a);
             if (v == null) v = cell(a);
             cells.put(a, v);
-            addView(v, Ui.at(p * pageDesign + i % COLS * cellW, top + i % PER / COLS * rowStep, cellW, cellH));
+            strip.addView(v, Ui.at(p * pageDesign + i % COLS * cellW, top + i % PER / COLS * rowStep, cellW, cellH));
         }
     }
 
@@ -190,7 +191,12 @@ public final class AppGrid extends FrameLayout {
 
     private View cell(final Apps.App a) {
         Context c = getContext();
-        FrameLayout f = new FrameLayout(c);
+        FrameLayout f = new FrameLayout(c) {
+            @Override public void getFocusedRect(Rect r) {
+                super.getFocusedRect(r);
+                r.offset(Math.round(strip.getTranslationX()), 0);
+            }
+        };
         f.setContentDescription(a.label);
         ImageView iv = Ui.add(f, new ImageView(c), (cellW - iconSize) / 2f, 0, iconSize, iconSize);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -215,23 +221,23 @@ public final class AppGrid extends FrameLayout {
         return Env.px(pageDesign);
     }
 
-    /** How far the grid is scrolled when the page in view is at rest. */
-    private int rest() {
-        return page * pageWidth() * dir;
+    /** Where the strip is when the page in view is at rest. */
+    private float rest() {
+        return -page * pageWidth() * dir;
     }
 
     private void snap(int target) {
         page = Math.max(0, Math.min(pages - 1, target));
         buildPage(page);
-        slide.cancel();
-        slide.setIntValues(getScrollX(), rest());
-        slide.setDuration(Ui.reduceMotion ? 0 : 220).start();
+        strip.animate().translationX(rest()).setDuration(Ui.reduceMotion ? 0 : 220)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> keep(page - 1, page + 1)).start();
         if (pageListener != null) pageListener.onPage(page, pages);
     }
 
     /** Go on to the page in view when a touch stopped the slide to it. */
     private void settle() {
-        if (getScrollX() != rest()) snap(page);
+        if (strip.getTranslationX() != rest()) snap(page);
     }
 
     /** Every touch on the grid comes through here first, whether an app or the grid itself takes it. */
@@ -264,8 +270,8 @@ public final class AppGrid extends FrameLayout {
         removeCallbacks(released);
         recycle();
         vt = VelocityTracker.obtain();
-        slide.cancel();
-        startX = getScrollX();
+        strip.animate().cancel();
+        startTx = strip.getTranslationX();
     }
 
     /** One of several fingers is up: when it was the one followed, another goes on from where that one was. */
@@ -286,15 +292,15 @@ public final class AppGrid extends FrameLayout {
         if (!dragging && Math.abs(dx) > slop && Math.abs(dx) > dy) dragging = true;
         // Nothing moves up or down here, so a press may wobble that way more than sideways before it is no tap.
         if (!dragging) return dy > 4 * slop;
-        int x = (startX - Math.round(dx)) * dir, max = (pages - 1) * pageWidth();
+        float tx = (startTx + dx) * dir, min = -(pages - 1) * pageWidth();
         // Hold at the ends: a swipe past the first/last page only moves a third of the way.
-        if (x < 0) x /= 3;
-        else if (x > max) x = max + (x - max) / 3;
-        setScrollX(x * dir);
+        if (tx > 0) tx /= 3f;
+        else if (tx < min) tx = min + (tx - min) / 3f;
+        strip.setTranslationX(tx * dir);
         // The one or two pages in view.
-        int first = Math.max(0, x / pageWidth());
+        int first = Math.max(0, (int) (-tx / pageWidth()));
         buildPage(first);
-        if (x > first * pageWidth()) buildPage(first + 1);
+        if (tx < -first * pageWidth()) buildPage(first + 1);
         return true;
     }
 
