@@ -142,7 +142,7 @@ DPI=160
 HERE=$(dirname "$(readlink -f "$0")")
 PART=${1:-}
 case $PART in
-    screens|files|layouts|device) ;;
+    screens|files|layouts|device|touch|pics) ;;
     *) echo "use: bash ci/screenshots.sh <screens|files|layouts|device>" >&2; exit 2 ;;
 esac
 ROOT=$(dirname "$HERE")
