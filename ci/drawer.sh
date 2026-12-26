@@ -20,7 +20,9 @@
 #                     finger and a finger still down behind an app's menu turn no page; two fingers open
 #                     no two apps; with one page of apps a swipe opens nothing. Right and left at the end
 #                     of a row turn the page. An app list that changes under a finger waits for it. On
-#                     Home the second page's cells are gone. Every one is tried before the run fails
+#                     Home the second page's cells are gone. Down from the tabs and up from the mini player
+#                     reach the apps of the third page, which ci/simapp's entries.apk fills for this check
+#                     alone. Every one is tried before the run fails
 #     recent first    an app opened from the drawer must have the first cell on the next visit,
 #                     with the A to Z part following it on the same row
 #     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
@@ -54,6 +56,8 @@ ROOT=$(dirname "$HERE")
 OUT=${PERF_OUT:-$ROOT/perf-out}
 APK=$ROOT/build/broady.apk
 SIM_APK=$HERE/simapp/build/sim.apk
+ENTRIES=broady.ci.entries
+ENTRIES_APK=$HERE/simapp/build/entries.apk
 mkdir -p "$OUT"
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
@@ -126,7 +130,8 @@ retry adb install -r "$APK" >/dev/null || fail "could not install the APK"
 retry adb shell pm clear "$PKG" >/dev/null || fail "could not clear Broady's data"
 retry adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION
 retry adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
-[ -f "$SIM_APK" ] || bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
+{ [ -f "$SIM_APK" ] && [ -f "$ENTRIES_APK" ]; } || bash "$HERE/simapp/build.sh" >/dev/null || fail "the simapp build failed"
+adb uninstall "$ENTRIES" >/dev/null 2>&1 || true
 retry adb push "$SIM_APK" /data/local/tmp/sim.apk >/dev/null || fail "could not copy the touch tool"
 adb shell cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 || true
 
@@ -415,6 +420,68 @@ echo "views in the window: $with_two with two pages, $at_home on Home after them
 if [ "$at_home" -lt "$with_two" ]; then echo "ok: the second page's cells are gone on Home"; else
     wrong "the second page's cells are still there on Home"
 fi
+
+# The emulator's own apps fill less than two pages.
+FULL=36
+listed() { # listed <-ge|-lt> <apps>: how many apps the newest read of the list since the mark found
+    local lines n
+    lines=$(since_mark Broady:I) || return 1
+    n=$(sed -n 's/.*app list: read [0-9]* of \([0-9]*\) apps.*/\1/p' <<<"$lines" | tail -1)
+    [ -n "$n" ] && [ "$n" "$1" "$2" ]
+}
+focused() { # the text or the description of what has the focus
+    python3 - "$HERE" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+for v in nodes(dump()):
+    if v["focused"] == "true":
+        print(v["text"] or v["content-desc"])
+PY
+}
+enters() { # enters <key> <from where>: one press of it must bring the focus to an app of the third page, still at rest
+    local at
+    once "press a key" adb shell input keyevent "$1"
+    sleep 0.5
+    at=$(grid_now focus)
+    if [ -n "$at" ] && grep -qxF -- "$at" <<<"$PAGE3"; then echo "ok: $2 a key goes to $at on the third page"; else
+        wrong "$2 a key does not go to the apps of the third page: the focus is on '$(focused)'"
+        shot "drawer-wrong-$wrong"
+    fi
+}
+mark_log
+retry adb install -r "$ENTRIES_APK" >/dev/null || fail "could not install the launcher entries"
+wait_for listed -ge "$FULL" || fail "the app list does not fill three pages with the launcher entries"
+first_page
+one_page=$(grid_now)
+SWIPE="d 0 1000 $ROW_Y m 0 500 $ROW_Y 200 u 0"
+touch_it "$SWIPE"
+sleep 0.7
+two_pages=$(grid_now)
+touch_it "$SWIPE"
+sleep 0.7
+PAGE3=$(grid_now)
+[ "$one_page" != "$two_pages" ] && [ "$two_pages" != "$PAGE3" ] && [ "$(wc -l <<<"$PAGE3")" -eq 12 ] ||
+    fail "two swipes do not lead to a full third page: $(tr '\n' ' ' <<<"$PAGE3")"
+TAB=$(label tab_all)
+for _ in $(seq 1 30); do
+    once "press a key" adb shell input keyevent KEYCODE_TAB
+    now=$(focused)
+    [ "$now" != "$TAB" ] || break
+done
+[ "$now" = "$TAB" ] || fail "the tabs cannot be reached with keys: the focus is on '$now'"
+enters KEYCODE_DPAD_DOWN "down from the tabs"
+PLAYER=$(label cd_open_player)
+for _ in $(seq 1 5); do
+    now=$(focused)
+    [[ $now != *"$PLAYER" ]] || break
+    once "press a key" adb shell input keyevent KEYCODE_DPAD_DOWN
+done
+[[ $now = *"$PLAYER" ]] || fail "the mini player cannot be reached with keys: the focus is on '$now'"
+enters KEYCODE_DPAD_UP "up from the mini player"
+mark_log
+retry adb uninstall "$ENTRIES" >/dev/null || fail "could not uninstall the launcher entries"
+wait_for listed -lt "$FULL" || fail "the launcher entries are still in the app list"
 retry adb shell settings put global animator_duration_scale "$SCALE"
 [ "$wrong" -eq 0 ] || fail "$wrong of the touches and keys on the grid went wrong; see the lines above"
 

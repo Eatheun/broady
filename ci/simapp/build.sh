@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the test-only music and navigation simulator for ci/perf.sh and ci/screenshots.sh, and the touches of ci/drawer.sh.
-# Use: bash ci/simapp/build.sh   -> ci/simapp/build/sim.apk
+# Use: bash ci/simapp/build.sh   -> ci/simapp/build/sim.apk and ci/simapp/build/entries.apk
 #
 # No resources, so aapt2 link only, then javac and d8 as build.sh does.
 # It is signed with a throwaway development key made fresh in build/ on
@@ -13,6 +13,8 @@
 # a receiver that changes the emulator's language, one that takes one step
 # of a player or a navigation app at a time, a small window, and a double tap.
 # Touch is no part of it: a tool for ci/drawer.sh that the shell runs from the APK.
+# entries.apk is 24 launcher entries with no code behind them, which fill a third page of All Apps for one check of
+# ci/drawer.sh. It is an APK of its own, so that no other check sees them.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -44,6 +46,20 @@ cp build/base.apk build/unaligned.apk
 (cd build/dex && zip -q ../unaligned.apk classes.dex)
 "$BT/zipalign" -f -p 4 build/unaligned.apk build/aligned.apk
 
+{
+    echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="broady.ci.entries">'
+    echo '<application android:label="Entries" android:hasCode="false">'
+    for i in $(seq -w 1 24); do
+        echo "<activity android:name=\".Extra$i\" android:label=\"Extra $i\"><intent-filter>"
+        echo '<action android:name="android.intent.action.MAIN" />'
+        echo '<category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>'
+    done
+    echo '</application></manifest>'
+} > build/entries.xml
+"$BT/aapt2" link -o build/entries-base.apk -I "$JAR" --manifest build/entries.xml \
+    --min-sdk-version 26 --target-sdk-version 29
+"$BT/zipalign" -f -p 4 build/entries-base.apk build/entries-aligned.apk
+
 # Throwaway development key, made with its password on every build.
 KS=build/sim-dev-keystore
 KS_PASS=$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-32)
@@ -53,5 +69,7 @@ export KS_PASS
     >/dev/null 2>&1) || { echo "Could not create the development keystore at $KS." >&2; exit 1; }
 "$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS \
     --out build/sim.apk build/aligned.apk
+"$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+    --out build/entries.apk build/entries-aligned.apk
 unset KS_PASS
-ls -lh build/sim.apk
+ls -lh build/sim.apk build/entries.apk
