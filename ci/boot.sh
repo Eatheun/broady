@@ -275,7 +275,7 @@ fi
 log "building the control: Broady without directBootAware"
 mkdir "$TMP/control"
 # With the development key, so Broady can be installed over it.
-cp -R "$ROOT/AndroidManifest.xml" "$ROOT/build.sh" "$ROOT/src" "$ROOT/res" "$ROOT/.keys" "$TMP/control"
+cp -R "$ROOT/AndroidManifest.xml" "$ROOT/build.sh" "$ROOT/src" "$ROOT/kit" "$ROOT/res" "$ROOT/.keys" "$TMP/control"
 sed '/android:directBootAware="true"/d' "$ROOT/AndroidManifest.xml" > "$TMP/control/AndroidManifest.xml"
 ! cmp -s "$ROOT/AndroidManifest.xml" "$TMP/control/AndroidManifest.xml" || fail "Broady's manifest has no directBootAware"
 bash "$TMP/control/build.sh" >/dev/null || fail "the control did not build"
