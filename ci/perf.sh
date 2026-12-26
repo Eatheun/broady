@@ -283,10 +283,22 @@ ready_cold() {
     mark_log
 }
 
-# Before a hot start: Broady behind Settings.
+# Before a hot start: Broady behind Settings, with its window gone. Android 10 takes the window away only once Settings is
+# idle, which on a busy emulator can be after the 3 s. A start before that finds Home still visible, so there is nothing to
+# wait for, and `am start -W` says TotalTime 0, as in https://github.com/Eatheun/broady/actions/runs/51988029672.
 ready_hot() {
+    local dump
     retry adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
     sleep 3
+    for _ in $(seq 1 30); do
+        dump=$(retry adb shell dumpsys activity activities) || fail "could not read whether Home is still visible"
+        # nowVisible is what `am start -W` goes by.
+        if awk -v act=" $ACT " '/\* Hist #/ { home = index($0, act) } home && /nowVisible=false/ { gone = 1 } END { exit !gone }' <<<"$dump"; then
+            return 0
+        fi
+        sleep 1
+    done
+    fail "Home is still visible to Android 30 s after Settings covered it"
 }
 
 # Start Broady, check that the launch was of the expected kind, and keep its time: to the first

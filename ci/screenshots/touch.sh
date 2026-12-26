@@ -1,14 +1,6 @@
-# Part of ci/screenshots.sh: ci/screenshots/screens.sh sources this file last. Its header lists the checks.
+# Part of ci/screenshots.sh, which sets the emulator up, has the helpers and sources this file. Its header lists the checks.
 # Each check starts Broady anew, so none relies on what another left.
 
-fresh() { # fresh [preference name=value ...]
-    apply_prefs lang=en "$@"
-    mark_log
-    open_app
-}
-pic() { # pic <name>: a picture for a reader, taken before the check that may fail the run
-    screencap "$SHOTS/$1.png"
-}
 point() { # point <label>: where it is, as "x y"
     python3 "$HERE/tapbytext.py" "$1" --exact --where || fail "'$1' is not on screen"
 }
@@ -20,14 +12,9 @@ double_tap() { # double_tap <label> <ms between the taps> [pixels right of the m
     once "double tap $1" adb shell "CLASSPATH=$SIM_AT app_process /system/bin $SIM_PKG.Taps $at $2"
     sleep 3
 }
-open_apps() {
-    tap_key nav_apps --exact
-    sleep 4
-}
 MANAGE=$(label sort_most_used)
 HINT=$(label level_hint)
 INDONESIAN=$(python3 "$HERE/strkey.py" "$ID" language_name)
-sees() { python3 "$HERE/expecttext.py" "$1" 2>/dev/null; }
 
 install_sim
 SIM_AT=$(retry adb shell pm path "$SIM_PKG" | tr -d '\r' | sed -n 's/^package://p')
@@ -223,55 +210,6 @@ closes shortcut-picker "$(label action_clear)"
 tap_key volume --exact
 sleep 2
 closes volume "$(label level_hint)"
-
-# ---------- day and night ----------
-log "a night switch closes an open list, and All Apps keeps its page"
-app_names() { # the names of the cells in view
-    python3 - "$HERE" <<'PY'
-import sys
-sys.path.insert(0, sys.argv[1])
-from tapbytext import dump, nodes
-print("|".join(v["content-desc"] for v in nodes(dump())
-               if v["content-desc"] and v.get("long-clickable") == "true" and v["bounds"][1] > 250))
-PY
-}
-midday
-night no
-fresh theme=auto
-open_apps
-first=$(app_names)
-once "swipe to the second page" adb shell input swipe 1000 430 300 430 200
-sleep 2
-second=$(app_names)
-[ -n "$second" ] && [ "$second" != "$first" ] || fail "All Apps did not turn to its second page: '$first', then '$second'"
-pic night-page-day
-mark_log
-night yes
-pic night-page-night
-logged "auto theme: dark" || fail "the Auto theme did not follow the unit's night mode"
-now=$(app_names)
-[ "$now" = "$second" ] || fail "a night switch left the page of All Apps: it showed '$second', now '$now'"
-tap_key tab_media --exact
-sleep 2
-media=$(app_names)
-tap_key apps_manage --exact
-sleep 2
-sees "$MANAGE" || fail "the Manage list did not open"
-night no
-pic night-manage
-! sees "$MANAGE" || fail "an open list stayed up in the old theme"
-[ "$(app_names)" = "$media" ] || fail "a night switch left the Media tab"
-tap_key tab_all --exact
-sleep 2
-once "swipe to the second page" adb shell input swipe 1000 430 300 430 200
-sleep 2
-tap_key nav_home --exact
-sleep 2
-tap_key nav_apps --exact
-sleep 4
-pic night-new-visit
-[ "$(app_names)" = "$first" ] || fail "a new visit to All Apps does not start on its first page"
-any_time
 
 # ---------- Settings keeps its place ----------
 log "Settings comes back from a page where it was left"

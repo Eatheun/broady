@@ -67,4 +67,52 @@ apply_prefs lang=en theme=dark highContrast=true
 open_app
 shot home-dark-contrast shortcuts_title
 
-. "$HERE/screenshots/touch.sh"
+# ---------- day and night ----------
+log "a night switch closes an open list, and All Apps keeps its page"
+app_names() { # the names of the cells in view
+    python3 - "$HERE" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+print("|".join(v["content-desc"] for v in nodes(dump())
+               if v["content-desc"] and v.get("long-clickable") == "true" and v["bounds"][1] > 250))
+PY
+}
+MANAGE=$(label sort_most_used)
+midday
+night no
+fresh theme=auto
+open_apps
+first=$(app_names)
+once "swipe to the second page" adb shell input swipe 1000 430 300 430 200
+sleep 2
+second=$(app_names)
+[ -n "$second" ] && [ "$second" != "$first" ] || fail "All Apps did not turn to its second page: '$first', then '$second'"
+pic night-page-day
+mark_log
+night yes
+pic night-page-night
+logged "auto theme: dark" || fail "the Auto theme did not follow the unit's night mode"
+now=$(app_names)
+[ "$now" = "$second" ] || fail "a night switch left the page of All Apps: it showed '$second', now '$now'"
+tap_key tab_media --exact
+sleep 2
+media=$(app_names)
+tap_key apps_manage --exact
+sleep 2
+sees "$MANAGE" || fail "the Manage list did not open"
+night no
+pic night-manage
+! sees "$MANAGE" || fail "an open list stayed up in the old theme"
+[ "$(app_names)" = "$media" ] || fail "a night switch left the Media tab"
+tap_key tab_all --exact
+sleep 2
+once "swipe to the second page" adb shell input swipe 1000 430 300 430 200
+sleep 2
+tap_key nav_home --exact
+sleep 2
+tap_key nav_apps --exact
+sleep 4
+pic night-new-visit
+[ "$(app_names)" = "$first" ] || fail "a new visit to All Apps does not start on its first page"
+any_time

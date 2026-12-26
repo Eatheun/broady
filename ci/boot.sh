@@ -32,6 +32,8 @@
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too when the run fails or
 #   Android itself goes down; ci/applog.sh names the files. The script exits non-zero when a check fails, and also when
 #   the emulator does not keep the user locked, as then nothing was tested.
+#   An adb call that gets no answer in $ADB_SECONDS s ends the run at once. The last line then names the call and the
+#   step, and hung-host.txt and hung-device.txt say what the emulator, adb and Android were doing.
 #
 # The emulator must already be running, on an image that allows `adb root` (google_apis). The script leaves it with a
 # PIN and without its own home apps, and reboots it, so it has a CI job of its own.
@@ -44,6 +46,8 @@ HOME_INTENT=(-a android.intent.action.MAIN -c android.intent.category.HOME)
 PIN=1357
 LAYOUT="Boot check"
 KILLS=3
+# The slowest whole step of a good run, of several calls, takes about 60 s.
+ADB_SECONDS=90
 
 HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
@@ -53,14 +57,60 @@ DATA=/data/data/$PKG/shared_prefs
 mkdir -p "$OUT"
 TMP=$(mktemp -d)
 
-log() { echo "== $*"; }
+STEP=
+log() { STEP=$*; echo "== $*"; }
 fail() { echo "FAILED: $*" >&2; exit 1; }
+
+# adb has no time limit of its own, and neither has all it can wait for, such as `am start -W` in Android 10. A call with
+# no answer held the job until its limit, with no log kept, as in https://github.com/Eatheun/broady/actions/runs/51957037881.
+# The cause of that hang is not found; the limit here makes the next one name its call. It ends the run, and the call is
+# not made again: that would hide what held it. helper puts the same limit on each adb call of a Python helper.
+exec 3>&2
+adb() {
+    local status=0
+    [ ! -e "$TMP/hung" ] || return 124
+    timeout --foreground "$ADB_SECONDS" adb "$@" || status=$?
+    if [ "$status" = 124 ]; then
+        echo "adb $*" > "$TMP/hung"
+        # The script itself, as this can be a subshell of it.
+        kill -TERM $$
+    fi
+    return "$status"
+}
+helper() { # helper <script.py> <argument...>
+    local status=0
+    [ ! -e "$TMP/hung" ] || return 124
+    ADB_SECONDS=$ADB_SECONDS ADB_HUNG=$TMP/hung python3 "$HERE/$1" "${@:2}" || status=$?
+    [ ! -e "$TMP/hung" ] || kill -TERM $$
+    return "$status"
+}
+hung() {
+    # Caught, not ignored: what is started while TERM is ignored ignores it too, and the runner's timeout could not end it.
+    trap : TERM
+    # A check that only asks sends its output nowhere.
+    exec >&3 2>&3
+    echo "no answer in $ADB_SECONDS s: $(cat "$TMP/hung")"
+    {
+        ps -eo pid,ppid,stat,pcpu,etime,wchan:30,args | grep -E '[q]emu-system|[a]db' || true
+        timeout 20 adb devices -l || true
+        timeout 20 adb emu avd status || true
+        cat "/tmp/adb.$(id -u).log" || true
+    } > "$OUT/hung-host.txt" 2>&1
+    {
+        timeout --foreground 20 adb shell 'date; uptime; ps -A -o PID,PPID,STAT,WCHAN,NAME,ARGS' || true
+        # Where each thread of Android's system server waits.
+        timeout --foreground 60 adb shell 'debuggerd -j $(pidof system_server)' || true
+        timeout --foreground 30 adb shell dumpsys activity activities || true
+    } > "$OUT/hung-device.txt" 2>&1
+    fail "no answer in $ADB_SECONDS s to '$(cat "$TMP/hung")', in the step '$STEP'"
+}
+trap hung TERM
 # No mark is ever put in the log here, so since_mark reads all of this boot's log.
 . "$HERE/applog.sh"
 trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
 shot() { screencap "$OUT/$1.png"; }
-on_screen() { python3 "$HERE/expecttext.py" "$1" 2>/dev/null; }
+on_screen() { helper expecttext.py "$1" 2>/dev/null; }
 
 # Try a command once a second, up to this many times.
 wait_for() { # wait_for <times> <command ...>
@@ -280,7 +330,7 @@ retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fai
 start_app true
 wait_for 60 says "Home drawn" || fail "Home was not drawn"
 wait_for 10 on_screen "$(label firstrun_title)" || fail "the first-run card is not up after a fresh install"
-once "close the first-run card" python3 "$HERE/tapbytext.py" "$(label action_done)" --exact
+once "close the first-run card" helper tapbytext.py "$(label action_done)" --exact
 sleep 2
 
 # A setting and a file of the user's own, to find again after the boots. Broady is not the home screen yet, so Android
@@ -334,8 +384,9 @@ echo "control: Android asks which home app to use, and keeps asking after the un
 # ---------- Broady ----------
 log "installing Broady over the control"
 retry adb install -r "$APK" >/dev/null || fail "could not install Broady over the control"
-# Not start_app, which does not start it as the home screen.
-retry adb shell am start -W "${HOME_INTENT[@]}" -n "$ACT" >/dev/null || fail "could not start $ACT"
+# Not start_app, which does not start it as the home screen, and without -W, which in Android 10 has no time limit. That
+# Home is drawn is checked next.
+retry adb shell am start "${HOME_INTENT[@]}" -n "$ACT" >/dev/null || fail "could not start $ACT"
 wait_for 60 says "Home drawn" || fail "Home was not drawn"
 no_crash
 home_is "$ACT" || fail "the home screen is $(home_now), not Broady"
@@ -351,12 +402,13 @@ kept() { # kept <boot>
     never_says "recovery mode|crash marked" || fail "$1: a start before the unlock counted as a crash"
     says "Home layout $LAYOUT, " || fail "$1: Home does not use the layout.json in Broady's folder"
 }
+raw_screen() { adb exec-out screencap > "$1"; }
 home_up() { # home_up <boot>: Home is on screen, in the dark theme
     wait_for 60 says "Home drawn" || fail "$1: Home was not drawn after the unlock"
     wait_for 10 on_screen "$(label shortcuts_title)" || fail "$1: Home is not on screen"
     sleep 3
     shot "$1"
-    retry sh -c 'adb exec-out screencap > "$1"' sh "$TMP/screen.raw" || fail "could not read the screen"
+    retry raw_screen "$TMP/screen.raw" || fail "could not read the screen"
     python3 - "$TMP/screen.raw" <<'PY' || fail "$1: Home is not in the dark theme"
 import struct
 import sys
@@ -456,8 +508,8 @@ choose_broady() { # choose_broady <boot>: Broady and Always in Android's chooser
     shot "boot-$1-asks"
     for _ in $(seq 1 10); do
         # The chooser names the app chosen last above its buttons and leaves it out of its list; any other is tapped first.
-        if on_screen "$app"; then python3 "$HERE/tapbytext.py" "$app" --exact || true; fi
-        python3 "$HERE/tapbyid.py" '^android:id/button_always$' || true
+        if on_screen "$app"; then helper tapbytext.py "$app" --exact || true; fi
+        helper tapbyid.py '^android:id/button_always$' || true
         sleep 2
         if on_screen "$(label shortcuts_title)"; then return 0; fi
     done

@@ -1,12 +1,12 @@
 #!/bin/bash
 # Screenshots on an Android 10 emulator (API 29, 1280x720 landscape, 160 dpi).
 #
-# Use: bash ci/screenshots.sh <screens|files|layouts|device>
+# Use: bash ci/screenshots.sh <screens|touch|files|layouts|full|device>
 #
 # This header is the one list of what the screenshots jobs take and check; CONTRIBUTING.md and
 # docs/ARCHITECTURE.md point here. Change it with the checks.
 #
-# The run is split into four parts, each a CI job on an emulator of its own, so they run side by side. This file
+# The run is split into six parts, each a CI job on an emulator of its own, so they run side by side. This file
 # sets the emulator up and has what the parts share; ci/screenshots/<part>.sh has the part's own checks. A part
 # relies on nothing another part did. Keep each shorter than the slowest of the other jobs.
 #
@@ -24,12 +24,13 @@
 # Advanced on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
-# Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
+# Last, a night switch must close an open list and keep the page and the tab of All Apps.
+#
+# touch: touches and rebuilds. A double tap on Permissions, Layout, Manage or Language must
 # leave what its first tap opened, and nothing else, one on a layout must pick that one, and one on Allow must answer the
 # card's prompt and not reach the card under it, or the system command warning it brings up. The Home key must close the Manage list, an app's menu, the
 # language list, the shortcut picker and the volume dialog. A double tap on Volume must leave its dialog open, a later
-# tap beside it must close it, and the dialog must show the level the unit took, as the bar does. A night switch must
-# close an open list and keep the page and the tab of All Apps. Settings must come back from a page scrolled as it was, a
+# tap beside it must close it, and the dialog must show the level the unit took, as the bar does. Settings must come back from a page scrolled as it was, a
 # tap on the choice already made must keep every view, and Home must follow another density in a window of the same size
 # at once.
 #
@@ -65,17 +66,20 @@
 #
 # layouts: first, with location on, Broady must save a position sent to it, and gets the time to fetch the weather
 # there; the run logs whether that came. Location goes off again, and Home must start from the saved position in
-# every picture below, so the car is on the map.
+# every picture of this part and of full, which begins the same way, so the car is on the map.
 #
 # Then the curated layouts, Solid, Dock and Column, picked as Settings saves it, each at 1280x720 and
 # 1024x600 with the navigation bar hidden and at 1280x720 with it, a 1280x672 window, by day and at
 # 1280x720 by night too, with All Apps; Solid and Dock also by night at 1024x600: Home must log the
 # layout it used and its variant, and no two controls may partly overlap or leave the screen
 # (ci/check_overlap.py). The play button must stand clear of the edge of its card, the player's icon must be level with
-# its name, and no level may run into the text beside it (ci/check_look.py), with both levels at 100% in large text too.
+# its name, and no level may run into the text beside it (ci/check_look.py).
 # At 2160x1440 Home must be at 1600x1067 units. In Solid and Column, at 1280x720 with the navigation bar and at
 # 1920x720, All Apps, with its mini player, and Settings must start and end where the cards of Home do, as measured on
-# it (ci/check_edges.py), with a picture of all three. At 1024x600 the Layout page must offer all three, by day and by night. Then the
+# it (ci/check_edges.py), with a picture of all three. At 1024x600 the Layout page must offer all three, by day and by night.
+#
+# full: Home with as much on it as it gets. First a position and its weather are saved, as in layouts. Then Solid and Dock
+# at 1024x600 with both levels at 100% in large text, with the checks layouts makes of a Home. Then the
 # shortcuts card there, in Solid and in a layout of one's own that has favourites too, with five
 # shortcuts saved, at both text sizes: it must show the first four and not the fifth, the favourites must
 # be the same four in the same order, and what is saved must not change. Then Home under each curated
@@ -139,8 +143,8 @@
 #
 # Pixel comparison against golden images does not exist yet; that is a later change.
 # The emulator location is switched off, so weather, city and the live map do not change
-# the pictures; only the start of the layouts part and the weather, Auto theme, map and boot checks switch
-# it on, and back off after. The layouts part's pictures show the weather saved at its start, which
+# the pictures; only the start of the layouts and full parts and the weather, Auto theme, map and boot checks switch
+# it on, and back off after. The pictures of those two parts show the weather saved at their start, which
 # is real, so it differs from run to run.
 # The clock and date still follow the time the screenshot is taken.
 set -euo pipefail
@@ -154,8 +158,8 @@ DPI=160
 HERE=$(dirname "$(readlink -f "$0")")
 PART=${1:-}
 case $PART in
-    screens|files|layouts|device) ;;
-    *) echo "use: bash ci/screenshots.sh <screens|files|layouts|device>" >&2; exit 2 ;;
+    screens|touch|files|layouts|full|device) ;;
+    *) echo "use: bash ci/screenshots.sh <screens|touch|files|layouts|full|device>" >&2; exit 2 ;;
 esac
 ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
@@ -461,6 +465,20 @@ check_rtl() { # check_rtl <left|right>
         fail "the right-to-left layout is wrong"
 }
 
+fresh() { # fresh [preference name=value ...]
+    apply_prefs lang=en "$@"
+    mark_log
+    open_app
+}
+pic() { # pic <name>: a picture for a reader, taken before the check that may fail the run
+    screencap "$SHOTS/$1.png"
+}
+open_apps() {
+    tap_key nav_apps --exact
+    sleep 4
+}
+sees() { python3 "$HERE/expecttext.py" "$1" 2>/dev/null; } # sees <text>
+
 LOOK="/sdcard/Android/data/$PKG/files"
 
 # ci/simapp: the test-only music and navigation simulator, which can also change the unit's language.
@@ -527,6 +545,81 @@ offers_all() { # the layout picker on screen has a tile for each curated layout
         python3 "$HERE/expecttext.py" "$(label settings_layout_title), $name" --desc ||
             fail "$name is not offered at 1024x600"
     done
+}
+
+# ---------- a saved position and its weather ----------
+FIX_LAT=1.0001
+FIX_LON=10.0
+SAVED_FIX="position: the fix saved before this start"
+send_fix() {
+    retry adb emu geo fix "$FIX_LON" "$FIX_LAT" 40 8 0 >/dev/null || fail "adb emu geo fix $FIX_LON $FIX_LAT failed"
+}
+saved_there() { # saved_there <fix|weather>: Broady's file of that name was saved for the position sent
+    local xml
+    xml=$(adb shell cat "$(dirname "$PREFS")/$1.xml" 2>/dev/null) || return 1
+    python3 - "$FIX_LAT" "$FIX_LON" "$xml" <<'PY'
+import re, struct, sys
+saved = dict(re.findall(r'name="(lat|lon)" value="(-?\d+)"', sys.argv[3]))
+there = [abs(struct.unpack("<d", struct.pack("<q", int(saved.get(k, 0))))[0] - float(v)) < 0.001
+         for k, v in zip(("lat", "lon"), sys.argv[1:3])]
+sys.exit(not all(there))
+PY
+}
+save_position() { # for the parts whose pictures show Home with the car on the map
+    log "a position and its weather, saved for the pictures"
+    send_fix
+    retry adb shell settings put secure location_mode 3
+    [ "$(retry adb shell settings get secure location_mode | tr -d '\r')" != 0 ] || fail "location could not be switched on"
+    local deadline=$((SECONDS + 45))
+    open_app
+    check_alive
+    until { saved_there fix && saved_there weather; } || [ "$SECONDS" -ge "$deadline" ]; do
+        send_fix
+        sleep 1
+    done
+    saved_there fix || fail "Broady did not save the position sent within 45 s"
+    if saved_there weather; then
+        log "the weather for the position came, and the pictures show it"
+    else
+        log "the weather for the position did not come within 45 s, so the pictures show none"
+    fi
+    retry adb shell settings put secure location_mode 0
+    [ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
+}
+
+SOLID="Home layout Solid, variant 1, at 1024x600 units, from the built-in solid.json"
+DOCK="Home layout Dock, variant 1, at 1024x600 units, from the built-in dock.json"
+# [TEXT_SIZE=large] [THEME=dark] [SHARED_PX=1] layout_shot <name> <curated layout, or a file for layout.json> <screen width> <screen height> <shortcuts: yes|no> <log line>...
+layout_shot() {
+    local name=$1 layout=$2 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
+    shift 5
+    adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
+    if [ -f "$layout" ]; then
+        retry adb push "$layout" "$LOOK/layout.json" >/dev/null || fail "could not put the $name layout in Broady's folder"
+        layout=solid
+    fi
+    apply_prefs lang=en textSize="${TEXT_SIZE:-normal}" theme="${THEME:-light}" layout="$layout"
+    mark_log
+    open_app
+    check_alive
+    for line in "$@"; do
+        logged "$line" || { since_mark Broady:I | grep -F layout >&2 || true; fail "$name: Home did not log '$line'"; }
+    done
+    logged "$SAVED_FIX" || fail "$name: Home did not start from the saved position"
+    check_home_sizes
+    if [ "$shortcuts" = yes ]; then
+        on_screen shortcuts_title || fail "$name: the shortcuts card is not on Home"
+    else
+        ! on_screen shortcuts_title || fail "$name: Home shows the shortcuts card, which this layout has not"
+    fi
+    screencap "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$w" "$h" || fail "screenshot layout-$name has a problem"
+    check_a11y
+    python3 "$HERE/check_overlap.py" "$w" "$h" "${SHARED_PX:-0}" || fail "$name: controls overlap or leave the screen"
+    if python3 "$HERE/expecttext.py" "$(label cd_play)" --desc 2>/dev/null; then
+        python3 "$HERE/check_look.py" home "$w" "$h" "$(label cd_play)" || fail "$name: Home does not line up"
+    fi
+    log "screenshot layout-$name ($(stat -c%s "$file") bytes)"
 }
 
 # ---------- StrictMode: no disk or exec work on the main thread ----------

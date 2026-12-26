@@ -24,6 +24,7 @@ the built-in layout, and down the left side whenever this script taps it on a st
 shell. Content can carry the same name further in, such as the Android Settings app
 among the Home shortcuts or in the All Apps grid, and must not be tapped in its place.
 """
+import os
 import re
 import subprocess
 import sys
@@ -33,8 +34,15 @@ import xml.etree.ElementTree as ET
 REMOTE = "/sdcard/broady-ui.xml"
 
 
-def adb(*args, timeout=120):
-    return subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
+def adb(*args):
+    """Run adb. For ci/boot.sh, ADB_SECONDS is the limit of one call and ADB_HUNG the file that names one with no answer."""
+    try:
+        return subprocess.run(["adb", *args], capture_output=True, timeout=int(os.environ.get("ADB_SECONDS", 120)))
+    except subprocess.TimeoutExpired:
+        if "ADB_HUNG" in os.environ:
+            with open(os.environ["ADB_HUNG"], "w") as hung:
+                print("adb", *args, file=hung)
+        raise
 
 
 def dump():

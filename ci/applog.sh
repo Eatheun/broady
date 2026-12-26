@@ -48,7 +48,7 @@ keep_down() {
 # empties the log and counts the starts anew.
 keep_if_restarted() {
     local starts
-    starts=$(timeout 30 adb shell getprop sys.system_server.start_count 2>/dev/null | tr -d '\r') || true
+    starts=$(timeout --foreground 30 adb shell getprop sys.system_server.start_count 2>/dev/null | tr -d '\r') || true
     case $starts in ''|0|1|*[!0-9]*) return 0 ;; esac
     echo "Android's system server started $starts times since the boot; the log is kept as android-restarted-log.txt" >&2
     keep_android android-restarted
@@ -59,7 +59,7 @@ keep_on_exit() { # keep_on_exit <exit status>
     if [ "$1" -eq 0 ]; then keep_if_restarted; return 0; fi
     timeout 30 adb exec-out screencap -p > "$OUT/failed.png" 2>/dev/null || rm -f "$OUT/failed.png"
     # A reboot takes root away.
-    if [ "$(timeout 30 adb shell getprop ro.kernel.qemu 2>/dev/null | tr -d '\r')" = 1 ]; then
+    if [ "$(timeout --foreground 30 adb shell getprop ro.kernel.qemu 2>/dev/null | tr -d '\r')" = 1 ]; then
         timeout 30 adb root >/dev/null 2>&1 || true
     fi
     timeout 30 adb wait-for-device >/dev/null 2>&1 || true
@@ -82,8 +82,9 @@ once() { # once <what it does> <command...>
     fail "could not ${what//$'\n'/ }$why"
 }
 
+png_screen() { adb exec-out screencap -p > "$1"; }
 screencap() { # screencap <file>
-    retry sh -c 'adb exec-out screencap -p > "$1"' sh "$1" || fail "could not take the screenshot $1"
+    retry png_screen "$1" || fail "could not take the screenshot $1"
 }
 
 # Broady crashed since the boot, in Java or in native code; prints the end of the crash log then. A crash log that cannot

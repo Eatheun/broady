@@ -61,7 +61,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`).
 - Fail if the APK contains any test class.
 - Take screenshots of Home, All Apps, Settings and the first-run card on an Android 10 emulator at
-  1280x720, upload them as artifacts, and check on the way that Broady works there. Four jobs share the work, each on
+  1280x720, upload them as artifacts, and check on the way that Broady works there. Six jobs share the work, each on
   an emulator of its own. The header of
   [`ci/screenshots.sh`](ci/screenshots.sh) is the one list of what it takes and checks and what fails it;
   a change to a check changes that list. These jobs build with `BROADY_DEBUG=1`, because a release build has
