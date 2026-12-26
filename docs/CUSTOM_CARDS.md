@@ -111,7 +111,9 @@ One object, added to the page as `broady`, one method group per permission. Ever
 afresh on every call; a denied call returns an error object or `false`, never throws into the page. Getters
 return JSON strings; actions are run on the app's main thread and return `true` when they were allowed and
 queued. `setVolume` and `setBrightness` hold a number between 0 and 1; for anything that is not a number, such as
-`undefined`, they return `false` and change nothing. The speed is in the unit `getSpeedUnit` reports, and `null` while it is not known, as in a tunnel.
+`undefined`, they return `false` and change nothing. The speed is in the unit `getSpeedUnit` reports, and `null` while
+it is not known, as in a tunnel. The page also has a `broadyBase` object, which is Broady's own, for the colour under the
+page: do not call it.
 
 ```js
 JSON.parse(broady.getSpeed())        // {speed: 42}        (speed)
