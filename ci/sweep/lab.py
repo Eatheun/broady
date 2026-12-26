@@ -67,15 +67,17 @@ def do_memory(n):
 def do_taps(n):
     """A press that a new app list arrives in, and two fingers on two apps."""
     for v in ("before", "after"):
-        put(v); start(); go("All Apps"); lost = hit = 0
+        put(v); start(); go("All Apps"); lost = hit = 0; wait = .7
         for r in range(24):
             sh("am start -W -n " + ACT); go("Home"); go("All Apps"); sh("logcat -c")
             sh("pm %s sweep.first" % ("disable-user" if r % 2 == 0 else "enable"))
-            time.sleep(.95 + r % 8 * .06)
+            time.sleep(max(0, wait))
             touch("d 0 400 400 w 300 u 0"); time.sleep(1.5)
             t = adb("logcat", "-d", "-v", "epoch", "-s", "Broady:I", "ActivityTaskManager:I", "Touch:I"); at = lambda k: [float(x.split()[0]) for x in t.splitlines() if re.search(k, x) and x.split()[0][0].isdigit()]
             dn, up, ls = at("finger 0$"), at("finger 1$"), at("app list: read"); opened = len([x for x in at("START u0.*LAUNCHER") if dn and x > dn[-1]])
             under = bool(dn and up and any(dn[-1] < x < up[-1] + .03 for x in ls)); print("TAP", v, r, "opened", opened, "list came under the finger" if under else "list came at another time", [round(x - dn[-1], 3) for x in ls if x > dn[-1] - 1] if dn else "", flush=True)
+            near = [x - dn[-1] for x in ls if x > dn[-1] - 1.2] if dn else []
+            if near: wait += near[-1] - (.04 + (r + 1) % 6 * .05)
         for r in range(0):
             sh("am start -W -n " + ACT); go("Home"); go("All Apps"); sh("logcat -c")
             touch("d 0 400 400 d 1 800 400 w 60 u %d u %d" % ((0, 1) if r % 2 else (1, 0))); time.sleep(2); print("TWO", v, r, "opened", len(re.findall("START u0.*LAUNCHER", log())), flush=True)
