@@ -484,6 +484,7 @@ break and needs no device:
   states show as playing.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
 - `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
+- `GridRules` - when a drag or a fling turns the page of All Apps, and where a key goes at the end of a row.
 - `LabelWords` - finding an app by a word of its label, where a short word must stand alone.
 - `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
   when a network comes up, age and disk trimming.
