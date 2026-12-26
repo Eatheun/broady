@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the test-only music and navigation simulator for ci/perf.sh and ci/screenshots.sh.
+# Build the test-only music and navigation simulator for ci/perf.sh and ci/screenshots.sh, and the touches of ci/drawer.sh.
 # Use: bash ci/simapp/build.sh   -> ci/simapp/build/sim.apk
 #
 # No resources, so aapt2 link only, then javac and d8 as build.sh does.
@@ -11,7 +11,8 @@
 # exercises the navigation path. The simulator itself is one media
 # session with large album art and a navigation notification a second,
 # a receiver that changes the emulator's language, one that takes one step
-# of a player or a navigation app at a time, and a small window.
+# of a player or a navigation app at a time, and a small window. Touch is
+# no part of it: a tool for ci/drawer.sh that the shell runs from the APK.
 set -euo pipefail
 cd "$(dirname "$0")"
 
