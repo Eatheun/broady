@@ -6,7 +6,6 @@ import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.GridView;
 import android.widget.ImageView;
@@ -92,7 +91,8 @@ public final class Picker<T> extends Popup {
 
             @Override public View getView(int i, View old, ViewGroup parent) {
                 Cell cell = old == null ? new Cell(getContext(), style) : (Cell) old;
-                cell.setLayoutParams(new AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, row));
+                // Not by new layout params: the grid keeps in them that it has yet to attach the cell it measured first.
+                cell.setMinimumHeight(row);
                 cell.show(names.apply(items.get(i)), pictures.apply(items.get(i)));
                 return cell;
             }

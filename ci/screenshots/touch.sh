@@ -178,7 +178,8 @@ closes() { # closes <name> <a text of the dialog>
     sees "$2" || fail "the dialog did not open: $1"
     pic "open-$1"
     python3 "$HERE/check_a11y.py" || fail "a control in a dialog has no name: $1"
-    on_screen action_cancel || fail "a screen reader finds nothing to close the dialog with: $1"
+    python3 "$HERE/expecttext.py" "$(label action_cancel)" --desc ||
+        fail "a screen reader finds nothing to close the dialog with: $1"
     home_key
     pic "home-key-$1"
     on_screen shortcuts_title || fail "the Home key left a dialog on top of Home: $1"
