@@ -41,7 +41,9 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 `HomeActivity` is the app's only activity and it is the HOME activity. It holds four screens - Home,
 All Apps, Settings and the arcade - and one navigation: the shell the layout places, on every screen. A format 2
 Home fills the whole window. All Apps, Settings and a format 1 Home live in a single 1280x720 "stage"
-that is scaled about its centre to fit the window; the first-run card has a stage of its own, over the
+that is scaled about its centre to fit the window. Beside a format 2 Home that stage is as wide as the window, and All Apps
+and Settings start and end where Home's cards do, also beside a shell on the start edge, unless the theme's
+`content-edge` starts them further in; the first-run card has a stage of its own, over the
 whole window. The other screens carry the same shell as Home, where Home has it: a format 2 shell
 over the window in window units, the same depth, items and text, and a format 1 Home's shell across
 the top of the stage. The content of All Apps and Settings is laid out on the stage to clear it.
@@ -337,7 +339,7 @@ approvals for one run only. Three crashes within ten minutes - an uncaught excep
 puts in place at start marks each one, and a run that dies while a custom card loads leaves a mark on disk, which
 counts as one at the next start unless the unit restarted in between; any other run counts for nothing - or a long
 press on the Custom cards row in Settings, Advanced, turns every custom file off - custom cards, and `Look` then reads
-only the built-in theme and layout - until the user turns them back on with a tap on that row.
+only the built-in theme and layout - until the user turns them back on with On in that row.
 
 All of this is behind the Advanced switch in Settings (`Ui.advanced`), off by default. While it is off,
 `CustomCards.load` reads no card and Home watches no folder, so no web view, bridge or system command can
@@ -511,8 +513,10 @@ break and needs no device:
   states show as playing.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
 - `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
-- `GridRules` - when a drag or a fling turns the page of All Apps, and where a key goes at the end of a row.
-- `LabelWords` - finding an app by a word of its label, where a short word must stand alone.
+- `GridRules` - when a drag or a fling turns the page of All Apps, and where a key goes at the end of a row, with two
+  rows to a page or one.
+- `LabelWords` - finding an app by a word of its label, where a short word must stand alone, and by what is typed in
+  search, whatever its case and accents.
 - `TilesCache` - the request queue, that the disk never waits for the server, dropping what is in it while
   hidden, the waits after a failure or a refusal and that they never hold back the disk, the retry when a
   network comes up, age and disk trimming.
@@ -616,13 +620,7 @@ default home app after the unlock, after one more HOME press and after a second 
 cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
 when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells. One
 question more is let through only when Android's own chooser crashed on the first answer.
-`ci/arcade.sh`, on an emulator of its own, switches the arcade on in Settings and takes its list and every game in the
-middle of play, in the same languages and looks as the other screens and at 1024x600 in Column, and then the list,
-Brick Break and Liquid Tubes at 1024x600 in Solid, whose bar along the top leaves a lower field. It fails when the arcade is
-there before it is switched on, when a move in Gem Swap that lines up three does not score, when a game that is left
-for its list, Home, All Apps, Settings or another app is not let go or leaves a view in the window, when a move or a
-record is lost because Broady is killed in the middle of a game, when anything draws while nothing moves, or when
-StrictMode reports disk work.
+`ci/arcade.sh` and `ci/drawer.sh` check the arcade and All Apps, each on an emulator of its own; their headers list what.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

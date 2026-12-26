@@ -58,6 +58,8 @@ public final class Apps {
         private final String key;
         /** The label's words, for {@link #findLabel}: worked out once, on the loader's thread. */
         private final String words;
+        /** The label as search compares it, worked out there too. */
+        private final String plain;
 
         public App(ComponentName cn, String label, int cat, AppIcon icon) {
             this.cn = cn;
@@ -66,6 +68,12 @@ public final class Apps {
             this.icon = icon;
             key = cn.flattenToShortString();
             words = LabelWords.of(label);
+            plain = LabelWords.plain(label);
+        }
+
+        /** The label has this {@link #query}; an empty one finds every app. */
+        public boolean matches(String query) {
+            return plain.contains(query);
         }
 
         public String key() {
@@ -80,6 +88,11 @@ public final class Apps {
         public String pkg() {
             return cn.getPackageName();
         }
+    }
+
+    /** What is typed in search, as {@link App#matches} compares it: whatever its case and its accents. */
+    public static String query(String typed) {
+        return LabelWords.plain(typed.trim());
     }
 
     public interface Listener {
@@ -242,6 +255,16 @@ public final class Apps {
     public App byKey(String key) {
         for (App a : all) if (a.key().equals(key)) return a;
         return null;
+    }
+
+    /** Android still has this app, and it can be opened: one just removed stays in the list for a moment. */
+    public boolean installed(App a) {
+        try {
+            ctx.getPackageManager().getActivityInfo(a.cn, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
     }
 
     /** The first app whose label contains one of the words (a short word must stand alone). */

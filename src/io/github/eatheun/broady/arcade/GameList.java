@@ -11,13 +11,14 @@ import java.util.function.Consumer;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.MiniPlayer;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
  * The games to pick from: a card for each, three across, over the mini player. The whole card is the button.
  */
 final class GameList extends FrameLayout {
-    private static final float EDGE = 24, GAP = 16, TOP = 90, PLAYER_H = 90;
+    private static final float GAP = LayoutFile.GAP, TOP = 90, PLAYER_H = 90;
 
     /** The size of the field a game opens on. */
     private final float fieldW, fieldH;
@@ -27,17 +28,17 @@ final class GameList extends FrameLayout {
         super(c);
         this.fieldW = fieldW;
         this.fieldH = fieldH;
-        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), EDGE + 12, 14, w - 2 * EDGE - 24, 64);
+        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), GAP + 12, 14, w - 2 * GAP - 24, 64);
         title.setText(c.getString(R.string.nav_arcade));
 
-        float player = h - PLAYER_H - 8, cardW = (w - 2 * EDGE - 2 * GAP) / 3, cardH = player - 12 - TOP;
+        float player = h - PLAYER_H - 8, cardW = (w - 4 * GAP) / 3, cardH = player - 12 - TOP;
         ArcadeRegistry.Entry[] games = ArcadeRegistry.GAMES;
         for (int i = 0; i < games.length; i++) {
             ArcadeRegistry.Entry e = games[i];
-            FrameLayout card = Ui.add(this, card(e, scores, cardW, cardH), EDGE + i * (cardW + GAP), TOP, cardW, cardH);
+            FrameLayout card = Ui.add(this, card(e, scores, cardW, cardH), GAP + i * (cardW + GAP), TOP, cardW, cardH);
             card.setOnClickListener(v -> pick.accept(e));
         }
-        Ui.add(this, new MiniPlayer(c), EDGE, player, w - 2 * EDGE, PLAYER_H);
+        Ui.add(this, new MiniPlayer(c, w - 2 * GAP), GAP, player, w - 2 * GAP, PLAYER_H);
     }
 
     /** One game: its picture, its name, a few words, and its record or that a game waits to be carried on. */

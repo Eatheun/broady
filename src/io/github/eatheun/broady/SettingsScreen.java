@@ -41,8 +41,9 @@ import io.github.eatheun.broady.units.Units;
  * <p>The rows behind Advanced - custom cards, the arcade, developer mode, USB debugging and the unit report - are built
  * only while it is on, and then the screen scrolls. The Custom cards row, which ends recovery mode, is up without the
  * switch too while that mode is on, and all of it still fits on one screen. The Permissions row opens a page of its own
- * in the same place, with a row for each grant, and the Layout row one with the pick of a Home layout and the menu
- * position. The activity builds this screen again for another page and when the switch changes.
+ * in the same place, with a row for each grant, and the Layout row one with the pick of a Home layout and, for one with
+ * its shell down the side, the menu position. The activity builds this screen again for another page and when the
+ * switch changes.
  */
 final class SettingsScreen extends ScrollView {
     /** What the screen shows ({@code HomeActivity.page}): its rows, or one of its pages. */
@@ -50,34 +51,44 @@ final class SettingsScreen extends ScrollView {
     private static final String[] THEMES = {Ui.LIGHT, Ui.DARK, Ui.AUTO};
     private static final String[] TEXT_SIZES = {"normal", "large"};
 
-    private static final float ROW_H = 76, BTN_Y = 0, BTN_H = 76, GAP = 8, STEP = ROW_H + GAP, TOP = 96, PAD = 28,
-            LANG_W = 240, SWITCH_W = 120, SPEED_W = 100;
+    /**
+     * A row is higher than its buttons, so its edge shows whole above and below them.
+     */
+    private static final float BTN_Y = 3, BTN_H = 76, ROW_H = BTN_H + 2 * BTN_Y, GAP = 8, TOP = 84, END = 6,
+            PAD = 28, LANG_W = 240, SWITCH_W = 120, SPEED_W = 100;
+    /** The rows are drawn as one picture until they have not moved for this long, in milliseconds. */
+    private static final int STILL_MS = 200;
     /** The everyday rows in a column. Two columns make eight, the most Settings shows (ci/check_settings.py). */
     private static final int LINES = 4;
 
-    /** The rows run from {@code edge} to 24 short of the far edge, and their buttons end {@code PAD} in from the end. */
+    /** The rows run from {@code edge} to the gap at the far edge, and their buttons end {@code PAD} in from the end. */
     private final float edge, rowW, end;
+    /** From one row to the next. */
+    private final float step;
 
     private final HomeActivity act;
     /** The scroll position to start at, in design units. */
     private final float startAt;
     private final FrameLayout content;
+    private final Runnable still = () -> layer(LAYER_TYPE_NONE);
     /** The buttons of the rows; those of a page or of Advanced rows that are not up are null. */
-    private TextView langBtn, permBtn, launcherBtn, locBtn, notifBtn, brightBtn, customBtn, usbBtn, usbDescView;
-    private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, arcadeBtns,
-            devBtns;
+    private TextView langBtn, permBtn, launcherBtn, locBtn, notifBtn, brightBtn, usbBtn, usbDescView;
+    private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, customBtns,
+            arcadeBtns, devBtns;
 
     /**
-     * Settings with its rows from {@code edge}, placed by the activity clear of the shell: the page the activity has
-     * up, else the settings themselves.
+     * Settings on a screen {@code w} wide, with its rows from {@code edge} to {@code far} short of the far edge, placed
+     * by the activity clear of the shell: the page the activity has up, else the settings themselves.
      */
-    SettingsScreen(HomeActivity a, float startAt, float edge) {
+    SettingsScreen(HomeActivity a, float startAt, float w, float edge, float far) {
         super(a);
         act = a;
         this.startAt = startAt;
         this.edge = edge;
-        rowW = Ui.W - 24 - edge;
+        rowW = w - far - edge;
         end = rowW - PAD;
+        // The row that recovery mode adds must fit without scrolling too, in the 605 units a shell leaves at 1024x600.
+        step = ROW_H + (CustomCards.recoveryOn(a) && !Ui.advanced(a) ? GAP / 2 : GAP);
         content = new FrameLayout(a);
         float h = a.page == PERMISSIONS ? permissions() : a.page == LAYOUT ? layout() : settings();
         addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(h)));
@@ -87,7 +98,7 @@ final class SettingsScreen extends ScrollView {
     /** The version, the everyday rows, the Advanced switch and the rows under it; returns their height. */
     private float settings() {
         title(R.string.settings_title);
-        TextView ver = Ui.add(content, Ui.text(act, 24, Ui.regular, Ui.TEXT3), edge + rowW - 12 - 300, 52, 300, 32);
+        TextView ver = Ui.add(content, Ui.text(act, 24, Ui.regular, Ui.TEXT3), edge + rowW - 12 - 300, 34, 300, 32);
         ver.setGravity(Ui.layoutRtl ? Gravity.LEFT : Gravity.RIGHT);
         ver.setText(act.getString(R.string.app_name) + " " + version());
         String[] onOff = {act.getString(R.string.toggle_on), act.getString(R.string.toggle_off)};
@@ -114,46 +125,50 @@ final class SettingsScreen extends ScrollView {
         permBtn = choices(everyday(i++, R.string.settings_permissions_title, 1, 200), 200,
                 new String[] {act.getString(R.string.action_open)}, k -> act.showPage(PERMISSIONS))[0];
 
-        float y = TOP + LINES * STEP;
+        float y = TOP + LINES * step;
         advancedBtns = choices(rowBox(y, R.string.settings_advanced_title, R.string.settings_advanced_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> act.changeAdvanced(k == 0));
         boolean advanced = Ui.advanced(act);
-        if (advanced || CustomCards.recoveryOn(act)) customCards(y += STEP);
+        if (advanced || CustomCards.recoveryOn(act)) customCards(y += step, onOff);
         if (advanced) y = advanced(y, onOff);
-        return y + ROW_H + 10;
+        return y + ROW_H + END;
     }
 
-    /** The Custom cards row, which is Off while recovery mode is on; a tap switches that mode. */
-    private void customCards(float y) {
-        customBtn = row(y, R.string.settings_custom_cards_title, R.string.settings_custom_cards_desc,
-                v -> {
-                    CustomCards.setRecovery(act, !CustomCards.recoveryOn(act));
+    /** The Custom cards row, which is Off while recovery mode is on; its buttons switch that mode. */
+    private void customCards(float y, String[] onOff) {
+        customBtns = choices(rowBox(y, R.string.settings_custom_cards_title, R.string.settings_custom_cards_desc,
+                2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> {
+                    if (CustomCards.recoveryOn(act) == (k == 1)) return;
+                    CustomCards.setRecovery(act, k == 1);
                     act.customFilesSwitched();
                 });
         // A long press turns every custom file off and restarts, so a crashing card cannot lock the user out.
-        customBtn.setOnLongClickListener(v -> {
-            CustomCards.setRecovery(act, true);
-            Toast.makeText(act, act.getString(R.string.toast_custom_cards_off), Toast.LENGTH_LONG).show();
-            act.recreate();
-            return true;
-        });
+        for (TextView b : customBtns) {
+            b.setOnLongClickListener(v -> {
+                CustomCards.setRecovery(act, true);
+                Toast.makeText(act, act.getString(R.string.toast_custom_cards_off), Toast.LENGTH_LONG).show();
+                act.recreate();
+                return true;
+            });
+        }
     }
 
     /** The other rows behind the Advanced switch, under the row at {@code y}; returns where the last one is. */
     private float advanced(float y, String[] onOff) {
-        arcadeBtns = choices(rowBox(y += STEP, R.string.settings_arcade_title, R.string.settings_arcade_desc,
+        arcadeBtns = choices(rowBox(y += step, R.string.settings_arcade_title, R.string.settings_arcade_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> act.changeArcade(k == 0));
-        devBtns = choices(rowBox(y += STEP, R.string.settings_devmode_title, R.string.settings_devmode_desc,
+        devBtns = choices(rowBox(y += step, R.string.settings_devmode_title, R.string.settings_devmode_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, onOff, k -> {
                     CustomCards.setDeveloperMode(k == 0);
                     refresh();
                 });
         // USB debugging: the description itself warns while it is on, because system commands need it and
         // leaving it on leaves the unit open to anyone on the same network.
-        FrameLayout usb = rowBox(y += STEP, R.string.settings_usb_title, R.string.settings_usb_desc, 200);
+        FrameLayout usb = rowBox(y += step, R.string.settings_usb_title, R.string.settings_usb_desc, 200);
         usbDescView = (TextView) usb.getChildAt(1);
         usbBtn = button(usb, 0, 200, "", v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
-        labelledRow(y += STEP, R.string.settings_report_title, R.string.settings_report_desc,
+        value(usbBtn);
+        labelledRow(y += step, R.string.settings_report_title, R.string.settings_report_desc,
                 R.string.action_copy_unit_report, v -> copyUnitReport());
         return y;
     }
@@ -170,36 +185,40 @@ final class SettingsScreen extends ScrollView {
                         u.restoreHome(act, act::refreshSettings);
                     } else u.makeDefaultHome(act, act::refreshSettings);
                 });
-        locBtn = row(y += STEP, R.string.settings_location_title, R.string.settings_location_desc,
+        locBtn = row(y += step, R.string.settings_location_title, R.string.settings_location_desc,
                 v -> act.askLocation());
-        notifBtn = row(y += STEP, R.string.settings_notif_title, R.string.settings_notif_desc,
+        notifBtn = row(y += step, R.string.settings_notif_title, R.string.settings_notif_desc,
                 v -> {
                     if (Media.allowed(act)) FirstRunCard.givenUp(act, FirstRun.NOTIFICATIONS);
                     Env.start(act, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
                 });
-        brightBtn = row(y += STEP, R.string.settings_brightness_title, R.string.settings_brightness_desc,
+        brightBtn = row(y += step, R.string.settings_brightness_title, R.string.settings_brightness_desc,
                 v -> Env.start(act, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.getPackageName()))));
-        TextView sys = row(y += STEP, R.string.settings_android_title, R.string.settings_android_desc,
-                v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS)));
-        state(sys, false, "", act.getString(R.string.action_open));
-        return y + ROW_H + 10;
+        value(button(rowBox(y += step, R.string.settings_android_title, R.string.settings_android_desc, 200), 0, 200,
+                act.getString(R.string.action_open), v -> Env.start(act, new Intent(Settings.ACTION_SETTINGS))));
+        return y + ROW_H + END;
     }
 
-    /** The Layout page: the layouts to pick from with previews, and the side of a shell down the side; returns its height. */
+    /**
+     * The Layout page: the layouts to pick from with previews, and, when the one in use has its shell down the side, the
+     * side of it; returns its height.
+     */
     private float layout() {
         page(R.string.settings_layout_title);
         float h = LayoutPicker.height(), y = TOP + h + 2 * GAP;
         Ui.add(content, act.layoutPicker(), edge, TOP, LayoutPicker.width(rowW), h);
+        LayoutFile used = act.layoutUsed();
+        if (used == null || used.format != LayoutFile.GRID || !LayoutFile.START.equals(used.shell.id)) return y;
         sideBtns = choices(rowBox(y, R.string.settings_menu_pos_title, R.string.settings_menu_pos_desc,
                 2 * SWITCH_W + GAP), SWITCH_W, new String[] {act.getString(R.string.side_left),
                     act.getString(R.string.side_right)}, k -> act.changeShellSide(k == 1));
-        return y + ROW_H + 10;
+        return y + ROW_H + END;
     }
 
     /** The title of a page, and the button back to the rows. */
     private void page(int text) {
         title(text);
-        TextView back = Ui.add(content, Ui.text(act, 24, Ui.medium, Ui.TEXT), edge + end - 200, 12, 200, BTN_H);
+        TextView back = Ui.add(content, Ui.text(act, 24, Ui.medium, Ui.TEXT), edge + end - 200, 4, 200, BTN_H);
         back.setGravity(Gravity.CENTER);
         Ui.textIn(back, act.getString(R.string.action_go_back), 24, 200 - 16);
         back.setBackground(Ui.field(26));
@@ -207,14 +226,14 @@ final class SettingsScreen extends ScrollView {
         back.setOnClickListener(v -> act.showPage(ROWS));
     }
 
-    /** A button that shows the choice made, and opens the others. */
+    /** A plain button, which shows the choice made and opens the others, or does something: not in the accent colour. */
     private static void value(TextView b) {
         b.setBackground(Ui.field(26));
         b.setTextColor(Ui.TEXT);
     }
 
     private void title(int text) {
-        TextView t = Ui.add(content, Ui.text(act, 48, Ui.bold, Ui.TEXT), edge + 12, 30, 600, 60);
+        TextView t = Ui.add(content, Ui.text(act, 48, Ui.bold, Ui.TEXT), edge + 12, 12, 600, 60);
         t.setText(act.getString(text));
     }
 
@@ -222,6 +241,22 @@ final class SettingsScreen extends ScrollView {
         boolean first = !isLaidOut();
         super.onLayout(changed, l, t, r, b);
         if (first) scrollTo(0, Env.px(startAt));
+    }
+
+    /**
+     * The rows move as one picture, which is let go once they are still: drawing each row again for every step of a
+     * scroll is the dearest thing Settings does.
+     */
+    @Override protected void onScrollChanged(int l, int t, int oldL, int oldT) {
+        super.onScrollChanged(l, t, oldL, oldT);
+        if (!isShown()) return;
+        layer(LAYER_TYPE_HARDWARE);
+        removeCallbacks(still);
+        postDelayed(still, STILL_MS);
+    }
+
+    private void layer(int type) {
+        if (content.getLayerType() != type) content.setLayerType(type, null);
     }
 
     /** The scroll position in design units. */
@@ -258,7 +293,7 @@ final class SettingsScreen extends ScrollView {
      */
     private FrameLayout everyday(int i, int title, int n, float w) {
         float colW = (rowW - GAP) / 2, titleW = colW - 2 * PAD - n * (w + GAP) - 4;
-        FrameLayout r = box(edge + i / LINES * (colW + GAP), TOP + i % LINES * STEP, colW, title);
+        FrameLayout r = box(edge + i / LINES * (colW + GAP), TOP + i % LINES * step, colW, title);
         TextView t = Ui.add(r, Ui.text(act, 24, Ui.medium, Ui.TEXT), PAD, 0, titleW, ROW_H);
         t.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
         Ui.textIn(t, act.getString(title), 24, titleW);
@@ -269,9 +304,9 @@ final class SettingsScreen extends ScrollView {
     private FrameLayout rowBox(float y, int title, int desc, float buttons) {
         float textW = end - PAD - buttons - 24;
         FrameLayout r = box(edge, y, rowW, title);
-        TextView t = Ui.add(r, Ui.text(act, 24, Ui.medium, Ui.TEXT), PAD, 6, textW, 32);
+        TextView t = Ui.add(r, Ui.text(act, 24, Ui.medium, Ui.TEXT), PAD, 6 + BTN_Y, textW, 32);
         Ui.textIn(t, act.getString(title), 24, textW);
-        TextView d = Ui.add(r, Ui.text(act, 24, Ui.regular, Ui.TEXT2), PAD, 40, textW, 32);
+        TextView d = Ui.add(r, Ui.text(act, 24, Ui.regular, Ui.TEXT2), PAD, 40 + BTN_Y, textW, 32);
         Ui.textIn(d, act.getString(desc), 24, textW);
         return r;
     }
@@ -316,7 +351,7 @@ final class SettingsScreen extends ScrollView {
      * its button at the largest text size, and the row mirrors like every other one.
      */
     private void labelledRow(float y, int title, int desc, int label, View.OnClickListener click) {
-        button(rowBox(y, title, desc, 280), 0, 280, act.getString(label), click).setBackground(Ui.accent(26));
+        value(button(rowBox(y, title, desc, 280), 0, 280, act.getString(label), click));
     }
 
     /** The unit report on the clipboard, and a short confirmation. Nothing is sent anywhere. */
@@ -360,10 +395,8 @@ final class SettingsScreen extends ScrollView {
             state(brightBtn, bright, allowed, allow);
             return;
         }
-        if (sideBtns != null) {
-            select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);
-            return;
-        }
+        if (sideBtns != null) select(sideBtns, Ui.sidebarRight(act) ? 1 : 0);
+        if (themeBtns == null) return;
         select(themeBtns, indexOf(THEMES, Ui.themePref(act)));
         select(speedBtns, !Ui.showSpeed(act) ? 2 : Ui.speedKmh(act) ? 0 : 1);
         select(textSizeBtns, indexOf(TEXT_SIZES, Ui.textSizePref(act)));
@@ -374,17 +407,15 @@ final class SettingsScreen extends ScrollView {
         // The row stands out while a grant is missing.
         state(permBtn, home && loc && notif && bright, allowed, act.getString(R.string.action_open));
         select(advancedBtns, Ui.advanced(act) ? 0 : 1);
-        if (customBtn != null) {
-            state(customBtn, !CustomCards.recoveryOn(act), act.getString(R.string.toggle_on),
-                    act.getString(R.string.toggle_off));
-        }
+        if (customBtns != null) select(customBtns, CustomCards.recoveryOn(act) ? 1 : 0);
         if (devBtns == null) return;
         select(arcadeBtns, Ui.arcade(act) ? 0 : 1);
         select(devBtns, CustomCards.developerMode() ? 0 : 1);
         boolean usbOn = LocalAdb.debuggingOn(act);
         Ui.textIn(usbDescView, act.getString(usbOn ? R.string.settings_usb_warning : R.string.settings_usb_desc), 24,
                 end - PAD - 200 - 24);
-        state(usbBtn, usbOn, act.getString(R.string.status_active), act.getString(R.string.action_open));
+        Ui.textIn(usbBtn, act.getString(usbOn ? R.string.toggle_on : R.string.action_open), 24, 200 - 16);
+        describe(usbBtn);
     }
 
     private static int indexOf(String[] values, String v) {

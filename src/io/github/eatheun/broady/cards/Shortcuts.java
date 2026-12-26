@@ -27,8 +27,11 @@ public final class Shortcuts {
         return fallback(apps, i);
     }
 
-    public static void set(Context c, int i, Apps.App a) {
+    /** Save {@code a}, or null for none, in a slot. An app that was removed meanwhile is not saved: then this is false. */
+    public static boolean set(Context c, int i, Apps.App a) {
+        if (a != null && !Apps.get(c).installed(a)) return false;
         prefs(c).edit().putString("s" + i, a == null ? "" : a.key()).apply();
+        return true;
     }
 
     /** The slots the Shortcuts card shows, ascending ({@link ShortcutSlots#shown}). Nothing saved is changed. */

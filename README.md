@@ -11,9 +11,9 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 195 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 211 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
-  Settings are designed for a 1280x720 screen and scale.
+  Settings are designed for a 1280x720 screen, scale, and take the whole width of a wider one.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
 
@@ -54,13 +54,13 @@ All Apps lists up to six apps you opened last, then the rest A-Z, in a paged 6x2
 Navigation, Media and System tabs, a mini player, and a Manage menu that can sort by most opened
 instead and brings hidden apps back. Long-press an icon to add it to a shortcut, open its app info,
 or hide it. Search works only while GPS says the car stands still: it is off while the car moves and
-while the speed is unknown, as in a tunnel or with location off.
+while the speed is unknown, as in a tunnel or with location off. It finds a name with or without its accents.
 
 Settings holds the theme: Light, Dark, or Auto, which is dark from sunset to sunrise at the last GPS
 position, worked out on the unit with no network, and from 18:00 to 06:00 until there is a position.
 Auto is also dark whenever Android's night mode is on, which some head units switch on with the
 headlights; no unit has been checked to do so yet. It also holds the Home layout, on a
-page with a preview of each and the side its bar is on (left or right) for one with the bar down the side,
+page with a preview of each and, while one with the bar down the side is in use, the side it is on (left or right),
 the speedometer (km/h, mph or off), the text size, high contrast, reduced motion and language choices
 described under [Languages and accessibility](#languages-and-accessibility), and Permissions, which
 opens a page with a row for each permission you grant yourself, its current status and a button to
@@ -80,8 +80,8 @@ car where you drive. Nothing of the arcade is loaded until it is opened; [docs/A
 says how it works and how to add a game.
 
 The Custom cards row also shows, with Advanced off, while recovery mode is on: after three crashes
-within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and a tap
-on that row turns them back on.
+within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and On
+in that row turns them back on.
 
 After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
@@ -138,7 +138,7 @@ copy-one-file, translate-it, add-one-link step described in
 Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. Positions are written
 in units, one density-independent pixel each unless the screen would then be smaller than 1024x600
 units. Home's layout fills the screen on a grid; All Apps and Settings are written for 1280x720 units
-and scaled by `Env.px()` to fit.
+and scaled to fit, over the whole width of the screen.
 
 | Unit | Status |
 |---|---|

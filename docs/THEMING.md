@@ -130,7 +130,7 @@ the rest of the file still counts, and the log names it.
 | `corner-card` | `26` | The corner radius of a card. |
 | `corner-inner` | `20` | The corner radius of a panel inside a card. |
 | `sidebar-width` | `108` | Nothing any more: the old menu bar's width, still read so that older files load. |
-| `content-edge` | `128` | Where All Apps and Settings start beside a shell on the start edge, never less than clear of the shell. |
+| `content-edge` | `0` | Where All Apps and Settings start beside a shell on the start edge. They never start before Home's cards do, so `0` lines them up with those. |
 | `font-regular` | `sans-serif` | Second lines and descriptions. |
 | `font-medium` | `sans-serif-medium` | Labels, buttons and most values. |
 | `font-bold` | `sans-serif` | Titles and large numbers, drawn in bold. |

@@ -2,7 +2,7 @@ package io.github.eatheun.broady.cards;
 
 /** When the app grid turns its page, and where a key goes from an app on it. Pure rules, unit-tested without Android. */
 final class GridRules {
-    static final int COLS = 6, ROWS = 2, PER = COLS * ROWS;
+    static final int COLS = 6, ROWS = 2;
     /** Faster than this at the end of a drag, in pixels a second, is a fling. */
     private static final float FLING = 800;
 
@@ -20,11 +20,12 @@ final class GridRules {
     }
 
     /**
-     * The app one step before (-1) or after (1) app {@code i} of {@code n} in its row, past the end of the row on the
-     * same row of the page beside it, or on that page's first when the row is empty there; -1 when there is none.
+     * The app one step before (-1) or after (1) app {@code i} of {@code n} in its row, with {@code per} apps to a page:
+     * past the end of the row on the same row of the page beside it, or on that page's first when the row is empty
+     * there; -1 when there is none.
      */
-    static int beside(int i, int step, int n) {
-        int to = i + step, row = i % PER / COLS, first = (i / PER + step) * PER;
+    static int beside(int i, int step, int n, int per) {
+        int to = i + step, row = i % per / COLS, first = (i / per + step) * per;
         if (to >= 0 && to / COLS == i / COLS) return to < n ? to : -1;
         if (first < 0 || first >= n) return -1;
         if (step < 0) return first + row * COLS + COLS - 1;

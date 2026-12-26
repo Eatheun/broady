@@ -12,9 +12,10 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 195 KB.
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 211 KB.
 - Butuh Android 7.0 atau lebih baru. Home memenuhi layar landscape apa pun, tanpa letterbox; Semua
-  Aplikasi dan Pengaturan dirancang untuk layar 1280x720 dan terskala.
+  Aplikasi dan Pengaturan dirancang untuk layar 1280x720, terskala, dan memakai seluruh lebar layar
+  yang lebih lebar.
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server sendiri.
 - Berlisensi MIT.
 
@@ -58,7 +59,8 @@ grid 6x2 yang bisa digeser per halaman. Ada tab Semua, Navigasi, Media, dan Sist
 menu Atur yang bisa mengurutkan menurut paling sering dibuka serta mengembalikan aplikasi tersembunyi.
 Tekan lama sebuah ikon untuk menambahkannya ke pintasan, membuka info aplikasi, atau menyembunyikannya.
 Pencarian hanya bisa dipakai selama GPS menyatakan mobil diam: pencarian mati selama mobil bergerak
-dan selama kecepatan tidak diketahui, misalnya di terowongan atau saat lokasi mati.
+dan selama kecepatan tidak diketahui, misalnya di terowongan atau saat lokasi mati. Nama ditemukan dengan
+atau tanpa aksennya.
 
 Pengaturan memuat tema: Terang, Gelap, atau Otomatis, yang gelap dari matahari terbenam sampai
 terbit di posisi GPS terakhir, dihitung di headunit tanpa jaringan, dan dari pukul 18.00 sampai
@@ -87,7 +89,7 @@ dibuka; [docs/ARCADE.md](docs/ARCADE.md) menjelaskan cara kerjanya dan cara mena
 
 Baris Kartu kustom juga tampil, dengan Lanjutan mati, selama mode pemulihan menyala: setelah tiga kali
 crash dalam sepuluh menit, Broady mematikan semua berkas kustom, termasuk tema, tata letak, dan tile
-peta Anda, dan satu ketukan pada baris itu menyalakannya lagi.
+peta Anda, dan Aktif di baris itu menyalakannya lagi.
 
 Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
 tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
@@ -149,7 +151,7 @@ langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan d
 Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Posisi
 ditulis dalam unit, masing-masing satu piksel independen-kerapatan kecuali layar jadi lebih kecil dari
 1024x600 unit. Tata letak Home memenuhi layar pada sebuah grid; Semua Aplikasi dan Pengaturan ditulis
-untuk 1280x720 unit dan diskalakan oleh `Env.px()` agar muat.
+untuk 1280x720 unit dan diskalakan agar muat, selebar seluruh layar.
 
 | Unit | Status |
 |---|---|

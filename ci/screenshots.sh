@@ -19,8 +19,9 @@
 # selected (ci/check_choice.py), and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
 # Apps and Settings: its everyday rows, which must be 8 or fewer and fit on one screen with
-# Advanced off (ci/check_settings.py), its Layout and Permissions pages, and its last rows with Advanced
-# on. The passes are English, Indonesian, the
+# Advanced off, with the edge of each row in sight above and below its buttons (ci/check_settings.py), its
+# Layout page, which must offer no menu position under Solid, its Permissions page, and its last rows with
+# Advanced on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 # Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
@@ -62,7 +63,9 @@
 # 1024x600 with the navigation bar hidden and at 1280x720 with it, a 1280x672 window, by day and at
 # 1280x720 by night too, with All Apps; Solid and Dock also by night at 1024x600: Home must log the
 # layout it used and its variant, and no two controls may partly overlap or leave the screen
-# (ci/check_overlap.py). At 1024x600 the Layout page must offer all three, by day and by night. Then the
+# (ci/check_overlap.py). In Solid and Column, at 1280x720 with the navigation bar and at 1920x720, All Apps, with its
+# mini player, and Settings must start and end where the cards of Home do, as measured on it (ci/check_edges.py), with
+# a picture of all three. At 1024x600 the Layout page must offer all three, by day and by night. Then the
 # shortcuts card there, in Solid and in a layout of one's own that has favourites too, with five
 # shortcuts saved, at both text sizes: it must show the first four and not the fifth, the favourites must
 # be the same four in the same order, and what is saved must not change. Then Home under each curated
@@ -379,6 +382,11 @@ check_settings() { # check_settings <on|off> [label of the row recovery mode add
     python3 "$HERE/check_settings.py" "$(label settings_advanced_title)" "$@" || fail "Settings shows the wrong rows"
 }
 
+# The Layout page of Settings is up: it offers Column, which its row shows only while Column is in use.
+on_layout_page() {
+    python3 "$HERE/expecttext.py" "$(label settings_layout_title), Column" --desc 2>/dev/null
+}
+
 # Settings as it opens, with Advanced off: every row, on one screen. Then the Layout and Permissions
 # pages, and the last rows with Advanced on, which is switched off again. Together the pictures show every row.
 shot_settings() { # shot_settings <name>
@@ -386,7 +394,9 @@ shot_settings() { # shot_settings <name>
     shot "settings-$1" settings_advanced_title
     tap_text "$(label settings_layout_title), Solid" --exact
     sleep 3
-    shot "settings-layout-$1" settings_menu_pos_title
+    on_layout_page || fail "the Layout page did not open"
+    ! on_screen settings_menu_pos_title || fail "Solid has no bar down the side, but its Layout page offers a menu position"
+    shot "settings-layout-$1" action_go_back
     tap_key action_go_back --exact
     sleep 3
     tap_text "$(label settings_permissions_title), $(label action_open)" --exact
