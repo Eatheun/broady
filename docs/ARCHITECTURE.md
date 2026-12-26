@@ -41,8 +41,9 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 `HomeActivity` is the app's only activity and it is the HOME activity. It holds four screens - Home,
 All Apps, Settings and the arcade - and one navigation: the shell the layout places, on every screen. A format 2
 Home fills the whole window. All Apps, Settings and a format 1 Home live in a single 1280x720 "stage"
-that is scaled about its centre to fit the window. Beside a format 2 Home that stage is as wide as the window, so All Apps
-and Settings have the edges of Home; the first-run card has a stage of its own, over the
+that is scaled about its centre to fit the window. Beside a format 2 Home that stage is as wide as the window, and All Apps
+and Settings start and end where Home's cards do, also beside a shell on the start edge, unless the theme's
+`content-edge` starts them further in; the first-run card has a stage of its own, over the
 whole window. The other screens carry the same shell as Home, where Home has it: a format 2 shell
 over the window in window units, the same depth, items and text, and a format 1 Home's shell across
 the top of the stage. The content of All Apps and Settings is laid out on the stage to clear it.
@@ -120,7 +121,7 @@ Location is asked for from the card or the Settings row only, never at start; on
 asking, the next ask opens Broady's app info instead.
 
 Nothing that only showing needs is kept while Broady is hidden. `onStop` lets go of the map tiles in
-memory, the map's waiting tile requests and the pixels of the app icons (`HomeActivity.letGo`, which
+memory, the map's tile requests and open downloads, and the pixels of the app icons (`HomeActivity.letGo`, which
 logs `hidden: let go of ...`); a tile that finishes loading while hidden keeps no pixels either, and an app
 that changes meanwhile is read when Broady is shown again. An activity that another one replaced stops only after that
 one has started, so it leaves these alone. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or
@@ -129,7 +130,7 @@ notification listener, once it has access, keeps the process above that. When Ho
 asks for its tiles again from the disk cache or Broady's folder, and each icon is decoded again from its PNG
 copy as it is drawn.
 Android drops the drawn frames of a hidden window itself, and the timers of the cards and All Apps - the
-player's 1 s progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
+player's progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
 their card or screen is not seen.
 
 ## Layout and theme
@@ -171,15 +172,19 @@ direction. The labels live in
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
-Text is 24 units or more and touch targets 76 units or more on every screen Broady draws; Android's own
-dialogs, such as the app menus All Apps opens, keep the system's sizes. The one smaller text Broady draws is
-the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
+Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
+and the speed are 32 or more in every curated layout; Android's own dialogs, such as the app menus All Apps opens, keep
+the system's sizes. The one smaller text Broady draws is
+the map's attribution, the tile provider's credit line: it stays small fine print, a legal line
 rather than text to read while driving. The sizes hold on screen on a format 2
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
-and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box.
+and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box. `Ui.textIn` returns
+at once when the text already shows as it was asked for, and measures without touching the view, so news that changes one
+text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be seen, and once
+when it comes up; only the Shortcuts card and the shell's favourites take a change of their apps at once, seen or not.
 
 ### The theme and layout files
 
@@ -259,12 +264,14 @@ file in Broady's folder, `tiles.json`, read by `Look.tiles` and `core/TileSource
 `url` is the provider's tile address with `{z}`, `{x}` and `{y}` in it, and must be https; `{key}`
 in it, if there is one, becomes `key`, so the key is written once and never goes to the log. Or
 `url` is a path inside Broady's folder, such as `tiles/{z}/{x}/{y}.png`, for tiles kept on the unit,
-which are read from there and never downloaded. `attribution` is drawn small in a top corner of the
-map, as most providers require. A file with no `url`, a `url` without the three places, an address
-that is not https or a path that leaves the folder, or a `{key}` with no `key` is not read: the log
-says so, and the map stays plain. `tiles.json` is read when the [other files](#the-theme-and-layout-files)
-are, and not at all in recovery mode. The map asks for tiles at zoom 16 and draws them 256 units wide.
-Most providers serve them at 256 px; larger ones work too.
+which are read from there and never downloaded. `attribution` is drawn small on the map, as most
+providers require: in a bottom corner, or else at the first place that no card, box or car marker covers,
+along the edges and then beside a card (`MapRules.credit`). Each map draws its own, the drive card's too. A
+file with no `url`, a `url` without the three places or with any other `{name}` in it, such as the `{s}` and `{r}`
+of some providers' examples, an address that is not https or a path that leaves the folder, or a
+`{key}` with no `key` is not read: the log says so, and the map stays plain. `tiles.json` is read when the
+[other files](#the-theme-and-layout-files) are, and not at all in recovery mode. The map asks for tiles at
+zoom 16 and draws them 256 units wide. Most providers serve them at 256 px; larger ones work too.
 
 The tiles are drawn muted in the theme's colours: `MapRules.muted` makes a colour matrix that draws
 a tile's light parts in `map` and its dark parts in `map-ink`, by their brightness, so in the night
@@ -288,8 +295,10 @@ bar, on the edge the layout names, and the other screens carry the same shell.
   while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
 - `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch` - the map that fills
   Home.
-- `TurnCard`, `Nav` - the turn instruction.
-- `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
+- `TurnCard`, `TurnPanel`, `TurnBox`, `Nav` - the turn instruction: the card, what it shares with the drive card, where
+  the arrow and the texts sit, and the instruction held.
+- `SpeedCard`, `SpeedGauge`, `Dial` - the speedometer, whose number, unit and ring never touch (`Dial`), and what the
+  navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `ShortcutSlots`, `AppPicker` - the six saved shortcuts and the four of them
   the card shows, which fold away.
 - `MediaCard`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player.
@@ -358,8 +367,11 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   Geocoder). With a tile source on the internet, the map may ask it for the tiles around the saved
   position.
 - `LiveMap` draws the map at the position, and draws again only when its picture changes: the first
-  position, a turn of the marker, a tile that arrives, or, with tiles, a move of at least a whole
-  pixel (`MapRules.moved`). Without tiles a move changes nothing on screen, so it draws nothing. A
+  position, a turn of the marker, tiles that arrive, a turn instruction that comes or goes on the
+  drive card, which moves the car clear of it (`TurnBox.car`), a card or box that comes or goes and moves
+  the provider's credit, or, with tiles, a move of at least a whole pixel (`MapRules.moved`), and once when
+  it can be seen again. It asks for the tiles it misses at each draw, the car's own last, which is fetched
+  first (`MapRules.nearestLast`). Without tiles a move changes nothing on screen, so it draws nothing. A
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
@@ -369,21 +381,36 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   illumination wire; no head unit has been checked to drive it from the headlights yet.
   `HomeActivity` checks every minute, once more as soon as the first fix comes, and whenever the
   night mode changes.
-- `Tiles` fetches map tiles from the owner's `TileSource`, and starts only once there is one.
-  While Broady can be seen it keeps in memory as many as the maps on screen can draw and one row more
+- `Tiles` fetches map tiles from the owner's `TileSource`, and starts only once there is one. While Broady
+  can be seen it keeps in memory as many as the maps on screen can draw and one row more
   (`MapRules.tilesHeld`), so a drawn tile is never pushed out by another. A tile larger than 256 px is made
   256 px as it is unpacked, and one over 2048 px or 1 MB (8 MB in Broady's folder) is refused. Tiles it
-  downloads are also in a disk cache that lives 7 days and is trimmed to about 40 MB; one that was cut off,
-  by the connection or by a power cut as it was written, is not saved or not used (`TileImage`). Two threads
-  work through a queue of as many tiles as memory holds, and at least 24, so every tile of one draw fits;
-  newest first, because the car keeps moving. `Fetch` limits each download, for the weather too: its size,
-  3 redirects, and the time in all with the redirects: 15 s for a tile, 20 s for the weather. A tile that
-  failed may be asked for again once 30 s have passed, the next time the map draws; with a source on the
-  internet, also at once when a network comes up or first gains internet: a network callback clears the
-  failed marks and the map draws once to ask for them. A one-off failure on a network that already has
-  internet waits for the map's next draw. Nothing times a retry, so a parked car draws no other map
-  frames. `TilesCache` holds the queue, the ages and the retry delay as pure rules. The disk cache of the
-  builds before tile sources, `cacheDir/tiles`, is deleted at start.
+  downloads are also in a disk cache that is trimmed to about 40 MB, at the first tile a run saves and every
+  50th after it; one that was cut off, by the connection or by a power cut as it was written, is not saved
+  or not used (`TileImage`). A tile older than 7 days, or dated over a day ahead, is shown at once and asked
+  for again behind it, with its date, so the server need not send one that did not change; it stays until a
+  newer one is there. One thread reads the disk and two ask the server, so a slow server holds back no tile
+  that is on the disk. They work through a queue of as many tiles as memory holds, and at least 24, so every
+  tile of one draw fits; newest first, because the car keeps moving. While no map can be seen, behind All
+  Apps for one, the queue is emptied and open downloads are stopped. The maps draw once for the tiles that
+  arrive within 150 ms. When Android says memory is short while Home is in front, only the tiles being drawn
+  are kept. `Fetch` limits each download, for the weather too: its size, 3 redirects, and the time in all
+  with the redirects: 15 s for a tile, 20 s for the weather. A tile that failed may be asked for again once
+  30 s have passed, the next time the map draws; with a source on the internet, also at once when a network
+  comes up or first gains internet: a network callback clears these marks, not the longer waits below, and the
+  map draws once to ask for them. A one-off failure on a network that already has internet waits for the
+  map's next draw. Nothing times a retry, so a parked car draws no other map frames. A tile the server does
+  not have (404, 410) is left alone for a day. A server that refuses (401, 429, or 503 with a `Retry-After`) is asked for
+  nothing for as long as its `Retry-After` says, a day at most, or for 1 minute, then twice as long each
+  time up to 30. Some servers answer 403 for a single tile they do not have, so one 403 holds back only its
+  tile, for an hour, or twice its `Retry-After` when that is longer. 403s in a row with no tile in between
+  count as a refusal: from the second one while the server has sent no tile yet, and after a tile from the
+  seventh. All these waits hold back only the server: a tile with an old copy on the disk is read from there
+  again whenever it is no longer in memory, and one known not to be there is not looked for again until its
+  wait is over. They run on the time since the unit started, so
+  setting its clock does not change them, and end with the process. The first failure of each kind in a run
+  is logged, without the address or the key. `TilesCache` holds the queue, the ages and the waits as pure
+  rules. The disk cache of the builds before tile sources, `cacheDir/tiles`, is deleted at start.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The shell
   and the clock card ask for it (`ClockCard.askWeather`) only while on screen: as they come up, with
@@ -480,7 +507,8 @@ break and needs no device:
 - `NotifText` - picking the distance out of a navigation notification, when two texts are the same, which
   notices are a turn, when a text has something to read, and that
   a trip text too long for its box loses its other parts before its arrival time.
-- `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
+- `Nav` - when a reposted turn instruction counts as unchanged, when the cards are told to redraw, and which icons
+  are a full picture, which is not tinted.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
   states show as playing.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
@@ -489,12 +517,15 @@ break and needs no device:
   rows to a page or one.
 - `LabelWords` - finding an app by a word of its label, where a short word must stand alone, and by what is typed in
   search, whatever its case and accents.
-- `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
-  when a network comes up, age and disk trimming.
+- `TilesCache` - the request queue, that the disk never waits for the server, dropping what is in it while
+  hidden, the waits after a failure or a refusal and that they never hold back the disk, the retry when a
+  network comes up, age and disk trimming.
 - `Fetch`, `TileImage` - the limits on a download, against a server that never answers, never ends, drips or
-  redirects in a loop; which tile files are cut off, and how far a large tile is made smaller.
+  redirects in a loop; stopping one, an unchanged copy, and the wait an error asks for; which tile files are
+  cut off, and how far a large tile is made smaller.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
-  least a pixel, that memory holds every tile a map can draw, when a fix is saved, and the muted tile
+  least a pixel, that memory holds every tile a map can draw, that the car's own is fetched first, that no
+  card covers the provider's credit, when a fix is saved, and the muted tile
   colours from the theme.
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
   address.
@@ -521,7 +552,8 @@ break and needs no device:
 - `TextFile` - that no more of a user's file is read than its limit, and that a byte-order mark is left out.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
   `theme.css` shipped in `res/raw` reads cleanly, is flat and solid, and can be read, by day, by night and in
-  high contrast.
+  high contrast; and that a format 1 layout keeps the size it gives a card, but for the turn, speed and drive cards,
+  which are drawn at their least size in a smaller place.
 - `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
   card with its size, that their worked examples read, and that the window's first colour is the day `window`.
 - `Blueprint` - the format 2 layout checker: the grid, the shell and when it has the arcade's button, the
@@ -537,11 +569,16 @@ break and needs no device:
   76-unit target passes on a scale where 76 units rounds down to fewer pixels.
 - `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
-  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium,
-  that both cards show the arrival time of a trip text that does not fit whole, that the turn instruction
-  has two lines on the lowest drive card a layout can ask for (`TurnBox`), that at the large text size
-  (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows, and
-  that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
+  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium;
+  that the next turn and the trip are 32 units and whole in every curated layout, and the trip always has the
+  arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that a
+  distance, an instruction and a trip in a script with tall letters have the height for their line; that the car
+  on the drive card's map is clear of the turn and the trip; that the large text size (`TextFit`) is held back
+  only as far as needed, and found in a few measurements; and that what the Location row in Settings says it is for
+  fits one line at that size on a 1024-unit wide screen.
+- `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size, and
+  that only the number changes as the speed gains a digit: the ring and the unit stay as they are, and the filled part
+  never steps back while the speed rises.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
   shorter ones at its least width.
@@ -583,13 +620,7 @@ default home app after the unlock, after one more HOME press and after a second 
 cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
 when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells. One
 question more is let through only when Android's own chooser crashed on the first answer.
-`ci/arcade.sh`, on an emulator of its own, switches the arcade on in Settings and takes its list and every game in the
-middle of play, in the same languages and looks as the other screens and at 1024x600 in Column, and then the list,
-Brick Break and Liquid Tubes at 1024x600 in Solid, whose bar along the top leaves a lower field. It fails when the arcade is
-there before it is switched on, when a move in Gem Swap that lines up three does not score, when a game that is left
-for its list, Home, All Apps, Settings or another app is not let go or leaves a view in the window, when a move or a
-record is lost because Broady is killed in the middle of a game, when anything draws while nothing moves, or when
-StrictMode reports disk work.
+`ci/arcade.sh` and `ci/drawer.sh` check the arcade and All Apps, each on an emulator of its own; their headers list what.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

@@ -295,7 +295,7 @@ public class ThemeFileTest {
         assertEquals(Integer.valueOf(0xFF1A6DEB), t.day.get("accent"));
         assertEquals("the white an older file keeps on its own fill", Integer.valueOf(0xFFFFFFFF), t.day.get("on-accent"));
         assertEquals(Float.valueOf(108f), t.numbers.get("sidebar-width"));
-        assertEquals(Float.valueOf(128f), t.numbers.get("content-edge"));
+        assertEquals("All Apps and Settings start where Home's cards do", Float.valueOf(0f), t.numbers.get("content-edge"));
     }
 
     /** The WCAG contrast ratio of two opaque colours. */

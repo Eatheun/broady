@@ -19,8 +19,9 @@
 # selected (ci/check_choice.py), and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
 # Apps and Settings: its everyday rows, which must be 8 or fewer and fit on one screen with
-# Advanced off (ci/check_settings.py), its Layout page, which must offer no menu position under Solid, its Permissions
-# page, and its last rows with Advanced on. The passes are English, Indonesian, the
+# Advanced off, with the edge of each row in sight above and below its buttons (ci/check_settings.py), its
+# Layout page, which must offer no menu position under Solid, its Permissions page, and its last rows with
+# Advanced on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 # Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
@@ -62,13 +63,18 @@
 # 1024x600 with the navigation bar hidden and at 1280x720 with it, a 1280x672 window, by day and at
 # 1280x720 by night too, with All Apps; Solid and Dock also by night at 1024x600: Home must log the
 # layout it used and its variant, and no two controls may partly overlap or leave the screen
-# (ci/check_overlap.py). In Solid, All Apps and Settings must leave the same gap at both sides as Home does at 1280x720
-# with the navigation bar and at 1920x720 (ci/check_edges.py). At 1024x600 the Layout page must offer all three, by day and by night. Then the
+# (ci/check_overlap.py). In Solid and Column, at 1280x720 with the navigation bar and at 1920x720, All Apps, with its
+# mini player, and Settings must start and end where the cards of Home do, as measured on it (ci/check_edges.py), with
+# a picture of all three. At 1024x600 the Layout page must offer all three, by day and by night. Then the
 # shortcuts card there, in Solid and in a layout of one's own that has favourites too, with five
 # shortcuts saved, at both text sizes: it must show the first four and not the fifth, the favourites must
 # be the same four in the same order, and what is saved must not change. Then Home under each curated
 # layout, and under Solid and Dock at 1024x600 too, while ci/simapp navigates and plays music, so the size
-# lint judges the turn panels and the like button too.
+# lint judges the turn panels and the like button too. The turn and the trip must be 32 units or more and not cut, and a
+# new distance or second must not lay Home out again. Behind Settings or another app no text on Home may change, and Home
+# must come up again with the turn and the track. In Solid and Dock a turn with no distance or with one in words must show
+# whole, and one in Arabic and Chinese must have no line cut through; in Dock at 1024x600 one in Chinese, with its
+# distance, must show whole.
 #
 # device: first, Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
@@ -85,14 +91,16 @@
 # Broady's folder and named in tiles.json (ci/maptiles.py): they must show, muted in the
 # theme's colours, by day and by night, and the map must draw no frame for a parked car's
 # fixes, which move it by under a pixel, and draw again for a move of a few pixels. With tiles of 512 px and the
-# same picture Home must look the same, and the parked map must draw no frame. A speed that is lost while driving
+# same picture Home must look the same, and the parked map must draw no frame. Low memory must free only tiles
+# the map does not draw, and the log must say once why tiles are missing. A speed that is lost while driving
 # must not look like standing still, and the map must go on behind a small window that pauses Broady.
 #
 # Then ci/simapp takes the steps players and navigation apps take, with Broady in front throughout: a second player
 # that starts must take the card from a paused one, skipping a track must look like playing, a blank title must
 # count as none on Home and in All Apps, the player must come back once notification access does, a download, a
 # "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
-# the same, the same turn posted again must change nothing, and a trip text split by hyphens must lose whole parts.
+# the same, the same turn posted again must change nothing, an arrow on a solid background must keep its colours, and a
+# trip text split by hyphens must lose whole parts.
 #
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated

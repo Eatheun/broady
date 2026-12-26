@@ -41,8 +41,9 @@ import io.github.eatheun.broady.units.Units;
  * <p>The rows behind Advanced - custom cards, the arcade, developer mode, USB debugging and the unit report - are built
  * only while it is on, and then the screen scrolls. The Custom cards row, which ends recovery mode, is up without the
  * switch too while that mode is on, and all of it still fits on one screen. The Permissions row opens a page of its own
- * in the same place, with a row for each grant, and the Layout row one with the pick of a Home layout and the menu
- * position. The activity builds this screen again for another page and when the switch changes.
+ * in the same place, with a row for each grant, and the Layout row one with the pick of a Home layout and, for one with
+ * its shell down the side, the menu position. The activity builds this screen again for another page and when the
+ * switch changes.
  */
 final class SettingsScreen extends ScrollView {
     /** What the screen shows ({@code HomeActivity.page}): its rows, or one of its pages. */

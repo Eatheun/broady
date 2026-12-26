@@ -8,6 +8,9 @@ import java.util.function.Predicate;
 public final class NotifText {
     public static final String OSMAND = "net.osmand";
 
+    /** What is between the parts of a trip text. */
+    private static final String PARTS = "\\s*[·•\n]\\s*|\\s+[-|]\\s+";
+
     private NotifText() { }
 
     /** True when the text is a distance, for example "300 m", "1.5 km", "12 mi". */
@@ -52,15 +55,24 @@ public final class NotifText {
      * parts are split at a dot, or at a hyphen or a bar with a space on both sides, so "10:42-10:50" stays one part.
      */
     public static String trip(String text, Predicate<String> fits) {
+        return trip(text, " · ", fits);
+    }
+
+    /** The same with each part on a line of its own, and no dots. */
+    public static String tripLines(String text, Predicate<String> fits) {
+        return trip(text.trim().replaceAll(PARTS, "\n"), "\n", fits);
+    }
+
+    private static String trip(String text, String between, Predicate<String> fits) {
         while (!fits.test(text)) {
-            String[] parts = text.split("\\s*[·•]\\s*|\\s+[-|]\\s+");
+            String[] parts = text.split(PARTS);
             if (parts.length < 2) break;
             int out = parts.length - 1;
             if (isClock(parts[out])) out--;
             StringBuilder rest = new StringBuilder();
             for (int i = 0; i < parts.length; i++) {
                 if (i == out) continue;
-                if (rest.length() > 0) rest.append(" · ");
+                if (rest.length() > 0) rest.append(between);
                 rest.append(parts[i]);
             }
             text = rest.toString();

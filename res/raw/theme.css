@@ -12,8 +12,8 @@ both {
   corner-inner: 20;
   /* No longer used, but still read so that older files load. */
   sidebar-width: 108;
-  /* Where All Apps and Settings start beside a shell on the start edge. */
-  content-edge: 128;
+  /* Where All Apps and Settings start beside a shell on the start edge, when that is further in than Home's cards. */
+  content-edge: 0;
   font-regular: sans-serif;
   font-medium: sans-serif-medium;
   font-bold: sans-serif;

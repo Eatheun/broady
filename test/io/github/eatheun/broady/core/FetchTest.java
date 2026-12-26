@@ -2,6 +2,7 @@ package io.github.eatheun.broady.core;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -11,12 +12,15 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** The limits on a download, against a server on this machine that misbehaves. */
@@ -176,6 +180,83 @@ public class FetchTest {
         refused(() -> get("/nowhere"));
         reply("/broken", 500, new byte[] {1});
         refused(() -> get("/broken"));
+    }
+
+    @Test public void aCopyThatDidNotChangeIsNotSentAgain() throws IOException {
+        long date = 1_700_000_000_000L;
+        String[] asked = {null};
+        server.createContext("/tile", x -> {
+            asked[0] = x.getRequestHeaders().getFirst("If-Modified-Since");
+            x.sendResponseHeaders(asked[0] == null ? 200 : 304, -1);
+            x.close();
+        });
+        assertNull(load("/tile", date));
+        assertEquals("Tue, 14 Nov 2023 22:13:20 GMT", asked[0]);
+        // With no copy the date is not sent.
+        assertEquals(0, load("/tile", 0).length);
+        assertNull(asked[0]);
+    }
+
+    @Test public void anErrorTellsItsStatusAndTheWaitTheServerAsksFor() {
+        assertError("/gone", 404, null, 0);
+        assertError("/seconds", 429, "3600", 3_600_000L);
+        assertError("/date", 503, "Tue, 14 Nov 2023 22:15:20 GMT", 120_000L);
+        assertError("/past", 429, "Tue, 14 Nov 2023 22:11:20 GMT", 0);
+        assertError("/negative", 429, "-5", 0);
+        assertError("/words", 429, "soon", 0);
+        assertError("/year", 429, "31536000", 86_400_000L);
+        assertError("/endless", 429, "9999999999999999999999", 0);
+    }
+
+    private void assertError(String path, int code, String after, long waitMs) {
+        // Written by hand, as the server the other tests use puts its own Date in.
+        try (ServerSocket one = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Thread answers = new Thread(() -> {
+                try (Socket x = one.accept()) {
+                    BufferedReader in = new BufferedReader(new InputStreamReader(x.getInputStream(), "US-ASCII"));
+                    while (!in.readLine().isEmpty()) { }
+                    x.getOutputStream().write(("HTTP/1.1 " + code + " No\r\nDate: Tue, 14 Nov 2023 22:13:20 GMT\r\n"
+                            + (after == null ? "" : "Retry-After: " + after + "\r\n")
+                            + "Content-Length: 0\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+                } catch (IOException e) { }
+            });
+            answers.start();
+            new Fetch().load("http://127.0.0.1:" + one.getLocalPort() + path, "test", 5000, MAX,
+                    System.nanoTime() + 15_000_000_000L, 0);
+        } catch (Fetch.Failed e) {
+            assertEquals(path, code, e.code);
+            assertEquals(path, waitMs, e.waitMs);
+            assertEquals("HTTP " + code, e.getMessage());
+            return;
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+        fail("no error");
+    }
+
+    /** Broady is hidden, or All Apps is opened, while a tile is coming in. */
+    @Test(timeout = 20_000) public void aDownloadIsStoppedAtOnce() throws Exception {
+        try (ServerSocket silent = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Fetch one = new Fetch();
+            Thread stops = new Thread(() -> {
+                try {
+                    silent.accept();
+                    Thread.sleep(100);
+                } catch (Exception e) {
+                    return;
+                }
+                one.stop();
+            });
+            stops.start();
+            long began = System.nanoTime();
+            refused(() -> one.load("http://127.0.0.1:" + silent.getLocalPort() + "/tile", "test", 10_000, MAX,
+                    began + 15_000_000_000L, 0));
+            assertTrue("it went on", System.nanoTime() - began < 5_000_000_000L);
+        }
+    }
+
+    private byte[] load(String path, long since) throws IOException {
+        return new Fetch().load(address(path), "test", 5000, MAX, System.nanoTime() + 15_000_000_000L, since);
     }
 
     private interface Call {

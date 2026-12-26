@@ -125,8 +125,8 @@ public class BlueprintTest {
         assertTrue("a backdrop left out is plain", !at(file(TOP, "", ""), 1280, 720).map);
     }
 
-    /** Each card's minimum: the size of what it draws, and for drive, media and shortcuts, which fill their area, the
-     *  least they can draw in. */
+    /** Each card's minimum: the size of what it draws, and for turn, speed, drive, media and shortcuts, which
+     *  fill their area, the least they can draw in. */
     @Test public void cardsGuardTheirOwnMinimums() {
         String[][] mins = {{"turn", "264", "100"}, {"speed", "264", "140"}, {"drive", "518", "200"},
             {"media", "330", "220"}, {"shortcuts", "264", "248"}, {"clock", "410", "280"}, {"volume", "340", "90"},
@@ -136,7 +136,7 @@ public class BlueprintTest {
             assertNotNull(m[0], got);
             near(m[0] + " width", Float.parseFloat(m[1]), got[0]);
             near(m[0] + " height", Float.parseFloat(m[2]), got[1]);
-            assertEquals(m[0], Arrays.asList("drive", "media", "shortcuts").contains(m[0]), LayoutFile.fills(m[0]));
+            assertEquals(m[0], Arrays.asList("turn", "speed", "drive", "media", "shortcuts").contains(m[0]), LayoutFile.fills(m[0]));
         }
         assertNull(LayoutFile.min("custom:hello"));
         assertTrue(LayoutFile.fills("custom:hello"));

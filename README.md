@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 195 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 211 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
   Settings are designed for a 1280x720 screen, scale, and take the whole width of a wider one.
 - No account, no ads, no analytics, and no server of its own.
@@ -316,8 +316,8 @@ Bluetooth when Broady is installed, so they have no row there.
 - Broady ships no map tile source. If you set one on the internet in `tiles.json`, the map downloads
   tiles for the area around the car from it, with your key if the file gives one, so that
   provider can tell roughly where the car is. The tiles around the screen are kept in memory, and all
-  of them in a disk cache that lives 7 days and is trimmed to about 40 MB. Tiles kept on the unit send
-  nothing.
+  of them in a disk cache that is trimmed to about 40 MB; one older than 7 days is asked for again.
+  Tiles kept on the unit send nothing.
 - For the weather, your coordinates rounded to 4 decimals (about 11 m) go to
   [Open-Meteo](https://open-meteo.com), at most every 30 minutes, or sooner when you move more than
   10 km.

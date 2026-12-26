@@ -75,18 +75,11 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   printed as report-only, because the emulator on GitHub's runners is too slow and noisy for a
   timing budget. Run it locally the same way, against a running emulator set up as the header of
   `ci/perf.sh` describes.
-- Check the arcade on an emulator of its own with `ci/arcade.sh`, with the same build as the screenshots: take the
-  list and each game in the middle of play in every language and look and at 1024x600, and fail when the arcade shows
-  before it is switched on, when leaving a game keeps a view of it, when a kill in the middle of a game loses a move
-  or a record, when something draws while nothing moves, or when StrictMode reports disk work.
-- Check All Apps on an emulator of its own with `ci/drawer.sh`: print how long it takes to open, and
-  fail when a page is built before it is shown, when its views are over their budget in
-  `ci/perf-budgets`, when an app just opened does not lead the grid or the search results, when
-  search takes text while the car moves or its speed is unknown, when icons that Home does not show keep their pixels
-  there, or when an updated app is read more than once, or while Broady is hidden. It touches the grid with exact
-  touches too, of one and two fingers, and presses keys, and fails when one leaves the grid between two pages, turns
-  the page or opens an app when it should not, when up or down cannot reach the apps of a later page, or when a
-  page's cells stay after going back to Home.
+- Check the arcade on an emulator of its own with `ci/arcade.sh`, with the same build as the screenshots. The header of
+  [`ci/arcade.sh`](ci/arcade.sh) is the one list of what it takes and checks.
+- Check All Apps on an emulator of its own with `ci/drawer.sh`: how long it takes to open, its views against their
+  budget in `ci/perf-budgets`, touches and keys, search and its keyboard, and what it keeps and reads again. The header
+  of [`ci/drawer.sh`](ci/drawer.sh) is the one list of what it checks.
 - Boot an emulator of its own with Broady as the home screen beside two others (`ci/boot.sh`), with a PIN
   that keeps the user locked and with no lock at all, and fail when Android asks which home app to use, when
   Broady is not started before the unlock, or when Home does not come up after it with its settings, a file in
