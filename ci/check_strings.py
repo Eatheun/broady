@@ -5,8 +5,8 @@ Every translation, a folder in the app (res/values-<language>) or a language fil
 compared with res/values: the same keys, and the same format placeholders in each string. A missing key, an extra key or
 a different placeholder set is a failure.
 
-A language file is UTF-8 and under 128 KB, and each of its lines is <key>=<text>. In a text \\n is a line break and \\\\ a
-backslash; no other escape is allowed, so this check and the app's reader (core/LanguageFile.java) read the same texts.
+A language file is UTF-8 and under 128 KB, and each of its lines is <key>=<text>. In a text \\n is a line break; there is
+no other backslash, so this check and the app's reader (core/LanguageStore.java) read the same texts.
 Indonesian is in both places for now: res/values-in is what the app shows, and languages/in.properties must say the same.
 
 Use: python3 ci/check_strings.py
@@ -20,14 +20,14 @@ from strkey import read_strings, unescape_android
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# A % and what follows it, by the same rule as LanguageFile.PLACE, so the app takes every text that passes here: %1$s,
+# A % and what follows it, by the same rule as LanguageStore.places, so the app takes every text that passes here: %1$s,
 # %d, but also the "% " of a percentage, which a text the app fills in could not hold.
 PLACEHOLDER_RE = re.compile(r'%[0-9$]*.?', re.DOTALL)
 # The app refuses a language file that is larger (LanguageStore.MAX_BYTES).
 MAX_BYTES = 128 * 1024
 # One line of a language file, without control characters.
 LINE_RE = re.compile(r'([a-z0-9_]+)=([^\s\x00-\x1f][^\x00-\x1f]*)')
-WRONG_ESCAPE_RE = re.compile(r'\\(?![n\\])')
+WRONG_ESCAPE_RE = re.compile(r'\\(?!n)')
 
 ok = True
 
@@ -63,8 +63,8 @@ def read_language(path, lang):
         m = LINE_RE.fullmatch(line)
         if not m:
             fail("%s line %d is not <key>=<text>" % (lang, number))
-        elif WRONG_ESCAPE_RE.search(m[2].replace("\\\\", "")):
-            fail("%s line %d has a backslash that is not \\n or \\\\" % (lang, number))
+        elif WRONG_ESCAPE_RE.search(m[2]):
+            fail("%s line %d has a backslash that is not \\n" % (lang, number))
         elif m[1] in texts:
             fail("%s line %d has the key '%s' again" % (lang, number, m[1]))
         else:

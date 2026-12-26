@@ -3,10 +3,8 @@ package io.github.eatheun.broady.core;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpsConfigurator;
@@ -30,8 +28,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.KeyStore;
 import java.util.Arrays;
-import java.util.concurrent.SynchronousQueue;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.net.ssl.HttpsURLConnection;
@@ -103,7 +99,7 @@ public class LanguageStoreTest {
     @Test public void anotherFileIsRefusedAndTheKeptOneStays() throws Exception {
         LanguageStore.save(dir, "in", HASH, FILE);
         reply("/in", NEWER, NEWER.length);
-        assertEquals("not the file this Broady names", get("/in", HASH));
+        assertEquals("another file", get("/in", HASH));
         keptAlone();
     }
 
@@ -201,23 +197,13 @@ public class LanguageStoreTest {
         assertArrayEquals("nothing is left over", new String[] {"in"}, dir.list());
     }
 
-    private String get(String path, String hash) throws InterruptedException {
+    private String get(String path, String hash) {
         return getAt("https://127.0.0.1:" + server.getAddress().getPort() + path, hash);
     }
 
     /** Why the download failed, or null. */
-    private String getAt(String address, String hash) throws InterruptedException {
-        SynchronousQueue<String[]> told = new SynchronousQueue<>();
-        Thread caller = Thread.currentThread();
-        LanguageStore.get(dir, "in", address, hash, why -> {
-            assertNotSame(caller, Thread.currentThread());
-            try {
-                told.offer(new String[] {why}, 20, TimeUnit.SECONDS);
-            } catch (InterruptedException end) { }
-        });
-        String[] why = told.poll(20, TimeUnit.SECONDS);
-        if (why == null) fail("the caller was not told");
-        return why[0];
+    private String getAt(String address, String hash) {
+        return LanguageStore.get(dir, "in", address, hash);
     }
 
     /** {@code length} is the size the reply tells, or 0 for one that does not. */

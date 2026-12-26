@@ -537,7 +537,7 @@ break and needs no device:
 - `Fetch`, `TileImage` - the limits on a download, against a server that never answers, never ends, drips or
   redirects in a loop; stopping one, an unchanged copy, and the wait an error asks for; which tile files are
   cut off, and how far a large tile is made smaller.
-- `LanguageFile`, `LanguageStore` - which texts of a language file are shown and which stay English, that every file in
+- `LanguageStore` - which texts of a language file are shown and which stay English, that every file in
   `languages` is shown whole, and, against a server on this machine, that only the very file named by its SHA-256 is
   kept, only over https, and that a missing, damaged or half file is none.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at

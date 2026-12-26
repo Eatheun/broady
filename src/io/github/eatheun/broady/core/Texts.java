@@ -44,6 +44,6 @@ public final class Texts extends Resources {
         }
         String[] names = Languages.TEXTS.split(" "), english = new String[names.length];
         for (int i = 0; i < names.length; i++) english[i] = own.getString(Languages.FIRST_TEXT + i);
-        loaded = LanguageFile.read(file, names, english);
+        loaded = LanguageStore.texts(file, names, english);
     }
 }

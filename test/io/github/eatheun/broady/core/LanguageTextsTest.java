@@ -18,7 +18,7 @@ import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /** What a language file gives in place of the English texts, where null leaves the English one. */
-public class LanguageFileTest {
+public class LanguageTextsTest {
     private static final String[] NAMES = {"apps", "cancel", "hidden", "saved"};
     private static final String[] ENGLISH = {"All\nApps", "Cancel", "Hidden (%1$d)", "%1$s saved as %2$d"};
 
@@ -40,8 +40,9 @@ public class LanguageFileTest {
         assertNull(read("cancel=%s")[1]);
     }
 
-    @Test public void aFileThatCannotBeReadGivesNothing() {
-        assertNull(read("cancel=Batal\nhidden=\\u12"));
+    @Test public void onlyAWholeLineOfItsNameIsAText() {
+        assertArrayEquals(new String[4], read("my_apps=x\ncancel\n cancel=x\nhidden\\n=x\ncancel_it=x\n"));
+        assertEquals("a = b", read("apps=x\ncancel=a = b")[1]);
     }
 
     @Test public void aFileOfAnythingElseIsEnglish() {
@@ -62,20 +63,20 @@ public class LanguageFileTest {
         File[] files = new File("languages").listFiles();
         assertTrue("run from the project folder", files != null && files.length > 0);
         for (File f : files) {
-            String[] texts = LanguageFile.read(Files.readAllBytes(f.toPath()), names.toArray(new String[0]),
+            String[] texts = LanguageStore.texts(Files.readAllBytes(f.toPath()), names.toArray(new String[0]),
                     english.toArray(new String[0]));
             for (int i = 0; i < texts.length; i++) assertTrue(f + " " + names.get(i), texts[i] != null);
         }
     }
 
     @Test public void theIndonesianFileReadsAsWritten() throws Exception {
-        String[] texts = LanguageFile.read(Files.readAllBytes(new File("languages/in.properties").toPath()),
+        String[] texts = LanguageStore.texts(Files.readAllBytes(new File("languages/in.properties").toPath()),
                 new String[] {"language_name", "nav_apps"}, new String[] {"", ""});
         assertEquals("Bahasa Indonesia", texts[0]);
         assertEquals("Semua\nAplikasi", texts[1]);
     }
 
     private static String[] read(String file) {
-        return LanguageFile.read(file.getBytes(StandardCharsets.UTF_8), NAMES, ENGLISH);
+        return LanguageStore.texts(file.getBytes(StandardCharsets.UTF_8), NAMES, ENGLISH);
     }
 }
