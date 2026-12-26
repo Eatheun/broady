@@ -76,25 +76,27 @@ public final class CustomCard extends FrameLayout {
     /**
      * Run in a page about to be drawn, with the theme's text colour. On a page whose html and body have no background, an
      * image or a colour one can see, text that would be the web's black takes that one, as black is not readable on a dark
-     * card. It is the text attribute of body, which any colour the card's styles give body wins over and which adds no
-     * style sheet for the card's scripts to trip on; one the card wrote itself stays. What html has as its colour is never
-     * that attribute's, so it tells whether the page's text is black: it is white on a page that is dark through
-     * color-scheme. Once the page has loaded this also says what goes under it: the web's white if it has a background of
-     * its own, which may be see-through, or else the theme's card. An image that is still on its way is waited for, as
-     * white would show under a dark one until it is there. A style or a script may set a background later, so all of it is
-     * looked at again when a file loads, when the class or style of html or body changes and when body comes, until the
-     * page is gone.
+     * card. It is an inline colour on html, which everything that inherits gets, also under a CSS reset, and which adds no
+     * style sheet for the card's scripts to trip on; one the card wrote there itself stays. It goes on only where html's own
+     * colour is black, which it is not on a page that is dark through color-scheme. As it hides that colour, it is taken off
+     * to look again when a file has loaded or the class of html has changed, but not while html has a transition, which
+     * would give a colour on its way for html's own. Once the page has loaded this also says what goes under it: the web's
+     * white if it has a background of its own, which may be see-through, or else the theme's card. An image that is still on
+     * its way is waited for, as white would show under a dark one until it is there. A style or a script may set a
+     * background later, so all of it is looked at again when a file loads, when the class or style of html or body changes,
+     * other than by this script, and when body comes, until the page is gone.
      */
     private static final String FIT = "(function(text){"
-            + "var d=document,watch=new MutationObserver(fit),put,last;"
-            + "function fit(){var r=d.documentElement,b=d.body,own=false,images='',left=1,now;"
+            + "var d=document,watch=new MutationObserver(function(){fit()}),put,name,last;"
+            + "function fit(file){var r=d.documentElement,b=d.body,s=r.style,own=false,images='',left=1,now;"
+            + "var h=getComputedStyle(r);"
             + "[r,b].forEach(function(e){if(!e)return;"
             + "watch.observe(e,{attributes:true,attributeFilter:['class','style'],childList:e==r});"
             + "var c=getComputedStyle(e);images+=c.backgroundImage;"
             + "own=own||c.backgroundImage!='none'||!/^rgba\\(.*, 0\\)$/.test(c.backgroundColor)});"
-            + "if(b&&!own&&getComputedStyle(r).color=='rgb(0, 0, 0)'){"
-            + "if(!b.hasAttribute('text')){b.setAttribute('text',text);put=b}}"
-            + "else if(put){if(put.getAttribute('text')==text)put.removeAttribute('text');put=null}"
+            + "if(s.color==put&&(own||(file||r.className!=name)&&!/[1-9]/.test(h.transitionDuration)))s.color='';"
+            + "if(!own&&!s.color&&h.color=='rgb(0, 0, 0)'){s.color=text;put=s.color}"
+            + "name=r.className;watch.takeRecords();"
             + "now=own+images;if(d.readyState!='complete'||now==last)return;last=now;"
             + "function ready(){if(!--left&&now==last)broadyBase.white(own)}"
             + "(images.match(/url\\(\".*?\"\\)/g)||[]).forEach(function(u){"

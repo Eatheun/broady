@@ -244,6 +244,7 @@ printf '<!DOCTYPE html>\n<html><body><p>Loop from the start</p>\n<script>while (
 check_loop loopstart "Loop from the start (test card)" "$TMP/loopstart"
 
 # Three things a page does by mistake, in one card: its own dialogs, levels that are no numbers, and no background.
+# Its only style is a CSS reset that has everything inherit its colour, and its text must still be light at night.
 # It says what it got as an error in the log. Beside it, three cards with a background and no text colour, whose text must
 # stay dark at night: a white one, from a file of its own, a see-through image, which must have white under it, and a
 # white one that a script sets a second after the page has loaded. The first one's script then adds a rule to the page's
@@ -255,7 +256,7 @@ mkdir -p "$TMP/slip"
 printf '{"format": 1, "id": "slip", "title": "Slip (test card)", "permissions": ["volume", "brightness"]}\n' > "$TMP/slip/card.json"
 cat > "$TMP/slip/index.html" <<'EOF'
 <!DOCTYPE html>
-<html><body><h1>Slip</h1>
+<html><head><style>* { color: inherit; }</style></head><body><h1>Slip</h1>
 <script>
 alert("x");
 var said = [confirm("x"), prompt("x")];
@@ -336,7 +337,7 @@ def card(name, left, right, want, shot=settled, top=115):
         sys.exit("the %s card is %s, it must be %s" % (name, most.hex(), want.hex()))
     return seen
 if not any(min(p) > 200 for p in card("slip", 75, 355, want)):
-    sys.exit("the text on the slip card is not light")
+    sys.exit("the text on the slip card, which has a CSS reset, is not light")
 paper = card("paper", 415, 675, b"\xff\xff\xff")
 if not any(max(p) < 60 for p in paper):
     sys.exit("the text on the paper card is not dark")
