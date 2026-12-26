@@ -123,9 +123,10 @@ public final class CustomCards {
     /**
      * Start marking crashes, settle where the Advanced switch starts the first time there is one, and enter recovery
      * mode when Broady has crashed again and again. Called before the first build, so a crashing custom file
-     * cannot lock the user out of the dash, and again when shared storage came only after it. Only a crash counts, or a
-     * run that died while a custom card was loading ({@link Recovery#atLeftover}): any other run, however short, leaves
-     * nothing behind, so short trips and Android closing Broady for memory never turn the custom files off.
+     * cannot lock the user out of the dash, and again when shared storage came only after it or is back after it went.
+     * Only a crash counts, or a run that died while a custom card was loading ({@link Recovery#atLeftover}): any other
+     * run, however short, leaves nothing behind, so short trips and Android closing Broady for memory never turn the
+     * custom files off.
      */
     public static void startup(Context c) {
         // Only the first start in a process finds a mark left behind; after that it is of a card loading now.

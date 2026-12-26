@@ -77,8 +77,8 @@ waits for at most 3 s; then Home is built without those files, and it looks on o
 When the storage comes, the files are read once more and what is shown is built again from them, as when custom files are
 switched on in Settings. Storage that goes later is waited for the same way when a theme switch, the custom files
 switch or a custom card's check finds it gone; through a theme switch the theme, layout and tile source read before are
-kept, while a custom card is off Home until the storage is back. An update that would set where the Advanced switch starts by the card folders leaves it unset
-until they can be seen.
+kept, while a custom card is off Home until the storage is back. An update that would set where the Advanced switch
+starts by the card folders leaves it unset until they can be seen.
 
 Nothing is updated in place but the choices and statuses Settings shows: a change builds again only what it touches. When the screen size, the
 theme, the picked layout, the language, the text size, high contrast, reduced motion, the custom files switch or the
@@ -89,19 +89,19 @@ dialog closes. Showing or hiding the speedometer,
 changing the speed unit and saving a custom card's file rebuild only Home, now if it is up or else on its
 next visit, and a speedometer choice also refreshes the buttons in Settings; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
 is on the start edge. The Advanced and Arcade switches rebuild the same; opening or
-closing a page of Settings, Permissions or Layout, rebuilds only Settings. That is cheap because building a
-screen is only adding views, and it keeps the code free of incremental-update bugs.
+closing a page of Settings, Permissions or Layout, rebuilds only Settings, whose rows come back scrolled as they were
+left. That is cheap because building a screen is only adding views, and it keeps the code free of incremental-update bugs.
 
 The arcade is the one screen that is never kept. It is built each time it is opened, in window units over what the
 shell leaves of the window (`HomeActivity.ensureArcade`), and taken off when another screen is shown and when Broady is
 hidden; a screen that is rebuilt while Broady is hidden goes without it. Taking it off is what ends the game in it:
 `ArcadeHost` saves the game and lets go of it as it leaves the window. When Broady comes back, or the screen is rebuilt
-for a setting or for shared storage that comes late, the game that was open is opened again from what it saved. With the
-arcade switched off, or never opened, none of its classes is loaded.
+for a setting or for shared storage that comes late or back, the game that was open is opened again from what it saved.
+With the arcade switched off, or never opened, none of its classes is loaded.
 
 `onStart` starts the GPS and `onStop` stops it, as a small window over Home, such as one of Android's own
 boxes, only pauses Broady and the speed is still seen. `onResume` starts the media watch, and pressing HOME while
-Broady is already in front goes back to the Home screen.
+Broady is already in front closes any open dialog (`Dialogs`) and goes back to the Home screen.
 
 `onResume` also reads, off the UI thread, the three grants Home needs: being the home screen,
 location, and notification access. `FirstRunCard` comes up over the whole window, which it dims once and
@@ -206,7 +206,7 @@ files is read (see [Custom cards](#custom-cards)).
 
 All are read by `ui/Look.java`: the user's files in use once when the activity starts, on its background
 thread, and again, also off the main thread, when the day or night theme changes or shared storage comes
-late; the theme is made from them once, and only the active layout, once for each window size, so nothing is
+late or back; the theme is made from them once, and only the active layout, once for each window size, so nothing is
 read while the interface is idle.
 
 Every file of the user's has a size limit, and `ui/TextFile.java` reads no more of one than that: 16 KB for a layout and
@@ -261,9 +261,9 @@ in it, if there is one, becomes `key`, so the key is written once and never goes
 which are read from there and never downloaded. `attribution` is drawn small in a top corner of the
 map, as most providers require. A file with no `url`, a `url` without the three places, an address
 that is not https or a path that leaves the folder, or a `{key}` with no `key` is not read: the log
-says so, and the map stays plain. Like the other files, `tiles.json` is read once at start and again
-when the day or night theme changes or shared storage comes late, and not at all in recovery mode. The map
-asks for tiles at zoom 16 and draws them 256 units wide. Most providers serve them at 256 px; larger ones work too.
+says so, and the map stays plain. `tiles.json` is read when the [other files](#the-theme-and-layout-files)
+are, and not at all in recovery mode. The map asks for tiles at zoom 16 and draws them 256 units wide.
+Most providers serve them at 256 px; larger ones work too.
 
 The tiles are drawn muted in the theme's colours: `MapRules.muted` makes a colour matrix that draws
 a tile's light parts in `map` and its dark parts in `map-ink`, by their brightness, so in the night
@@ -524,8 +524,8 @@ break and needs no device:
   panels, the card minimums, the variants and the checks on load; the curated layouts, Solid, Dock and Column,
   at 1280x720, 1280x672 and 1024x600, with none of them overlapping at any size; that Solid and Dock use their
   variant only where the layout itself no longer fits, and leave the car on the map in sight at 1024x600; the
-  built-in fallback on every screen from 1024x600 to 2560x1600; and which saved picks are a file in the
-  `layouts` folder.
+  built-in fallback on every screen from 1024x600 to 2560x1600; which saved picks are a file in the
+  `layouts` folder; and that only a tap on the curated layout picked and in use changes nothing.
 - `Advanced` - where the Advanced switch starts: off, but on after an update for a unit that already has a
   card folder or an approved card.
 - `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
@@ -558,7 +558,8 @@ break and needs no device:
   window, and any touch under an open dialog, while a touch that began before is taken to its end.
 - `StorageWait` - that with shared storage mounted the user's files are read at once, after one look; that Home waits for
   a late mount and is built once; that after the limit it is built without them and they are read once more when the mount
-  comes, or when storage that went later is back; and that with no mount, or once the activity is gone, nothing more is read and the looking ends with it.
+  comes, or when storage that went later is back; and that with no mount, or once the activity is gone, nothing more is
+  read and the looking ends with it.
 - `CardFile`, `CardCheck`, `CardFingerprint`, `CardStore`, `CardRequests`, `CardPermissions`, `BridgeRules`,
   `PageWatch`, `Recovery` - the custom-card rules: what a `card.json` reads and refuses, which line a broken
   script or page breaks on, how an approval is tied to the files, that a broken edit keeps the last working

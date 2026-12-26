@@ -218,7 +218,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /**
      * Load the start files off this thread, then build Home. Not before the unlock: until then none can be read. When
-     * shared storage came too late for that Home, what was read without it is forgotten, and they are loaded again.
+     * shared storage came too late for that Home, or is back after it went, what was read is forgotten, and they are
+     * loaded again.
      */
     private void start() {
         final Context app = getApplicationContext();
@@ -272,7 +273,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         applyLocale();
         Ui.loadDisplay(this);
         // The theme and the Home layout come from files the user may have replaced, read again only when the day or
-        // night theme changes or shared storage comes late: nothing looks at a file while a screen is drawn.
+        // night theme changes or shared storage comes late or back: nothing looks at a file while a screen is drawn.
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
         build(screen, cards);

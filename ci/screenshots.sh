@@ -32,9 +32,8 @@
 #
 # files: the look files and the custom cards. A layout.json put in Broady's own folder must change Home, and stay there
 # through a theme switch while shared storage is gone, and come back with that storage when custom files are switched off
-# and on without it; a layout in the
-# layouts folder there must be offered in Settings, go on Home as it is tapped and be saved as the pick,
-# and give way to Column once its file is gone; a
+# and on without it; a layout in the layouts folder there must be offered in Settings, go on Home as it is tapped and be
+# saved as the pick, and give way to Column once its file is gone; a
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the
 # built-in fallback layout, Column, and Home must still open; and a damaged setting that
 # makes the shortcuts card throw as it is attached must leave that card out, and Home must
@@ -44,12 +43,13 @@
 # must leave Home up, Broady must keep no copy of a card over the limit or removed, Home must come
 # back with its card and read no card file on the main thread
 # when the unit's language changes while Broady is hidden, a card's file is saved, also after a second activity
-# took over, with which an updated app must be read too, or Home was dropped behind Settings, a language change must close an open list, a card whose script loops forever, once its page has loaded or from
+# took over, with which an updated app must be read too, or Home was dropped behind Settings, a language change must
+# close an open list, a card whose script loops forever, once its page has loaded or from
 # the start, must be taken off with Home still usable, "Not now" must leave a note that
-# asks again on a tap, and so must the Home key on either prompt, which allows nothing, "Not now" on the system command warning must still approve the rest
-# of a card, a card's web view must live only while the card is on screen, three kills while a
-# card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and recovery
-# mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
+# asks again on a tap, and so must the Home key on either prompt, which allows nothing, "Not now" on the system
+# command warning must still approve the rest of a card, a card's web view must live only while the card is on screen,
+# three kills while a card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and
+# recovery mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
 # that ends it in Settings while Advanced is off. With Advanced off, an
 # approved card must not load, and an update from a Broady without that switch must start with it on
 # for a unit that has a card, with the card still approved.
