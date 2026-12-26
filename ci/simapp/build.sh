@@ -5,7 +5,7 @@
 # No resources, so aapt2 link only, then javac and d8 as build.sh does.
 # It is signed with a throwaway development key made fresh in build/ on
 # every build, never a release key, and the APK is installed only on the
-# CI emulators (both scripts uninstall an earlier copy first).
+# CI emulators (each script uninstalls an earlier copy first).
 # The package is net.osmand on purpose: Broady's navigation listener
 # picks up that package, so the drive with music and navigation really
 # exercises the navigation path. The simulator itself is one media

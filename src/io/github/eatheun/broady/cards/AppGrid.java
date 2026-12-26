@@ -26,7 +26,8 @@ import io.github.eatheun.broady.ui.Ui;
 
 /**
  * A 6x2 app grid per page; swipe left or right, or go past the end of a row with a key, to change page. A page's cells
- * are built when it comes into view, and go again once it is more than one page away or the grid is hidden.
+ * are built when it comes into view, and go again once it is more than one page away or, but for the first page's, once
+ * the grid is hidden.
  */
 public final class AppGrid extends FrameLayout {
     public interface Host {
@@ -192,6 +193,7 @@ public final class AppGrid extends FrameLayout {
     private View cell(final Apps.App a) {
         Context c = getContext();
         FrameLayout f = new FrameLayout(c) {
+            /** Where the cell is drawn: Android's search for the next focus does not count the strip's translation. */
             @Override public void getFocusedRect(Rect r) {
                 super.getFocusedRect(r);
                 r.offset(Math.round(strip.getTranslationX()), 0);

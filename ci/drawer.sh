@@ -1,10 +1,10 @@
 #!/bin/bash
 # Performance and safety checks for All Apps, the app drawer, on an Android 10 (API 29)
-# emulator at 1280x720, 160 dpi. Shell and adb only, a minute or two once the emulator is up.
+# emulator at 1280x720, 160 dpi. Shell, adb and ci/simapp, about five minutes once the emulator is up.
 #
 # Use: bash ci/drawer.sh
-#   Builds the APK first when build/broady.apk is missing, installs it, clears its data, closes
-#   the first-run card, then checks, in order:
+#   Builds the APK first when build/broady.apk is missing, and ci/simapp's two when either is,
+#   installs Broady, clears its data, closes the first-run card, then checks, in order:
 #     open time       median of 5 first visits, each in a new process, and of 5 second visits:
 #                     from the tap's handling to the first frame, the screen's building
 #                     included, from the "All Apps drawn" line Broady logs. The tap waits until
@@ -17,8 +17,8 @@
 #                     ci/perf-budgets
 #     touch and keys  exact touches from ci/simapp's Touch: a slide that a finger or a long press stops
 #                     goes on to its page; a fling back stays; a touch Android takes over, a second
-#                     finger and a finger still down behind an app's menu turn no page; two fingers open
-#                     no two apps; with one page of apps a swipe opens nothing. Right and left at the end
+#                     finger and a finger still down behind an app's menu turn no page; two fingers on
+#                     two apps open one; with one page of apps a swipe opens nothing. Right and left at the end
 #                     of a row turn the page. An app list that changes under a finger waits for it. On
 #                     Home the second page's cells are gone. Down from the tabs and up from the mini player
 #                     reach the apps of the third page, which ci/simapp's entries.apk fills for this check
