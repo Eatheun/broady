@@ -67,8 +67,9 @@ def shell_btn(text):
 def cells(vs=None):
     """The grid's cells: Broady's clickable boxes with a name, at least 150 by 100, below the tabs."""
     return [v for v in vs or screen() if mine(v) and v["clickable"] == "true" and v["content-desc"]
-            and v["bounds"][1] > 250 * SCALE and v["bounds"][3] - v["bounds"][1] >= 90 * SCALE and v["class"].endswith("FrameLayout")]
+            and v["bounds"][1] > TOP * SCALE and v["bounds"][3] - v["bounds"][1] >= 90 * SCALE and v["class"].endswith("FrameLayout")]
 SCALE = 1.0
+TOP = 250
 def focus():
     m = re.search(r"mCurrentFocus=(.*)", sh("dumpsys window")); return m.group(1) if m else ""
 

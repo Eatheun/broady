@@ -1,1 +1,26 @@
-[{"name": "apps-starts", "kind": "apps", "args": "starts 0", "run": "bash ci/sweep/run.sh \"starts 0\"", "over": "apps", "mins": 45}]
+[
+ {
+  "name": "cpu-scroll3",
+  "kind": "ab",
+  "args": "",
+  "run": "bash trial/sweep/scroll.sh v",
+  "over": "cpu",
+  "mins": 60
+ },
+ {
+  "name": "paging-search",
+  "kind": "paging",
+  "args": "",
+  "run": "python3 -u ci/sweep/part_search.py",
+  "over": "paging",
+  "mins": 50
+ },
+ {
+  "name": "apps-swipes",
+  "kind": "apps",
+  "args": "swipes 160",
+  "run": "bash ci/sweep/run.sh \"swipes 160\"",
+  "over": "apps",
+  "mins": 55
+ }
+]

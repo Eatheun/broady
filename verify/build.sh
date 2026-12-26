@@ -18,7 +18,11 @@ case $1 in
     paging) rtl; python3 ci/sweep/patch.py "$PWD"; bash build.sh
         python3 ci/sweep/make.py sweep-apps ;;
     apps) mkdir -p before; git archive $BEFORE | tar x -C before; bash ci/sweep/builds.sh "$2 $3" ;;
-    ab) sim; mkdir -p v; bash build.sh; cp build/broady.apk v/all.apk; before "$ROOT/v/base.apk"; cp v/all.apk build/broady.apk; ls -l v ;;
+    ab) sim; mkdir -p v; bash build.sh; cp build/broady.apk v/all.apk; before "$ROOT/v/base.apk"; 
+        # The same code without the one picture that Settings scrolls as.
+        T=$(mktemp -d); git archive HEAD | tar x -C "$T"; cp -R .keys "$T/"; sed -i 's/layer(LAYER_TYPE_HARDWARE);/layer(LAYER_TYPE_NONE);/' "$T/src/io/github/eatheun/broady/SettingsScreen.java"
+        grep -c 'layer(LAYER_TYPE_NONE)' "$T/src/io/github/eatheun/broady/SettingsScreen.java"; bash "$T/build.sh"; cp "$T/build/broady.apk" v/flat.apk
+        cp v/all.apk build/broady.apk; ls -l v ;;
     look) rtl; F=debug/io/github/eatheun/broady/ui/HomeSizeCheck.java
         sed -i '/static void watch(/a\        LookDump.start(home.getContext());' $F; grep -q LookDump $F
         BROADY_DEBUG=1 bash build.sh; sim ;;
