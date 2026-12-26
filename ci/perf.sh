@@ -283,10 +283,19 @@ ready_cold() {
     mark_log
 }
 
-# Before a hot start: Broady behind Settings.
+# Before a hot start: Broady behind Settings, and stopped. Android stops it only once Settings is idle, 10 s at most on a
+# busy emulator, and until then Home has nothing to draw as it comes back, so `am start -W` says TotalTime 0.
 ready_hot() {
+    local lines
     retry adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Settings"
     sleep 3
+    for _ in $(seq 1 30); do
+        lines=$(retry adb logcat -d -b events -s am_on_resume_called:I am_on_stop_called:I) ||
+            fail "could not read the log before a hot start"
+        case $(grep -F "$PKG.HomeActivity," <<<"$lines" | tail -1) in *am_on_stop_called*) return 0 ;; esac
+        sleep 1
+    done
+    fail "Android did not stop Broady within 30 s behind Settings"
 }
 
 # Start Broady, check that the launch was of the expected kind, and keep its time: to the first
