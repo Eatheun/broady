@@ -27,9 +27,8 @@ import io.github.eatheun.broady.ui.Ui;
  * {@code map} and {@code map-ink} colours ({@link MapRules#muted}), with the provider's attribution. Broady ships no
  * source: without one the map is a plain backdrop with the position, and nothing fetches tiles at all.
  *
- * <p>It draws again only when the picture changes: the first position, a turn of the marker, a tile that arrives, or,
- * with tiles, a move of at least a whole pixel. A parked car draws no map frames. A Google Maps route cannot be drawn
- * here; the turn panel shows its instructions.
+ * <p>It draws again only when the picture changes (docs/ARCHITECTURE.md says when), so a parked car draws no map frames.
+ * A Google Maps route cannot be drawn here; the turn panel shows its instructions.
  */
 public final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
     private static final int ZOOM = 16, TILE = 256;

@@ -67,10 +67,11 @@
 # shortcuts saved, at both text sizes: it must show the first four and not the fifth, the favourites must
 # be the same four in the same order, and what is saved must not change. Then Home under each curated
 # layout, and under Solid and Dock at 1024x600 too, while ci/simapp navigates and plays music, so the size
-# lint judges the turn panels and the like button too. The turn and the trip must be 32 units or more and not cut, and a new
-# distance or second must not lay Home out again; behind Settings or another app no text on Home may change; and a turn
-# with no distance, with one in words, and in Arabic and Chinese must show whole, in Dock at 1024x600 with the distance
-# in Chinese too.
+# lint judges the turn panels and the like button too. The turn and the trip must be 32 units or more and not cut, and a
+# new distance or second must not lay Home out again. Behind Settings or another app no text on Home may change, and Home
+# must come up again with the turn and the track. In Solid and Dock a turn with no distance or with one in words must show
+# whole, and one in Arabic and Chinese must have no line cut through; in Dock at 1024x600 one in Chinese, with its
+# distance, must show whole.
 #
 # device: first, Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
@@ -94,7 +95,8 @@
 # that starts must take the card from a paused one, skipping a track must look like playing, a blank title must
 # count as none on Home and in All Apps, the player must come back once notification access does, a download, a
 # "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
-# the same, the same turn posted again must change nothing, an arrow on a solid background must keep its colours, and a trip text split by hyphens must lose whole parts.
+# the same, the same turn posted again must change nothing, an arrow on a solid background must keep its colours, and a
+# trip text split by hyphens must lose whole parts.
 #
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated

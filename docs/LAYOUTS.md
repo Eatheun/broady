@@ -151,7 +151,7 @@ A panel is a plain area in the theme's `window` colour, between the backdrop and
 | Card | Shows | Least room, in units | In a larger area |
 |---|---|---|---|
 | `turn` | The next turn. Under 118 high the instruction is smaller. | 264x100 | Fills it |
-| `speed` | The speed and the destination. Under 282 wide a speed of three digits is smaller. | 264x140 | Fills it |
+| `speed` | The speed and the destination. Under 282 wide a speed of three digits is under 32 units. | 264x140 | Fills it |
 | `drive` | Speed, map, next turn and trip in one. Under 214 high the instruction is smaller. | 518x200 | Fills it |
 | `media` | What is playing, with its buttons. Under 400x260 it leaves out the cover and the times. | 330x220 | Fills it |
 | `shortcuts` | Four apps of your choice | 264x248 | Fills it |
@@ -310,4 +310,5 @@ to fit the screen, under a shell across the top:
 card too. `screens` may be left out; each entry gives a `width` and a `height`, in pixels of the area Broady is drawn in,
 and its own `cards`, and the first whose size matches is used instead of `default`. An unknown name, a missing number,
 a `w` or `h` of zero or less, or a card that is not wholly on the stage or is there twice refuses the file. The log then
-says, for example, `puts media outside the 1280x720 stage` or `has media twice`. For a new layout, use format 2.
+says, for example, `puts media outside the 1280x720 stage` or `has media twice`. A card smaller than its least room does
+not refuse the file; `turn`, `speed` and `drive` are then drawn at that room and cut. For a new layout, use format 2.

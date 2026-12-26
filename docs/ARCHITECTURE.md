@@ -171,17 +171,18 @@ first translation. `build.sh` writes the list of languages into `build/gen` as `
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
-and the speed are 32 or more in every curated layout; Android's own
-dialogs, such as the app menus All Apps opens, keep the system's sizes. The one smaller text Broady draws is
+and the speed are 32 or more in every curated layout; Android's own dialogs, such as the app menus All Apps opens, keep
+the system's sizes. The one smaller text Broady draws is
 the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
 rather than text to read while driving. The sizes hold on screen on a format 2
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
-and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what
-fits its box. Both return at once when the text already shows as it was asked for, and measure without touching the view, so news that changes one text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be
-seen, and once when it comes up; only the Shortcuts card and the shell's favourites take a change of their apps at once, seen or not.
+and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box. `Ui.textIn` returns
+at once when the text already shows as it was asked for, and measures without touching the view, so news that changes one
+text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be seen, and once
+when it comes up; only the Shortcuts card and the shell's favourites take a change of their apps at once, seen or not.
 
 ### The theme and layout files
 
@@ -362,7 +363,8 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   Geocoder). With a tile source on the internet, the map may ask it for the tiles around the saved
   position.
 - `LiveMap` draws the map at the position, and draws again only when its picture changes: the first
-  position, a turn of the marker, a tile that arrives, or, with tiles, a move of at least a whole
+  position, a turn of the marker, a tile that arrives, a turn instruction that comes or goes on the
+  drive card, which moves the car clear of it (`TurnBox.car`), or, with tiles, a move of at least a whole
   pixel (`MapRules.moved`). Without tiles a move changes nothing on screen, so it draws nothing. A
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
@@ -484,7 +486,8 @@ break and needs no device:
 - `NotifText` - picking the distance out of a navigation notification, when two texts are the same, which
   notices are a turn, when a text has something to read, and that
   a trip text too long for its box loses its other parts before its arrival time.
-- `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
+- `Nav` - when a reposted turn instruction counts as unchanged, when the cards are told to redraw, and which icons
+  are a full picture, which is not tinted.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
   states show as playing.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
@@ -545,7 +548,8 @@ break and needs no device:
   arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that a
   distance, an instruction and a trip in a script with tall letters have the height for their line; that the car
   on the drive card's map is clear of the turn and the trip; that the large text size (`TextFit`) is held back
-  only as far as needed, and found in a few measurements; and that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
+  only as far as needed, and found in a few measurements; and that what the Location row in Settings says it is for
+  fits one line at that size on a 1024-unit wide screen.
 - `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size, and
   that only the number changes as the speed gains a digit: the ring and the unit stay as they are, and the filled part
   never steps back while the speed rises.

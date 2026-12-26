@@ -7,7 +7,10 @@ package io.github.eatheun.broady.core;
  * saves the fix.
  */
 public final class MapRules {
-    /** The car position in the box (a fraction of width/height, from the start edge): slightly low and away from the instruction box. */
+    /**
+     * The car's usual position in the box (a fraction of width/height, from the start edge): slightly low. While the
+     * drive card shows a turn, {@code TurnBox.car} gives its place there.
+     */
     public static final float CAR_X = 0.62f, CAR_Y = 0.56f;
     /** The radius of the car marker with its white edge, in units. */
     public static final float CAR_RADIUS = 14;
