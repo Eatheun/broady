@@ -222,6 +222,12 @@ off Home and the rest of the dash stays. The unit's WebView version is unknown, 
 7, the oldest Android Broady runs on, are called unguarded, and the version is logged at first creation. DOM
 storage, the database, and file and content access are off.
 
+A custom card is by far the heaviest thing on Home. On CI's Android 10 emulator the clock example adds about 45 MB to
+Broady's own process: 33 MB of it is the engine's code, which Android can drop when it needs the memory, and 11 MB is
+memory of its own. Both stay until Broady's process ends, also while Broady is hidden, because an engine that has started
+cannot be unloaded. The page runs in a process of its own from Android 8 on, which takes about 130 MB more, some of it
+shared with other apps, and ends when the card leaves the screen. A layout without a custom card pays none of this.
+
 Until the page is drawn, the card has the theme's card colour, and so does a page that sets no background of its own;
 text it gives no colour has the theme's text colour. A card that sets one of the two should set the other as well, or its
 text may not be readable in the other theme. A page's own dialogs, `alert`, `confirm` and `prompt`, are not shown: they
