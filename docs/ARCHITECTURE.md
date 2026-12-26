@@ -511,7 +511,7 @@ break and needs no device:
   a trip text too long for its box loses its other parts before its arrival time.
 - `Nav` - when a reposted turn instruction counts as unchanged, when the cards are told to redraw, and which icons
   are a full picture, which is not tinted.
-- `MediaProgress` - the playback position from the last reported position, speed and state, and which
+- `MediaProgress` - the playback position from the last reported position, speed and state, which
   states show as playing, and that a time of an hour or more is written with its hours.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
 - `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.

@@ -2,8 +2,8 @@ package io.github.eatheun.broady.ui;
 
 /**
  * The car-size defaults (F13): the smallest touch target and the smallest text Broady draws, in design units.
- * One unit is {@code scale} pixels: the display's density, so one density-independent pixel, unless that would
- * leave the screen less than 1024x600 units, when the unit is smaller ({@link LayoutFile#scale}).
+ * One unit is {@code scale} pixels: the display's density, so one density-independent pixel, but on a very small or a
+ * very large screen, as {@link LayoutFile#scale} says.
  *
  * <p>A size is judged at the pixels Broady draws it with, not by dividing the pixels back into units: a length of
  * {@code u} units is laid out as {@code Math.round(u * scale)} pixels ({@code Env.px}) and a text size of {@code u}

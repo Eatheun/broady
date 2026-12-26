@@ -27,10 +27,11 @@
 # Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
 # leave what its first tap opened, and nothing else, one on a layout must pick that one, and one on Allow must answer the
 # card's prompt and not reach the card under it, or the system command warning it brings up. The Home key must close the Manage list, an app's menu, the
-# language list, the shortcut picker and the volume dialog. A double tap on Volume must leave its dialog open, and the
-# dialog must show the level the unit took, as the bar does. A night switch must close an open list and keep the page
-# and the tab of All Apps. Settings must come back from a page scrolled as it was, a tap on the choice already made must
-# keep every view, and Home must follow another density in a window of the same size at once.
+# language list, the shortcut picker and the volume dialog. A double tap on Volume must leave its dialog open, a later
+# tap beside it must close it, and the dialog must show the level the unit took, as the bar does. A night switch must
+# close an open list and keep the page and the tab of All Apps. Settings must come back from a page scrolled as it was, a
+# tap on the choice already made must keep every view, and Home must follow another density in a window of the same size
+# at once.
 #
 # files: the look files and the custom cards. A layout.json put in Broady's own folder must change Home, and stay there
 # through a theme switch while shared storage is gone, and come back with that storage when custom files are switched off
@@ -109,7 +110,8 @@
 # count as none on Home and in All Apps, the player must come back once notification access does, a download, a
 # "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
 # the same, the same turn posted again must change nothing, an arrow on a solid background must keep its colours, and a
-# trip text split by hyphens must lose whole parts. With no player open, play, next and previous must each open one.
+# trip text split by hyphens must lose whole parts. The mini player must hold no line (ci/check_look.py). With no player
+# open, play, next and previous must each open one.
 #
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated
