@@ -3,7 +3,6 @@ package io.github.eatheun.broady.cards;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -36,9 +35,6 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
         artist = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 102, 52, TEXT_W, 32);
         float cw = Controls.width(76, 38, 50);
         controls = Ui.add(this, new Controls(c, 76, 38, 50), 719 - cw / 2f, 7, cw, 76);
-        View sep = new View(c);
-        sep.setBackgroundColor(Ui.LINE);
-        Ui.add(this, sep, 930, 20, 1.5f, 50);
         setOnClickListener(v -> {
             Media m = Media.get(c);
             Apps.App a = m.has() ? Apps.get(c).find(m.pkg()) : null;

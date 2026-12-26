@@ -70,6 +70,8 @@ public final class SliderCard extends FrameLayout {
 
             @Override public void onRelease() {
                 src.release();
+                // The unit keeps whole levels, and no black screen, so it may not be at the level the finger left.
+                pull();
             }
 
             @Override public float stepSize() {

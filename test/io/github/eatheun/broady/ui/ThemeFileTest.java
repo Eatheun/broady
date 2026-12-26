@@ -273,7 +273,8 @@ public class ThemeFileTest {
     /**
      * The theme.css shipped in the app is the built-in look, so it must read. It is flat and solid: every surface is one
      * opaque colour, by day and by night and with high contrast, so nothing under a card is drawn through it. And what
-     * is written on the accent and in the first two text colours can be read, at 4.5 to 1 or more.
+     * is written on the accent and in the three text colours can be read, at 4.5 to 1 or more, and the icons and dots of
+     * what is off can be seen on the bar and the cards, at 3 to 1.
      */
     @Test public void theShippedThemeIsFlatSolidAndReadable() throws IOException {
         ThemeFile t = ThemeFile.parse(shipped());
@@ -287,6 +288,13 @@ public class ThemeFileTest {
                 if ("fill".equals(s)) continue;
                 assertTrue("text on " + s + " in look " + look, contrast(c.get("text"), c.get(s + "-top")) >= 4.5);
                 assertTrue("text-2 on " + s + " in look " + look, contrast(c.get("text-2"), c.get(s + "-top")) >= 4.5);
+                assertTrue("text-3 on " + s + " in look " + look, contrast(c.get("text-3"), c.get(s + "-top")) >= 4.5);
+            }
+            for (String s : new String[] {"window", "chip"}) {
+                assertTrue("text-3 on " + s + " in look " + look, contrast(c.get("text-3"), c.get(s)) >= 4.5);
+            }
+            for (String s : new String[] {"window", "side-top", "card-top"}) {
+                assertTrue("off on " + s + " in look " + look, contrast(c.get("off"), c.get(s)) >= 3);
             }
             assertEquals(0xFF, c.get("window") >>> 24);
             assertEquals(0xFF, c.get("map") >>> 24);

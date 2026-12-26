@@ -26,7 +26,8 @@
 # Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
 # leave what its first tap opened, and nothing else, one on a layout must pick that one, and one on Allow must answer the
 # card's prompt on top and not the one under it. The Home key must close the Manage list, an app's menu, the
-# language list, the shortcut picker and the volume dialog. A night switch must close an open list and keep the page
+# language list, the shortcut picker and the volume dialog. A double tap on Volume must leave its dialog open, and the
+# dialog must show the level the unit took, as the bar does. A night switch must close an open list and keep the page
 # and the tab of All Apps. Settings must come back from a page scrolled as it was, a tap on the choice already made must
 # keep every view, and Home must follow another density in a window of the same size at once.
 #
@@ -62,7 +63,9 @@
 # 1024x600 with the navigation bar hidden and at 1280x720 with it, a 1280x672 window, by day and at
 # 1280x720 by night too, with All Apps; Solid and Dock also by night at 1024x600: Home must log the
 # layout it used and its variant, and no two controls may partly overlap or leave the screen
-# (ci/check_overlap.py). At 1024x600 the Layout page must offer all three, by day and by night. Then the
+# (ci/check_overlap.py). The play button must stand clear of the edge of its card, the player's icon must be level with
+# its name, and no level may run into the text beside it (ci/check_look.py), with both levels at 100% in large text too.
+# At 2160x1440 Home must be at 1600x1067 units. At 1024x600 the Layout page must offer all three, by day and by night. Then the
 # shortcuts card there, in Solid and in a layout of one's own that has favourites too, with five
 # shortcuts saved, at both text sizes: it must show the first four and not the fifth, the favourites must
 # be the same four in the same order, and what is saved must not change. Then Home under each curated
@@ -96,11 +99,11 @@
 # count as none on Home and in All Apps, the player must come back once notification access does, a download, a
 # "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
 # the same, the same turn posted again must change nothing, an arrow on a solid background must keep its colours, and a
-# trip text split by hyphens must lose whole parts.
+# trip text split by hyphens must lose whole parts. With no player open, play, next and previous must each open one.
 #
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated
-# layout must put it on Home, the card must offer all three at 1024x600 too, Done must bring up Home, and a
+# layout must put it on Home, Done must end level with the layout tiles, the card must offer all three at 1024x600 too, Done must bring up Home, and a
 # grant taken back must bring the card back. Advanced must start off. The run logs the taps it took in
 # Broady and in Android's own screens. After that the emulator boots again with location
 # off, and Home, which Broady now is, must show the position saved before the boot.

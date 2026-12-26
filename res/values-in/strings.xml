@@ -78,7 +78,7 @@
     <string name="media_nothing_playing">Tidak memutar</string>
     <string name="media_no_music">Belum ada lagu</string>
     <string name="media_tap_to_open">Tekan putar</string>
-    <string name="media_now_playing">Now Playing</string>
+    <string name="media_now_playing">Sedang diputar</string>
     <string name="media_paused">Dijeda</string>
     <string name="media_playing">Memutar</string>
 

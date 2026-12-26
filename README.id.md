@@ -148,8 +148,8 @@ langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan d
 
 Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Posisi
 ditulis dalam unit, masing-masing satu piksel independen-kerapatan kecuali layar jadi lebih kecil dari
-1024x600 unit. Tata letak Home memenuhi layar pada sebuah grid; Semua Aplikasi dan Pengaturan ditulis
-untuk 1280x720 unit dan diskalakan oleh `Env.px()` agar muat.
+1024x600 unit, atau lebih besar dari 1600x900 di kedua arah. Tata letak Home memenuhi layar pada sebuah
+grid; Semua Aplikasi dan Pengaturan ditulis untuk 1280x720 unit dan diskalakan oleh `Env.px()` agar muat.
 
 | Unit | Status |
 |---|---|

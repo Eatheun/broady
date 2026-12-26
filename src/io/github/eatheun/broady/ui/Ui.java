@@ -541,9 +541,4 @@ public final class Ui {
         });
         v.setClipToOutline(true);
     }
-
-    public static String mmss(long ms) {
-        long s = Math.max(0, ms / 1000);
-        return (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
-    }
 }

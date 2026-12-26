@@ -72,7 +72,8 @@ The smallest file that loads is a shell and nothing else. This one adds a single
 
 1. **A grid that fills the screen.** Outside the shell, the screen is 12 columns by 6 rows, with a 16-unit margin around
    it and 16 units between cells. The cells stretch to fill the screen; text and touch targets keep their size. A unit
-   is a pixel on a 1280x720 screen at 160 dpi, and no screen counts as less than 1024x600 units.
+   is a pixel on a 1280x720 screen at 160 dpi. No screen counts as less than 1024x600 units, and none as more than
+   1600x900 in both directions: a larger one shows everything larger, so 1920x1080 at 160 dpi is 1600x900 units.
 2. **One shell, on one edge.** Every layout has it, and it holds at least `home`, `apps` and `settings`, because it is
    the only way between the screens.
 3. **A backdrop.** `map` or `plain` under everything, with solid `panels` over parts of the grid if you like.
@@ -105,7 +106,7 @@ Any other field, such as `description`, is a note for people and is ignored.
 | Field | Required | Value |
 |---|---|---|
 | `edge` | yes | `top` (96 units deep), `bottom` (104 deep) or `start` (104 wide), the driver's side. |
-| `items` | yes | What is in it, in order from the start or the top. |
+| `items` | yes | What is in it, in order. The buttons go from the start or the top. The clock, weather, levels and status that come after the last button go to the other end, with up to 16 units before each. |
 
 With `start`, Menu position on the Layout page in Settings puts the shell on the left or the right, and the whole grid is
 mirrored with it, so the shell stays beside the same cards.

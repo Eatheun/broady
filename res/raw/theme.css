@@ -23,7 +23,7 @@ day {
   /* Text, from the strongest to the faintest. */
   text: #14161A;
   text-2: #4A5160;
-  text-3: #6B7280;
+  text-3: #5F6673;
   /* The accent as lines, dots and icons; then as a fill, and what is written on it. */
   accent: #1A6DEB;
   accent-light: #1A6DEB;
@@ -32,7 +32,7 @@ day {
   on-accent: #FFFFFF;
   /* Lines, bars, edges and the press effect. */
   track: #CDD2DA;
-  off: #A3A9B5;
+  off: #838996;
   line: #E1E4E9;
   stroke: #D3D6DB;
   ripple: #14161A26;
@@ -68,14 +68,14 @@ day {
 night {
   text: #F2F3F6;
   text-2: #B5BAC5;
-  text-3: #8C929E;
+  text-3: #9197A3;
   accent: #7C82FF;
   accent-light: #7C82FF;
   fill-top: #7C82FF;
   fill-bottom: #7C82FF;
   on-accent: #0D0F13;
   track: #3A404C;
-  off: #565D6A;
+  off: #626977;
   line: #2A2F38;
   stroke: #2A2F38;
   ripple: #F2F3F633;

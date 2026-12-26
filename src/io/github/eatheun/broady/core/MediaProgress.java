@@ -53,4 +53,14 @@ public final class MediaProgress {
         if (durationMs > 0 && pos > durationMs) pos = durationMs;
         return pos;
     }
+
+    /** A position or a length as a player writes it: 4:05, and from one hour 1:04:05. */
+    public static String time(long ms) {
+        long s = Math.max(0, ms / 1000), m = s / 60, h = m / 60;
+        return (h > 0 ? h + ":" + two(m % 60) : "" + m) + ":" + two(s % 60);
+    }
+
+    private static String two(long n) {
+        return n < 10 ? "0" + n : "" + n;
+    }
 }

@@ -137,8 +137,8 @@ copy-one-file, translate-it, add-one-link step described in
 
 Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. Positions are written
 in units, one density-independent pixel each unless the screen would then be smaller than 1024x600
-units. Home's layout fills the screen on a grid; All Apps and Settings are written for 1280x720 units
-and scaled by `Env.px()` to fit.
+units, or larger than 1600x900 in both directions. Home's layout fills the screen on a grid; All Apps
+and Settings are written for 1280x720 units and scaled by `Env.px()` to fit.
 
 | Unit | Status |
 |---|---|

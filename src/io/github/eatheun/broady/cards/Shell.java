@@ -29,8 +29,9 @@ import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.Units;
 
 /**
- * The shell: the one bar, on every screen, along the edge the layout names, with the items it lists in order from
- * the start of that edge. Each item takes the length {@link LayoutFile#length} gives it, the same length the layout
+ * The shell: the one bar, on every screen, along the edge the layout names, with the items it lists in order: the
+ * buttons from the start of that edge, and the clock, weather, levels and status that follow them at its end
+ * ({@link LayoutFile#places}). Each item takes the length {@link LayoutFile#length} gives it, the same length the layout
  * check counted, so the items never run past the shell. Buttons take the whole depth of the shell as their target.
  *
  * <p>The items are the menu (home, maps, music, apps, arcade, settings), the clock, the weather, the volume and brightness
@@ -77,6 +78,9 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     /** One current-screen mark, moved between the menu buttons by select() and kept behind the icon. */
     private View mark;
     private float menuW, menuH;
+    /** Room for "100%" at 24 units, and what a level's text gets here: less than its slot, so it runs into nothing. */
+    private static final float LEVEL_W = 64;
+    private final float levelW;
     private final List<Integer> menuDoes = new ArrayList<Integer>();
     private int current = HOME;
     /** The texts are filled in only while the shell can be seen, and once when it comes up. */
@@ -108,13 +112,15 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         addView(line, wide ? new LayoutParams(all, px, top ? Gravity.BOTTOM : Gravity.TOP)
                 : new LayoutParams(px, all, right ? Gravity.LEFT : Gravity.RIGHT));
 
-        float at = LayoutFile.SHELL_PAD;
-        for (String item : items) {
+        float[] places = LayoutFile.places(items, wide, wide ? w : h);
+        levelW = wide ? Math.max(LEVEL_W, LayoutFile.SLOT - LayoutFile.GAP + places[items.size()]) : depth - LayoutFile.GAP;
+        for (int k = 0; k < items.size(); k++) {
+            String item = items.get(k);
+            float at = places[k];
             int n = LayoutFile.favourites(item);
             for (int i = 0; i < n; i++) favourites.add(slot(at + i * LayoutFile.SLOT, LayoutFile.SLOT));
             float len = LayoutFile.length(item, wide);
             if (n == 0) item(item, slot(at, len), len);
-            at += len;
         }
         if (!menuBox.isEmpty()) {
             mark = new View(c);
@@ -175,7 +181,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             if (!volume) bri = Units.get(c).brightness((Activity) c);
             Ui.add(box, Ui.icon(c, volume ? R.drawable.ic_volume : R.drawable.ic_brightness, Ui.TEXT2), (w - 26) / 2,
                     mid - 26, 26, 26);
-            TextView value = Ui.add(box, Ui.text(c, 24, Ui.medium, Ui.TEXT), 0, mid + 4, w, 32);
+            TextView value = Ui.add(box, Ui.text(c, 24, Ui.medium, Ui.TEXT), (w - levelW) / 2, mid + 4, levelW, 32);
             value.setGravity(Gravity.CENTER_HORIZONTAL);
             if (volume) volValue = value;
             else briValue = value;
@@ -244,8 +250,8 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
 
     private void showLevels() {
         if (!visible) return;
-        if (volValue != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, LayoutFile.SLOT);
-        if (briValue != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, LayoutFile.SLOT);
+        if (volValue != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, levelW);
+        if (briValue != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, levelW);
     }
 
     /** Show the Shortcuts card's apps in its order ({@link ShortcutSlots#favourites}), then blank room. */
@@ -266,7 +272,8 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private void refresh() {
         if (!visible) return;
         Date now = new Date();
-        if (time != null) time.setText(Clock.time(c, now));
+        if (time != null) Ui.textIn(time, Clock.time(c, now), wide ? 34 : 32,
+                wide ? LayoutFile.CLOCK_WIDE : depth - LayoutFile.GAP);
         if (date != null) Ui.textIn(date, Clock.shortDate(c, now), 24, LayoutFile.length("clock", true));
         if (wifi != null) Menu.links(c, wifi, bt);
         showWeather();
