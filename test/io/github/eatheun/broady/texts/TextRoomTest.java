@@ -484,7 +484,7 @@ public class TextRoomTest {
     }
 
     @Test public void aLetterWithoutAWidthFails() {
-        for (String text : new String[] {"நிறுத்து", "a\u0301", "\uac00", "ab\u200bc", "→"}) {
+        for (String text : new String[] {"\u0be7", "கெ\u0bbe", "a\u0301", "\uac00", "ab\u200bc", "→"}) {
             boolean failed = false;
             try {
                 Letters.width(text, REGULAR, 24);
@@ -493,6 +493,13 @@ public class TextRoomTest {
             }
             if (!failed) fail(text + " has a width");
         }
+    }
+
+    @Test public void aTamilTextIsAsWideAsItsSyllables() {
+        assertEquals(1690 / 2048f, Letters.width("க", REGULAR, 1), 0);
+        assertEquals("two letters drawn as one, not as two", 3791 / 2048f, Letters.width("க்ஷ", REGULAR, 1), 0);
+        assertEquals("as Android draws the whole text", 15926, Letters.width("கேம் முடிந்தது!", MEDIUM, 2048), 5);
+        assertTrue("its line is higher", Letters.line("அமை") > Letters.line("Einstellungen"));
     }
 
     @Test public void aHanLetterIsOneEmAndMayEndALine() {

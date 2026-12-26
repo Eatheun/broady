@@ -591,9 +591,9 @@ break and needs no device:
   smaller room or a larger text fails this test. It reads the source and draws nothing, so a layout that is only
   written in another way can fail it too: look at the test beside the layout then, and correct the words it searches
   for. The widths are those of Android's own fonts (`Letters`): Roboto for Latin, Cyrillic and Vietnamese, in
-  `roboto.txt`, and one em for a Chinese or Japanese letter. A letter without a width fails the test; Tamil has none
-  yet. A new text must be checked there too, or named with the reason it cannot be: it is only read aloud, or is in a
-  dialog, a list or a message of Android's own.
+  `roboto.txt`, one em for a Chinese or Japanese letter, and Noto Sans Tamil UI for whole syllables of Tamil, in
+  `tamil.txt`. A letter or syllable without a width fails the test. A new text must be checked there too, or named with
+  the reason it cannot be: it is only read aloud, or is in a dialog, a list or a message of Android's own.
 - `SpeedPanelTextTest` - that the next turn and the trip are 32 units and whole in every curated layout, and the
   trip always has the arrival time; that the least cards a layout can ask for show the whole instruction
   (`TurnBox`); that a distance, an instruction and a trip in a script with tall letters have the height for their
