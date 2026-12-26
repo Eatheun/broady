@@ -244,8 +244,9 @@ printf '<!DOCTYPE html>\n<html><body><p>Loop from the start</p>\n<script>while (
 check_loop loopstart "Loop from the start (test card)" "$TMP/loopstart"
 
 # Three things a page does by mistake, in one card: its own dialogs, levels that are no numbers, and no background.
-# It says what it got as an error in the log. Beside it, two cards with a background and no text colour, whose text must
-# stay dark at night: a white one, from a file of its own, and a see-through image, which must have white under it.
+# It says what it got as an error in the log. Beside it, three cards with a background and no text colour, whose text must
+# stay dark at night: a white one, from a file of its own, a see-through image, which must have white under it, and a
+# white one that a script sets a second after the page has loaded.
 # The last card has a dark look and a background image that is not there, and keeps its page loading for 30 seconds with
 # small pictures of its own, one after the other: no white may show under it in that time.
 log "custom cards: a page's dialogs, wrong levels and missing colours"
@@ -273,6 +274,11 @@ put_look cards/paper/index.html '<!DOCTYPE html><html><head><link rel="styleshee
 put_look cards/paper/style.css 'body { background: #fff; }'
 put_look cards/glass/card.json '{"format": 1, "id": "glass", "title": "Glass (test card)"}'
 put_look cards/glass/index.html '<!DOCTYPE html><html><body style="background: linear-gradient(rgba(0,0,0,.05), rgba(0,0,0,.05))"><h1>Glass</h1></body></html>'
+put_look cards/late/card.json '{"format": 1, "id": "late", "title": "Late (test card)"}'
+put_look cards/late/index.html '<!DOCTYPE html><html><body><h1>Late</h1>
+<script>
+window.onload = function () { setTimeout(function () { document.body.style.background = "#fff"; }, 1000); };
+</script></body></html>'
 put_look cards/photo/card.json '{"format": 1, "id": "photo", "title": "Photo (test card)"}'
 put_look cards/photo/dot.svg '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
 put_look cards/photo/index.html '<!DOCTYPE html><html><body style="background: url(night.png); color: #fff"><h1>Photo</h1>
@@ -287,13 +293,15 @@ function hold() {
 hold();
 window.onload = function () { console.error("photo has loaded"); };
 </script></body></html>'
-put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:slip", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "custom:paper", "x": 370, "y": 106, "w": 330, "h": 220}, {"id": "custom:glass", "x": 720, "y": 106, "w": 330, "h": 220}, {"id": "custom:photo", "x": 370, "y": 370, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:slip", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "custom:paper", "x": 370, "y": 106, "w": 330, "h": 220}, {"id": "custom:glass", "x": 720, "y": 106, "w": 330, "h": 220}, {"id": "custom:photo", "x": 370, "y": 370, "w": 330, "h": 220}, {"id": "custom:late", "x": 720, "y": 370, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en theme=dark advanced=true
 mark_log
 open_app
 allow_card "Paper (test card)"
 sleep 2
 allow_card "Glass (test card)"
+sleep 2
+allow_card "Late (test card)"
 sleep 2
 allow_card "Slip (test card)"
 sleep 2
@@ -327,10 +335,12 @@ if not any(max(p) < 60 for p in card("paper", 415, 675, b"\xff\xff\xff")):
     sys.exit("the text on the paper card is not dark")
 if not any(max(p) < 60 for p in card("glass", 741, 1001, b"\xf2\xf2\xf2")):
     sys.exit("the text on the glass card is not dark")
+if not any(max(p) < 60 for p in card("late", 741, 1001, b"\xff\xff\xff", top=375)):
+    sys.exit("the text on the late card is not dark")
 if not any(min(p) > 200 for p in card("photo", 415, 675, want, loading, 375)):
     sys.exit("the text on the photo card is not light")
 PY
-adb shell rm -rf "$CARDS/slip" "$CARDS/paper" "$CARDS/glass" "$CARDS/photo" >/dev/null 2>&1 || true
+adb shell rm -rf "$CARDS/slip" "$CARDS/paper" "$CARDS/glass" "$CARDS/late" "$CARDS/photo" >/dev/null 2>&1 || true
 
 # Three cards at once, with the first-run card still to come: it must be alone on screen, and once it is closed each
 # card must have a note that names it, with nothing asked.

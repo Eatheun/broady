@@ -11,6 +11,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.WebChromeClient;
@@ -72,11 +73,29 @@ public final class CustomCard extends FrameLayout {
     /** How long Broady has to stay up after a page has loaded for the card to count as loaded. Short, because a unit that
      *  ends every app as the ignition goes off, without a restart, looks the same as a crash while the mark is there. */
     private static final long STEADY_MS = 10_000L;
-    /** The page's own answer to whether html or body has a background: an image, or a colour one can see. */
-    private static final String OWN_BACKGROUND = "function own(){"
-            + "return [document.documentElement,document.body].some(function(e){if(!e)return false;"
-            + "var c=getComputedStyle(e);"
-            + "return c.backgroundImage!='none'||!/^rgba\\(.*, 0\\)$/.test(c.backgroundColor)})}";
+    /**
+     * Run in a page about to be drawn, with the theme's text colour. On a page whose html and body have no background, an
+     * image or a colour one can see, text it gives no colour takes that one, as black is not readable on a dark card. The
+     * rule goes first, so any colour the card sets wins. Once the page has loaded this also says what goes under it: the
+     * web's white if it has a background of its own, which may be see-through, or else the theme's card. An image that is
+     * still on its way is waited for, as white would show under a dark one until it is there. A style or a script may set a
+     * background later, so all of it is looked at again when a file loads and when the class or style of html or body
+     * changes, until the page is gone.
+     */
+    private static final String FIT = "(function(text){"
+            + "var d=document,r=d.documentElement,s=d.createElement('style'),watch=new MutationObserver(fit),last;"
+            + "function fit(){var own=false,images='',left=1,now;"
+            + "[r,d.body].forEach(function(e){if(!e)return;"
+            + "watch.observe(e,{attributes:true,attributeFilter:['class','style']});"
+            + "var c=getComputedStyle(e);images+=c.backgroundImage;"
+            + "own=own||c.backgroundImage!='none'||!/^rgba\\(.*, 0\\)$/.test(c.backgroundColor)});"
+            + "s.disabled=own;now=own+images;if(d.readyState!='complete'||now==last)return;last=now;"
+            + "function ready(){if(!--left&&now==last)broadyBase.white(own)}"
+            + "(images.match(/url\\(\".*?\"\\)/g)||[]).forEach(function(u){"
+            + "var i=d.createElement('img');i.src=u.slice(5,-2);if(!i.complete){left++;i.onload=i.onerror=ready}});"
+            + "if(left>1)broadyBase.white(false);ready()}"
+            + "s.textContent='html{color:'+text+'}';r.insertBefore(s,r.firstChild);fit();"
+            + "d.addEventListener('load',fit,true);addEventListener('load',fit)})";
     private static boolean engineLogged;
     /** Custom cards with a web view now. They share one renderer, so a hang cannot be told apart between them. */
     private static int withWeb;
@@ -93,6 +112,8 @@ public final class CustomCard extends FrameLayout {
     private final Map<String, String> policy;
     private WebView web;
     private BroadyBridge bridge;
+    /** The web's white goes under the page, and not the theme's card. */
+    private boolean whiteBase;
     private AlertDialog dialog;
     /** The note of a card that is not approved; a tap on it asks. */
     private TextView note;
@@ -308,6 +329,15 @@ public final class CustomCard extends FrameLayout {
         bridge = new BroadyBridge(activity, loaded);
         bridge.attach(web);
         web.addJavascriptInterface(bridge, "broady");
+        WebView mine = web;
+        web.addJavascriptInterface(new Object() {
+            /** Called by {@link #FIT}, on the engine's own thread. */
+            @JavascriptInterface public void white(boolean white) {
+                main.post(() -> {
+                    if (mine == web) setBase(white);
+                });
+            }
+        }, "broadyBase");
         web.setWebViewClient(new WebViewClient() {
             /** The page never navigates away from the card's own files, so no other page gets the bridge. */
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -322,25 +352,16 @@ public final class CustomCard extends FrameLayout {
             /** The first page, the same one loaded again or another of the card's: until it has loaded, the theme's card
              *  goes under it. */
             @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                if (view == web) view.setBackgroundColor(Ui.CARD_T);
+                if (view == web) setBase(false);
             }
 
-            /** The page is about to be drawn: on one whose html and body have no background, text it gives no colour takes
-             *  the theme's, as black is not readable on a dark card. The rule goes first, so any colour the card sets wins.
-             *  A style or script still to load may set a background, so each file that loads has it looked at again. */
             @Override public void onPageCommitVisible(WebView view, String url) {
                 if (view != web) return;
-                view.evaluateJavascript("(function(){var d=document,r=d.documentElement,s=d.createElement('style');"
-                        + OWN_BACKGROUND + "function fit(){s.disabled=own()}"
-                        + "s.textContent='html{color:" + String.format("#%06X", Ui.TEXT & 0xFFFFFF) + "}';"
-                        + "r.insertBefore(s,r.firstChild);fit();"
-                        + "d.addEventListener('load',fit,true);addEventListener('load',fit)})()", null);
+                view.evaluateJavascript(FIT + "('" + String.format("#%06X", Ui.TEXT & 0xFFFFFF) + "')", null);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
-                if (view != web) return;
-                fitBase(view);
-                if (finished) return;
+                if (view != web || finished) return;
                 finished = true;
                 main.postDelayed(steady, STEADY_MS);
             }
@@ -400,18 +421,18 @@ public final class CustomCard extends FrameLayout {
         web.loadUrl(CardRequests.entryUrl(id));
     }
 
-    /** Under a page with a background of its own, which may be see-through, goes the web's white; under any other, the
-     *  theme's card. Asked only once the page's files have loaded, its background image too: a dark picture that is
-     *  still on its way would show the white. */
-    private void fitBase(WebView view) {
-        view.evaluateJavascript("(function(){" + OWN_BACKGROUND + "return own()})()", own -> {
-            if (view != web) return;
-            view.postVisualStateCallback(0, new WebView.VisualStateCallback() {
-                @Override public void onComplete(long requestId) {
-                    if (view != web) return;
-                    view.setBackgroundColor("true".equals(own) ? activity.getColor(android.R.color.white) : Ui.CARD_T);
-                }
-            });
+    /** Put the theme's card under the page at once, or the web's white once the page is drawn as it is now. */
+    private void setBase(boolean white) {
+        whiteBase = white;
+        WebView view = web;
+        if (!white) {
+            view.setBackgroundColor(Ui.CARD_T);
+            return;
+        }
+        view.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+            @Override public void onComplete(long requestId) {
+                if (view == web && whiteBase) view.setBackgroundColor(activity.getColor(android.R.color.white));
+            }
         });
     }
 
