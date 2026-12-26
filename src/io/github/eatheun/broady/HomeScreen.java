@@ -173,7 +173,7 @@ final class HomeScreen extends FrameLayout {
         }
         // In the order of LayoutFile.CARDS.
         switch (Arrays.asList(LayoutFile.CARDS).indexOf(id)) {
-            case 0: return new MapBackdrop(a);
+            case 0: return new MapBackdrop(a, grid ? layout.car(mirror) : null);
             case 1: return new ClockCard(a);
             case 2: return new DriveCard(a, w, h);
             case 3: return new TurnCard(a, w, h);

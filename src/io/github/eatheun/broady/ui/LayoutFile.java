@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.eatheun.broady.cards.custom.CardFile;
+import io.github.eatheun.broady.core.MapRules;
 
 /**
  * Reads a Broady layout file and checks it for the screen it is read for: which cards appear on the Home screen, and
@@ -328,6 +329,37 @@ public final class LayoutFile {
      */
     public boolean mirrored(boolean menuAtEnd) {
         return menuAtEnd && format == GRID && START.equals(shell.id);
+    }
+
+    /**
+     * Where the car is drawn on the backdrop's map, in units from the map's start edge and top, on a Home that is
+     * {@code mirror}ed or not: the middle of the widest part beside the cards and panels at its height. Null, for its
+     * usual place, when none of them covers it there or nothing beside them is wide enough.
+     */
+    public float[] car(boolean mirror) {
+        float r = MapRules.CAR_RADIUS, usual = area.w * MapRules.CAR_X, y = area.h * MapRules.CAR_Y;
+        List<Card> over = new ArrayList<Card>(panels);
+        over.addAll(cards);
+        // The start and end of each on the map; first the map's own start edge, which covers nothing.
+        List<float[]> spans = new ArrayList<float[]>();
+        spans.add(new float[2]);
+        boolean covered = false;
+        for (Card c : over) {
+            if (area.y + y + r <= c.y || area.y + y - r >= c.y + c.h) continue;
+            float x = mirror ? area.x + area.w - c.x - c.w : c.x - area.x;
+            spans.add(new float[] {x, x + c.w});
+            covered |= usual + r > x && usual - r < x + c.w;
+        }
+        float widest = 2 * r, at = 0;
+        for (float[] from : spans) {
+            float free = area.w - from[1];
+            for (float[] s : spans) if (s[1] > from[1]) free = Math.min(free, s[0] - from[1]);
+            if (free > widest) {
+                widest = free;
+                at = from[1] + free / 2;
+            }
+        }
+        return covered && at > 0 ? new float[] {at, y} : null;
     }
 
     /**

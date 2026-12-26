@@ -10,8 +10,9 @@ import java.util.Arrays;
  */
 public final class MapRules {
     /**
-     * The car's usual position in the box (a fraction of width/height, from the start edge): slightly low. While the
-     * drive card shows a turn, {@code TurnBox.car} gives its place there.
+     * The car's usual position in the box (a fraction of width/height, from the start edge): slightly low. Where
+     * that is under a card on Home, {@code LayoutFile.car} gives its place, and {@code TurnBox.car} does while the drive
+     * card shows a turn.
      */
     public static final float CAR_X = 0.62f, CAR_Y = 0.56f;
     /** The radius of the car marker with its white edge, in units. */
