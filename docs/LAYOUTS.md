@@ -140,6 +140,9 @@ before the clock, so that "100%" stays 12 units clear of it.
 A panel is a plain area in the theme's `window` colour, between the backdrop and the cards. It has the fields `col`,
 `row`, `cols` and `rows`, as a card has, and reaches 16 units further on each side, so the cards on it sit inside it.
 
+Where a card or a panel would cover the car on the `map` backdrop, the car is drawn in the middle of the widest free part
+beside them.
+
 ### Cards
 
 | Field | Required | Value |

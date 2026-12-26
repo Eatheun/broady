@@ -462,16 +462,58 @@ public class BlueprintTest {
         }
     }
 
-    /** Neither Solid nor Dock covers the car on the map at 1024x600. */
-    @Test public void theCarOnTheMapIsInSightOnASmallScreen() throws IOException {
-        for (String path : new String[] {SOLID, DOCK}) {
-            LayoutFile f = at(read(path), 1024, 600);
-            float x = f.area.x + f.area.w * MapRules.CAR_X, y = f.area.y + f.area.h * MapRules.CAR_Y, r = MapRules.CAR_RADIUS;
-            for (LayoutFile.Card c : f.cards()) {
-                assertTrue(path + ": " + c.id + " covers the car",
-                        x + r <= c.x || x - r >= c.x + c.w || y + r <= c.y || y - r >= c.y + c.h);
+    /**
+     * No curated layout covers the car on the map, on any screen from 1024 to 2560 wide and with the menu on either side.
+     * The car leaves its usual place only where a card or panel covers that: never in Solid and Dock, and in Column in
+     * its small-screen variant and with the menu at the end edge.
+     */
+    @Test public void theCarOnTheMapIsInSight() throws IOException {
+        for (String path : new String[] {SOLID, DOCK, COLUMN}) {
+            String text = read(path);
+            for (int h : new int[] {600, 672, 720, 900}) for (int w = 1024; w <= 2560; w++) {
+                LayoutFile f = at(text, w, h);
+                // Where another layout does not fit, Home uses Column.
+                if (f.error != null && !path.equals(COLUMN)) continue;
+                assertNull(path + " at " + w + "x" + h + ": " + f.error, f.error);
+                for (boolean menuAtEnd : new boolean[] {false, true}) {
+                    String where = path + " at " + w + "x" + h + (menuAtEnd ? ", menu at the end" : "");
+                    boolean mirror = f.mirrored(menuAtEnd);
+                    float[] usual = {f.area.w * MapRules.CAR_X, f.area.h * MapRules.CAR_Y}, car = f.car(mirror);
+                    boolean moves = path.equals(COLUMN) && (menuAtEnd || w <= 1199);
+                    assertEquals(where + ": covered at its usual place", moves, covers(f, mirror, usual));
+                    assertEquals(where + ": moved", moves, car != null);
+                    if (car != null) assertFalse(where + ": covered", covers(f, mirror, car));
+                }
             }
         }
+        // The panel ends 619 units into the map, which is 920 wide.
+        LayoutFile small = at(read(COLUMN), 1024, 600);
+        assertEquals((8 * (920 - 13 * 16) / 12f + 9 * 16 + 920) / 2, small.car(false)[0], 0.01f);
+        assertEquals(920 - small.car(false)[0], small.car(true)[0], 0.01f);
+        assertEquals(600 * MapRules.CAR_Y, small.car(false)[1], 0.01f);
+    }
+
+    /** Whether a card or panel is over the car at {@code car}, in units from the map's start edge and top. */
+    private static boolean covers(LayoutFile f, boolean mirror, float[] car) {
+        float r = MapRules.CAR_RADIUS, x = mirror ? f.area.x + f.area.w - car[0] : f.area.x + car[0], y = f.area.y + car[1];
+        List<LayoutFile.Card> over = new ArrayList<LayoutFile.Card>(f.panels);
+        over.addAll(f.cards());
+        for (LayoutFile.Card c : over) {
+            if (x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h) return true;
+        }
+        return false;
+    }
+
+    /** The car goes to the widest free part, also between two cards, and stays where it is when nothing is free. */
+    @Test public void theCarGoesToTheWidestFreePart() {
+        String left = card("shortcuts", 1, 1, 3, 6), right = card("media", 7, 1, 6, 6);
+        LayoutFile between = at(file(TOP, left + ", " + right, ""), 1280, 720);
+        assertNull(between.error, between.error);
+        LayoutFile.Card a = between.cards().get(0), b = between.cards().get(1);
+        near("between the cards", (a.x + a.w + b.x) / 2, between.car(false)[0]);
+        LayoutFile full = at(file(TOP, card("media", 1, 1, 12, 6), ""), 1280, 720);
+        assertNull(full.error, full.error);
+        assertNull("nothing is free", full.car(false));
     }
 
     /**

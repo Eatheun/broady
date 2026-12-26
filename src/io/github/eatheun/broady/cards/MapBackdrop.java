@@ -13,9 +13,12 @@ import android.widget.FrameLayout;
  */
 public class MapBackdrop extends FrameLayout {
 
-    public MapBackdrop(Context c) {
+    /** {@code car} is where the car is drawn, in units from the start edge and the top, or null for its usual place. */
+    public MapBackdrop(Context c, float[] car) {
         super(c);
         // The live map fills the area the layout gave this card; a plain View would otherwise measure to nothing.
-        addView(new LiveMap(c), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        LiveMap map = new LiveMap(c);
+        map.carAt(car);
+        addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
 }

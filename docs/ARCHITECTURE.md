@@ -561,7 +561,8 @@ break and needs no device:
 - `Blueprint` - the format 2 layout checker: the grid, the shell, where its items stand and when it has the arcade's
   button, how many units a screen has, the panels, the card minimums, the variants and the checks on load; the curated layouts, Solid, Dock and Column,
   at 1280x720, 1280x672 and 1024x600, with none of them overlapping at any size; that Solid and Dock use their
-  variant only where the layout itself no longer fits, and leave the car on the map in sight at 1024x600; the
+  variant only where the layout itself no longer fits; that the car on the map is in sight in all three from 1024 to
+  2560 wide, with the menu on either side, and leaves its usual place only where a card or panel covers that; the
   built-in fallback on every screen from 1024x600 to 2560x1600; which saved picks are a file in the
   `layouts` folder; and that only a tap on the curated layout picked and in use changes nothing.
 - `Advanced` - where the Advanced switch starts: off, but on after an update for a unit that already has a
