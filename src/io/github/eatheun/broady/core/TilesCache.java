@@ -23,20 +23,26 @@ public final class TilesCache {
     static final long RETRY = 30_000L, GONE = Fetch.DAY_MS;
     /** How long a server that refuses is left alone when it does not say: this long, then twice as long each time. */
     static final long PAUSE = 60_000L, PAUSE_MAX = 30 * 60_000L;
+    /** How many 403s in a row are each about one tile, as past the edge of what a source covers, once it has sent one. */
+    private static final int FORBIDDEN = 6;
     private static final long MAX_AGE = 7 * Fetch.DAY_MS, DISK_MAX = 40L * 1024 * 1024;
     private static final int QUEUE_MIN = 24, FAILED_MAX = 1000;
 
-    /** One tile asked for, from the request until it is loaded or given up. */
+    /** One tile asked for, from the request until it is loaded, or given up and no longer left alone. */
     static final class Tile {
         final long key;
         /** Its download, while there is one. */
         Fetch download;
-        /** An out-of-date copy of it is shown already. */
+        /** The disk has an out-of-date copy of it. */
         boolean old;
+        /** That copy was put in memory, where it stays until it is freed. Main thread only. */
+        boolean shown;
         /** It is not on the disk, or old there, so the server is next. */
         private boolean web;
         /** A thread is at work on it. */
         private boolean busy;
+        /** Once it is given up: until when the server is not asked for it. */
+        private long until;
 
         Tile(long key) {
             this.key = key;
@@ -44,11 +50,13 @@ public final class TilesCache {
     }
 
     private final LinkedList<Tile> queue = new LinkedList<>();
-    /** The tiles that failed, by when they may be asked for again, the first to fail first. */
-    private final Map<Long, Long> failed = new LinkedHashMap<>();
+    /** The tiles that failed, the first to fail first. */
+    private final Map<Long, Tile> failed = new LinkedHashMap<>();
     private int queueMax = QUEUE_MIN;
     /** Until when the server is left alone, and for how long the next time it refuses without saying. */
     private long pausedUntil = Long.MIN_VALUE, pause = PAUSE;
+    /** How many more 403s are each about one tile; the next one after them is the server refusing everything. */
+    private int spare = 1;
     private final Object disk = new Object();
     private int writes;
 
@@ -69,21 +77,27 @@ public final class TilesCache {
 
     /**
      * Request one tile, or move it to the front when it waits already; {@code old} says an out-of-date copy is shown.
-     * False when it is already in the queue, or failed and must be left alone; a full queue drops the oldest request
-     * that is still waiting.
+     * One whose old copy was shown and is no longer in memory is looked for on the disk again, also while the server is
+     * to be left alone. False when it is already in the queue, or failed and there is nothing on the disk to show; a full
+     * queue drops the oldest request that is still waiting.
      */
     public boolean request(long key, boolean old, long now) {
         for (Iterator<Tile> i = queue.iterator(); i.hasNext(); ) {
             Tile t = i.next();
             if (t.key != key) continue;
             i.remove();
-            queue.addFirst(t);
-            return false;
+            if (old || !t.shown) {
+                queue.addFirst(t);
+                return false;
+            }
+            if (t.download != null) t.download.stop();
+            break;
         }
-        Long until = failed.get(key);
-        if (until != null && now < until || old && now < pausedUntil) return false;
+        Tile mark = failed.get(key);
+        boolean held = mark != null && now < mark.until;
+        if (old ? held || now < pausedUntil : held && !mark.old) return false;
         Tile t = new Tile(key);
-        t.web = t.old = old;
+        t.web = t.old = t.shown = old;
         queue.addFirst(t);
         if (queue.size() > queueMax) {
             for (Iterator<Tile> i = queue.descendingIterator(); i.hasNext(); ) {
@@ -119,11 +133,13 @@ public final class TilesCache {
 
     /** The disk has no copy of this tile, or an {@code old} one: the server is next, unless it is to be left alone. */
     void missing(Tile t, boolean old, long now) {
-        if (now < pausedUntil) {
-            failed(t, pausedUntil - now, now);
+        t.old = old;
+        Tile mark = failed.get(t.key);
+        long until = mark == null ? pausedUntil : Math.max(mark.until, pausedUntil);
+        if (now < until) {
+            failed(t, until - now, now);
             return;
         }
-        t.old = old;
         t.web = true;
         t.busy = false;
     }
@@ -132,16 +148,21 @@ public final class TilesCache {
     boolean done(Tile t) {
         if (!queue.remove(t)) return false;
         failed.remove(t.key);
-        if (t.web) pause = PAUSE;
+        if (t.web) {
+            pause = PAUSE;
+            spare = FORBIDDEN;
+        }
         return true;
     }
 
-    /** This tile is given up and left alone for {@code wait}. False when it is no longer wanted: it was not its fault. */
+    /** The server is not asked for this tile for {@code wait}. False when it is no longer wanted: it was not its fault. */
     boolean failed(Tile t, long wait, long now) {
         if (!queue.remove(t)) return false;
-        for (Iterator<Long> i = failed.values().iterator(); i.hasNext(); ) if (i.next() <= now) i.remove();
+        for (Iterator<Tile> i = failed.values().iterator(); i.hasNext(); ) if (i.next().until <= now) i.remove();
         failed.remove(t.key);
-        failed.put(t.key, now + wait);
+        t.until = now + wait;
+        t.download = null;
+        failed.put(t.key, t);
         if (failed.size() > FAILED_MAX) {
             Iterator<Long> oldest = failed.keySet().iterator();
             oldest.next();
@@ -153,17 +174,21 @@ public final class TilesCache {
     /**
      * The server answered this tile with an error, {@code code}, and asked to be left alone for {@code after}, or 0. One
      * that refuses, or asks for time, is asked for nothing until that is over; a tile it does not have, not for a day.
+     * Some servers answer 403 for a tile they do not have, so only a run of them with no tile in between is a refusal;
+     * such a tile is left alone for longer than the server is, or it would be the first one asked for after.
      */
     boolean refused(Tile t, int code, long after, long now) {
-        boolean all = code == 401 || code == 403 || code == 429 || code == 503 && after > 0;
-        if (!all) return failed(t, code == 404 || code == 410 ? GONE : RETRY, now);
         if (!queue.contains(t)) return false;
+        boolean all = code == 401 || code == 429 || code == 503 && after > 0 || code == 403 && spare == 0;
+        if (code == 403 && spare > 0) spare--;
+        long wait = code == 403 ? 2 * Math.max(after, PAUSE_MAX) : code == 404 || code == 410 ? GONE : RETRY;
+        if (!all) return failed(t, wait, now);
         // The other thread's request may be refused after this one's: that is the same refusal.
         if (now >= pausedUntil) {
             pausedUntil = now + (after > 0 ? Math.max(after, RETRY) : pause);
             if (after <= 0) pause = Math.min(pause * 2, PAUSE_MAX);
         }
-        failed(t, pausedUntil - now, now);
+        failed(t, Math.max(wait, pausedUntil - now), now);
         for (Iterator<Tile> i = queue.iterator(); i.hasNext(); ) {
             Tile w = i.next();
             if (w.web && !w.busy) i.remove();
@@ -191,6 +216,7 @@ public final class TilesCache {
         failed.clear();
         pausedUntil = Long.MIN_VALUE;
         pause = PAUSE;
+        spare = 1;
     }
 
     /**
@@ -199,8 +225,8 @@ public final class TilesCache {
      */
     public boolean retry(long now) {
         boolean any = false;
-        for (Iterator<Long> i = failed.values().iterator(); i.hasNext(); ) {
-            if (i.next() - now > RETRY) continue;
+        for (Iterator<Tile> i = failed.values().iterator(); i.hasNext(); ) {
+            if (i.next().until - now > RETRY) continue;
             i.remove();
             any = true;
         }

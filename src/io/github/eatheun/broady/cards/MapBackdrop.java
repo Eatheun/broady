@@ -16,6 +16,6 @@ public class MapBackdrop extends FrameLayout {
     public MapBackdrop(Context c) {
         super(c);
         // The live map fills the area the layout gave this card; a plain View would otherwise measure to nothing.
-        addView(new LiveMap(c, false), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        addView(new LiveMap(c), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
 }

@@ -175,7 +175,7 @@ final class HomeScreen extends FrameLayout {
         switch (Arrays.asList(LayoutFile.CARDS).indexOf(id)) {
             case 0: return new MapBackdrop(a);
             case 1: return new ClockCard(a);
-            case 2: return new DriveCard(a, w, h, hasMap());
+            case 2: return new DriveCard(a, w, h);
             case 3: return new TurnCard(a, w, h);
             case 4: return new SpeedCard(a, w, h);
             case 5: return new ShortcutsCard(a, w, h);
@@ -184,13 +184,6 @@ final class HomeScreen extends FrameLayout {
             case 8: return SliderCard.brightness(a);
             default: return null;
         }
-    }
-
-    /** Whether the layout has the map itself, as its backdrop or, in format 1, as a card. */
-    private boolean hasMap() {
-        boolean map = layout.map;
-        for (LayoutFile.Card card : layout.cards()) map |= "map".equals(card.id);
-        return map;
     }
 
     @Override protected void onDetachedFromWindow() {

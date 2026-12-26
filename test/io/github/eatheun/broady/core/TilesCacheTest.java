@@ -203,7 +203,7 @@ public class TilesCacheTest {
     }
 
     @Test public void aServerThatRefusesIsLeftAloneForOneMinuteThenTwiceAsLongEachTime() {
-        for (int code : new int[] {401, 403, 429}) {
+        for (int code : new int[] {401, 429}) {
             TilesCache c = asked();
             long now = NOW;
             for (long wait : new long[] {1, 2, 4, 8, 16, 30, 30}) {
@@ -253,6 +253,163 @@ public class TilesCacheTest {
         assertEquals(B, c.disk().key);
     }
 
+    /** The driver opens another app and comes back: the memory was freed, and the old tile must show again at once. */
+    @Test public void anOldTileComesBackFromTheDiskWhileTheServerIsLeftAlone() {
+        for (int code : new int[] {0, 403, 404, 429, 500}) {
+            TilesCache c = asked(A);
+            c.missing(c.disk(), true, NOW);
+            assertTrue(c.refused(c.web(), code, 0, NOW));
+            for (int times = 1; times <= 3; times++) {
+                c.clear();
+                assertTrue("after " + code, c.request(A, false, NOW + times));
+                c.missing(c.disk(), true, NOW + times);
+                assertNull(c.web());
+                assertTrue(c.idle());
+                // It is in memory again: nothing is left to do for it, however often the map draws.
+                assertFalse(c.request(A, true, NOW + times));
+            }
+        }
+    }
+
+    @Test public void readingAnOldTileAgainDoesNotPutItsRetryOff() {
+        TilesCache c = asked(A);
+        c.missing(c.disk(), true, NOW);
+        c.refused(c.web(), 0, 0, NOW);
+        assertTrue(c.request(A, false, NOW + 20_000));
+        c.missing(c.disk(), true, NOW + 20_000);
+        assertFalse(c.request(A, true, NOW + 29_999));
+        assertTrue(c.request(A, true, NOW + 30_000));
+        assertEquals(A, c.web().key);
+    }
+
+    /** One the server was never asked for, as it was refusing already. */
+    @Test public void anOldTileFirstReadInAPauseComesBackToo() {
+        TilesCache c = asked();
+        fail(c, B, 429, NOW);
+        for (int times = 1; times <= 3; times++) {
+            assertTrue(c.request(A, false, NOW + times));
+            c.missing(c.disk(), true, NOW + times);
+            assertNull(c.web());
+        }
+        assertTrue(c.request(A, true, NOW + MINUTE));
+        assertEquals(A, c.web().key);
+    }
+
+    @Test public void aTileKnownNotToBeOnTheDiskIsNotLookedForAtEachDraw() {
+        TilesCache c = asked();
+        fail(c, B, 429, NOW);
+        assertTrue(c.request(A, false, NOW + 1));
+        c.missing(c.disk(), false, NOW + 1);
+        assertFalse(c.request(A, false, NOW + 2));
+
+        // Android emptied the disk cache after the tile failed: one look finds that out.
+        c = asked(A);
+        c.missing(c.disk(), true, NOW);
+        c.refused(c.web(), 0, 0, NOW);
+        assertTrue(c.request(A, false, NOW + 1));
+        c.missing(c.disk(), false, NOW + 1);
+        assertFalse(c.request(A, false, NOW + 2));
+        assertTrue(c.request(A, false, NOW + 30_000));
+    }
+
+    /** Low memory freed the picture while the tile still waits for a slow server: it must not stay blank until then. */
+    @Test public void anOldTileFreedWhileItWaitsIsReadAgain() {
+        TilesCache c = asked();
+        assertTrue(c.request(A, true, NOW));
+        assertTrue(c.request(A, false, NOW));
+        TilesCache.Tile t = c.disk();
+        assertEquals(A, t.key);
+        assertNull(c.web());
+        c.missing(t, true, NOW);
+        assertEquals(A, c.web().key);
+        assertNull(c.web());
+    }
+
+    @Test(timeout = 20_000) public void anOldTileFreedWhileItIsDownloadedIsReadAgain() {
+        TilesCache c = asked();
+        assertTrue(c.request(A, true, NOW));
+        TilesCache.Tile first = c.web();
+        assertTrue(c.request(A, false, NOW));
+        assertEquals(A, c.disk().key);
+        assertStopped(first);
+        assertFalse(c.refused(first, 0, 0, NOW));
+        assertFalse(c.request(A, false, NOW));
+    }
+
+    /** The map can draw between the read of an old tile and its picture coming to the main thread. */
+    @Test public void anOldTileOnItsWayToTheMapIsNotReadTwice() {
+        TilesCache c = asked(A);
+        TilesCache.Tile t = c.disk();
+        c.missing(t, true, NOW);
+        assertFalse(c.request(A, false, NOW));
+        assertNull(c.disk());
+        t.shown = true;
+        assertTrue(c.request(A, false, NOW));
+        assertEquals(A, c.disk().key);
+    }
+
+    /** Some servers answer 403 for a tile they do not have. */
+    @Test public void oneForbiddenTileDoesNotStopTheOthers() {
+        TilesCache c = asked();
+        fail(c, A, 403, NOW);
+        assertTrue(asks(c, B, NOW + 1));
+        // It waits for longer than the longest pause, or it would be the first one asked for after each.
+        assertFalse(c.retry(NOW + 1));
+        assertFalse(c.request(A, false, NOW + 30 * MINUTE + 1));
+        assertTrue(c.request(A, false, NOW + 60 * MINUTE));
+    }
+
+    @Test public void aForbiddenTileWaitsLongerThanTheServerAskedFor() {
+        TilesCache c = asked(A);
+        c.missing(c.disk(), false, NOW);
+        assertTrue(c.refused(c.web(), 403, DAY, NOW));
+        assertTrue(asks(c, B, NOW + 1));
+        assertFalse(c.request(A, false, NOW + DAY));
+    }
+
+    /** The first draw of a parked car's map, 9 by 6 tiles, at the edge of a source that answers 403 past it. */
+    @Test public void aMapAtTheEdgeOfItsSourceGetsEveryTileThereIs() {
+        for (int edge = 4; edge < 9; edge++) {
+            TilesCache c = asked();
+            c.fit(54);
+            for (int i : MapRules.nearestLast(9, 6, 3.6, 3.3)) c.request(i, false, NOW);
+            int[] got = drain(c, edge, NOW);
+            assertEquals("tiles west of column " + edge, edge * 6, got[0]);
+        }
+    }
+
+    @Test public void forbiddenTilesWithNoTileInBetweenAreARefusal() {
+        TilesCache c = asked();
+        fail(c, 100, 403, NOW);
+        long now = NOW;
+        int key = 101;
+        for (long wait : new long[] {1, 2, 4, 8, 16, 30, 30}) {
+            fail(c, key++, 403, now);
+            assertFalse(asks(c, B, now + wait * MINUTE - 1));
+            now += wait * MINUTE;
+        }
+        // A tile came, so the next one that is forbidden stands alone again.
+        assertTrue(c.request(C, false, now));
+        c.missing(c.disk(), false, now);
+        c.done(c.web());
+        fail(c, key, 403, now);
+        assertTrue(asks(c, B, now));
+    }
+
+    /** A new column of tiles comes on the map every 5 seconds, and the map draws every second. */
+    @Test public void aServerThatForbidsEverythingIsHardlyAsked() {
+        // Two at a time: one tile held back, the refusal and one that was out already, then two after a minute's pause.
+        int asked = drive(asked(), 90);
+        assertTrue("asked " + asked + " times in 90 s", asked <= 5);
+
+        // The same when it has sent tiles before, as when a key runs out on the way.
+        TilesCache c = asked(A);
+        c.missing(c.disk(), false, NOW);
+        c.done(c.web());
+        asked = drive(c, 3600);
+        assertTrue("asked " + asked + " times in an hour", asked <= 20);
+    }
+
     @Test public void aBrokenTileDoesNotStopTheOthers() {
         TilesCache c = asked();
         fail(c, A, 500, NOW);
@@ -263,7 +420,11 @@ public class TilesCacheTest {
     @Test public void anotherSourceStartsWithNothingHeldAgainstIt() {
         TilesCache c = asked();
         fail(c, A, 403, NOW);
+        fail(c, B, 403, NOW);
+        assertFalse(asks(c, C, NOW));
         c.reset();
+        assertTrue(asks(c, A, NOW));
+        fail(c, B, 403, NOW);
         assertTrue(asks(c, A, NOW));
     }
 
@@ -281,12 +442,7 @@ public class TilesCacheTest {
         c.missing(c.disk(), false, NOW);
         TilesCache.Tile t = c.web();
         c.clear();
-        try {
-            t.download.load("http://127.0.0.1:1/tile", null, 5000, 1, System.nanoTime() + 15_000_000_000L, 0);
-            org.junit.Assert.fail("it was not stopped");
-        } catch (IOException e) {
-            assertEquals("stopped", e.getMessage());
-        }
+        assertStopped(t);
         assertFalse(c.refused(t, 0, 0, NOW));
         assertFalse(c.done(t));
         assertTrue(c.request(A, false, NOW));
@@ -313,6 +469,42 @@ public class TilesCacheTest {
         TilesCache.Tile t = c.web();
         assertEquals(key, t.key);
         assertTrue(c.refused(t, code, 0, now));
+    }
+
+    private static void assertStopped(TilesCache.Tile t) {
+        try {
+            t.download.load("http://127.0.0.1:1/tile", null, 5000, 1, System.nanoTime() + 15_000_000_000L, 0);
+            org.junit.Assert.fail("it was not stopped");
+        } catch (IOException e) {
+            assertEquals("stopped", e.getMessage());
+        }
+    }
+
+    /**
+     * Two downloads at a time until nothing waits: the server has the tiles west of column {@code edge} of 9 and answers
+     * 403 for the rest. Returns how many tiles came, and how many were asked for.
+     */
+    private static int[] drain(TilesCache c, int edge, long now) {
+        for (TilesCache.Tile t; (t = c.disk()) != null; ) c.missing(t, false, now);
+        int came = 0, asked = 0;
+        java.util.ArrayDeque<TilesCache.Tile> out = new java.util.ArrayDeque<>();
+        while (true) {
+            for (TilesCache.Tile t; out.size() < 2 && (t = c.web()) != null; asked++) out.add(t);
+            if (out.isEmpty()) return new int[] {came, asked};
+            TilesCache.Tile t = out.remove();
+            if (t.key % 9 >= edge) c.refused(t, 403, 0, now);
+            else if (c.done(t)) came++;
+        }
+    }
+
+    /** How often a server that answers 403 for everything is asked in a drive of so many seconds. */
+    private static int drive(TilesCache c, int seconds) {
+        int asked = 0;
+        for (int s = 0; s < seconds; s++) {
+            for (int i = 0; i < 24; i++) c.request(1000 + s / 5 * 4 + i, false, NOW + s * 1000L);
+            asked += drain(c, 0, NOW + s * 1000L)[1];
+        }
+        return asked;
     }
 
     /** Whether the server would be asked for this tile, which is not on the disk. */

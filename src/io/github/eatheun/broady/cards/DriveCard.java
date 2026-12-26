@@ -46,11 +46,8 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         }
     };
 
-    /**
-     * A drive card of {@code w} by {@code h} units; the layout check keeps it at least 518 by 200. {@code mapBehind} says
-     * the layout has the map as well, which shows the tile provider's credit for both.
-     */
-    public DriveCard(Context c, float w, float h, boolean mapBehind) {
+    /** A drive card of {@code w} by {@code h} units; the layout check keeps it at least 518 by 200. */
+    public DriveCard(Context c, float w, float h) {
         super(c);
         setBackground(Ui.card());
         // Without the speedometer the map takes the whole width of the card.
@@ -68,7 +65,7 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         navPanel = Ui.add(this, new FrameLayout(c), mapX, 10, mapW, mapH);
         Ui.clip(navPanel, 20);
         // The live map shows the theme's map colour until there is a position.
-        map = new LiveMap(c, mapBehind);
+        map = new LiveMap(c);
         navPanel.addView(map, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         float turnW = TurnBox.width(mapW), turnH = TurnBox.height(mapH);

@@ -352,6 +352,7 @@ public final class Tiles {
                 b.recycle();
             } else {
                 mem.put(t.key, new Held(b, old));
+                t.shown = true;
                 // One frame for the tiles that come close together, not one for each.
                 if (last) tell();
                 else if (!telling) telling = main.postDelayed(tell, TELL_MS);

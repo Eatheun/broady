@@ -49,7 +49,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG), attrBg = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float attrScale = Math.max(1f, Ui.fontScale);
-    /** The provider's credit, or empty when this map does not show it; its size, and where nothing covers it. */
+    /** The provider's credit, or empty when there is none; its size, and where nothing covers it. */
     private final String credit;
     private final float creditW, creditH;
     private float[] creditAt = {0, 0};
@@ -65,8 +65,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
     /** The tiles of the last frame, by row. */
     private long[] keys = {};
 
-    /** {@code credited}: the map behind this one shows the provider's credit already, so this one does not. */
-    public LiveMap(Context c, boolean credited) {
+    public LiveMap(Context c) {
         super(c);
         source = Look.tiles(c);
         tiles = source == null ? null : Tiles.get(c, source);
@@ -77,7 +76,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
         attr.setColor(Ui.TEXT2);
         attr.setTextSize(Ui.pxf(10) * attrScale);
         attrBg.setColor(Ui.OVER_B);
-        credit = tiles == null || credited ? "" : source.attribution;
+        credit = tiles == null ? "" : source.attribution;
         creditW = attr.measureText(credit) + 2 * Ui.pxf(5);
         // No higher than the strip the drive card leaves above its turn box, which is all there is on the smallest one.
         creditH = Ui.pxf(TurnBox.AT) * attrScale;

@@ -264,7 +264,7 @@ in it, if there is one, becomes `key`, so the key is written once and never goes
 `url` is a path inside Broady's folder, such as `tiles/{z}/{x}/{y}.png`, for tiles kept on the unit,
 which are read from there and never downloaded. `attribution` is drawn small on the map, as most
 providers require: in a bottom corner, or else at the first place along the edges that no card or box
-covers (`MapRules.credit`), and only once, on the backdrop when the layout has one. A file with no
+covers (`MapRules.credit`). Each map draws its own, the drive card's too. A file with no
 `url`, a `url` without the three places or with any other `{name}` in it, such as the `{s}` and `{r}`
 of some providers' examples, an address that is not https or a path that leaves the folder, or a
 `{key}` with no `key` is not read: the log says so, and the map stays plain. `tiles.json` is read when the
@@ -398,9 +398,14 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   comes up or first gains internet: a network callback clears the failed marks and the map draws once to ask
   for them. A one-off failure on a network that already has internet waits for the map's next draw. Nothing
   times a retry, so a parked car draws no other map frames. A tile the server does not have (404, 410) is
-  left alone for a day. A server that refuses (401, 403, 429, or 503 with a `Retry-After`) is asked for
+  left alone for a day. A server that refuses (401, 429, or 503 with a `Retry-After`) is asked for
   nothing for as long as its `Retry-After` says, a day at most, or for 1 minute, then twice as long each
-  time up to 30; tiles on the disk still show. These waits run on the time since the unit started, so
+  time up to 30. Some servers answer 403 for a single tile they do not have, so one 403 holds back only its
+  tile, for an hour, or twice its `Retry-After` when that is longer. 403s in a row with no tile in between
+  count as a refusal: from the second one while the server has sent no tile yet, and after a tile from the
+  seventh. All these waits hold back only the server: a tile with an old copy on the disk is read from there
+  again whenever it is no longer in memory, and one known not to be there is not looked for again until its
+  wait is over. They run on the time since the unit started, so
   setting its clock does not change them, and end with the process. The first failure of each kind in a run
   is logged, without the address or the key. `TilesCache` holds the queue, the ages and the waits as pure
   rules. The disk cache of the builds before tile sources, `cacheDir/tiles`, is deleted at start.
@@ -509,7 +514,8 @@ break and needs no device:
 - `GridRules` - when a drag or a fling turns the page of All Apps, and where a key goes at the end of a row.
 - `LabelWords` - finding an app by a word of its label, where a short word must stand alone.
 - `TilesCache` - the request queue, that the disk never waits for the server, dropping what is in it while
-  hidden, the waits after a failure or a refusal, the retry when a network comes up, age and disk trimming.
+  hidden, the waits after a failure or a refusal and that they never hold back the disk, the retry when a
+  network comes up, age and disk trimming.
 - `Fetch`, `TileImage` - the limits on a download, against a server that never answers, never ends, drips or
   redirects in a loop; stopping one, an unchanged copy, and the wait an error asks for; which tile files are cut off, and how far a large tile is made smaller.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
