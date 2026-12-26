@@ -46,7 +46,7 @@ public final class Controls extends FrameLayout {
         prev.setPadding(Env.px(pad), Env.px(pad), Env.px(pad), Env.px(pad));
         prev.setContentDescription(c.getString(R.string.cd_prev));
         Ui.pressable(prev, -1);
-        prev.setOnClickListener(v -> Media.get(c).prev());
+        prev.setOnClickListener(v -> press(Media.get(c)::prev));
 
         pb = Ui.add(this, new FrameLayout(c), playX, 0, playSize, playSize);
         pb.setBackground(Ui.surface(-1, Ui.BUTTON_T, Ui.BUTTON_B));
@@ -54,20 +54,23 @@ public final class Controls extends FrameLayout {
         play = Ui.add(pb, Ui.icon(c, R.drawable.ic_play, Ui.TEXT), (playSize - is) / 2f, (playSize - is) / 2f, is, is);
         pb.setContentDescription(c.getString(R.string.cd_play));
         Ui.pressable(pb, -1);
-        pb.setOnClickListener(v -> {
-            Media m = Media.get(c);
-            if (m.has()) {
-                m.playPause();
-            } else if (!Media.openPlayer(c)) {
-                Toast.makeText(c, c.getString(R.string.toast_play_first), Toast.LENGTH_SHORT).show();
-            }
-        });
+        pb.setOnClickListener(v -> press(Media.get(c)::playPause));
 
         ImageView next = Ui.add(this, Ui.icon(c, R.drawable.ic_next, Ui.TEXT), Ui.layoutRtl ? 0 : end, ty, touch, touch);
         next.setPadding(Env.px(pad), Env.px(pad), Env.px(pad), Env.px(pad));
         next.setContentDescription(c.getString(R.string.cd_next));
         Ui.pressable(next, -1);
-        next.setOnClickListener(v -> Media.get(c).next());
+        next.setOnClickListener(v -> press(Media.get(c)::next));
+    }
+
+    /** Do what a button says; with no player open, each of them opens the last one. */
+    private void press(Runnable does) {
+        Context c = getContext();
+        if (Media.get(c).has()) {
+            does.run();
+        } else if (!Media.openPlayer(c)) {
+            Toast.makeText(c, c.getString(R.string.toast_play_first), Toast.LENGTH_SHORT).show();
+        }
     }
 
     public void setPlaying(boolean p) {

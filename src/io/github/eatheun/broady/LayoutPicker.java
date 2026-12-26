@@ -22,7 +22,9 @@ import io.github.eatheun.broady.ui.Ui;
  * on screen.
  */
 final class LayoutPicker extends HorizontalScrollView implements Runnable {
-    private static final float PREVIEW_W = 208, TILE_W = PREVIEW_W + 16, GAP = 12, BAR = 8;
+    private static final float PREVIEW_W = 208, TILE_W = PREVIEW_W + 16, GAP = 12;
+    /** The height in units of the scroll bar under the tiles. */
+    static final float BAR = 8;
 
     private final HomeActivity act;
     private final boolean menuAtEnd;

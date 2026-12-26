@@ -96,12 +96,20 @@ public final class LayoutFile {
     public static final float SMALLEST_W = 1024, SMALLEST_H = 600;
 
     /**
+     * The size in units from which a screen shows everything larger and not more of it, so Home and the shell grow with
+     * the other screens, which fill the screen from their 1280x720 stage: that is at most 1.25 times as large as they.
+     */
+    public static final float LARGEST_W = 1600, LARGEST_H = 900;
+
+    /**
      * Pixels per unit on a screen of {@code width} by {@code height} pixels: the display's {@code density}, so text and
-     * targets keep their size, unless that leaves less than {@link #SMALLEST_W} by {@link #SMALLEST_H} units, in which
-     * case the screen is that many units in its tighter direction. Either way the screen is filled in both directions.
+     * targets keep their size, unless that leaves less than {@link #SMALLEST_W} by {@link #SMALLEST_H} units, or more
+     * than {@link #LARGEST_W} by {@link #LARGEST_H} in both directions; then the screen is that many units in its tighter
+     * direction. Either way the screen is filled in both directions.
      */
     public static float scale(int width, int height, float density) {
-        return Math.min(density, Math.min(width / SMALLEST_W, height / SMALLEST_H));
+        return Math.max(Math.min(width / LARGEST_W, height / LARGEST_H),
+                Math.min(density, Math.min(width / SMALLEST_W, height / SMALLEST_H)));
     }
 
     /** Whether {@code id} names a custom card, {@code custom:} followed by a card id. The card itself may still be
@@ -194,6 +202,32 @@ public final class LayoutFile {
     public List<String> shown(boolean arcade) {
         boolean wide = !START.equals(shell.id);
         return shown(items, arcade, wide, wide ? shell.w : shell.h);
+    }
+
+    /** Whether a shell item shows how things are, and is no button to somewhere. */
+    private static boolean shows(String item) {
+        return item.startsWith("volume") || Arrays.asList("clock", "weather", "brightness", "links").contains(item);
+    }
+
+    /**
+     * Where each of {@code items} starts along a shell {@code room} units long, and last, after them, the gap between
+     * the ones at its end. What stands last and only shows how things are, from the clock to the levels, goes to the end
+     * of the shell, with a gap before each of {@link #GAP}, or an equal share of the room when that is less; the rest
+     * is packed from the start.
+     */
+    public static float[] places(List<String> items, boolean wide, float room) {
+        int n = items.size(), first = n;
+        while (first > 0 && shows(items.get(first - 1))) first--;
+        float spare = Math.max(0, room - need(items, wide)), gap = Math.min(GAP, spare / Math.max(1, n - first));
+        float[] at = new float[n + 1];
+        float next = SHELL_PAD;
+        for (int i = 0; i < n; i++) {
+            if (i == first) next += spare - gap * (n - first - 1);
+            at[i] = next;
+            next += length(items.get(i), wide) + (i >= first ? gap : 0);
+        }
+        at[n] = gap;
+        return at;
     }
 
     /** The length of a shell with these items, in units. */

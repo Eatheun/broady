@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Fail when parts of a screen of Broady do not line up, or run into each other.
+
+Use: check_look.py home <screen width> <screen height> <play> <pause>
+     check_look.py mini <play>
+     check_look.py firstrun <done> <start of a layout tile's description>
+
+home: the play button, found by its description while music is paused or plays, ends 8 units or more above the bottom of
+its card; the player's icon is level with its name; and a level in the bar is 12 units or more from the next text beside
+it. mini: nothing thinner than a letter, such as a line, is in the mini player. firstrun: Done ends where the layout
+tiles do. The screen is at 160 dpi.
+"""
+import re
+import sys
+
+from tapbytext import dump, nodes
+
+
+def inside(a, b):
+    """Whether box a lies wholly inside box b; boxes are (left, top, right, bottom)."""
+    return b[0] <= a[0] and b[1] <= a[1] and a[2] <= b[2] and a[3] <= b[3]
+
+
+def area(b):
+    return (b[2] - b[0]) * (b[3] - b[1])
+
+
+def described(views, names):
+    hits = [v["bounds"] for v in views if v["content-desc"] in names]
+    if not hits:
+        sys.exit("FAIL: none of %s is on screen" % (names,))
+    return hits
+
+
+def card_of(views, box):
+    """The smallest clickable view around a box."""
+    around = [v["bounds"] for v in views
+              if v.get("clickable") == "true" and v["bounds"] != box and inside(box, v["bounds"])]
+    return min(around, key=area) if around else sys.exit("FAIL: no card around %s" % (box,))
+
+
+def home(views, w, h, *play):
+    unit = max(1, min(w / 1600, h / 900))
+    bad = []
+    button = described(views, play)[0]
+    card = card_of(views, button)
+    gap = (card[3] - button[3]) / unit
+    print("the play button ends %.1f units above the bottom of its card" % gap)
+    if gap < 8:
+        bad.append("the play button is on the bottom edge of its card")
+
+    size = round(24 * unit)
+    icons = [v["bounds"] for v in views if v["class"].endswith("ImageView") and inside(v["bounds"], card)
+             and abs(v["bounds"][2] - v["bounds"][0] - size) <= 1 and abs(v["bounds"][3] - v["bounds"][1] - size) <= 1]
+    texts = [v["bounds"] for v in views if v["text"] and inside(v["bounds"], card)]
+    if len(icons) != 1 or not texts:
+        sys.exit("FAIL: the player's icon is not on its card: %s" % icons)
+    name = min(texts, key=lambda b: b[1])
+    off = (icons[0][1] + icons[0][3] - name[1] - name[3]) / 2 / unit
+    print("the player's icon is %.1f units below the middle of its name" % off)
+    if abs(off) > 3:
+        bad.append("the player's icon is not level with its name")
+
+    shown = [(v["bounds"], v["text"]) for v in views if v["text"]]
+    for a, level in shown:
+        if not re.fullmatch(r"\d+%", level):
+            continue
+        for b, text in shown:
+            if b[1] < a[3] and a[1] < b[3] and b[0] > a[0]:
+                gap = (b[0] - a[2]) / unit
+                if gap < 12:
+                    bad.append("%s is %.1f units from %r" % (level, gap, text))
+    return bad
+
+
+def mini(views, play):
+    # The lowest one, as Home may have one too.
+    card = card_of(views, max(described(views, (play,)), key=lambda b: b[1]))
+    thin = [v["bounds"] for v in views if inside(v["bounds"], card) and v["bounds"][2] - v["bounds"][0] < 6]
+    return ["a line is in the mini player: %s" % (b,) for b in thin]
+
+
+def firstrun(views, done, tile):
+    end = described(views, (done,))[0][3] if any(v["content-desc"] == done for v in views) else \
+        next((v["bounds"][3] for v in views if v["text"] == done), 0)
+    tiles = {v["bounds"][3] for v in views if v["content-desc"].startswith(tile + ", ")}
+    print("Done ends at %d and the layout tiles at %s" % (end, sorted(tiles)))
+    return [] if tiles and all(abs(end - t) <= 2 for t in tiles) else ["Done does not end where the layout tiles do"]
+
+
+def main():
+    what, args = sys.argv[1], sys.argv[2:]
+    views = nodes(dump())
+    if what == "home":
+        bad = home(views, int(args[0]), int(args[1]), *args[2:])
+    else:
+        bad = {"mini": mini, "firstrun": firstrun}[what](views, *args)
+    for b in bad:
+        print("FAIL: " + b)
+    if bad:
+        sys.exit(1)
+    print("OK: %s lines up" % what)
+
+
+main()

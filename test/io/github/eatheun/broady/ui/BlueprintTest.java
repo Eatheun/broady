@@ -304,6 +304,58 @@ public class BlueprintTest {
         }
     }
 
+    /**
+     * A large screen is never more than 1600 by 900 units in both directions, so the bar and Home grow with All Apps and
+     * Settings, which fill it from 1280x720: those are never drawn over 1.25 times as large.
+     */
+    @Test public void aLargeScreenShowsHomeAndTheBarLargerToo() {
+        near("2160x1440 at 160 dpi", 1.35f, LayoutFile.scale(2160, 1440, 1f));
+        near("1920x1080 at 160 dpi", 1.2f, LayoutFile.scale(1920, 1080, 1f));
+        near("a wide, low screen keeps its density", 1f, LayoutFile.scale(1920, 720, 1f));
+        near("1600x900 at 160 dpi", 1f, LayoutFile.scale(1600, 900, 1f));
+        for (int w = 800; w <= 3840; w += 80) {
+            for (int h = 480; h <= 2160; h += 60) {
+                float k = LayoutFile.scale(w, h, 1f), stage = Math.min(w / k / 1280, h / k / 720);
+                assertTrue(w + "x" + h + " draws the stage at " + stage, stage <= 1.25f + 0.001f);
+            }
+        }
+    }
+
+    /**
+     * The clock, weather, levels and status that end a shell stand at its far end, with a gap before each, and the
+     * buttons at its start. Whatever the room, the items keep their order and length, and none leaves the shell.
+     */
+    @Test public void theShellFillsFromBothEnds() throws IOException {
+        List<String> solid = at(read(SOLID), 1280, 720).shown(false);
+        float[] x = LayoutFile.places(solid, true, 1280);
+        near("Home", 16, x[0]);
+        near("Settings, right after the other buttons", 16 + 4 * 76, x[solid.indexOf("settings")]);
+        near("the status ends the bar", 1280 - 16 - 76, x[solid.indexOf("links")]);
+        near("a gap between the levels", x[solid.indexOf("volume")] + 76 + 16, x[solid.indexOf("brightness")]);
+        assertTrue("a gap before the clock", x[solid.indexOf("clock")] >= x[solid.indexOf("settings")] + 76 + 16);
+        // An item that shows something but has a button after it stays where it was.
+        float[] first = LayoutFile.places(Arrays.asList("clock", "home", "apps", "settings"), true, 1280);
+        near("a clock before the buttons", 16, first[0]);
+        near("the button after it", 16 + 180, first[1]);
+
+        for (String path : new String[] {SOLID, DOCK, COLUMN}) {
+            for (int[] size : new int[][] {{1280, 720}, {1280, 672}, {1024, 600}, {1920, 720}}) {
+                for (boolean arcade : new boolean[] {false, true}) {
+                    LayoutFile f = at(read(path), size[0], size[1]);
+                    List<String> items = f.shown(arcade);
+                    boolean wide = !"start".equals(f.shell.id);
+                    float room = wide ? f.shell.w : f.shell.h, end = 16;
+                    float[] at = LayoutFile.places(items, wide, room);
+                    for (int i = 0; i < items.size(); i++) {
+                        assertTrue(path + ": " + items.get(i) + " in " + room, at[i] >= end - 0.01f);
+                        end = at[i] + LayoutFile.length(items.get(i), wide);
+                    }
+                    near(path + " ends the shell in " + room, room - 16, end);
+                }
+            }
+        }
+    }
+
     private static List<String> ids(LayoutFile f) {
         List<String> out = new ArrayList<String>();
         for (LayoutFile.Card c : f.cards()) out.add(c.id);

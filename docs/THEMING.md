@@ -50,7 +50,7 @@ is also the cheapest to draw; make them differ and it is a gradient.
 |---|---|---|---|
 | `text` | `#14161A` | `#F2F3F6` | Titles, values and icons that matter now: the speed, the time, the turn, the player buttons. |
 | `text-2` | `#4A5160` | `#B5BAC5` | Second lines and quiet icons: the artist, the date, the shell's icons, the weather icon. |
-| `text-3` | `#6B7280` | `#8C929E` | The faintest text and icons: the version in Settings, hints, a track without a cover. By night, and in high contrast, also the bar and the cards in the layout previews. |
+| `text-3` | `#5F6673` | `#9197A3` | The faintest text and icons: the version in Settings, hints, a track without a cover. By night, and in high contrast, also the bar and the cards in the layout previews. |
 
 ### Accent
 
@@ -67,7 +67,7 @@ is also the cheapest to draw; make them differ and it is a gradient.
 | Rule | Day | Night | Colours |
 |---|---|---|---|
 | `track` | `#CDD2DA` | `#3A404C` | The empty part of a ring, a bar or a progress line. |
-| `off` | `#A3A9B5` | `#565D6A` | Something switched off: the WiFi and Bluetooth icons, the page dots. |
+| `off` | `#838996` | `#626977` | Something switched off: the WiFi and Bluetooth icons, the page dots. |
 | `line` | `#E1E4E9` | `#2A2F38` | Thin lines between things inside a card. |
 | `stroke` | `#D3D6DB` | `#2A2F38` | The thin edge around every surface, and the shell's edge line. |
 | `ripple` | `#14161A26` | `#F2F3F633` | The press effect. Keep it translucent: it is drawn over what is pressed. |

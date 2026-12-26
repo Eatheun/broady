@@ -137,8 +137,9 @@ their card or screen is not seen.
 
 Every position in the code is written in units and turned into pixels by `Env.px()`. A unit is one
 density-independent pixel, unless the window would then be less than 1024x600 units, the smallest screen
-Broady supports; then the window is that many units in its tighter direction (`LayoutFile.scale`). So text
-and targets keep their size, and nothing is scaled to fit. Home's format 2 layout fills the window in units,
+Broady supports, or more than 1600x900 in both directions; then the window is that many units in its tighter
+direction (`LayoutFile.scale`). So text and targets keep their size, and on a large screen Home and the shell grow
+with the screens on the stage, which are never drawn over 1.25 times as large as they are. Home's format 2 layout fills the window in units,
 `Ui.screenW` by `Ui.screenH`, and the arcade what the shell leaves of it. All Apps, Settings and a format 1
 Home are still written for the 1280x720-unit stage, which `HomeActivity` scales about its centre to fit the
 window (`Ui.stageScale`), so their numbers match the mockup. `Env` is the small class in `core` for what
@@ -289,7 +290,8 @@ bar, on the edge the layout names, and the other screens carry the same shell.
   and date, the weather, the level buttons, the volume's minus and plus, the link status and the favourites.
 - `Menu` - what the shell's items do and show: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
-- `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track.
+- `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track. Once let go, it shows the level
+  the unit took.
 - `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`, and the step of the
   shell's minus and plus. A step is whole levels of the unit, at least one, taken from the level last asked for
   while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
@@ -510,7 +512,7 @@ break and needs no device:
 - `Nav` - when a reposted turn instruction counts as unchanged, when the cards are told to redraw, and which icons
   are a full picture, which is not tinted.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
-  states show as playing.
+  states show as playing, and that a time of an hour or more is written with its hours.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
 - `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
 - `GridRules` - when a drag or a fling turns the page of All Apps, and where a key goes at the end of a row, with two
@@ -556,8 +558,8 @@ break and needs no device:
   which are drawn at their least size in a smaller place.
 - `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
   card with its size, that their worked examples read, and that the window's first colour is the day `window`.
-- `Blueprint` - the format 2 layout checker: the grid, the shell and when it has the arcade's button, the
-  panels, the card minimums, the variants and the checks on load; the curated layouts, Solid, Dock and Column,
+- `Blueprint` - the format 2 layout checker: the grid, the shell, where its items stand and when it has the arcade's
+  button, how many units a screen has, the panels, the card minimums, the variants and the checks on load; the curated layouts, Solid, Dock and Column,
   at 1280x720, 1280x672 and 1024x600, with none of them overlapping at any size; that Solid and Dock use their
   variant only where the layout itself no longer fits, and leave the car on the map in sight at 1024x600; the
   built-in fallback on every screen from 1024x600 to 2560x1600; which saved picks are a file in the

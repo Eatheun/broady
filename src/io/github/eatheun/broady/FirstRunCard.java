@@ -26,7 +26,7 @@ import io.github.eatheun.broady.units.Units;
  */
 final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     /** The card on the 1280x720 stage, its grant rows, buttons and layout pick, in design units. */
-    private static final float X = 140, Y = 40, W = 1000, H = 640, PAD = 24, ROW_W = W - 2 * PAD, ROW_Y = 92,
+    private static final float X = 140, W = 1000, MAX_H = 640, PAD = 24, ROW_W = W - 2 * PAD, ROW_Y = 92,
             ROW_H = 88, STEP = 96, BTN_W = 240, BTN_H = 76, BTN_X = ROW_W - BTN_W - 6, TILE_Y = ROW_Y + 3 * STEP + 16;
     private static final int[] GRANTS = {FirstRun.HOME, FirstRun.LOCATION, FirstRun.NOTIFICATIONS};
     private static final int[] TITLES = {R.string.settings_make_home_title, R.string.settings_location_title,
@@ -60,7 +60,9 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         act = a;
         // Home stays dimly in sight behind the card, in the theme's own window colour, across the whole window.
         setBackgroundColor(Ui.alpha(Ui.WINDOW, 0xE0));
-        FrameLayout card = Ui.add(Ui.stage(this, Ui.W), new FrameLayout(a), X, Y, W, H);
+        // The card ends under the layout tiles, whose height follows the shape of the screen.
+        float h = Math.min(MAX_H, TILE_Y + LayoutPicker.height() + PAD);
+        FrameLayout card = Ui.add(Ui.stage(this, Ui.W), new FrameLayout(a), X, (Ui.H - h) / 2, W, h);
         card.setBackground(Ui.card());
         TextView title = Ui.add(card, Ui.text(a, 36, Ui.bold, Ui.TEXT), PAD + 8, 24, ROW_W - 16, 44);
         Ui.textIn(title, a.getString(R.string.firstrun_title), 36, ROW_W - 16);
@@ -77,7 +79,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
 
         Ui.add(card, a.layoutPicker(), PAD, TILE_Y, LayoutPicker.width(ROW_W - BTN_W), LayoutPicker.height());
 
-        TextView done = button(card, W - PAD - BTN_W, H - PAD - BTN_H, -1);
+        TextView done = button(card, W - PAD - BTN_W, h - PAD - LayoutPicker.BAR - BTN_H, -1);
         Ui.textIn(done, a.getString(R.string.action_done), 24, BTN_W - 16);
         done.setBackground(Ui.accent(26));
     }

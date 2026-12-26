@@ -25,6 +25,7 @@ open_apps() {
     sleep 4
 }
 MANAGE=$(label sort_most_used)
+HINT=$(label level_hint)
 INDONESIAN=$(python3 "$HERE/strkey.py" "$ID" language_name)
 sees() { python3 "$HERE/expecttext.py" "$1" 2>/dev/null; }
 
@@ -75,6 +76,70 @@ for gap in 60 120 200; do
     sees "$INDONESIAN" || fail "a double tap ($gap ms) on Language did not leave its list open"
     check_pref lang en
 done
+# The second tap lands beside the volume dialog, where one of its own closes it.
+for gap in 60 120 200 400; do
+    fresh layout=dock
+    double_tap "$(label volume)" "$gap"
+    pic "double-tap-volume-$gap"
+    sees "$HINT" || fail "a double tap ($gap ms) on Volume did not leave its dialog open"
+    retry adb shell input keyevent BACK
+    sleep 2
+    ! sees "$HINT" || fail "a double tap ($gap ms) on Volume opened two dialogs"
+done
+tap_key volume --exact
+sleep 2
+sees "$HINT" || fail "the volume dialog did not open"
+once "tap beside the dialog" adb shell input tap 100 200
+sleep 2
+! sees "$HINT" || fail "a tap beside the volume dialog does not close it"
+
+# A unit has whole levels, and no black screen, so it may not be at the level the finger left.
+log "the level dialog shows the level the unit took, as the bar does"
+track() { # the level dialog's track, as "x top bottom"
+    python3 - "$HERE" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+l, t, r, b = next(v["bounds"] for v in nodes(dump()) if v["class"].endswith("SeekBar"))
+print((l + r) // 2, t, b)
+PY
+}
+percent() { # percent [label of a button]: the percentage in it, or the only one on screen
+    python3 - "$HERE" "$@" <<'PY'
+import re, sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+views = nodes(dump())
+box = next(v["bounds"] for v in views if v["content-desc"] == sys.argv[2]) if len(sys.argv) > 2 else (0, 0, 9999, 9999)
+print(*[v["text"] for v in views if re.fullmatch(r"\d+%", v["text"]) and box[0] <= v["bounds"][0] and v["bounds"][2] <= box[2]
+        and box[1] <= v["bounds"][1] and v["bounds"][3] <= box[3]])
+PY
+}
+dialog_agrees() { # dialog_agrees <volume|brightness> <pixels to drag up, or down when negative>
+    local x top bottom from said bar
+    tap_key "$1" --exact
+    sleep 2
+    read -r x top bottom <<<"$(track)"
+    from=$(((top + bottom) / 2))
+    once "drag the $1" adb shell input swipe "$x" "$from" "$x" $((from - $2)) 600
+    sleep 1
+    pic "level-$1-$2"
+    said=$(percent)
+    retry adb shell input keyevent BACK
+    sleep 2
+    bar=$(percent "$(label "$1")")
+    echo "$1, dragged by $2: $said in the dialog, $bar in the bar"
+    [ -n "$said" ] && [ "$said" = "$bar" ] || fail "the $1 dialog says '$said' and the bar '$bar'"
+}
+for by in 37 -61 83; do dialog_agrees volume "$by"; done
+dialog_agrees brightness -400
+dialog_agrees brightness 130
+
+log "a tap in the language list"
+fresh
+open_settings
+tap_text "$(label settings_lang_title), $(label language_name)" --exact
+sleep 2
 # A tap of its own still works on what came up.
 tap_text "$INDONESIAN" --exact
 check_pref lang in
