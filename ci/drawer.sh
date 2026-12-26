@@ -340,7 +340,7 @@ mark_log
 touch_it "d 0 $CELL_X $ROW_Y d 1 $((CELL_X + 190)) $ROW_Y w 60 u 1 u 0"
 sleep 2
 opened=$(since_mark ActivityTaskManager:I | grep -c "START u0.*LAUNCHER" || true)
-if [ "$opened" -le 1 ]; then echo "ok: two fingers on two apps open $opened"; else wrong "two fingers opened $opened apps"; fi
+if [ "$opened" -eq 1 ]; then echo "ok: two fingers on two apps open one"; else wrong "two fingers on two apps opened $opened"; fi
 first_page
 
 once "tap the Navigation tab" python3 "$HERE/tapbytext.py" "$(label tab_nav)" --exact
