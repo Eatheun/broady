@@ -79,8 +79,8 @@
 #     how much of what Broady shares with other apps is swapped out
 #     differs by the run.
 #   - Broady collects its garbage before each reading, and the reading
-#     counts once two in a row agree. The app list, loaded at the start
-#     and again whenever Android reports a changed app, leaves icon
+#     counts once two in a row agree. Reading the app list at the start,
+#     and an app again when Android reports that it changed, leaves icon
 #     pictures behind that count until they are collected.
 # So a budget holds what Broady keeps, not garbage on its way out.
 #

@@ -79,7 +79,7 @@ public final class AppGrid extends FrameLayout {
         pageListener = l;
     }
 
-    /** Let go of the apps and their cells when the app list is reloaded: icons and labels can change after an update. */
+    /** Let go of the apps and their cells when the app list changes: an update can change icons and labels. */
     public void clearCache() {
         strip.removeAllViews();
         cells.clear();
@@ -106,9 +106,18 @@ public final class AppGrid extends FrameLayout {
     private void buildPage(int p) {
         if (p >= pages || built[p]) return;
         built[p] = true;
+        prepare(p);
+        // The next page's icons too, so they are there when it slides in.
+        prepare(p + 1);
         for (int i = p * PER; i < Math.min(apps.size(), (p + 1) * PER); i++) {
             strip.addView(cell(apps.get(i)),
                     Ui.at(p * pageDesign + i % COLS * cellW, top + i % PER / COLS * rowStep, cellW, cellH));
+        }
+    }
+
+    private void prepare(int p) {
+        for (int i = p * PER; i < Math.min(apps.size(), (p + 1) * PER); i++) {
+            if (apps.get(i).icon != null) apps.get(i).icon.prepare();
         }
     }
 

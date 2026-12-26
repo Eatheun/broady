@@ -66,6 +66,7 @@ public final class AppPicker {
                 .setTitle(title)
                 .setAdapter(adapter, (d, which) -> pick.pick(list.get(which)))
                 .setNegativeButton(c.getString(R.string.action_cancel), null)
+                .setOnDismissListener(d -> Apps.letGoUnused())
                 .show();
     }
 

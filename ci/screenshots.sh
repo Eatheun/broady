@@ -63,7 +63,7 @@
 #
 # device: first, Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
-# levels a channel but for a few at the corners of shapes the icons' redraw clips (ci/samepng.py).
+# levels a channel but for a few at the corners of shapes a partial redraw clips (ci/samepng.py).
 #
 # Then the weather, in a layout that shows it in the shell and on the clock card, which must agree: weather
 # saved 4 hours ago must not show and weather saved an hour ago must, "Location off" must go within the minute

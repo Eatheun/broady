@@ -6,7 +6,7 @@ counts as the same when no channel differs by more than TOLERANCE levels: the em
 draw the edges of text and bitmaps exactly alike in every frame (some builds are one or two levels
 apart, on text that never changed too), while a picture that is missing or drawn at another size or
 place differs by far more. Up to STRAY pixels may differ by more: a redraw of part of the screen,
-such as app icons that finish decoding after the first frame, clips the shapes its edge crosses, and
+such as a card that changes after the first frame, clips the shapes its edge crosses, and
 a clipped shape's rounded corners can be anti-aliased a few levels apart. A missing picture differs on
 hundreds of pixels: without the smallest app icon on Home, the player's, over 400 differ. Exits
 non-zero, with how many pixels differ and where the first one is, when more than STRAY compared

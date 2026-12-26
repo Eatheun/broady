@@ -81,8 +81,9 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   or a record, when something draws while nothing moves, or when StrictMode reports disk work.
 - Check All Apps on an emulator of its own with `ci/drawer.sh`: print how long it takes to open, and
   fail when a page is built before it is shown, when its views are over their budget in
-  `ci/perf-budgets`, when an app just opened does not lead the grid or the search results, or when
-  search takes text while the car moves or its speed is unknown.
+  `ci/perf-budgets`, when an app just opened does not lead the grid or the search results, when
+  search takes text while the car moves or its speed is unknown, when icons that Home does not show keep their pixels
+  there, or when an updated app is read more than once, or while Broady is hidden.
 - Boot an emulator of its own with Broady as the home screen beside two others (`ci/boot.sh`), with a PIN
   that keeps the user locked and with no lock at all, and fail when Android asks which home app to use, when
   Broady is not started before the unlock, or when Home does not come up after it with its settings, a file in

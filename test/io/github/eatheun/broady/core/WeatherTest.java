@@ -145,12 +145,15 @@ public class WeatherTest {
         assertArrayEquals(new int[] {3, 2}, told);
     }
 
-    /** A server on this machine that sends {@code head} and then {@code drips} more bytes, one every 50 ms. */
+    /**
+     * A server on this machine that sends {@code head} and then {@code drips} more bytes, one every 50 ms. It says that it
+     * closes the connection: to use one again, the Java these tests run on may wait for the rest of a reply given up.
+     */
     private static String fetch(String head, int drips, int limit) throws Exception {
         try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             Thread t = new Thread(() -> {
                 try (Socket s = server.accept()) {
-                    s.getOutputStream().write(head.getBytes("US-ASCII"));
+                    s.getOutputStream().write(("HTTP/1.1 200 OK\r\nConnection: close\r\n" + head).getBytes("US-ASCII"));
                     for (int i = 0; i < drips; i++) {
                         s.getOutputStream().write('x');
                         Thread.sleep(50);
@@ -173,15 +176,15 @@ public class WeatherTest {
     }
 
     @Test(timeout = 20_000) public void aReplyInTimeIsReadWhole() throws Exception {
-        assertEquals("xxxx", fetch("HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\n", 4, 10_000));
+        assertEquals("xxxx", fetch("Content-Length: 4\r\n\r\n", 4, 10_000));
     }
 
     @Test(timeout = 20_000) public void aReplyThatDripsIsGivenUp() throws Exception {
-        assertGivenUp("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n");
+        assertGivenUp("Content-Length: 100\r\n\r\n");
     }
 
     @Test(timeout = 20_000) public void aReplyWhoseHeadersDripIsGivenUp() throws Exception {
-        assertGivenUp("HTTP/1.1 200 OK\r\nX-Slow: ");
+        assertGivenUp("X-Slow: ");
     }
 
     @Test public void noCodeMeansNone() {

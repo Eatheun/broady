@@ -117,11 +117,12 @@ asking, the next ask opens Broady's app info instead.
 
 Nothing that only showing needs is kept while Broady is hidden. `onStop` lets go of the map tiles in
 memory, the map's waiting tile requests and the pixels of the app icons (`HomeActivity.letGo`, which
-logs `hidden: let go of ...`); a tile or an app list that finishes loading while hidden keeps no
-pixels either. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or above does the same, but Android sends it
-only once the process has dropped to the background, and the notification listener, once it has
-access, keeps the process above that. When Home is shown again, the map asks for its tiles again from
-the disk cache or Broady's folder, and each icon is decoded again, on a background thread, from its PNG copy as it is drawn.
+logs `hidden: let go of ...`); a tile that finishes loading while hidden keeps no pixels either, and an app
+that changes meanwhile is read when Broady is shown again. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or
+above does the same, but Android sends it only once the process has dropped to the background, and the
+notification listener, once it has access, keeps the process above that. When Home is shown again, the map
+asks for its tiles again from the disk cache or Broady's folder, and each icon is decoded again from its PNG
+copy as it is drawn.
 Android drops the drawn frames of a hidden window itself, and the timers of the cards and All Apps - the
 player's 1 s progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
 their card or screen is not seen.
@@ -406,10 +407,12 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   one is held, or when the held one no longer carries an instruction. `NotifText` picks the distance
   out of that notification text, and shortens its trip text to what fits a card, never leaving out the
   arrival time, as pure rules.
-- `Apps` loads the installed app list on a background thread, sorts it, categorises it and reloads it
-  when an app is installed, updated or removed. Each icon is an `AppIcon`: a PNG copy made on that
-  background thread, and pixels that are freed while Broady is hidden and decoded again, on a background
-  thread, from the copy the next time a view draws it.
+- `Apps` reads the installed app list on a background thread, sorts it and categorises it. When apps are installed,
+  updated or removed it reads those again, once for all changes within a second, and it logs each read as
+  `app list: read ...`. Each icon is an `AppIcon`: a PNG copy made on that background thread, and pixels that
+  are decoded from it, on another one, as a view is given the icon or the page before it in All Apps shows; a draw
+  that comes sooner decodes them itself, so no icon blinks. They are freed when Broady is hidden, and
+  when All Apps or an app picker is left, but for the icons on the screen that is up then.
 
 ## Preferences
 
@@ -477,6 +480,7 @@ break and needs no device:
   states show as playing.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
 - `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
+- `LabelWords` - finding an app by a word of its label, where a short word must stand alone.
 - `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
   when a network comes up, age and disk trimming.
 - `Fetch`, `TileImage` - the limits on a download, against a server that never answers, never ends, drips or

@@ -12,9 +12,9 @@
 #                     Report-only: timing on GitHub's runners is too noisy for a budget
 #     views           Broady's views with the first page open, and after a swipe to the second.
 #                     The second page's cells must appear only then, so an open that builds
-#                     hidden pages fails. Counted again when Android had Broady reload its app
-#                     list in between, which rebuilds the grid. Both counts are checked against
-#                     their budgets in ci/perf-budgets
+#                     hidden pages fails. Counted again when the app list changed in between,
+#                     which rebuilds the grid. Both counts are checked against their budgets in
+#                     ci/perf-budgets
 #     recent first    an app opened from the drawer must have the first cell on the next visit,
 #                     with the A to Z part following it on the same row
 #     search          with GPS fixes at about 100 km/h, search must be off and a tap on it must
@@ -22,6 +22,12 @@
 #                     show the apps that match, the app opened last first; when the car moves
 #                     off, the keyboard and the text must go; and with location off, so with no
 #                     speed, it must be off again
+#     icons           what Broady logs that it let go of as it was hidden: on Home only the icons Home
+#                     shows may have pixels, and no more after two pages of All Apps were looked at,
+#                     nor after the app picker of a shortcut was opened and closed on Home after that
+#     app changes     an app updated while Broady is shown must be read again once and alone, and one
+#                     updated while it is hidden not before it is shown again, then once. Each has
+#                     three tries, but a read while Broady is hidden fails at once
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too
 #   when the run fails or Android itself goes down; ci/applog.sh names the files. The script exits
 #   non-zero when a check fails or a measurement cannot be taken.
@@ -218,9 +224,9 @@ in_window() { # in_window <out file>
     sed -nE 's/^ *([[:alnum:]_.$]+\{[0-9a-f]+) [VIG][F.].*/\1/p' "$OUT/$1" | LC_ALL=C sort -u | grep . ||
         fail "no views in Broady's window"
 }
-# When an app is installed or changed, Broady loads its app list again and only the page in view gets cells. The
-# emulator's own apps change for a while after boot. Such a reload between the counts takes the first page's cells
-# away, so the counts are compared only when every view from before the first is still there after the second.
+# When an app that is installed or updated changes the app list, the grid is rebuilt and only the page in view gets
+# cells. The emulator's own apps change for a while after boot. Such a change between the counts takes the first page's
+# cells away, so the counts are compared only when every view from before the first is still there after the second.
 log "views with one page, then two"
 same=
 for _ in $(seq 1 5); do
@@ -323,6 +329,92 @@ stop_feed
 retry adb shell settings put secure location_mode 0
 wait_for says apps_search_parked || fail "search stayed on with no speed"
 retry adb shell settings put secure location_mode 3
+
+# ---------- icons ----------
+# Hide Broady behind Android's settings and print how many icons it let go of. Home shows at most six apps.
+icons_held() {
+    local line=
+    mark_log
+    retry adb shell am start -n com.android.settings/.Settings >/dev/null || fail "could not open Android's settings"
+    for _ in $(seq 1 30); do
+        line=$(since_mark Broady:I | grep -m1 -oE 'map tiles and [0-9]+ app icons') || true
+        [ -z "$line" ] || break
+        sleep 0.5
+    done
+    [ -n "$line" ] || fail "Broady did not log what it let go of as it was hidden"
+    awk '{print $4}' <<<"$line"
+}
+log "only the icons on Home have pixels"
+new_process
+wait_for python3 "$HERE/expecttext.py" Settings || fail "the app list did not load: Home shows no Settings shortcut"
+sleep 1
+held=$(icons_held)
+start_app true
+sleep 2
+open_drawer >/dev/null
+once "swipe to the second page" adb shell input swipe 1000 430 300 430 200
+sleep 1
+go_home
+sleep 1
+shot drawer-left
+held_after=$(icons_held)
+# All Apps is still built, with the cells of both pages, and the picker lists the same apps. An empty shortcut opens it.
+start_app true
+sleep 2
+once "tap the empty shortcut" python3 "$HERE/tapbytext.py" "$(label shortcut_add)" --exact
+wait_for python3 "$HERE/expecttext.py" Calendar || fail "the app picker is not up, or does not list Calendar"
+shot drawer-picker
+once "press Back" adb shell input keyevent KEYCODE_BACK
+wait_for python3 "$HERE/expecttext.py" Calendar --gone || fail "the app picker did not close"
+sleep 1
+held_picker=$(icons_held)
+echo "icons with pixels on Home: $held, $held_after after All Apps, and $held_picker after the app picker"
+[ "$held" -ge 1 ] && [ "$held" -le 6 ] || fail "$held icons had pixels on Home, which shows 1 to 6 apps"
+[ "$held_after" -le "$held" ] || fail "All Apps was left and kept the pixels of icons: $held_after, against $held before it"
+[ "$held_picker" -le "$held" ] || fail "the app picker was closed and kept the pixels of icons: $held_picker, against $held before it"
+
+# ---------- app changes ----------
+# Calendar is installed over itself, which Android tells as an update.
+CALENDAR=$(retry adb shell pm list packages calendar | tr -d '\r' | sed -n 's/^package:\(com\.\(google\.\)\{0,1\}android\.calendar\)$/\1/p' | head -1)
+[ -n "$CALENDAR" ] || fail "no Calendar app to update"
+CALENDAR_APK=$(retry adb shell pm path "$CALENDAR" | tr -d '\r' | sed -n '1s/^package://p')
+retry adb shell cp "$CALENDAR_APK" /data/local/tmp/calendar.apk || fail "could not copy the Calendar app"
+update_calendar() { retry adb shell pm install -r /data/local/tmp/calendar.apk >/dev/null || fail "could not update Calendar"; }
+reads() { # the app list reads logged since the mark
+    local lines
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    grep -oE 'app list: read [0-9]+ of [0-9]+ apps' <<<"$lines" || true
+}
+# The emulator's own apps change now and then, which adds a read, so another try is let through. Two reads for one
+# update would come every time. While Broady is hidden no change may be read, so a read then has no other try.
+log "an app updated while Broady is shown is read once"
+start_app true
+for try in 1 2 3; do
+    sleep 3
+    mark_log
+    update_calendar
+    sleep 6
+    seen=$(reads)
+    echo "$seen"
+    if [[ $seen =~ ^"app list: read 1 of "[0-9]+" apps"$ ]]; then break; fi
+    [ "$try" -lt 3 ] || fail "one updated app was not read once and alone"
+done
+log "an app updated while Broady is hidden is read once it is shown"
+for try in 1 2 3; do
+    icons_held >/dev/null
+    sleep 3
+    mark_log
+    update_calendar
+    sleep 6
+    seen=$(reads)
+    [ -z "$seen" ] || fail "the app list was read while Broady was hidden: $seen"
+    start_app true
+    sleep 4
+    seen=$(reads)
+    echo "$seen"
+    if [ "$(grep -c . <<<"$seen")" = 1 ]; then break; fi
+    [ "$try" -lt 3 ] || fail "the app list was not read once when Broady was shown again"
+done
 
 # ---------- verdict ----------
 echo "drawer_open_ms=$first_ms report-only"
