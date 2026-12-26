@@ -52,8 +52,8 @@
 # must not show or hold it, a volume or brightness that is no number must change nothing, a card with no background must
 # have the theme's, with text to read on it, a card with a white background and no text colour must keep dark text at
 # night, also when its script sets that background after the page has loaded, and so must one with a see-through
-# background, with white under it, no white may show under a dark card whose page is still loading, a card's web view
-# must live only while the card is on screen,
+# background, with white under it, a rule a card's script adds to its first style sheet must show, no white may show
+# under a dark card whose page is still loading, a card's web view must live only while the card is on screen,
 # three kills while a card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and
 # recovery mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
 # that ends it in Settings while Advanced is off. With Advanced off, an

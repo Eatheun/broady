@@ -75,27 +75,32 @@ public final class CustomCard extends FrameLayout {
     private static final long STEADY_MS = 10_000L;
     /**
      * Run in a page about to be drawn, with the theme's text colour. On a page whose html and body have no background, an
-     * image or a colour one can see, text it gives no colour takes that one, as black is not readable on a dark card. The
-     * rule goes first, so any colour the card sets wins. Once the page has loaded this also says what goes under it: the
-     * web's white if it has a background of its own, which may be see-through, or else the theme's card. An image that is
-     * still on its way is waited for, as white would show under a dark one until it is there. A style or a script may set a
-     * background later, so all of it is looked at again when a file loads and when the class or style of html or body
-     * changes, until the page is gone.
+     * image or a colour one can see, text that would be the web's black takes that one, as black is not readable on a dark
+     * card. It is the text attribute of body, which any colour the card's styles give body wins over and which adds no
+     * style sheet for the card's scripts to trip on; one the card wrote itself stays. What html has as its colour is never
+     * that attribute's, so it tells whether the page's text is black: it is white on a page that is dark through
+     * color-scheme. Once the page has loaded this also says what goes under it: the web's white if it has a background of
+     * its own, which may be see-through, or else the theme's card. An image that is still on its way is waited for, as
+     * white would show under a dark one until it is there. A style or a script may set a background later, so all of it is
+     * looked at again when a file loads, when the class or style of html or body changes and when body comes, until the
+     * page is gone.
      */
     private static final String FIT = "(function(text){"
-            + "var d=document,r=d.documentElement,s=d.createElement('style'),watch=new MutationObserver(fit),last;"
-            + "function fit(){var own=false,images='',left=1,now;"
-            + "[r,d.body].forEach(function(e){if(!e)return;"
-            + "watch.observe(e,{attributes:true,attributeFilter:['class','style']});"
+            + "var d=document,watch=new MutationObserver(fit),put,last;"
+            + "function fit(){var r=d.documentElement,b=d.body,own=false,images='',left=1,now;"
+            + "[r,b].forEach(function(e){if(!e)return;"
+            + "watch.observe(e,{attributes:true,attributeFilter:['class','style'],childList:e==r});"
             + "var c=getComputedStyle(e);images+=c.backgroundImage;"
             + "own=own||c.backgroundImage!='none'||!/^rgba\\(.*, 0\\)$/.test(c.backgroundColor)});"
-            + "s.disabled=own;now=own+images;if(d.readyState!='complete'||now==last)return;last=now;"
+            + "if(b&&!own&&getComputedStyle(r).color=='rgb(0, 0, 0)'){"
+            + "if(!b.hasAttribute('text')){b.setAttribute('text',text);put=b}}"
+            + "else if(put){if(put.getAttribute('text')==text)put.removeAttribute('text');put=null}"
+            + "now=own+images;if(d.readyState!='complete'||now==last)return;last=now;"
             + "function ready(){if(!--left&&now==last)broadyBase.white(own)}"
             + "(images.match(/url\\(\".*?\"\\)/g)||[]).forEach(function(u){"
             + "var i=d.createElement('img');i.src=u.slice(5,-2);if(!i.complete){left++;i.onload=i.onerror=ready}});"
             + "if(left>1)broadyBase.white(false);ready()}"
-            + "s.textContent='html{color:'+text+'}';r.insertBefore(s,r.firstChild);fit();"
-            + "d.addEventListener('load',fit,true);addEventListener('load',fit)})";
+            + "fit();d.addEventListener('load',fit,true);addEventListener('load',fit)})";
     private static boolean engineLogged;
     /** Custom cards with a web view now. They share one renderer, so a hang cannot be told apart between them. */
     private static int withWeb;

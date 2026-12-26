@@ -246,7 +246,8 @@ check_loop loopstart "Loop from the start (test card)" "$TMP/loopstart"
 # Three things a page does by mistake, in one card: its own dialogs, levels that are no numbers, and no background.
 # It says what it got as an error in the log. Beside it, three cards with a background and no text colour, whose text must
 # stay dark at night: a white one, from a file of its own, a see-through image, which must have white under it, and a
-# white one that a script sets a second after the page has loaded.
+# white one that a script sets a second after the page has loaded. The first one's script then adds a rule to the page's
+# first style sheet, which must be that file: its heading must turn blue.
 # The last card has a dark look and a background image that is not there, and keeps its page loading for 30 seconds with
 # small pictures of its own, one after the other: no white may show under it in that time.
 log "custom cards: a page's dialogs, wrong levels and missing colours"
@@ -270,7 +271,12 @@ EOF
 adb shell mkdir -p "$CARDS/slip" >/dev/null 2>&1 || true
 retry adb push "$TMP/slip/." "$CARDS/slip/" >/dev/null || fail "could not put the slip card"
 put_look cards/paper/card.json '{"format": 1, "id": "paper", "title": "Paper (test card)"}'
-put_look cards/paper/index.html '<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css"></head><body><h1>Paper</h1></body></html>'
+put_look cards/paper/index.html '<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css"></head><body><h1>Paper</h1>
+<script>
+window.onload = function () {
+  setTimeout(function () { document.styleSheets[0].insertRule("h1 { background: #06c; }", 0); }, 1000);
+};
+</script></body></html>'
 put_look cards/paper/style.css 'body { background: #fff; }'
 put_look cards/glass/card.json '{"format": 1, "id": "glass", "title": "Glass (test card)"}'
 put_look cards/glass/index.html '<!DOCTYPE html><html><body style="background: linear-gradient(rgba(0,0,0,.05), rgba(0,0,0,.05))"><h1>Glass</h1></body></html>'
@@ -315,7 +321,7 @@ check_alive
 ! logged "card slip stopped responding" || fail "a card that calls alert() was taken for one that hangs"
 logged "slip got false,,false,false,false,false,false,false,false,false,false,false,true,true,true" ||
     fail "a page's dialog or a level that is no number did not come back as nothing done"
-python3 - "$HERE" "$SHOTS/custom-card-slip.png" "$ROOT/res/raw/theme.css" "$SHOTS/custom-card-photo.png" <<'PY' || fail "a card without a background or a text colour cannot be read at night"
+python3 - "$HERE" "$SHOTS/custom-card-slip.png" "$ROOT/res/raw/theme.css" "$SHOTS/custom-card-photo.png" <<'PY' || fail "a card does not look at night as its own styles and the theme say"
 import collections, re, sys
 sys.path.insert(0, sys.argv[1])
 from samepng import pixels
@@ -331,8 +337,11 @@ def card(name, left, right, want, shot=settled, top=115):
     return seen
 if not any(min(p) > 200 for p in card("slip", 75, 355, want)):
     sys.exit("the text on the slip card is not light")
-if not any(max(p) < 60 for p in card("paper", 415, 675, b"\xff\xff\xff")):
+paper = card("paper", 415, 675, b"\xff\xff\xff")
+if not any(max(p) < 60 for p in paper):
     sys.exit("the text on the paper card is not dark")
+if not any(max(abs(a - b) for a, b in zip(p, b"\x00\x66\xcc")) <= 3 for p in paper):
+    sys.exit("the rule the paper card's script added to its own style sheet does not show")
 if not any(max(p) < 60 for p in card("glass", 741, 1001, b"\xf2\xf2\xf2")):
     sys.exit("the text on the glass card is not dark")
 if not any(max(p) < 60 for p in card("late", 741, 1001, b"\xff\xff\xff", top=375)):
