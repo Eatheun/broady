@@ -48,6 +48,8 @@ public class TextRoomTest {
     /** The screens, in pixels at a density of 1. */
     private static final int[][] SCREENS = {{1280, 720}, {1024, 600}, {1280, 672}, {1920, 1080}, {1920, 720}};
     private static final String[] LAYOUTS = {"solid", "dock", "column"};
+    /** The size of the text in every part of the kit but its titles. */
+    private static final float TEXT = 24;
 
     private static final String[] CONDITIONS = {"weather_allow_location", "weather_clear", "weather_cloudy",
         "weather_drizzle", "weather_fog", "weather_none", "weather_partly", "weather_rain", "weather_rain_heavy",
@@ -60,12 +62,10 @@ public class TextRoomTest {
     private static final Map<String, String> ELSEWHERE = new LinkedHashMap<String, String>();
     static {
         ELSEWHERE.put("only read aloud", "nav_home nav_maps nav_music nav_apps nav_settings cd_* media_allow_notif "
-                + "media_tap_to_show nav_active_footer nav_off_footer nav_need_notif");
-        ELSEWHERE.put("in a dialog, a list or a message of Android's own, which wraps or grows with the text",
-                "action_cancel action_save action_close action_clear action_dev_options toast_* menu_* replace_which "
-                + "shortcut_empty shortcut_not_on_card shortcut_n sort_* hidden_apps_count untick_to_show homeswitch_* "
-                + "card_approve_* card_deny_button card_sys_* card_perm_* card_broken card_broken_hidden card_too_big "
-                + "card_too_big_hidden card_stopped");
+                + "media_tap_to_show nav_active_footer nav_off_footer nav_need_notif shortcut_n");
+        ELSEWHERE.put("in a question or a message, which breaks onto more lines", "toast_* homeswitch_* card_approve_title "
+                + "card_approve_needs card_approve_internet card_approve_data_warning card_sys_warn_* card_perm_* "
+                + "card_broken card_broken_hidden card_too_big card_too_big_hidden card_stopped");
         ELSEWHERE.put("in the unit report, which is copied and not shown", "report_* value_*");
         ELSEWHERE.put("arcade_carry stands in for one that is too long", "arcade_carry_score arcade_carry_pours");
         ELSEWHERE.put("the same in every language", "app_name");
@@ -136,10 +136,7 @@ public class TextRoomTest {
     private void onAnyScreen() {
         where = "any screen";
         firstRun();
-        LayoutCode level = LayoutCode.of("LevelDialog"), clock = LayoutCode.of("ClockCard");
-        put(level, "TextView title = Ui.add(panel, ", "title.setText(label)", "volume", "brightness");
-        held(level, "TextView hint = Ui.add(panel, ", "Ui.textIn(hint, getContext().getString(R.string.level_hint), ",
-                "level_hint");
+        LayoutCode clock = LayoutCode.of("ClockCard");
         put(LayoutCode.of("SliderCard"), "TextView l = Ui.add(this, ", "l.setText(label)", "volume", "brightness");
         held(clock, "city = Ui.add(this, ", "w.city : getContext().getString(R.string.weather_city), ", "weather_city");
         held(clock, "cond = Ui.add(this, ", "Ui.textIn(cond, condText(getContext()), ", CONDITIONS);
@@ -175,6 +172,7 @@ public class TextRoomTest {
         settings(LayoutCode.of("SettingsScreen").with("w", stageW).with("edge", edge).with("far", far));
         apps(LayoutCode.of("AppsScreen").with("w", stageW).with("edge", edge).with("far", far));
         arcade(f.area.w, f.area.h, w);
+        popups(w);
     }
 
     private static String read(String file) throws Exception {
@@ -398,6 +396,78 @@ public class TextRoomTest {
             held(c.with("all", LayoutCode.of("BreakoutRules").name("BALLS")), "if (!thin) { Ui.textIn(Ui.add(numbers, ",
                     "32), c.getString(R.string.arcade_balls), ", "arcade_balls");
         }
+    }
+
+    /** What opens over a screen {@code w} wide. */
+    private void popups(float w) {
+        LayoutCode apps = LayoutCode.of("AppsScreen");
+        float list = popup("Popup", w), question = popup("Question", w), row = 2 * LayoutCode.of("Row").name("SIDE");
+        float menu = apps.value("new Popup(c, Ui.style, a.label).wide(");
+        line(menu - row, "menu_add_shortcut", "menu_app_info", "menu_hide");
+        line(list - row, "replace_which", "untick_to_show");
+        // The rows of the shortcuts have a number in front, and the last ones the name of an app.
+        line(list - row - text("5. ", 1), "shortcut_empty", "shortcut_not_on_card");
+        LayoutCode end = LayoutCode.of("Row");
+        line(list - row - 2 * end.name("GAP") - text("999", scale) - end.value("new Mark(Mark.NEXT, style.quiet).sized(style.px("),
+                "hidden_apps");
+        choice(list - 2 * apps.eval(apps.argsAfter("p.add(new Choice(").get(0)), "sort_az", "sort_most_used");
+
+        answers(list, "action_cancel", "action_save");
+        answers(question, "action_cancel", "action_go_back");
+        answers(question, "action_close", "action_dev_options");
+        answers(question, "card_deny_button", "card_approve_button");
+        answers(question, "card_deny_button", "card_sys_allow");
+        // Beside the picture and the name of the app a shortcut has, which gives way.
+        line(popup("Picker", w) / 3, "action_clear");
+        LayoutCode message = LayoutCode.of("Message");
+        float most = Math.min(message.name("WIDTH"), w - 2 * message.name("EDGE")) - 2 * message.name("SIDE");
+        fit("level_hint", MEDIUM, TEXT, most, 0, false);
+    }
+
+    /** How wide the card of a popup is on a screen {@code w} wide. */
+    private static float popup(String part, float w) {
+        LayoutCode c = LayoutCode.of(part), all = LayoutCode.of("Popup");
+        float side = part.equals("Picker") ? c.name("SIDE_ROOM") : all.name("ROOM");
+        return Math.min(c.name("WIDTH"), w - 2 * side);
+    }
+
+    /** How wide a text is in the kit's strong font at a text size setting. */
+    private static float text(String text, float scale) {
+        return Letters.width(text, MEDIUM, TEXT * scale);
+    }
+
+    /** Names in one line of the kit, which holds back a larger text size. */
+    private void line(float room, String... keys) {
+        for (String key : keys) fit(key, MEDIUM, TEXT, room, 0, true);
+    }
+
+    /** Two answers beside each other at the foot of a card. The longer one gives way more when both have too little room. */
+    private void answers(float card, String safe, String strong) {
+        LayoutCode popup = LayoutCode.of("Popup");
+        float room = card - 2 * popup.eval(popup.args("; add(both, ").get(0)) - popup.eval(popup.args("answer(yes, ").get(0));
+        float wide = 0;
+        for (String key : new String[] {safe, strong}) wide += text(texts.get(key), scale) + sides(false);
+        for (String key : new String[] {safe, strong}) {
+            line((text(texts.get(key), scale) + sides(false)) * Math.min(1, room / wide) - least(), key);
+        }
+    }
+
+    /** What a button of the kit has beside its words, at both ends together. */
+    private static float sides(boolean option) {
+        return 2 * LayoutCode.of("Button").with("kind", option).with("Kind.OPTION", true).value("int sides = 2 * style.px(");
+    }
+
+    /** What of that stays when a button has too little room. */
+    private static float least() {
+        return 2 * LayoutCode.of("Button").value("getWidth() - lead() - 2 * style.px(");
+    }
+
+    /** The two options of a joined bar, which share what is left, or what is lacking, evenly. */
+    private void choice(float bar, String... keys) {
+        float sides = sides(true);
+        float share = bar - 2 * LayoutCode.of("Choice").name("INSIDE");
+        for (String key : keys) share -= text(texts.get(key), scale) + sides;
+        for (String key : keys) line(text(texts.get(key), scale) + sides + share / 2 - least(), key);
     }
 
     // ---------- one text ----------

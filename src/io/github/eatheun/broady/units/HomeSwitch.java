@@ -1,14 +1,12 @@
 package io.github.eatheun.broady.units;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Looper;
 import android.provider.Settings;
-import android.widget.Toast;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -22,6 +20,7 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.kit.Question;
 
 /**
  * The parts of making Broady the home screen that every unit shares: reading a system property, Android's home app
@@ -120,10 +119,6 @@ public final class HomeSwitch {
         }
     }
 
-    static void toast(Context c, String msg) {
-        Toast.makeText(c, msg, Toast.LENGTH_LONG).show();
-    }
-
     /** The reason a home screen attempt failed, in the unit's own words. */
     static String failure(Context c, int r) {
         if (r == LocalAdb.NOT_ALLOWED) {
@@ -139,13 +134,9 @@ public final class HomeSwitch {
     }
 
     static void fail(HomeActivity a, String msg) {
-        Dialogs.show(a, new AlertDialog.Builder(a, Ui.DIALOG)
-                .setTitle(a.getString(R.string.homeswitch_fail_title))
-                .setMessage(msg)
-                .setNegativeButton(a.getString(R.string.action_close), null)
-                .setPositiveButton(a.getString(R.string.action_dev_options), (d, w) ->
-                        Env.start(a, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
-                .create());
+        Dialogs.show(a, new Question(a, Ui.style, a.getString(R.string.homeswitch_fail_title), msg)
+                .answers(a.getString(R.string.action_close), a.getString(R.string.action_dev_options), () ->
+                        Env.start(a, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))));
     }
 
     /**

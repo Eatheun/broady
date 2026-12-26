@@ -16,9 +16,11 @@ LIB=test/lib
 OUT=test/out
 
 # The string checks first: they are fast, need no device, and fail on a missing or extra
-# translation key or different placeholders. So is the check that no colour is written in the code.
+# translation key or different placeholders. So are the check that no colour is written in the code, and the one that
+# nothing more is made by hand that the kit has a part for.
 python3 ci/check_strings.py
 python3 ci/check_colours.py
+python3 ci/check_kit.py
 
 mkdir -p "$LIB" "$OUT"
 
@@ -55,6 +57,7 @@ fi
 [ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms (set ANDROID_HOME)." >&2; exit 1; }
 
 SRC=src/io/github/eatheun/broady
+KIT=kit/src/io/github/eatheun/kit
 # Pure rule classes (no Android) plus Nav, whose icon and opener are Android types the tests leave null, Weather, of
 # which the tests call only methods that use no Android, as of LocalAdb, Loc, which Weather names, and Prefs, which
 # both open their preference files through.
@@ -64,17 +67,18 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     debug/io/github/eatheun/broady/ui/CarSizes.java \
     "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/Pause.java" "$SRC/core/TileImage.java" "$SRC/core/LanguageStore.java" \
     "$SRC/units/LocalAdb.java" "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
-    "$SRC/ui/Json.java" "$SRC/ui/TextFile.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" "$SRC/ui/TouchPause.java" \
+    "$SRC/ui/Json.java" "$SRC/ui/TextFile.java" "$SRC/ui/RuleFile.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/Palette.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" "$SRC/ui/TouchPause.java" \
     "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \
     "$SRC/cards/custom/CardCheck.java" "$SRC/cards/custom/CardFingerprint.java" \
     "$SRC/cards/custom/BridgeRules.java" "$SRC/cards/custom/Recovery.java" \
     "$SRC/cards/custom/CardStore.java" "$SRC/cards/custom/CardRequests.java" "$SRC/cards/custom/PageWatch.java" \
     "$SRC/arcade/ArcadeGame.java" "$SRC/arcade/Table.java" "$SRC/arcade/Session.java" "$SRC/arcade/TurnRow.java" \
     "$SRC/arcade/match3/Match3Board.java" "$SRC/arcade/breakout/BreakoutRules.java" "$SRC/arcade/tubes/TubeRules.java" \
-    "$SRC/HomeCards.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/LevelSteps.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/GridRules.java" "$SRC/cards/Dial.java" "$SRC/cards/ClockFormats.java" \
-    "$SRC/core/Weather.java" "$SRC/core/Loc.java" "$SRC/core/Prefs.java" $(find test -name '*.java')
+    "$SRC/HomeCards.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/GridRules.java" "$SRC/cards/Dial.java" "$SRC/cards/ClockFormats.java" \
+    "$SRC/core/Weather.java" "$SRC/core/Loc.java" "$SRC/core/Prefs.java" \
+    "$KIT/Steps.java" "$KIT/TextFit.java" "$KIT/GridFit.java" $(find test kit/test -name '*.java')
 
-TESTS=$(cd test && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g')
-[ -n "$TESTS" ] || { echo "no *Test classes found under test/." >&2; exit 1; }
+TESTS=$(for dir in test kit/test; do (cd $dir && find . -name '*Test.java'); done | sed 's|^\./||; s|\.java$||; s|/|.|g')
+[ -n "$TESTS" ] || { echo "no *Test classes found under test/ and kit/test/." >&2; exit 1; }
 java -classpath "$OUT:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
     org.junit.runner.JUnitCore $TESTS

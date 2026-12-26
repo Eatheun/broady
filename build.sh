@@ -42,12 +42,13 @@ fi
 [ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms." >&2; exit 1; }
 
 rm -rf build
-mkdir -p build/classes build/dex build/gen
+mkdir -p build/kit build/sample build/classes build/dex build/gen
 
-# The theme goes in without its comments and the layouts without their descriptions, which are for whoever reads the
-# source, the theme without its indentation and the layouts without theirs and their line breaks: about 1 KB smaller.
+# The theme and the colours of the kit go in without their comments and the layouts without their descriptions, which are
+# for whoever reads the source, the first two without their indentation and the layouts without theirs and their line
+# breaks: about 1 KB smaller.
 cp -R res build/res
-sed -e '/^ *\/\*.*\*\/ *$/d' -e '/^ *\/\*/,/\*\/ *$/d' -e 's/^ *//' res/raw/theme.css > build/res/raw/theme.css
+for f in res/raw/*.css; do sed -e '/^ *\/\*.*\*\/ *$/d' -e '/^ *\/\*/,/\*\/ *$/d' -e 's/^ *//' "$f" > "build/$f"; done
 for f in res/raw/*.json; do sed -e '/^ *"description":/d' -e 's/^ *//' "$f" | tr -d '\n' > "build/$f"; done
 "$BT/aapt2" compile --dir build/res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
@@ -151,17 +152,24 @@ public final class HomeSizeCheck {
 EOF
 fi
 
-javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
-    -d build/classes $(find "${SOURCES[@]}" -name '*.java')
+# compile <out> <class path> <folder>...
+compile() {
+    javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$2" -d "$1" $(find "${@:3}" -name '*.java')
+}
+# The kit first, with only Android beside it: a use of anything of Broady's in it stops the build here. Then a screen
+# made of it that is not Broady's, which shows that it can be used elsewhere and does not go into the APK.
+compile build/kit "$JAR" kit/src
+compile build/sample "$JAR:build/kit" kit/sample
+compile build/classes "$JAR:build/kit" "${SOURCES[@]}"
 # What javac writes about generic types, throws clauses, nested and enclosing classes and parameters is read by reflection
 # alone. A release build reads none of it; a debug build's size check may log a nested view as Outer$Inner. Under a name
 # d8 does not know, of the same length, d8 leaves it out: about 4.3 KB less compressed dex. Each file is read whole
 # (-0777), since the length before "Exceptions" is a line break.
-find build/classes -name '*.class' -exec perl -0777 -pi -e 's/\x01\x00(?:\x09Signature|\x0aExceptions|\x0cInnerClasses|\x0fEnclosingMethod|\x10MethodParameters)/substr($&, 0, -1) . "_"/ge' {} +
+find build/kit build/classes -name '*.class' -exec perl -0777 -pi -e 's/\x01\x00(?:\x09Signature|\x0aExceptions|\x0cInnerClasses|\x0fEnclosingMethod|\x10MethodParameters)/substr($&, 0, -1) . "_"/ge' {} +
 # The R classes stay out: javac has already written each resource's ID where the code names it, and nothing reads them
 # while Broady runs. Code that does, such as R.string.class.getFields(), needs its class kept here. d8 does not warn.
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex \
-    $(find build/classes -name '*.class' ! -path "*/${PKG//.//}/R.class" ! -path "*/${PKG//.//}/R\$*.class")
+    $(find build/kit build/classes -name '*.class' ! -path "*/${PKG//.//}/R.class" ! -path "*/${PKG//.//}/R\$*.class")
 
 cp build/base.apk build/unaligned.apk
 (cd build/dex && zip -qX ../unaligned.apk classes.dex)

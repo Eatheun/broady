@@ -3,11 +3,11 @@ package io.github.eatheun.broady.cards;
 import android.content.Context;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.Toast;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.ui.Ui;
 
 /** The previous / play-pause / next buttons, used by the player card and the mini player. */
@@ -69,7 +69,7 @@ public final class Controls extends FrameLayout {
         if (Media.get(c).has()) {
             does.run();
         } else if (!Media.openPlayer(c)) {
-            Toast.makeText(c, c.getString(R.string.toast_play_first), Toast.LENGTH_SHORT).show();
+            Messages.say(c, c.getString(R.string.toast_play_first));
         }
     }
 

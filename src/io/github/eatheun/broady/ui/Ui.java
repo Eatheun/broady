@@ -34,8 +34,10 @@ import java.util.function.Predicate;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.core.Sun;
+import io.github.eatheun.kit.Style;
 
 /**
  * Shared units, colours and view builders. Every position is written in units: one unit is one density-independent
@@ -70,7 +72,8 @@ public final class Ui {
     public static int FILL_T, FILL_B, ON_ACCENT;
     /** What the arcade's games draw their five kinds of piece in. */
     public static final int[] PIECE = new int[5];
-    public static int DIALOG;
+    /** The look of the kit's parts, which dialogs and short messages are made of; set by {@link #kit}. */
+    public static Style style;
 
     /** The corners, spacing and fonts of the theme file, set by {@link #theme}. */
     public static float cornerCard, cornerInner, contentEdge;
@@ -131,8 +134,6 @@ public final class Ui {
         MAP_INK = c.get("map-ink");
         ON_ACCENT = c.get("on-accent");
         for (int i = 0; i < PIECE.length; i++) PIECE[i] = c.get("piece-" + (i + 1));
-        DIALOG = d ? android.R.style.Theme_DeviceDefault_Dialog_Alert
-                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         cornerCard = f.numbers.get("corner-card");
         cornerInner = f.numbers.get("corner-inner");
         contentEdge = f.numbers.get("content-edge");
@@ -300,6 +301,13 @@ public final class Ui {
         regular = Typeface.create(familyRegular, Typeface.NORMAL);
         medium = Typeface.create(familyMedium, Typeface.NORMAL);
         bold = Typeface.create(familyBold, Typeface.BOLD);
+    }
+
+    /** Make the look of the kit's parts, from the display settings, the theme and the units as they are now. */
+    public static void kit(Palette colours) {
+        style = new Style.Builder(colours.colours(dark)).unit(Env.s).textScale(fontScale).night(dark).contrast(contrast)
+                .motion(!reduceMotion).fonts(regular, medium).build();
+        Messages.style(style);
     }
 
     /** How much the 1280x720 stage is scaled to fit the screen: 1 when the screen is exactly that many units. */

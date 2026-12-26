@@ -1,7 +1,7 @@
 package io.github.eatheun.broady.cards.custom;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -36,6 +36,7 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.kit.Question;
 
 /**
  * A custom card on Home: a web view over the card's {@code index.html}, created only while the card is on screen -
@@ -121,7 +122,7 @@ public final class CustomCard extends FrameLayout {
     private BroadyBridge bridge;
     /** The web's white goes under the page, and not the theme's card. */
     private boolean whiteBase;
-    private AlertDialog dialog;
+    private Dialog dialog;
     /** The note of a card that is not approved; a tap on it asks. */
     private TextView note;
     private boolean dropped;
@@ -209,16 +210,11 @@ public final class CustomCard extends FrameLayout {
         String message = CardPermissions.approvalText(loaded.card, this::permissionName,
                 activity.getString(R.string.card_approve_needs), activity.getString(R.string.card_approve_internet),
                 activity.getString(R.string.card_approve_data_warning));
-        dialog = Dialogs.show(activity, new AlertDialog.Builder(activity, Ui.DIALOG)
-                .setTitle(R.string.card_approve_title)
-                .setMessage(message)
-                .setNegativeButton(R.string.card_deny_button, null)
-                .setPositiveButton(R.string.card_approve_button, (d, w) -> {
+        ask(new Question(activity, Ui.style, activity.getString(R.string.card_approve_title), message.trim()),
+                R.string.card_approve_button, () -> {
                     if (CardPermissions.wantsSystemCommands(loaded.card.permissions)) askSystemApproval();
                     else approve(false);
-                })
-                .setOnDismissListener(this::closed)
-                .create());
+                });
     }
 
     /**
@@ -226,14 +222,17 @@ public final class CustomCard extends FrameLayout {
      * card without them: its other permissions still work, and every system command is denied.
      */
     private void askSystemApproval() {
-        dialog = Dialogs.show(activity, new AlertDialog.Builder(activity, Ui.DIALOG)
-                .setTitle(R.string.card_sys_warn_title)
-                .setMessage(R.string.card_sys_warn_message)
-                .setNegativeButton(R.string.card_deny_button, (d, w) -> approve(false))
-                .setPositiveButton(R.string.card_sys_allow, (d, w) -> approve(true))
-                .setOnCancelListener(d -> approve(false))
-                .setOnDismissListener(this::closed)
-                .create());
+        Question warning = new Question(activity, Ui.style, activity.getString(R.string.card_sys_warn_title),
+                activity.getString(R.string.card_sys_warn_message));
+        warning.setOnCancelListener(d -> approve(false));
+        ask(warning, R.string.card_sys_allow, () -> approve(true));
+    }
+
+    /** Show a prompt with "Not now" beside the way to allow it. */
+    private void ask(Question prompt, int allow, Runnable allowed) {
+        prompt.answers(activity.getString(R.string.card_deny_button), activity.getString(allow), allowed);
+        prompt.setOnDismissListener(this::closed);
+        dialog = Dialogs.show(activity, prompt);
     }
 
     /** A prompt closed without being allowed, by "Not now" or as the Home key closes it: the note stays, and a tap on it

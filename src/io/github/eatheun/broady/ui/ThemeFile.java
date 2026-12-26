@@ -85,25 +85,8 @@ public final class ThemeFile {
      * for a corner above it.
      */
     public static ThemeFile parse(String text, ThemeFile builtIn) {
-        if (text == null) return null;
         ThemeFile t = new ThemeFile();
-        String body = stripComments(text);
-        if (body == null) return null;
-        int i = 0;
-        boolean sawBlock = false;
-        while (true) {
-            i = skipSpace(body, i);
-            if (i >= body.length()) break;
-            int open = body.indexOf('{', i);
-            int close = body.indexOf('}', i);
-            if (open < 0 || close < 0 || close < open) return null;
-            String name = body.substring(i, open).trim();
-            if (!BOTH.equals(name) && t.colours(name) == null) return null;
-            i = parseBody(t, body, open + 1, close, name);
-            if (i < 0) return null;
-            sawBlock = true;
-        }
-        if (!sawBlock) return null;
+        if (!RuleFile.read(text, t.new Reader())) return null;
         if (builtIn != null) whiteOnOwnFill(t.night, builtIn);
         for (String rule : COLOURS) {
             if (builtIn != null && has(ADDED, rule)) {
@@ -140,59 +123,40 @@ public final class ThemeFile {
         return rule.startsWith("corner-");
     }
 
-    /**
-     * Reads one block, whose closing brace is at {@code close}. Returns the index just past that brace, or -1 when a
-     * rule in it is unknown or malformed. The search for a colon or a semicolon stops at the closing brace, so a rule
-     * can never reach into the block after it.
-     */
-    private static int parseBody(ThemeFile t, String body, int from, int close, String block) {
-        int i = from;
-        while (true) {
-            i = skipSpace(body, i);
-            if (i >= close) return i == close ? close + 1 : -1;
-            int colon = indexOf(body, ':', i, close);
-            if (colon < 0) return -1;
-            String rule = body.substring(i, colon).trim();
-            int semi = indexOf(body, ';', colon + 1, close);
-            String value = body.substring(colon + 1, semi < 0 ? close : semi).trim();
-            if (!set(t, block, rule, value)) return -1;
-            i = semi < 0 ? close : semi + 1;
+    /** Puts the rules of a file away. */
+    private final class Reader implements RuleFile.Rules {
+        @Override public boolean block(String name) {
+            return BOTH.equals(name) || colours(name) != null;
         }
-    }
 
-    /** The index of {@code c} between {@code from} and {@code to}, or -1 when it is not there. */
-    private static int indexOf(String s, char c, int from, int to) {
-        for (int i = from; i < to; i++) if (s.charAt(i) == c) return i;
-        return -1;
-    }
-
-    /** Puts one rule away. False when the rule is unknown, or a corner or font rule outside {@code both}. */
-    private static boolean set(ThemeFile t, String block, String rule, String value) {
-        if (isColour(rule)) {
-            Integer c = colour(value);
-            if (c == null) return false;
-            if (!BOTH.equals(block)) {
-                t.colours(block).put(rule, c);
-            } else {
-                t.day.put(rule, c);
-                t.night.put(rule, c);
+        /** False when the rule is unknown, or a corner or font rule outside {@code both}. */
+        @Override public boolean set(String block, String rule, String value) {
+            if (isColour(rule)) {
+                Integer c = RuleFile.colour(value);
+                if (c == null) return false;
+                if (!BOTH.equals(block)) {
+                    colours(block).put(rule, c);
+                } else {
+                    day.put(rule, c);
+                    night.put(rule, c);
+                }
+                return true;
             }
-            return true;
+            if (!BOTH.equals(block)) return false;
+            if (isNumber(rule)) {
+                Float f = number(value);
+                if (f == null) return false;
+                numbers.put(rule, f);
+                return true;
+            }
+            if (isFont(rule)) {
+                String family = font(value);
+                if (family == null) return false;
+                fonts.put(rule, family);
+                return true;
+            }
+            return false;
         }
-        if (!BOTH.equals(block)) return false;
-        if (isNumber(rule)) {
-            Float f = number(value);
-            if (f == null) return false;
-            t.numbers.put(rule, f);
-            return true;
-        }
-        if (isFont(rule)) {
-            String family = font(value);
-            if (family == null) return false;
-            t.fonts.put(rule, family);
-            return true;
-        }
-        return false;
     }
 
     /** The colours a block other than {@code both} sets, or null when no block has that name. */
@@ -236,61 +200,6 @@ public final class ThemeFile {
     private static boolean has(String[] rules, String rule) {
         for (String r : rules) if (r.equals(rule)) return true;
         return false;
-    }
-
-    /** Removes {@code /* ... * /} comments. An unterminated one leaves the file damaged, so it is not removed. */
-    private static String stripComments(String text) {
-        StringBuilder b = new StringBuilder(text.length());
-        int i = 0;
-        while (i < text.length()) {
-            int start = text.indexOf("/*", i);
-            if (start < 0) {
-                b.append(text, i, text.length());
-                break;
-            }
-            int end = text.indexOf("*/", start + 2);
-            if (end < 0) return null;
-            b.append(text, i, start);
-            i = end + 2;
-        }
-        return b.toString();
-    }
-
-    private static int skipSpace(String s, int i) {
-        while (i < s.length()) {
-            char c = s.charAt(i);
-            if (c != ' ' && c != '\t' && c != '\r' && c != '\n') return i;
-            i++;
-        }
-        return i;
-    }
-
-    /** A colour as CSS writes it: {@code #RGB}, {@code #RRGGBB} or {@code #RRGGBBAA}, as an Android integer. */
-    static Integer colour(String value) {
-        if (value == null) return null;
-        String v = value.trim();
-        if (v.length() != 4 && v.length() != 7 && v.length() != 9) return null;
-        if (v.charAt(0) != '#') return null;
-        String h = v.substring(1);
-        for (int k = 0; k < h.length(); k++) {
-            char c = h.charAt(k);
-            if ((c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F')) return null;
-        }
-        try {
-            if (h.length() == 3) {
-                int r = digit(h.charAt(0)) * 17, g = digit(h.charAt(1)) * 17, b = digit(h.charAt(2)) * 17;
-                return 0xFF000000 | (r << 16) | (g << 8) | b;
-            }
-            int rgb = Integer.parseInt(h.substring(0, 6), 16);
-            int alpha = h.length() == 8 ? Integer.parseInt(h.substring(6, 8), 16) : 0xFF;
-            return (alpha << 24) | (rgb & 0x00FFFFFF);
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private static int digit(char c) {
-        return c <= '9' ? c - '0' : (c | 32) - 'a' + 10;
     }
 
     /** A design-unit number. Negative is allowed, because a radius of -1 means a circle. */

@@ -553,6 +553,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         builtH = windowH();
         stale = false;
         Ui.init(builtW, builtH, getResources().getDisplayMetrics().density);
+        Ui.kit(Look.palette(this, Ui.contrast));
         Ui.layoutRtl = Ui.rtl(this);
         dropHome();
         if (stage != null) root.removeView(stage);

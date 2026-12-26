@@ -1,6 +1,5 @@
 package io.github.eatheun.broady;
 
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -15,8 +14,9 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
@@ -25,6 +25,7 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
@@ -33,6 +34,8 @@ import io.github.eatheun.broady.units.LocalAdb;
 import io.github.eatheun.broady.units.Unit;
 import io.github.eatheun.broady.units.UnitInfo;
 import io.github.eatheun.broady.units.Units;
+import io.github.eatheun.kit.Popup;
+import io.github.eatheun.kit.Row;
 
 /**
  * The Settings screen: the everyday rows in two columns, then the Advanced switch, all on one screen without scrolling.
@@ -143,7 +146,7 @@ final class SettingsScreen extends ScrollView {
         for (TextView b : customBtns) {
             b.setOnLongClickListener(v -> {
                 CustomCards.setRecovery(act, true);
-                Toast.makeText(act, act.getString(R.string.toast_custom_cards_off), Toast.LENGTH_LONG).show();
+                Messages.sayLonger(act, act.getString(R.string.toast_custom_cards_off));
                 act.recreate();
                 return true;
             });
@@ -247,18 +250,16 @@ final class SettingsScreen extends ScrollView {
 
     /** The list of languages: follow the unit, then every language the app has, each by its own name. */
     private void pickLanguage() {
-        String[] tags = new String[Languages.TAGS.length + 1], names = new String[tags.length];
-        tags[0] = Env.LANG_FOLLOW;
-        System.arraycopy(Languages.TAGS, 0, tags, 1, Languages.TAGS.length);
-        for (int i = 0; i < tags.length; i++) names[i] = languageName(tags[i]);
-        Dialogs.show(act, new AlertDialog.Builder(act, Ui.DIALOG)
-                .setTitle(act.getString(R.string.settings_lang_title))
-                .setSingleChoiceItems(names, indexOf(tags, Env.langPref(act)), (d, which) -> {
-                    d.dismiss();
-                    act.changeLanguage(tags[which]);
-                })
-                .setNegativeButton(act.getString(R.string.action_cancel), null)
-                .create());
+        Popup list = new Popup(act, Ui.style, act.getString(R.string.settings_lang_title));
+        List<Row> rows = new ArrayList<>();
+        rows.add(language(list, Env.LANG_FOLLOW));
+        for (String tag : Languages.TAGS) rows.add(language(list, tag));
+        Dialogs.show(act, list.rows(rows));
+    }
+
+    private Row language(Popup list, String tag) {
+        return new Row(act, Ui.style, languageName(tag), null).option(tag.equals(Env.langPref(act)),
+                () -> list.closeAnd(() -> act.changeLanguage(tag)));
     }
 
     private String languageName(String tag) {
@@ -339,7 +340,7 @@ final class SettingsScreen extends ScrollView {
     private void copyUnitReport() {
         ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText(act.getString(R.string.settings_report_title), UnitInfo.text(act)));
-        Toast.makeText(act, act.getString(R.string.toast_report_copied), Toast.LENGTH_LONG).show();
+        Messages.sayLonger(act, act.getString(R.string.toast_report_copied));
     }
 
     /** A button says the title of its row first: "High contrast, On". */

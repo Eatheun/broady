@@ -24,9 +24,12 @@ import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Weather;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.Units;
+import io.github.eatheun.kit.SliderPopup;
+import io.github.eatheun.kit.Steps;
 
 /**
  * The shell: the one bar, on every screen, along the edge the layout names, with the items it lists in order: the
@@ -70,7 +73,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private ImageView wifi, bt;
     /** The two levels the buttons show and the dialog changes; one of each, so the dialog and the shell agree. */
     private SliderCard.Source vol, bri;
-    private LevelDialog dialog;
+    private SliderPopup dialog;
     private final List<FrameLayout> favourites = new ArrayList<FrameLayout>();
     /** The menu buttons, in the order of {@link LayoutFile#ITEMS} among the menu items, with their marks and icons. */
     private final List<FrameLayout> menuBox = new ArrayList<FrameLayout>();
@@ -231,14 +234,15 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
 
     /** Move the volume as a tap at that end of its slider does: one step from where it is, or is on its way to. */
     private void step(boolean up) {
-        vol.set(LevelSteps.tap(vol.get(), up ? 1 : 0, vol.stepSize()));
+        vol.set(Steps.tap(vol.get(), up ? 1 : 0, vol.stepSize()));
         vol.release();
         showLevels();
     }
 
     private void open(boolean volume) {
-        dialog = LevelDialog.show((Activity) getContext(), volume, volume ? vol : bri);
+        dialog = LevelPopup.of(getContext(), volume, volume ? vol : bri);
         dialog.setOnDismissListener(this);
+        Dialogs.show(getContext(), dialog);
     }
 
     @Override public void onDismiss(DialogInterface d) {
