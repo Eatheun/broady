@@ -119,7 +119,7 @@ Location is asked for from the card or the Settings row only, never at start; on
 asking, the next ask opens Broady's app info instead.
 
 Nothing that only showing needs is kept while Broady is hidden. `onStop` lets go of the map tiles in
-memory, the map's waiting tile requests and the pixels of the app icons (`HomeActivity.letGo`, which
+memory, the map's tile requests and open downloads, and the pixels of the app icons (`HomeActivity.letGo`, which
 logs `hidden: let go of ...`); a tile that finishes loading while hidden keeps no pixels either, and an app
 that changes meanwhile is read when Broady is shown again. An activity that another one replaced stops only after that
 one has started, so it leaves these alone. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or
@@ -173,7 +173,7 @@ the `res/values-*` folders that hold a `strings.xml`; there is no list to keep b
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
 and the speed are 32 or more in every curated layout; Android's own dialogs, such as the app menus All Apps opens, keep
 the system's sizes. The one smaller text Broady draws is
-the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
+the map's attribution, the tile provider's credit line: it stays small fine print, a legal line
 rather than text to read while driving. The sizes hold on screen on a format 2
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
@@ -262,12 +262,14 @@ file in Broady's folder, `tiles.json`, read by `Look.tiles` and `core/TileSource
 `url` is the provider's tile address with `{z}`, `{x}` and `{y}` in it, and must be https; `{key}`
 in it, if there is one, becomes `key`, so the key is written once and never goes to the log. Or
 `url` is a path inside Broady's folder, such as `tiles/{z}/{x}/{y}.png`, for tiles kept on the unit,
-which are read from there and never downloaded. `attribution` is drawn small in a top corner of the
-map, as most providers require. A file with no `url`, a `url` without the three places, an address
-that is not https or a path that leaves the folder, or a `{key}` with no `key` is not read: the log
-says so, and the map stays plain. `tiles.json` is read when the [other files](#the-theme-and-layout-files)
-are, and not at all in recovery mode. The map asks for tiles at zoom 16 and draws them 256 units wide.
-Most providers serve them at 256 px; larger ones work too.
+which are read from there and never downloaded. `attribution` is drawn small on the map, as most
+providers require: in a bottom corner, or else at the first place that no card, box or car marker covers,
+along the edges and then beside a card (`MapRules.credit`). Each map draws its own, the drive card's too. A
+file with no `url`, a `url` without the three places or with any other `{name}` in it, such as the `{s}` and `{r}`
+of some providers' examples, an address that is not https or a path that leaves the folder, or a
+`{key}` with no `key` is not read: the log says so, and the map stays plain. `tiles.json` is read when the
+[other files](#the-theme-and-layout-files) are, and not at all in recovery mode. The map asks for tiles at
+zoom 16 and draws them 256 units wide. Most providers serve them at 256 px; larger ones work too.
 
 The tiles are drawn muted in the theme's colours: `MapRules.muted` makes a colour matrix that draws
 a tile's light parts in `map` and its dark parts in `map-ink`, by their brightness, so in the night
@@ -363,9 +365,11 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   Geocoder). With a tile source on the internet, the map may ask it for the tiles around the saved
   position.
 - `LiveMap` draws the map at the position, and draws again only when its picture changes: the first
-  position, a turn of the marker, a tile that arrives, a turn instruction that comes or goes on the
-  drive card, which moves the car clear of it (`TurnBox.car`), or, with tiles, a move of at least a whole
-  pixel (`MapRules.moved`). Without tiles a move changes nothing on screen, so it draws nothing. A
+  position, a turn of the marker, tiles that arrive, a turn instruction that comes or goes on the
+  drive card, which moves the car clear of it (`TurnBox.car`), a card or box that comes or goes and moves
+  the provider's credit, or, with tiles, a move of at least a whole pixel (`MapRules.moved`), and once when
+  it can be seen again. It asks for the tiles it misses at each draw, the car's own last, which is fetched
+  first (`MapRules.nearestLast`). Without tiles a move changes nothing on screen, so it draws nothing. A
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
@@ -375,21 +379,36 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   illumination wire; no head unit has been checked to drive it from the headlights yet.
   `HomeActivity` checks every minute, once more as soon as the first fix comes, and whenever the
   night mode changes.
-- `Tiles` fetches map tiles from the owner's `TileSource`, and starts only once there is one.
-  While Broady can be seen it keeps in memory as many as the maps on screen can draw and one row more
+- `Tiles` fetches map tiles from the owner's `TileSource`, and starts only once there is one. While Broady
+  can be seen it keeps in memory as many as the maps on screen can draw and one row more
   (`MapRules.tilesHeld`), so a drawn tile is never pushed out by another. A tile larger than 256 px is made
   256 px as it is unpacked, and one over 2048 px or 1 MB (8 MB in Broady's folder) is refused. Tiles it
-  downloads are also in a disk cache that lives 7 days and is trimmed to about 40 MB; one that was cut off,
-  by the connection or by a power cut as it was written, is not saved or not used (`TileImage`). Two threads
-  work through a queue of as many tiles as memory holds, and at least 24, so every tile of one draw fits;
-  newest first, because the car keeps moving. `Fetch` limits each download, for the weather too: its size,
-  3 redirects, and the time in all with the redirects: 15 s for a tile, 20 s for the weather. A tile that
-  failed may be asked for again once 30 s have passed, the next time the map draws; with a source on the
-  internet, also at once when a network comes up or first gains internet: a network callback clears the
-  failed marks and the map draws once to ask for them. A one-off failure on a network that already has
-  internet waits for the map's next draw. Nothing times a retry, so a parked car draws no other map
-  frames. `TilesCache` holds the queue, the ages and the retry delay as pure rules. The disk cache of the
-  builds before tile sources, `cacheDir/tiles`, is deleted at start.
+  downloads are also in a disk cache that is trimmed to about 40 MB, at the first tile a run saves and every
+  50th after it; one that was cut off, by the connection or by a power cut as it was written, is not saved
+  or not used (`TileImage`). A tile older than 7 days, or dated over a day ahead, is shown at once and asked
+  for again behind it, with its date, so the server need not send one that did not change; it stays until a
+  newer one is there. One thread reads the disk and two ask the server, so a slow server holds back no tile
+  that is on the disk. They work through a queue of as many tiles as memory holds, and at least 24, so every
+  tile of one draw fits; newest first, because the car keeps moving. While no map can be seen, behind All
+  Apps for one, the queue is emptied and open downloads are stopped. The maps draw once for the tiles that
+  arrive within 150 ms. When Android says memory is short while Home is in front, only the tiles being drawn
+  are kept. `Fetch` limits each download, for the weather too: its size, 3 redirects, and the time in all
+  with the redirects: 15 s for a tile, 20 s for the weather. A tile that failed may be asked for again once
+  30 s have passed, the next time the map draws; with a source on the internet, also at once when a network
+  comes up or first gains internet: a network callback clears these marks, not the longer waits below, and the
+  map draws once to ask for them. A one-off failure on a network that already has internet waits for the
+  map's next draw. Nothing times a retry, so a parked car draws no other map frames. A tile the server does
+  not have (404, 410) is left alone for a day. A server that refuses (401, 429, or 503 with a `Retry-After`) is asked for
+  nothing for as long as its `Retry-After` says, a day at most, or for 1 minute, then twice as long each
+  time up to 30. Some servers answer 403 for a single tile they do not have, so one 403 holds back only its
+  tile, for an hour, or twice its `Retry-After` when that is longer. 403s in a row with no tile in between
+  count as a refusal: from the second one while the server has sent no tile yet, and after a tile from the
+  seventh. All these waits hold back only the server: a tile with an old copy on the disk is read from there
+  again whenever it is no longer in memory, and one known not to be there is not looked for again until its
+  wait is over. They run on the time since the unit started, so
+  setting its clock does not change them, and end with the process. The first failure of each kind in a run
+  is logged, without the address or the key. `TilesCache` holds the queue, the ages and the waits as pure
+  rules. The disk cache of the builds before tile sources, `cacheDir/tiles`, is deleted at start.
 - `Weather` asks Open-Meteo for the current weather at most every 30 minutes, or when the position has
   moved more than 10 km, and keeps the last result so it shows immediately after a restart. The shell
   and the clock card ask for it (`ClockCard.askWeather`) only while on screen: as they come up, with
@@ -494,12 +513,15 @@ break and needs no device:
 - `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
 - `GridRules` - when a drag or a fling turns the page of All Apps, and where a key goes at the end of a row.
 - `LabelWords` - finding an app by a word of its label, where a short word must stand alone.
-- `TilesCache` - the request queue and dropping what waits in it while hidden, retry delay, the retry
-  when a network comes up, age and disk trimming.
+- `TilesCache` - the request queue, that the disk never waits for the server, dropping what is in it while
+  hidden, the waits after a failure or a refusal and that they never hold back the disk, the retry when a
+  network comes up, age and disk trimming.
 - `Fetch`, `TileImage` - the limits on a download, against a server that never answers, never ends, drips or
-  redirects in a loop; which tile files are cut off, and how far a large tile is made smaller.
+  redirects in a loop; stopping one, an unchanged copy, and the wait an error asks for; which tile files are
+  cut off, and how far a large tile is made smaller.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
-  least a pixel, that memory holds every tile a map can draw, when a fix is saved, and the muted tile
+  least a pixel, that memory holds every tile a map can draw, that the car's own is fetched first, that no
+  card covers the provider's credit, when a fix is saved, and the muted tile
   colours from the theme.
 - `TileSource` - what a `tiles.json` reads and refuses, and that the key reaches only the tile
   address.

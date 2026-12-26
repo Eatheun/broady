@@ -1,7 +1,6 @@
 package io.github.eatheun.broady.cards;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
@@ -10,11 +9,17 @@ import android.graphics.RectF;
 import android.location.Location;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.ViewTreeObserver;
+
+import java.util.Arrays;
 
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.MapRules;
 import io.github.eatheun.broady.core.TileSource;
 import io.github.eatheun.broady.core.Tiles;
+import io.github.eatheun.broady.core.TilesCache;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 
@@ -30,7 +35,7 @@ import io.github.eatheun.broady.ui.Ui;
  * <p>It draws again only when the picture changes (docs/ARCHITECTURE.md says when), so a parked car draws no map frames.
  * A Google Maps route cannot be drawn here; the turn panel shows its instructions.
  */
-public final class LiveMap extends View implements Loc.Listener, Tiles.Listener {
+public final class LiveMap extends View implements Loc.Listener, Tiles.Listener, ViewTreeObserver.OnGlobalLayoutListener {
     private static final int ZOOM = 16, TILE = 256;
     /** With {@code adb shell setprop log.tag.BroadyMap DEBUG} before Broady starts, each map frame is logged; CI counts them. */
     private static final String TRACE = "BroadyMap";
@@ -44,6 +49,10 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG), attrBg = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float attrScale = Math.max(1f, Ui.fontScale);
+    /** The provider's credit, or empty when there is none; its size, and where nothing covers it. */
+    private final String credit;
+    private final float creditW, creditH;
+    private float[] creditAt = {0, 0};
     private final RectF dst = new RectF();
     private final Path arrowPath = new Path();
     /** The position drawn, in tiles from the map's north-west corner at ZOOM; and whether there is one. */
@@ -53,6 +62,8 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
     private boolean hasBearing;
     /** Where the car is drawn, in units from the start edge and the top, or null for its usual place. */
     private float[] car;
+    /** The tiles of the last frame, by row. */
+    private long[] keys = {};
 
     public LiveMap(Context c) {
         super(c);
@@ -64,8 +75,11 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
         arrow.setColor(Ui.ON_ACCENT);
         attr.setColor(Ui.TEXT2);
         attr.setTextSize(Ui.pxf(10) * attrScale);
-        attr.setTextAlign(Paint.Align.RIGHT);
         attrBg.setColor(Ui.OVER_B);
+        credit = tiles == null ? "" : source.attribution;
+        creditW = attr.measureText(credit) + 2 * Ui.pxf(5);
+        // No higher than the strip the drive card leaves above its turn box, which is all there is on the smallest one.
+        creditH = Ui.pxf(TurnBox.AT) * attrScale;
         if (tiles != null) tilePaint.setColorFilter(new ColorMatrixColorFilter(MapRules.muted(Ui.MAP, Ui.MAP_INK)));
     }
 
@@ -103,33 +117,67 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
         return MapRules.tilesHeld(getWidth(), getHeight(), Ui.pxf(TILE));
     }
 
+    @Override public int tilesDrawn() {
+        return keys.length;
+    }
+
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         if (tiles != null) tiles.fit();
     }
 
-    @Override protected void onDraw(Canvas c) {
-        c.drawColor(Ui.MAP);
-        if (TRACING) Log.d(TRACE, hasFix ? "map drawn at a position" : "map drawn with no position");
-        if (!hasFix) return;
-        float w = getWidth(), h = getHeight(), ts = Ui.pxf(TILE);
-        float cx = car == null ? w * MapRules.CAR_X : Ui.pxf(car[0]), cy = car == null ? h * MapRules.CAR_Y : Ui.pxf(car[1]);
-        if (Ui.layoutRtl) cx = w - cx;
-
-        if (tiles != null) {
-            int n = 1 << ZOOM;
-            int x0 = (int) Math.floor(x - cx / ts), x1 = (int) Math.floor(x + (w - cx) / ts);
-            int y0 = (int) Math.floor(y - cy / ts), y1 = (int) Math.floor(y + (h - cy) / ts);
-            for (int ty = y0; ty <= y1; ty++) {
-                if (ty < 0 || ty >= n) continue;
-                for (int tx = x0; tx <= x1; tx++) {
-                    Bitmap b = tiles.get(ZOOM, ((tx % n) + n) % n, ty);
-                    if (b == null) continue;
-                    float left = cx + (float) ((tx - x) * ts), top = cy + (float) ((ty - y) * ts);
-                    dst.set(left, top, left + ts, top + ts);
-                    c.drawBitmap(b, null, dst, tilePaint);
-                }
-            }
+    /** The screen was laid out: a card or a box over the map may have come, gone or moved, so the credit's place may. */
+    @Override public void onGlobalLayout() {
+        if (!isShown() || getWidth() == 0) return;
+        // What is over the map is beside it in its parent, or, when it fills that alone, beside the parent.
+        View v = this;
+        float left = 0, top = 0;
+        ViewParent p = getParent();
+        while (p instanceof ViewGroup && ((ViewGroup) p).getChildCount() == 1) {
+            left += v.getLeft();
+            top += v.getTop();
+            v = (View) p;
+            p = v.getParent();
         }
+        if (!(p instanceof ViewGroup)) return;
+        left += v.getLeft();
+        top += v.getTop();
+        ViewGroup group = (ViewGroup) p;
+        float[] over = new float[4 * group.getChildCount()];
+        int n = 0;
+        for (int i = group.indexOfChild(v) + 1; i < group.getChildCount(); i++) {
+            View o = group.getChildAt(i);
+            if (o.getVisibility() != VISIBLE) continue;
+            over[n++] = o.getLeft() - left;
+            over[n++] = o.getTop() - top;
+            over[n++] = o.getRight() - left;
+            over[n++] = o.getBottom() - top;
+        }
+        float r = Ui.pxf(MapRules.CAR_RADIUS), cx = carX(), cy = carY();
+        over[n++] = cx - r;
+        over[n++] = cy - r;
+        over[n++] = cx + r;
+        over[n++] = cy + r;
+        float[] at = MapRules.credit(getWidth(), getHeight(), creditW, creditH, Ui.pxf(6), Ui.layoutRtl, Arrays.copyOf(over, n));
+        if (Arrays.equals(at, creditAt)) return;
+        creditAt = at;
+        invalidate();
+    }
+
+    private float carX() {
+        float at = car == null ? getWidth() * MapRules.CAR_X : Ui.pxf(car[0]);
+        return Ui.layoutRtl ? getWidth() - at : at;
+    }
+
+    private float carY() {
+        return car == null ? getHeight() * MapRules.CAR_Y : Ui.pxf(car[1]);
+    }
+
+    @Override protected void onDraw(Canvas c) {
+        if (TRACING) Log.d(TRACE, hasFix ? "map drawn at a position" : "map drawn with no position");
+        float cx = carX(), cy = carY();
+        c.drawColor(Ui.MAP);
+        if (!hasFix) return;
+        if (tiles != null) drawTiles(c, cx, cy);
 
         // The car marker: a blue circle with a white edge and an arrow for the direction of travel.
         c.drawCircle(cx, cy, Ui.pxf(24), halo);
@@ -152,24 +200,66 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener 
             c.drawCircle(cx, cy, Ui.pxf(4), arrow);
         }
 
-        // The provider's attribution, small in the top corner that the instruction box leaves free.
-        if (tiles == null || source.attribution.isEmpty()) return;
-        float tw = attr.measureText(source.attribution), pad = Ui.pxf(5), th = Ui.pxf(14) * attrScale;
-        float right = Ui.layoutRtl ? Ui.pxf(6) + tw + pad * 2 : w - Ui.pxf(6);
-        dst.set(right - tw - pad * 2, Ui.pxf(6), right, Ui.pxf(6) + th);
+        // The provider's credit, small, where nothing covers it.
+        if (credit.isEmpty()) return;
+        dst.set(creditAt[0], creditAt[1], creditAt[0] + creditW, creditAt[1] + creditH);
         c.drawRoundRect(dst, Ui.pxf(4), Ui.pxf(4), attrBg);
-        c.drawText(source.attribution, right - pad, Ui.pxf(6) + th - Ui.pxf(4) * attrScale, attr);
+        c.drawText(credit, dst.left + Ui.pxf(5), dst.bottom - Ui.pxf(3) * attrScale, attr);
+    }
+
+    /** The tiles around the car; then ask for what is not there yet. */
+    private void drawTiles(Canvas c, float cx, float cy) {
+        float ts = Ui.pxf(TILE);
+        int n = 1 << ZOOM;
+        int x0 = (int) Math.floor(x - cx / ts), cols = (int) Math.floor(x + (getWidth() - cx) / ts) - x0 + 1;
+        int y0 = (int) Math.floor(y - cy / ts), rows = (int) Math.floor(y + (getHeight() - cy) / ts) - y0 + 1;
+        // The map ends at the top and the bottom of the world.
+        rows = Math.min(rows, n - y0);
+        if (y0 < 0) {
+            rows += y0;
+            y0 = 0;
+        }
+        int count = cols * Math.max(0, rows);
+        if (keys.length != count) keys = new long[count];
+        boolean ask = false;
+        for (int i = 0; i < count; i++) {
+            keys[i] = TilesCache.key(ZOOM, Math.floorMod(x0 + i % cols, n), y0 + i / cols);
+            Tiles.Held t = tiles.get(keys[i]);
+            ask |= t == null || t.old;
+            if (t == null) continue;
+            float left = cx + (float) ((x0 + i % cols - x) * ts), top = cy + (float) ((y0 + i / cols - y) * ts);
+            dst.set(left, top, left + ts, top + ts);
+            c.drawBitmap(t.picture, null, dst, tilePaint);
+        }
+        if (!ask) return;
+        int[] order = MapRules.nearestLast(cols, rows, x - x0, y - y0);
+        long[] wanted = new long[count];
+        for (int i = 0; i < count; i++) wanted[i] = keys[order[i]];
+        tiles.ask(wanted);
+    }
+
+    /** Only a map that can be seen is told of tiles, and only for one are they fetched. */
+    @Override public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        if (tiles == null) return;
+        if (visible) {
+            tiles.add(this);
+            invalidate();
+        } else {
+            tiles.remove(this);
+        }
     }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         Loc.get(getContext()).add(this);
-        if (tiles != null) tiles.add(this);
+        if (!credit.isEmpty()) getViewTreeObserver().addOnGlobalLayoutListener(this);
     }
 
     @Override protected void onDetachedFromWindow() {
         Loc.get(getContext()).remove(this);
         if (tiles != null) tiles.remove(this);
+        getViewTreeObserver().removeOnGlobalLayoutListener(this);
         super.onDetachedFromWindow();
     }
 }

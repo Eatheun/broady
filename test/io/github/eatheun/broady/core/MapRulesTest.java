@@ -151,4 +151,75 @@ public class MapRulesTest {
             assertTrue(String.format("%06X is not %06X", actual, expected), d <= most);
         }
     }
+
+    /** The last tile asked for is fetched first, so the one under the car must come last and the corners first. */
+    @Test public void theCarsOwnTileIsAskedForLast() {
+        // A 1280x624 map: 6 by 4 tiles, the car at 3.7, 1.9 from its corner.
+        int[] order = MapRules.nearestLast(6, 4, 3.7, 1.9);
+        assertEquals(24, order.length);
+        assertEquals(1 * 6 + 3, order[23]);
+        assertEquals(2 * 6 + 3, order[22]);
+        assertEquals(3 * 6, order[0]);
+        boolean[] seen = new boolean[24];
+        double before = Double.MAX_VALUE;
+        for (int i : order) {
+            assertFalse(seen[i]);
+            seen[i] = true;
+            double far = Math.hypot(i % 6 + 0.5 - 3.7, i / 6 + 0.5 - 1.9);
+            assertTrue(far <= before);
+            before = far;
+        }
+        assertEquals(0, MapRules.nearestLast(6, 0, 1, 1).length);
+    }
+
+    /** Solid at 1280x720, below its bar: next turn and speed on the left, media and shortcuts on the right. */
+    @Test public void theCreditKeepsClearOfTheCards() {
+        float[] cards = {16, 16, 316, 206, 16, 222, 316, 412, 859, 16, 1264, 309, 859, 325, 1264, 618};
+        assertClear(1280, 634, 230, 14, cards, 16);
+        assertEquals(6, MapRules.credit(1280, 634, 230, 14, 6, false, cards)[0], 0);
+    }
+
+    /** Solid at 1024x600: cards in both bottom corners, so the credit goes between them. */
+    @Test public void theCreditGoesBetweenTwoCards() {
+        float[] cards = {16, 16, 336, 170, 688, 350, 1008, 498, 604, 16, 1008, 334, 16, 186, 336, 498};
+        float[] at = MapRules.credit(1024, 514, 230, 14, 6, false, cards);
+        assertClear(1024, 514, 230, 14, cards, 16);
+        assertEquals(688 - 6 - 230, at[0], 0);
+        // The turn card is there only on a route; the credit stays where it was.
+        assertArrayEquals(at, MapRules.credit(1024, 514, 230, 14, 6, false, java.util.Arrays.copyOfRange(cards, 4, 16)), 0);
+        assertEquals(514 - 6 - 14, at[1], 0);
+    }
+
+    /** The smallest drive card, 200 high, leaves 12 units above its turn box and below its trip. */
+    @Test public void theCreditFitsTheStripOfTheSmallestDriveCard() {
+        assertClear(324, 180, 230, 12, new float[] {12, 12, 268, 116, 12, 120, 312, 168}, 8);
+    }
+
+    /** The drive card's own map on a route: the turn box at the top left, the trip along the bottom. */
+    @Test public void theCreditGoesBetweenTheTurnBoxAndTheTrip() {
+        assertClear(438, 270, 230, 14, new float[] {12, 12, 312, 182, 12, 210, 426, 258}, 8);
+    }
+
+    @Test public void theCreditStartsInTheEndCornerOfAnOpenMap() {
+        assertArrayEquals(new float[] {1044, 614}, MapRules.credit(1280, 634, 230, 14, 6, false, new float[0]), 0);
+        assertArrayEquals(new float[] {6, 614}, MapRules.credit(1280, 634, 230, 14, 6, true, new float[0]), 0);
+    }
+
+    /** Nowhere is free: it is on the map all the same. */
+    @Test public void theCreditOfACoveredMapStaysOnIt() {
+        float[] at = MapRules.credit(300, 200, 230, 14, 6, false, new float[] {0, 0, 300, 150, 0, 150, 300, 200});
+        assertTrue(at[0] >= 0 && at[0] + 230 <= 300 && at[1] >= 0 && at[1] + 14 <= 200);
+        assertEquals(0, MapRules.credit(100, 50, 230, 14, 6, false, new float[0])[0], 0);
+    }
+
+    private static void assertClear(float w, float h, float tw, float th, float[] over, int values) {
+        for (boolean rtl : new boolean[] {false, true}) {
+            float[] at = MapRules.credit(w, h, tw, th, 6, rtl, over);
+            assertTrue(at[0] >= 0 && at[0] + tw <= w && at[1] >= 0 && at[1] + th <= h);
+            for (int i = 0; i < values; i += 4) {
+                assertTrue("covered by " + i / 4, at[0] + tw <= over[i] || at[0] >= over[i + 2]
+                        || at[1] + th <= over[i + 1] || at[1] >= over[i + 3]);
+            }
+        }
+    }
 }

@@ -203,7 +203,7 @@ TILE_LON=10.0
 python3 "$HERE/maptiles.py" "$TMP/tiles" "$TILE_LAT" "$TILE_LON" || fail "could not draw the test tiles"
 adb shell mkdir -p "$LOOK" >/dev/null 2>&1 || true
 retry adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test tiles in Broady's folder"
-put_look tiles.json '{"url": "tiles/{z}/{x}/{y}.png", "attribution": "Test tiles"}'
+put_look tiles.json '{"url": "tiles/{z}/{x}/{y}.png", "attribution": "© Test tiles, © OpenStreetMap contributors"}'
 retry adb shell setprop log.tag.BroadyMap DEBUG || fail "could not set log.tag.BroadyMap"
 
 fixes_at() { # fixes_at <latitude> <seconds>: a parked car's fix there every second
@@ -259,6 +259,31 @@ frames=$(map_frames)
 [ "$frames" = 0 ] || fail "the parked map drew $frames frames with 512 px tiles"
 python3 "$HERE/samepng.py" "$SHOTS/home-map-tiles-dark.png" "$SHOTS/home-map-tiles-512.png" 100 ||
     fail "the map does not look the same with 512 px tiles"
+check_alive
+
+# A row of tiles to the north and back leaves tiles in memory that the map does not draw. Those go when Android says
+# memory is short, and the map keeps its own. Far to the north there are no tiles, which the log says, once a run.
+log "low memory takes only the tiles the map does not draw, and the log says why tiles are missing"
+fixes_at "$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.0055 }')" 4
+fixes_at "$TILE_LAT" 4
+screencap "$SHOTS/home-map-before-trim.png"
+mark_log
+retry adb shell am send-trim-memory "$PKG" RUNNING_LOW >/dev/null || fail "could not tell Broady that memory is short"
+sleep 2
+lines=$(since_mark Broady:I) || fail "could not read the log"
+grep -qE "memory is low: let go of [1-9][0-9]* map tiles" <<<"$lines" || fail "low memory freed no map tile"
+fixes_at "$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.00002 }')" 2
+fixes_at "$TILE_LAT" 2
+screencap "$SHOTS/home-map-after-trim.png"
+python3 "$HERE/samepng.py" "$SHOTS/home-map-before-trim.png" "$SHOTS/home-map-after-trim.png" 100 ||
+    fail "low memory took tiles the map draws"
+mark_log
+fixes_at "$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.03 }')" 3
+fixes_at "$(awk -v a="$TILE_LAT" 'BEGIN { printf "%.6f", a + 0.05 }')" 3
+lines=$(since_mark Broady:I) || fail "could not read the log"
+[ "$(grep -c "a map tile could not be loaded: FileNotFoundException" <<<"$lines" || true)" = 1 ] ||
+    fail "the log does not say once why the map has no tiles"
+fixes_at "$TILE_LAT" 3
 check_alive
 
 # The emulator repeats the last fix each second until location is switched off. The last number of a fix acts as metres
