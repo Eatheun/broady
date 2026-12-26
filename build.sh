@@ -140,9 +140,11 @@ fi
 
 javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
     -d build/classes $(find "${SOURCES[@]}" -name '*.java')
-# The generic signatures javac writes are read by reflection on generic types alone, which Broady does none of. Under a
-# name d8 does not know, of the same length, it leaves them out: about 1.4 KB less compressed dex.
-find build/classes -name '*.class' -exec perl -pi -e 's/\x01\x00\x09Signature/\x01\x00\x09Unwritten/g' {} +
+# What javac writes about generic types, throws clauses, nested and enclosing classes and parameters is read by reflection
+# alone. A release build reads none of it; a debug build's size check may log a nested view as Outer$Inner. Under a name
+# d8 does not know, of the same length, d8 leaves it out: about 4.3 KB less compressed dex. Each file is read whole
+# (-0777), since the length before "Exceptions" is a line break.
+find build/classes -name '*.class' -exec perl -0777 -pi -e 's/\x01\x00(?:\x09Signature|\x0aExceptions|\x0cInnerClasses|\x0fEnclosingMethod|\x10MethodParameters)/substr($&, 0, -1) . "_"/ge' {} +
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 
 cp build/base.apk build/unaligned.apk

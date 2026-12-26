@@ -48,10 +48,9 @@
 # until it is opened. ci/perf.sh prints the memory with each game open as
 # report-only.
 #
-# apk_kb is 215 for now, and not set by that rule. A set of fixes that each add
-# a little code is coming in. It was 207 for the first of them; main at 7e631b2
-# with the custom card fixes on top builds to 210.9 KB. Once the set is all in,
-# apk_kb is set again from the real size.
+# apk_kb is now set just above the real size, and not by that rule: build.sh makes
+# an APK of 210.9 KB (210,895 bytes). apksigner pads the APK to whole 4 KB pages,
+# so one page more, 215.0 KB, is over the limit.
 #
 # views_drawer and views_drawer_two_pages are the view counts ci/drawer.sh
 # takes with All Apps open on its first page, and after a swipe to the
@@ -79,4 +78,4 @@ views=86
 views_drawer=182
 views_drawer_two_pages=203
 map_frames_parked=0
-apk_kb=215
+apk_kb=212
