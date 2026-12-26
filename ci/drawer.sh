@@ -93,7 +93,7 @@ VIEWS_BUDGET=$(budget views_drawer)
 VIEWS_TWO_BUDGET=$(budget views_drawer_two_pages)
 
 # ---------- GPS ----------
-# A fix a second in the background until the next feed, at a speed in knots: 54 is about 100 km/h.
+# A fix a second in the background until the next feed, at a speed in metres a second: 28 is about 100 km/h.
 FEED=
 stop_feed() {
     if [ -n "$FEED" ]; then
@@ -102,7 +102,7 @@ stop_feed() {
     fi
     FEED=
 }
-feed() { # feed <knots>
+feed() { # feed <metres a second>
     stop_feed
     (
         while :; do
@@ -533,7 +533,7 @@ no_keyboard() { input_shown false; }
 says() { python3 "$HERE/expecttext.py" "$(label "$1")"; }
 
 log "moving: search is off"
-feed 54
+feed 28
 sleep 3
 says apps_search_parked || fail "search is not off while the car moves"
 once "tap search while the car moves" python3 "$HERE/tapbytext.py" "$(label apps_search_parked)" --exact
@@ -751,7 +751,7 @@ once "type in search" adb shell input text c
 wait_for keyboard || fail "a tap on search brought up no keyboard while the car is parked"
 
 log "moving off: the keyboard and the text go"
-feed 54
+feed 28
 wait_for no_keyboard || fail "the keyboard stayed up as the car moved off, or its state is unknown"
 wait_for says apps_search_parked || fail "search stayed on as the car moved off"
 

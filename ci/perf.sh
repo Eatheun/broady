@@ -326,10 +326,10 @@ ready_fresh() {
 fresh_start() { start_app ready_fresh; }
 
 # `adb emu` talks to the emulator console on the host; there is no `emu`
-# command on the device itself. The speed is in knots: 54 is about
-# 100 km/h, and 0 is parked.
-geo_fix() { # geo_fix <lon> <lat> [knots]
-    retry adb emu geo fix "$1" "$2" 40 8 "${3:-54}" >/dev/null || fail "adb emu geo fix $1 $2 failed"
+# command on the device itself. The speed is in metres a second:
+# 28 is about 100 km/h, and 0 is parked.
+geo_fix() { # geo_fix <lon> <lat> [metres a second]
+    retry adb emu geo fix "$1" "$2" 40 8 "${3:-28}" >/dev/null || fail "adb emu geo fix $1 $2 failed"
 }
 
 # A parked car: a fix a second at the start point that jitters by 0.5 m

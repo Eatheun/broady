@@ -18,6 +18,9 @@
 # PR 17, cold_start_ms was `am start -W` TotalTime, the time to the
 # window's first frame; from F5 on it is the time to the first frame that
 # draws Home, so it does not compare with cold starts measured before it.
+# The janky frames in this file were measured with the drive's fixes at
+# 54 m/s, about 194 km/h. ci/perf.sh now sends about 100 km/h, so its
+# readings over the drive do not compare with them.
 #
 # Each budget of ci/perf.sh is set from full runs of it in CI's
 # "Performance budgets" job on a GitHub runner (the API 29 emulator at
