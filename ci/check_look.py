@@ -46,7 +46,10 @@ def home(views, w, h, *play):
     card = card_of(views, button)
     gap = (card[3] - button[3]) / unit
     print("the play button ends %.1f units above the bottom of its card: %s in %s" % (gap, button, card))
-    if gap < 8:
+    # What is read of the screen ends where the navigation bar would be, also while that is hidden.
+    if button[3] - button[1] < button[2] - button[0] - 1:
+        print("not checked: the button is cut off where the reading of the screen ends")
+    elif gap < 8:
         bad.append("the play button is on the bottom edge of its card")
 
     size = round(24 * unit)

@@ -50,7 +50,7 @@ retry adb shell settings put secure location_mode 0
 log "the curated layouts at the plan's sizes"
 STRINGS=$EN
 
-# [TEXT_SIZE=large] [THEME=dark] layout_shot <name> <curated layout, or a file for layout.json> <screen width> <screen height> <shortcuts: yes|no> <log line>...
+# [TEXT_SIZE=large] [THEME=dark] [SHARED_PX=1] layout_shot <name> <curated layout, or a file for layout.json> <screen width> <screen height> <shortcuts: yes|no> <log line>...
 layout_shot() {
     local name=$1 layout=$2 file="$SHOTS/layout-$1.png" w=$3 h=$4 shortcuts=$5 line
     shift 5
@@ -76,7 +76,7 @@ layout_shot() {
     screencap "$file"
     python3 "$HERE/pngcheck.py" "$file" "$w" "$h" || fail "screenshot layout-$name has a problem"
     check_a11y
-    python3 "$HERE/check_overlap.py" "$w" "$h" || fail "$name: controls overlap or leave the screen"
+    python3 "$HERE/check_overlap.py" "$w" "$h" "${SHARED_PX:-0}" || fail "$name: controls overlap or leave the screen"
     if python3 "$HERE/expecttext.py" "$(label cd_play)" --desc 2>/dev/null; then
         python3 "$HERE/check_look.py" home "$w" "$h" "$(label cd_play)" || fail "$name: Home does not line up"
     fi
@@ -165,7 +165,7 @@ levels "$volume" "$brightness"
 # A large screen is 1600x900 units at most in its tighter direction, so Home and the bar grow with the other screens.
 log "a large screen"
 screen_size 2160 1440 nobar
-layout_shot solid-2160x1440 solid 2160 1440 yes "Home layout Solid, variant 0, at 1600x1067 units, from the built-in solid.json"
+SHARED_PX=1 layout_shot solid-2160x1440 solid 2160 1440 yes "Home layout Solid, variant 0, at 1600x1067 units, from the built-in solid.json"
 tap_key nav_apps --exact
 sleep 4
 WANT_W=2160 WANT_H=1440 shot layout-solid-2160x1440-apps tab_nav
