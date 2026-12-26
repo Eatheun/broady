@@ -63,17 +63,25 @@ fail() { echo "FAILED: $*" >&2; exit 1; }
 
 # adb has no time limit of its own, and neither has all it can wait for, such as `am start -W` in Android 10. A call with
 # no answer held the job until its limit, with no log kept, as in https://github.com/Eatheun/broady/actions/runs/51957037881.
-# Here it ends the run, and is not made again: that would hide what held it. The Python helpers have a limit of their own.
+# The cause of that hang is not found; the limit here makes the next one name its call. It ends the run, and the call is
+# not made again: that would hide what held it. helper puts the same limit on each adb call of a Python helper.
 exec 3>&2
 adb() {
     local status=0
     [ ! -e "$TMP/hung" ] || return 124
-    timeout "$ADB_SECONDS" adb "$@" || status=$?
+    timeout --foreground "$ADB_SECONDS" adb "$@" || status=$?
     if [ "$status" = 124 ]; then
         echo "adb $*" > "$TMP/hung"
         # The script itself, as this can be a subshell of it.
         kill -TERM $$
     fi
+    return "$status"
+}
+helper() { # helper <script.py> <argument...>
+    local status=0
+    [ ! -e "$TMP/hung" ] || return 124
+    ADB_SECONDS=$ADB_SECONDS ADB_HUNG=$TMP/hung python3 "$HERE/$1" "${@:2}" || status=$?
+    [ ! -e "$TMP/hung" ] || kill -TERM $$
     return "$status"
 }
 hung() {
@@ -88,10 +96,10 @@ hung() {
         cat "/tmp/adb.$(id -u).log" || true
     } > "$OUT/hung-host.txt" 2>&1
     {
-        timeout 20 adb shell 'date; uptime; ps -A -o PID,PPID,STAT,WCHAN,NAME,ARGS' || true
+        timeout --foreground 20 adb shell 'date; uptime; ps -A -o PID,PPID,STAT,WCHAN,NAME,ARGS' || true
         # Where each thread of Android's system server waits.
-        timeout 60 adb shell 'debuggerd -j $(pidof system_server)' || true
-        timeout 30 adb shell dumpsys activity activities || true
+        timeout --foreground 60 adb shell 'debuggerd -j $(pidof system_server)' || true
+        timeout --foreground 30 adb shell dumpsys activity activities || true
     } > "$OUT/hung-device.txt" 2>&1
     fail "no answer in $ADB_SECONDS s to '$(cat "$TMP/hung")', in the step '$STEP'"
 }
@@ -101,7 +109,7 @@ trap hung TERM
 trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
 shot() { screencap "$OUT/$1.png"; }
-on_screen() { python3 "$HERE/expecttext.py" "$1" 2>/dev/null; }
+on_screen() { helper expecttext.py "$1" 2>/dev/null; }
 
 # Try a command once a second, up to this many times.
 wait_for() { # wait_for <times> <command ...>
@@ -321,7 +329,7 @@ retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fai
 start_app true
 wait_for 60 says "Home drawn" || fail "Home was not drawn"
 wait_for 10 on_screen "$(label firstrun_title)" || fail "the first-run card is not up after a fresh install"
-once "close the first-run card" python3 "$HERE/tapbytext.py" "$(label action_done)" --exact
+once "close the first-run card" helper tapbytext.py "$(label action_done)" --exact
 sleep 2
 
 # A setting and a file of the user's own, to find again after the boots. Broady is not the home screen yet, so Android
@@ -499,8 +507,8 @@ choose_broady() { # choose_broady <boot>: Broady and Always in Android's chooser
     shot "boot-$1-asks"
     for _ in $(seq 1 10); do
         # The chooser names the app chosen last above its buttons and leaves it out of its list; any other is tapped first.
-        if on_screen "$app"; then python3 "$HERE/tapbytext.py" "$app" --exact || true; fi
-        python3 "$HERE/tapbyid.py" '^android:id/button_always$' || true
+        if on_screen "$app"; then helper tapbytext.py "$app" --exact || true; fi
+        helper tapbyid.py '^android:id/button_always$' || true
         sleep 2
         if on_screen "$(label shortcuts_title)"; then return 0; fi
     done
