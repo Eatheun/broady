@@ -84,6 +84,7 @@ public final class Touch {
         MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, n, ids, places, 0, 0, 1, 1, 0, 0,
                 InputDevice.SOURCE_TOUCHSCREEN, 0);
         if (!(Boolean) inject.invoke(input, e, 0)) throw new IllegalStateException("the touch was not taken");
+        if (action < 2) android.util.Log.i("Touch", "finger " + action);
         e.recycle();
     }
 }

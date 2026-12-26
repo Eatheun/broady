@@ -42,6 +42,7 @@ def frames():
     ms = lambda c, a, b: round((c[b] - c[a]) / 1e6, 1)
     late = sum(1 for c in rows if ms(c, 1, 13) > 16.7)
     w = max(rows, key=lambda c: c[13] - c[1]); m = max(rows, key=lambda c: c[13] - c[5])
+    print("  each ms:", [ms(c, 5, 13) for c in rows], flush=True)
     return "late %d of %d, slowest %s ms; most work %s ms: input %s anim %s layout %s draw %s wait %s sync %s issue %s swap %s" % (late, len(rows), ms(w, 1, 13),
         ms(m, 5, 13), ms(m, 5, 6), ms(m, 6, 7), ms(m, 7, 8), ms(m, 8, 9), ms(m, 9, 10), ms(m, 10, 11), ms(m, 11, 12), ms(m, 12, 13))
 def mem():
@@ -49,7 +50,7 @@ def mem():
     g = lambda k: int(re.search(k + r":?\s+(\d+)", t).group(1)); return "PSS %d KB graphics %d views %d" % (g("TOTAL"), g("Graphics"), g("Views"))
 def do_frames(n):
     for r in range(n):
-        for v in ("before", "after", "upload", "ahead"):
+        for v in ("before", "after", "whole"):
             put(v); start(); go("All Apps"); time.sleep(1.5)
             for k in range(5):
                 for what in (("new",) if k < 4 else ("new", "back", "again")):
@@ -68,12 +69,14 @@ def do_taps(n):
     """A press that a new app list arrives in, and two fingers on two apps."""
     for v in ("before", "after"):
         put(v); start(); go("All Apps"); lost = hit = 0
-        for r in range(14):
+        for r in range(24):
             sh("am start -W -n " + ACT); go("Home"); go("All Apps"); sh("logcat -c")
             sh("pm %s sweep.first" % ("disable-user" if r % 2 == 0 else "enable"))
-            time.sleep(.55 + r % 7 * .06)
-            touch("d 0 400 400 w 430 u 0"); time.sleep(1.5)
-            t = adb("logcat", "-d", "-v", "epoch", "-s", "Broady:I", "ActivityTaskManager:I", "InputReader:I"); opened = len(re.findall("START u0.*LAUNCHER", t)); print("TAP", v, r, "opened", opened, [x[:110] for x in t.splitlines() if "app list" in x or "START" in x], flush=True)
+            time.sleep(.3 + r % 8 * .09)
+            touch("d 0 400 400 w 300 u 0"); time.sleep(1.5)
+            t = adb("logcat", "-d", "-v", "epoch", "-s", "Broady:I", "ActivityTaskManager:I", "Touch:I"); at = lambda k: [float(x.split()[0]) for x in t.splitlines() if re.search(k, x) and x.split()[0][0].isdigit()]
+            dn, up, ls = at("finger 0$"), at("finger 1$"), at("app list: read"); opened = len(at("START u0.*LAUNCHER"))
+            under = bool(dn and up and any(dn[0] < x < up[0] + .03 for x in ls)); print("TAP", v, r, "opened", opened, "list came under the finger" if under else "list came at another time", [round(x - dn[0], 3) for x in ls] if dn else "", flush=True)
         for r in range(6):
             sh("am start -W -n " + ACT); go("Home"); go("All Apps"); sh("logcat -c")
             touch("d 0 400 400 d 1 800 400 w 60 u %d u %d" % ((0, 1) if r % 2 else (1, 0))); time.sleep(2); print("TWO", v, r, "opened", len(re.findall("START u0.*LAUNCHER", log())), flush=True)
