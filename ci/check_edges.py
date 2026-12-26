@@ -1,26 +1,56 @@
 #!/usr/bin/env python3
-"""Fail when a screen's content does not run from edge to edge, as Home's does.
+"""Fail when a screen's content does not start and end where Home's cards do.
 
-The widest part of Broady's screen that does not fill the whole width, such as the card of All Apps
-or a row of Settings, must start and end the same gap from the edges of the screen. Run this under a
-layout whose shell is along the top or the bottom.
+First, on Home, --card prints where the card with this text starts and ends, in pixels. A card is the
+outermost view around the text that does not fill the whole width.
 
-Use: python3 ci/check_edges.py <screen width> <gap>
+Then, on another screen, the widest part of it that does not fill the whole width, such as the card of
+All Apps or a row of Settings, must start and end at the pixels measured on Home, but for one of rounding.
+
+Use: python3 ci/check_edges.py <screen width> --card <text>
+     python3 ci/check_edges.py <screen width> <start> <end>
 """
 import sys
+import xml.etree.ElementTree as ET
 
-from tapbytext import dump, nodes
+from tapbytext import box, dump, nodes, norm
 
 PKG = "io.github.eatheun.broady"
 
 
+def around(node, text):
+    """The views from this one down to the one with the text, or none."""
+    if norm(node.get("text", "")) == text:
+        return [node]
+    for child in node:
+        path = around(child, text)
+        if path:
+            return [node] + path
+    return []
+
+
 def main():
-    width, gap = int(sys.argv[1]), int(sys.argv[2])
-    spans = [(v["bounds"][2] - v["bounds"][0], v["bounds"]) for v in nodes(dump()) if v.get("package") == PKG]
-    wide, box = max([s for s in spans if s[0] < 0.99 * width] or [(0, (0, 0, 0, 0))])
-    if abs(box[0] - gap) > 1 or abs(width - box[2] - gap) > 1:
-        sys.exit("FAIL: the content spans x=%d..%d of %d, it must leave %d on both sides" % (box[0], box[2], width, gap))
-    print("OK: the content spans x=%d..%d of %d" % (box[0], box[2], width))
+    width = int(sys.argv[1])
+
+    def narrower(bounds):
+        return 0 < bounds[2] - bounds[0] < 0.99 * width
+
+    if sys.argv[2] == "--card":
+        text = norm(sys.argv[3])
+        card = next((box(v) for v in around(ET.fromstring(dump()), text) if narrower(box(v))), None)
+        if card is None:
+            sys.exit("FAIL: no card with %r is on screen" % text)
+        print(card[0], card[2])
+        return
+    start, end = int(sys.argv[2]), int(sys.argv[3])
+    parts = [v["bounds"] for v in nodes(dump()) if v.get("package") == PKG and narrower(v["bounds"])]
+    if not parts:
+        sys.exit("FAIL: nothing of Broady's is on screen")
+    widest = max(parts, key=lambda b: b[2] - b[0])
+    said = "the content spans x=%d..%d, Home's cards x=%d..%d" % (widest[0], widest[2], start, end)
+    if abs(widest[0] - start) > 1 or abs(widest[2] - end) > 1:
+        sys.exit("FAIL: " + said)
+    print("OK: " + said)
 
 
 main()

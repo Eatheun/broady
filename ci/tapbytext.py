@@ -8,7 +8,7 @@ that is how the menu is tapped, since the shell's buttons are icons. The tap poi
 comes from the hierarchy that is actually on screen, so this script does not care
 about the 1280x720 stage scale or about whether the system bars are present.
 
-The other screen checks import dump, nodes and norm from here, and tapbyid.py tap.
+The other screen checks import dump, nodes, box and norm from here, and tapbyid.py tap.
 
 Use: tapbytext.py <text> [--exact] [--where]
   --exact   match exactly, not just a substring
@@ -63,6 +63,11 @@ def norm(text):
     return " ".join(text.split())
 
 
+def box(node):
+    """The bounds of one view as (left, top, right, bottom)."""
+    return tuple(int(v) for v in re.findall(r"-?\d+", node.get("bounds", "[0,0][0,0]")))
+
+
 def nodes(xml):
     """The attributes of every view, with normalised text and bounds as (left, top, right, bottom)."""
     found = []
@@ -70,7 +75,7 @@ def nodes(xml):
         view = dict(node.attrib)
         view["text"] = norm(node.get("text", ""))
         view["content-desc"] = norm(node.get("content-desc", ""))
-        view["bounds"] = tuple(int(v) for v in re.findall(r"-?\d+", node.get("bounds", "[0,0][0,0]")))
+        view["bounds"] = box(node)
         found.append(view)
     return found
 

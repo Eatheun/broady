@@ -52,7 +52,7 @@ import io.github.eatheun.broady.units.Units;
 /**
  * The one and only HOME activity. A format 2 Home fills the whole window, with no scale to fit, so nothing is
  * letterboxed. All Apps, Settings and a format 1 Home live on a 1280x720 "stage" scaled to fit the window, and as wide
- * as the window beside a format 2 Home, so every screen has the same edges,
+ * as the window beside a format 2 Home, so every screen starts and ends where Home's cards do,
  * and the first-run card on a stage of its own over the whole window; switching screens only changes visibility,
  * without opening a new Activity.
  *
@@ -80,11 +80,8 @@ import io.github.eatheun.broady.units.Units;
 public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.Owner {
     private static final String TAG = "Broady";
     static final int REQ_LOC = 1;
-    /**
-     * The gap between the content and the screen edge away from a start shell, or on both sides of the others, in window
-     * units, or in stage units with a format 1 Home.
-     */
-    private static final float FAR_EDGE = 24;
+    /** With a format 1 Home, which has no gap of its own, the gap on both sides of All Apps and Settings, in stage units. */
+    private static final float STAGE_EDGE = 24;
     /**
      * The preference files the main thread reads while Home is built and shown, loaded off it at start ({@link #load}).
      * Each is opened through {@link Prefs#get}, so none of them is looked up on disk again.
@@ -104,7 +101,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private int screen = Shell.HOME, builtW, builtH;
     /**
      * How wide the stage is and how All Apps and Settings clear the side shell, in stage units: {@code far} is the gap at
-     * the far edge ({@link #FAR_EDGE}), then what of the stage it covers at the top or the
+     * the far edge, the one Home leaves ({@link LayoutFile#GAP}), then what of the stage it covers at the top or the
      * bottom, and the edge their content starts at. {@code off} shifts the content towards the start when a start
      * shell sits at the end edge. {@code right} is the physical side of a start shell, and {@code atEnd} whether
      * that is the end edge.
@@ -595,7 +592,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * stage, so only what of it reaches over the stage counts, in stage units; a format 1 Home's top shell is on the
      * stage already. A top or bottom shell gives its depth to clear and leaves the same far-edge margin on both
      * sides. A start shell follows the menu position, physical side {@code right}, mirrored in a right-to-left
-     * language: the content starts at the theme's content edge, or further in where the shell reaches past it, and
+     * language: the content starts where Home's cards do, or at the theme's content edge where that is further in, and
      * at the end edge the content shifts towards the start, keeping the same margins and gaps.
      */
     private void placeShell() {
@@ -605,7 +602,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         boolean wide = !LayoutFile.START.equals(edge);
         float s = Ui.stageScale();
         stageW = grid ? Ui.screenW / s : Ui.W;
-        far = grid ? FAR_EDGE / s : FAR_EDGE;
+        far = grid ? LayoutFile.GAP / s : STAGE_EDGE;
         float cover = !grid ? LayoutFile.TOP_DEPTH
                 : (wide ? Math.max(0, f.shell.h - (Ui.screenH - Ui.H * s) / 2) : f.shell.w) / s;
         topClear = LayoutFile.TOP.equals(edge) ? cover : 0;

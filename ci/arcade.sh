@@ -23,6 +23,8 @@
 #     standing still  a game in which nothing moves draws no frame, nor does Settings after a
 #                     ball was left flying
 #     next turn       with ci/simapp navigating, a picture of a game with the turn beside it
+#     1920x720        a picture of the list, which must start and end where the cards of Home do, as measured
+#                     on it (ci/check_edges.py), with its mini player in view
 #     1024x600        no layout's bar has room for the button: All Apps has a tile for the
 #                     arcade and is marked while it is up. In Column the list and each game, where
 #                     the move in Gem Swap is a slide of the piece that is picked; in Solid, whose
@@ -433,11 +435,25 @@ for game in match3 breakout; do
 done
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 
+# ---------- 1920x720 ----------
+log "a wide screen, where the list has the edges of Home"
+W=1920
+retry adb shell wm size "${W}x${H}" || fail "could not set the screen size"
+retry adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG" || fail "could not hide the navigation bar"
+start_with "$WIDE_BOARD" lang=en layout=solid
+speed=$(python3 "$HERE/check_edges.py" "$W" --card "$(label nav_hint)") || fail "could not measure the first card of Home"
+media=$(python3 "$HERE/check_edges.py" "$W" --card "$(label media_nothing_playing)") || fail "could not measure the last card of Home"
+tap "$(label nav_arcade)"
+sleep 1
+on_screen "$(label match3_line)" || fail "the list of games did not come up at ${W}x$H"
+on_screen "$(label media_nothing_playing)" || fail "the list of games at ${W}x$H does not show its mini player"
+shot wide-list
+python3 "$HERE/check_edges.py" "$W" "${speed% *}" "${media#* }" || fail "the list of games at ${W}x$H does not have the edges of Home"
+
 # ---------- 1024x600 ----------
 log "a small screen, where the way in is a tile in All Apps"
 W=1024 H=600
 retry adb shell wm size "${W}x${H}" || fail "could not set the screen size"
-retry adb shell settings put global policy_control "immersive.navigation=$PKG:immersive.preconfirms=$PKG" || fail "could not hide the navigation bar"
 small_arcade() { # small_arcade <pass> <layout> <its name>: the arcade of a layout, opened from All Apps
     start_with "$SMALL_BOARD" lang=en layout="$2"
     logged "Home layout $3, variant 1, at ${W}x$H units" || fail "$1: Home does not use $3"

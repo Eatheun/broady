@@ -41,8 +41,9 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 `HomeActivity` is the app's only activity and it is the HOME activity. It holds four screens - Home,
 All Apps, Settings and the arcade - and one navigation: the shell the layout places, on every screen. A format 2
 Home fills the whole window. All Apps, Settings and a format 1 Home live in a single 1280x720 "stage"
-that is scaled about its centre to fit the window. Beside a format 2 Home that stage is as wide as the window, so All Apps
-and Settings have the edges of Home; the first-run card has a stage of its own, over the
+that is scaled about its centre to fit the window. Beside a format 2 Home that stage is as wide as the window, and All Apps
+and Settings start and end where Home's cards do, also beside a shell on the start edge, unless the theme's
+`content-edge` starts them further in; the first-run card has a stage of its own, over the
 whole window. The other screens carry the same shell as Home, where Home has it: a format 2 shell
 over the window in window units, the same depth, items and text, and a format 1 Home's shell across
 the top of the stage. The content of All Apps and Settings is laid out on the stage to clear it.

@@ -62,8 +62,9 @@
 # 1024x600 with the navigation bar hidden and at 1280x720 with it, a 1280x672 window, by day and at
 # 1280x720 by night too, with All Apps; Solid and Dock also by night at 1024x600: Home must log the
 # layout it used and its variant, and no two controls may partly overlap or leave the screen
-# (ci/check_overlap.py). In Solid, All Apps and Settings must leave the same gap at both sides as Home does at 1280x720
-# with the navigation bar and at 1920x720 (ci/check_edges.py). At 1024x600 the Layout page must offer all three, by day and by night. Then the
+# (ci/check_overlap.py). In Solid and Column, at 1280x720 with the navigation bar and at 1920x720, All Apps, with its
+# mini player, and Settings must start and end where the cards of Home do, as measured on it (ci/check_edges.py), with
+# a picture of all three. At 1024x600 the Layout page must offer all three, by day and by night. Then the
 # shortcuts card there, in Solid and in a layout of one's own that has favourites too, with five
 # shortcuts saved, at both text sizes: it must show the first four and not the fifth, the favourites must
 # be the same four in the same order, and what is saved must not change. Then Home under each curated

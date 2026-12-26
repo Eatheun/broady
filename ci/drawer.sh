@@ -33,9 +33,11 @@
 #                     built again for another window size, which must keep the text
 #     keyboard        parked, at 1280x720 and 1024x600: a tap on the magnifier must bring up the
 #                     keyboard, a whole row of results and "No apps" must show above it, and
-#                     the next visit must start without the text
+#                     the next visit must start without the text. With the Media tab chosen, "maps" must find
+#                     Maps and leave the All tab selected, and a tap on Media after that must narrow the results
 #     messages        the message that an app is hidden must leave the mini player's buttons free,
-#                     and an app's menu must close when that app is removed
+#                     and an app's menu must close when that app is removed. An app removed while the
+#                     shortcut picker lists it must not be saved in the slot by a tap on it there
 #     icons           what Broady logs that it let go of as it was hidden: on Home only the icons Home
 #                     shows may have pixels, and no more after two pages of All Apps were looked at,
 #                     nor after the app picker of a shortcut was opened and closed on Home after that
@@ -642,6 +644,41 @@ new_process
 sleep 1
 first_page
 
+log "parked, with Media chosen: a search covers every app"
+wait_for says apps_search_hint || fail "search is not on while the car is parked"
+selected_tab() { # selected_tab <string key>: that tab alone is selected
+    python3 - "$HERE" "$(label "$1")" "$(label tab_all)" "$(label tab_nav)" "$(label tab_media)" "$(label tab_system)" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+on = [v["text"] for v in nodes(dump()) if v["text"] in sys.argv[3:] and v["selected"] == "true"]
+print("selected tabs: %s" % on)
+sys.exit(on != [sys.argv[2]])
+PY
+}
+once "tap the Media tab" python3 "$HERE/tapbytext.py" "$(label tab_media)" --exact
+wait_for selected_tab tab_media || fail "a tap on the Media tab did not select it"
+once "tap search" python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
+wait_for keyboard || fail "a tap on search brought up no keyboard with Media chosen"
+once "type in search" adb shell input text maps
+if wait_for python3 "$HERE/expecttext.py" Maps; then echo "ok: maps finds Maps with Media chosen"; else
+    wrong "maps does not find Maps with Media chosen"
+fi
+shot drawer-media-maps
+once "press Back" adb shell input keyevent KEYCODE_BACK
+wait_for no_keyboard || fail "Back did not close the keyboard"
+if wait_for selected_tab tab_all; then echo "ok: the results are those of the All tab"; else
+    wrong "All is not the tab selected after a search that covers every app"
+fi
+shot drawer-media-maps-no-keyboard
+once "tap the Media tab" python3 "$HERE/tapbytext.py" "$(label tab_media)" --exact
+if wait_for python3 "$HERE/expecttext.py" Maps --gone; then echo "ok: a tab tapped after that narrows the results"; else
+    wrong "the Media tab does not narrow the results of a search"
+fi
+new_process
+sleep 1
+first_page
+
 log "messages and menus"
 cell_at() { # cell_at <app>: where it is on the grid
     grid_now | sed -n "s/^$1@\([0-9]*\),\([0-9]*\)\$/\1 \2/p" | head -1
@@ -692,6 +729,22 @@ if says menu_hide; then
 else echo "ok: the menu of an app that was removed closes"; fi
 retry adb shell pm enable "$CLOCK" >/dev/null || fail "could not enable Clock"
 wait_for python3 "$HERE/expecttext.py" Clock || fail "Clock did not come back"
+go_home
+once "tap the empty shortcut" python3 "$HERE/tapbytext.py" "$(label shortcut_add)" --exact
+wait_for python3 "$HERE/expecttext.py" Calendar || fail "the app picker is not up, or does not list Calendar"
+at=$(python3 "$HERE/tapbytext.py" Calendar --exact --where) || fail "Calendar is not in the app picker"
+retry adb shell pm disable-user "$HELD" >/dev/null || fail "could not disable Calendar"
+# shellcheck disable=SC2086
+once "tap Calendar in the picker" adb shell input tap $at
+wait_for python3 "$HERE/expecttext.py" "$(label action_cancel)" --gone || fail "a tap on Calendar did not close the app picker"
+sleep 2
+slots=$(retry adb shell "cat /data/data/$PKG/shared_prefs/shortcuts.xml 2>/dev/null; true") || fail "could not read the saved shortcuts"
+if grep -qF "$HELD" <<<"$slots"; then wrong "an app removed while the shortcut picker was open was saved as a shortcut"; else
+    echo "ok: an app removed while the shortcut picker was open is not saved"
+fi
+retry adb shell pm enable "$HELD" >/dev/null || fail "could not enable Calendar"
+open_drawer >/dev/null
+wait_for python3 "$HERE/expecttext.py" Calendar || fail "Calendar did not come back"
 [ "$wrong" -eq 0 ] || fail "$wrong of the checks of search, messages and menus went wrong; see the lines above"
 once "tap search" python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
 once "type in search" adb shell input text c

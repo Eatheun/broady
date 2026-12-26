@@ -71,9 +71,9 @@ public final class Apps {
             plain = LabelWords.plain(label);
         }
 
-        /** The label has {@code typed}, whatever the case and the accents of either; an empty text finds every app. */
-        public boolean matches(String typed) {
-            return plain.contains(LabelWords.plain(typed));
+        /** The label has this {@link #query}; an empty one finds every app. */
+        public boolean matches(String query) {
+            return plain.contains(query);
         }
 
         public String key() {
@@ -88,6 +88,11 @@ public final class Apps {
         public String pkg() {
             return cn.getPackageName();
         }
+    }
+
+    /** What is typed in search, as {@link App#matches} compares it: whatever its case and its accents. */
+    public static String query(String typed) {
+        return LabelWords.plain(typed.trim());
     }
 
     public interface Listener {
