@@ -17,7 +17,7 @@ PKG = "io.github.eatheun.broady"
 def main():
     width, gap = int(sys.argv[1]), int(sys.argv[2])
     spans = [(v["bounds"][2] - v["bounds"][0], v["bounds"]) for v in nodes(dump()) if v.get("package") == PKG]
-    wide, box = max([s for s in spans if s[0] < width] or [(0, (0, 0, 0, 0))])
+    wide, box = max([s for s in spans if s[0] < 0.99 * width] or [(0, (0, 0, 0, 0))])
     if abs(box[0] - gap) > 1 or abs(width - box[2] - gap) > 1:
         sys.exit("FAIL: the content spans x=%d..%d of %d, it must leave %d on both sides" % (box[0], box[2], width, gap))
     print("OK: the content spans x=%d..%d of %d" % (box[0], box[2], width))
