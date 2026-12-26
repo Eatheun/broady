@@ -10,6 +10,8 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -36,8 +38,9 @@ import io.github.eatheun.broady.ui.Ui;
 /**
  * A custom card on Home: a web view over the card's {@code index.html}, created only while the card is on screen -
  * Home shown and Broady in front - and destroyed when it is not: when Home is hidden behind another screen of Broady's,
- * another app comes in front, or the card leaves Home. Coming back makes it again, so the page starts over. The
- * approval prompt, too, is shown only while the card is on screen. A dialog over Home does not hide it. The web engine
+ * another app comes in front, or the card leaves Home. Coming back makes it again, so the page starts over. A dialog
+ * over Home does not hide it. A card that is not approved shows a note with its title instead, and asks only when that
+ * is tapped, so no prompt comes up by itself, over the first-run card or while driving. The web engine
  * is never touched while no custom card is on screen. The engine is the unit's WebView, whose version is unknown, so
  * only APIs present on Android 7 are called unguarded and the version is logged at first creation. A web view that
  * cannot be made takes the card off Home, never Home itself.
@@ -76,6 +79,8 @@ public final class CustomCard extends FrameLayout {
     private static boolean rendererStuck;
 
     private final Activity activity;
+    /** The card's size, in units. */
+    private final float width, height;
     private final String id;
     private final CardStore.Loaded loaded;
     /** Sent with every file of the card, so the engine holds WebSockets and frames to the same rules. */
@@ -83,7 +88,7 @@ public final class CustomCard extends FrameLayout {
     private WebView web;
     private BroadyBridge bridge;
     private AlertDialog dialog;
-    /** The note left by "Not now"; while it stands, coming back on screen does not ask again. */
+    /** The note of a card that is not approved; a tap on it asks. */
     private TextView note;
     private boolean dropped;
     /** On screen now, as {@link #onVisibilityAggregated} last said. */
@@ -98,10 +103,12 @@ public final class CustomCard extends FrameLayout {
     private final Runnable appear = this::appear;
     private final Runnable steady = this::unmark;
 
-    /** A card for a version {@link CustomCards#load} has checked. */
-    public CustomCard(Activity activity, CardStore.Loaded loaded) {
+    /** A card of this size, in units, for a version {@link CustomCards#load} has checked. */
+    public CustomCard(Activity activity, CardStore.Loaded loaded, float width, float height) {
         super(activity);
         this.activity = activity;
+        this.width = width;
+        this.height = height;
         this.loaded = loaded;
         this.id = loaded.card.id;
         this.policy = Collections.singletonMap("Content-Security-Policy",
@@ -120,7 +127,7 @@ public final class CustomCard extends FrameLayout {
 
     /**
      * The card came on screen or left it. Coming is acted on a moment later, so a Home that is built and hidden in
-     * one step never starts the engine or asks. Leaving closes a prompt that is still open, without taking it as an
+     * one step never starts the engine. Leaving closes a prompt that is still open, without taking it as an
      * answer, and lets go of the engine.
      */
     private void onScreen(boolean now) {
@@ -142,12 +149,27 @@ public final class CustomCard extends FrameLayout {
         if (!shown || dropped) return;
         switch (BridgeRules.loadGate(CustomCards.state(activity, loaded))) {
             case LOAD: start(); break;
-            case ASK: if (note == null) askApproval(); break;
+            case ASK: if (note == null) showNote(); break;
             case BLOCKED: break; // recovery mode was switched on after Home was built
         }
     }
 
     // ---------- approval ----------
+
+    /** Say which card is not allowed yet, on a surface like any other card's. A tap asks. */
+    private void showNote() {
+        note = Ui.text(activity, 24, Ui.regular, Ui.TEXT2);
+        note.setSingleLine(false);
+        float w = Math.max(1f, width - 40), h = Math.max(1f, height - 40);
+        Ui.textIn(note, activity.getString(R.string.card_denied, loaded.card.title), 24, w, h);
+        int pad = Env.px(20);
+        note.setPadding(pad, pad, pad, pad);
+        note.setBackground(Ui.card());
+        Ui.pressable(note, Ui.cornerCard);
+        note.setOnClickListener(v -> askApproval());
+        addView(note, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+    }
 
     private void askApproval() {
         String message = CardPermissions.approvalText(loaded.card, this::permissionName,
@@ -156,7 +178,7 @@ public final class CustomCard extends FrameLayout {
         dialog = Dialogs.show(activity, new AlertDialog.Builder(activity, Ui.DIALOG)
                 .setTitle(R.string.card_approve_title)
                 .setMessage(message)
-                .setNegativeButton(R.string.card_deny_button, (d, w) -> denied())
+                .setNegativeButton(R.string.card_deny_button, null)
                 .setPositiveButton(R.string.card_approve_button, (d, w) -> {
                     if (CardPermissions.wantsSystemCommands(loaded.card.permissions)) askSystemApproval();
                     else approve(false);
@@ -180,31 +202,18 @@ public final class CustomCard extends FrameLayout {
                 .create());
     }
 
-    /** A prompt closed: with no answer while the card is still up, as the Home key closes it, that is "Not now". */
+    /** A prompt closed without being allowed, by "Not now" or as the Home key closes it: the note stays, and a tap on it
+     *  asks again. */
     private void closed(DialogInterface d) {
-        if (d == dialog) denied();
+        if (d != dialog) return;
+        dialog = null;
+        Log.i(TAG, "card " + id + " was not approved");
     }
 
     private void approve(boolean systemCommands) {
         dialog = null;
         CustomCards.recordApproval(activity, id, loaded.fingerprint, systemCommands);
         if (shown) start();
-    }
-
-    /** Nothing is remembered: the card says it is not allowed, and a tap on that asks again. */
-    private void denied() {
-        dialog = null;
-        Log.i(TAG, "card " + id + " was not approved");
-        float w = Math.max(1f, getWidth() / Env.s - 40), h = Math.max(1f, getHeight() / Env.s - 40);
-        note = Ui.text(activity, 24, Ui.regular, Ui.TEXT2);
-        note.setSingleLine(false);
-        Ui.textIn(note, activity.getString(R.string.card_denied), 24, w, h);
-        Ui.add(this, note, 20, 20, w, h);
-        note.setOnClickListener(v -> {
-            removeView(note);
-            note = null;
-            askApproval();
-        });
     }
 
     private String permissionName(String perm) {
@@ -230,6 +239,8 @@ public final class CustomCard extends FrameLayout {
     /** Show the page, once the load mark is on disk and if the card is still on screen then. */
     private void start() {
         if (web != null || mark != null) return;
+        if (note != null) removeView(note);
+        note = null;
         Object mine = new Object();
         mark = mine;
         CustomCards.loadStarts(activity, () -> {
@@ -258,6 +269,8 @@ public final class CustomCard extends FrameLayout {
 
     private void buildWeb() {
         web = new WebView(activity);
+        // Until the page is drawn, and behind one with no background of its own, the theme's card and not white.
+        web.setBackgroundColor(Ui.CARD_T);
         withWeb++;
         page = new PageWatch();
         Log.i(TAG, "card " + id + " web view made");
@@ -300,6 +313,14 @@ public final class CustomCard extends FrameLayout {
                 return serve(request);
             }
 
+            /** The page is about to be drawn: text it gives no colour takes the theme's, as black is not readable on a
+             *  dark card. The rule goes first, so any colour the card sets wins. */
+            @Override public void onPageCommitVisible(WebView view, String url) {
+                view.evaluateJavascript("(function(){var s=document.createElement('style');s.textContent='html{color:"
+                        + String.format("#%06X", Ui.TEXT & 0xFFFFFF)
+                        + "}';document.documentElement.insertBefore(s,document.documentElement.firstChild)})()", null);
+            }
+
             @Override public void onPageFinished(WebView view, String url) {
                 if (view != web || finished) return;
                 finished = true;
@@ -317,6 +338,35 @@ public final class CustomCard extends FrameLayout {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            private boolean told;
+
+            /** A page's own dialog would cover Home and hold its script until someone answers, so none is shown. */
+            private boolean noDialog(JsResult result) {
+                result.cancel();
+                if (!told) Log.w(TAG, "card " + id + " asked for a dialog, which a card cannot show");
+                told = true;
+                return true;
+            }
+
+            @Override public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                return noDialog(result);
+            }
+
+            @Override public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                return noDialog(result);
+            }
+
+            @Override public boolean onJsPrompt(WebView view, String url, String message, String value,
+                    JsPromptResult result) {
+                return noDialog(result);
+            }
+
+            /** Only a page that loads itself again asks this; it may. */
+            @Override public boolean onJsBeforeUnload(WebView view, String url, String message, JsResult result) {
+                result.confirm();
+                return true;
+            }
+
             @Override public boolean onConsoleMessage(ConsoleMessage message) {
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
                     Log.w(TAG, "card " + id + " script error at line " + message.lineNumber() + ": " + message.message());

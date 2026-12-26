@@ -25,7 +25,7 @@
 # Then comes the Home screen in the dark high-contrast theme.
 # Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
 # leave what its first tap opened, and nothing else, one on a layout must pick that one, and one on Allow must answer the
-# card's prompt on top and not the one under it. The Home key must close the Manage list, an app's menu, the
+# card's prompt and not reach the card under it, or the system command warning it brings up. The Home key must close the Manage list, an app's menu, the
 # language list, the shortcut picker and the volume dialog. A night switch must close an open list and keep the page
 # and the tab of All Apps. Settings must come back from a page scrolled as it was, a tap on the choice already made must
 # keep every view, and Home must follow another density in a window of the same size at once.
@@ -45,9 +45,12 @@
 # when the unit's language changes while Broady is hidden, a card's file is saved, also after a second activity
 # took over, with which an updated app must be read too, or Home was dropped behind Settings, a language change must
 # close an open list, a card whose script loops forever, once its page has loaded or from
-# the start, must be taken off with Home still usable, "Not now" must leave a note that
-# asks again on a tap, and so must the Home key on either prompt, which allows nothing, "Not now" on the system
-# command warning must still approve the rest of a card, a card's web view must live only while the card is on screen,
+# the start, must be taken off with Home still usable and no file written on the main thread, cards that are not
+# approved must ask nothing by themselves, not over the first-run card either, and each show a note with its title that
+# asks on a tap, "Not now" must leave that note, after a restart too, and so must the Home key on either prompt, which
+# allows nothing, "Not now" on the system command warning must still approve the rest of a card, a page's own dialogs
+# must not show or hold it, a volume or brightness that is no number must change nothing, a card with no background must
+# have the theme's, with text to read on it, a card's web view must live only while the card is on screen,
 # three kills while a card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and
 # recovery mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
 # that ends it in Settings while Advanced is off. With Advanced off, an
@@ -303,6 +306,22 @@ tap_text() {
 tap_key() { # tap_key <string key> [tapbytext flags]
     local key=$1; shift
     tap_text "$(label "$key")" "$@"
+}
+
+# A custom card that is not approved shows a note with its title, and asks only when that is tapped.
+card_note() { # card_note <title>
+    local text
+    text=$(label card_denied)
+    printf '%s' "${text/'%1$s'/$1}"
+}
+noted() { python3 "$HERE/expecttext.py" "$(card_note "$1")" 2>/dev/null; } # noted <title>: the card's note is on screen
+ask_card() { # ask_card <title>
+    tap_text "$(card_note "$1")" --exact
+    sleep 2
+}
+allow_card() { # allow_card <title>
+    ask_card "$1"
+    tap_key card_approve_button --exact
 }
 
 # Open Settings from the shell. A slow page is waited for; the tap is not made again.

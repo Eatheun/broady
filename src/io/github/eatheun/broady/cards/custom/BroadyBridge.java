@@ -180,10 +180,10 @@ public final class BroadyBridge {
         }
     }
 
-    /** Set the volume as a 0..1 value. */
-    @JavascriptInterface public boolean setVolume(float value) {
-        final float v = clamp(value);
-        return control(CardPermissions.VOLUME, () -> volume.set(v));
+    /** Set the volume as a 0..1 value; false, and nothing changes, for one that is not a number. */
+    @JavascriptInterface public boolean setVolume(String value) {
+        final float v = BridgeRules.level(value);
+        return v >= 0 && control(CardPermissions.VOLUME, () -> volume.set(v));
     }
 
     @JavascriptInterface public String getBrightness() {
@@ -196,10 +196,10 @@ public final class BroadyBridge {
         }
     }
 
-    /** Set the screen brightness as a 0..1 value. */
-    @JavascriptInterface public boolean setBrightness(float value) {
-        final float v = clamp(value);
-        return control(CardPermissions.BRIGHTNESS, () -> brightness.set(v));
+    /** Set the screen brightness as a 0..1 value; false, and nothing changes, for one that is not a number. */
+    @JavascriptInterface public boolean setBrightness(String value) {
+        final float v = BridgeRules.level(value);
+        return v >= 0 && control(CardPermissions.BRIGHTNESS, () -> brightness.set(v));
     }
 
     // ---------- system commands ----------
@@ -223,10 +223,6 @@ public final class BroadyBridge {
                     + (result == LocalAdb.DONE) + "," + json(output == null ? "" : output) + ");", null);
         }));
         return "{\"request\":" + json(id) + "}";
-    }
-
-    private static float clamp(float v) {
-        return Math.max(0f, Math.min(1f, v));
     }
 
     private static boolean validPackage(String pkg) {

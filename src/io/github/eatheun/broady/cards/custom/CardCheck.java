@@ -3,6 +3,7 @@ package io.github.eatheun.broady.cards.custom;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -39,25 +40,29 @@ public final class CardCheck {
     private static final Set<String> BEFORE_REGEX = new HashSet<String>(Arrays.asList("return", "typeof", "case",
             "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await"));
 
+    /** Words whose brackets are followed by a statement, so a {@code /} after them starts a regular expression. */
+    private static final Set<String> BEFORE_STATEMENT = new HashSet<String>(Arrays.asList("if", "while", "for", "with"));
+
+    /** What an open bracket is: one like any other, that of an {@code if} or a loop, or a template's <code>${</code>. */
+    private static final int PLAIN = 0, STATEMENT = 1, TEMPLATE = 2, KINDS = 3;
+
     /**
-     * JavaScript: strings, template literals, regular expressions, line and block comments, and {@code () [] {}}
-     * balance. A {@code /} where a value is expected starts a regular expression; one that reaches the end of its
-     * line was a division after all, so the check goes back and reads it as one.
+     * JavaScript: strings, template literals and the code inside them, regular expressions, line and block comments, and
+     * {@code () [] {}} balance. A {@code /} where a value is expected starts a regular expression, unless none ends on
+     * its line: then it was a division after all.
      */
     public static int checkJs(String text) {
         if (text == null) return 1;
+        // Each open bracket as its line times KINDS, plus its kind.
         Deque<Integer> open = new ArrayDeque<Integer>();
-        // 0 normal, 1 single quote, 2 double quote, 3 template, 4 line comment, 5 block comment, 6 regular expression
-        int line = 1, started = 1, state = 0, regexAt = 0, regexLine = 1, n = text.length();
-        boolean inClass = false;
-        for (int i = 0; ; i++) {
-            if (i >= n || (state == 6 && text.charAt(i) == '\n')) {
-                if (state != 6) break;
-                state = 0;
-                i = regexAt;
-                line = regexLine;
-                continue;
-            }
+        BitSet dead = new BitSet();
+        // 0 normal, 1 single quote, 2 double quote, 3 template, 4 line comment, 5 block comment
+        int line = 1, started = 1, state = 0, n = text.length();
+        // Where the last character of the code before this one is, and whether it ended a regular expression, which is a
+        // value, or closed the brackets of a statement.
+        int last = -1;
+        boolean value = false, statement = false;
+        for (int i = 0; i < n; i++) {
             char c = text.charAt(i);
             if (c == '\n') {
                 line++;
@@ -69,51 +74,90 @@ public final class CardCheck {
                     if (c == '\\') { // the next character belongs to the string, a line break included
                         if (i + 1 < n && text.charAt(i + 1) == '\n') line++;
                         i++;
+                    } else if (c == (state == 1 ? '\'' : state == 2 ? '"' : '`')) {
+                        state = 0;
+                        last = i;
+                        value = statement = false;
+                    } else if (state == 3 && c == '$' && i + 1 < n && text.charAt(i + 1) == '{') {
+                        open.push(started * KINDS + TEMPLATE);
+                        state = 0;
+                        last = ++i;
+                        value = statement = false;
                     }
-                    else if ((state == 1 && c == '\'') || (state == 2 && c == '"') || (state == 3 && c == '`')) state = 0;
                     break;
                 case 4:
                     break;
                 case 5:
                     if (c == '*' && i + 1 < n && text.charAt(i + 1) == '/') { state = 0; i++; }
                     break;
-                case 6:
-                    if (c == '\\' && i + 1 < n && text.charAt(i + 1) != '\n') i++;
-                    else if (c == '[') inClass = true;
-                    else if (c == ']') inClass = false;
-                    else if (c == '/' && !inClass) state = 0;
-                    break;
                 default:
-                    if (c == '\'') { state = 1; started = line; }
-                    else if (c == '"') { state = 2; started = line; }
-                    else if (c == '`') { state = 3; started = line; }
-                    else if (c == '/' && i + 1 < n && text.charAt(i + 1) == '/') { state = 4; i++; }
-                    else if (c == '/' && i + 1 < n && text.charAt(i + 1) == '*') { state = 5; started = line; i++; }
-                    else if (c == '/' && regexAllowed(text, i)) { state = 6; regexAt = i; regexLine = line; inClass = false; }
-                    else if (c == '(' || c == '[' || c == '{') open.push(line);
+                    if (Character.isWhitespace(c)) break;
+                    if (c == '\'') { state = 1; started = line; break; }
+                    if (c == '"') { state = 2; started = line; break; }
+                    if (c == '`') { state = 3; started = line; break; }
+                    if (c == '/' && i + 1 < n && text.charAt(i + 1) == '/') { state = 4; i++; break; }
+                    if (c == '/' && i + 1 < n && text.charAt(i + 1) == '*') { state = 5; started = line; i++; break; }
+                    if (c == '/' && !value && (statement || regexAllowed(text, last))) {
+                        int end = regexEnd(text, i, dead);
+                        if (end > 0) {
+                            i = last = end;
+                            value = true;
+                            statement = false;
+                            break;
+                        }
+                    }
+                    value = statement = false;
+                    if (c == '(') open.push(line * KINDS + (BEFORE_STATEMENT.contains(wordAt(text, last)) ? STATEMENT : PLAIN));
+                    else if (c == '[' || c == '{') open.push(line * KINDS + PLAIN);
                     else if (c == ')' || c == ']' || c == '}') {
                         if (open.isEmpty()) return line;
-                        open.pop();
+                        int was = open.pop();
+                        if (c == ')') statement = was % KINDS == STATEMENT;
+                        else if (c == '}' && was % KINDS == TEMPLATE) { state = 3; started = was / KINDS; }
                     }
+                    last = i;
                     break;
             }
         }
-        if (state == 1 || state == 2 || state == 3 || state == 5) return started;
-        if (!open.isEmpty()) return open.peek();
+        if (state != 0 && state != 4) return started;
+        if (!open.isEmpty()) return open.peek() / KINDS;
         return 0;
     }
 
-    /** Whether a {@code /} at {@code at} comes where a value is expected, so it starts a regular expression. */
-    private static boolean regexAllowed(String text, int at) {
-        int j = at - 1;
-        while (j >= 0 && Character.isWhitespace(text.charAt(j))) j--;
-        if (j < 0) return true;
-        char p = text.charAt(j);
-        if ("(,=:[!&|?{};+-*%<>~^".indexOf(p) >= 0) return true;
-        if (!Character.isJavaIdentifierPart(p)) return false;
-        int end = j + 1;
-        while (j >= 0 && Character.isJavaIdentifierPart(text.charAt(j))) j--;
-        return BEFORE_REGEX.contains(text.substring(j + 1, end));
+    /**
+     * Where the regular expression that starts at {@code at} ends, or -1 when none does on that line. {@code dead} keeps
+     * every place, in and out of a {@code []} class, that an earlier search passed without finding an end; from there
+     * this one finds none either, so no text is searched twice however many {@code /} its line has.
+     */
+    private static int regexEnd(String text, int at, BitSet dead) {
+        int inClass = 0;
+        for (int i = at + 1; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\n' || dead.get(2 * i + inClass)) return -1;
+            dead.set(2 * i + inClass);
+            if (c == '\\' && i + 1 < text.length() && text.charAt(i + 1) != '\n') i++;
+            else if (c == '[') inClass = 1;
+            else if (c == ']') inClass = 0;
+            else if (c == '/' && inClass == 0) return i;
+        }
+        return -1;
+    }
+
+    /** Whether a {@code /} after the code that ends at {@code last} is where a value is expected: it starts a regular
+     *  expression. After {@code ++} and {@code --} it is a division. */
+    private static boolean regexAllowed(String text, int last) {
+        if (last < 0) return true;
+        char p = text.charAt(last);
+        if ((p == '+' || p == '-') && last > 0 && text.charAt(last - 1) == p) return false;
+        return "(,=:[!&|?{};+-*%<>~^/".indexOf(p) >= 0 || BEFORE_REGEX.contains(wordAt(text, last));
+    }
+
+    /** The word that ends at {@code last}, or "" when none does or it is the name of a property, as in {@code a.in}. */
+    private static String wordAt(String text, int last) {
+        int j = last;
+        // No word looked for is longer than 10 letters, so a long name is not read to its start.
+        while (j >= 0 && last - j <= 10 && Character.isJavaIdentifierPart(text.charAt(j))) j--;
+        return j >= 0 && text.charAt(j) == '.' ? "" : text.substring(j + 1, last + 1);
     }
 
     /** CSS: strings, comments and {@code {} } balance. */

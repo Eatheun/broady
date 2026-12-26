@@ -89,6 +89,20 @@ public final class BridgeRules {
         return s.approved && !s.changed ? LoadGate.LOAD : LoadGate.ASK;
     }
 
+    /**
+     * The volume or brightness a page asks for, held between 0 and 1, or -1 when it is not a number. The web engine turns
+     * {@code undefined} and a word into 0 for a method that takes a number, which would mute the sound, so the bridge
+     * takes the value as text, in which each still reads as what it was.
+     */
+    public static float level(String value) {
+        try {
+            float v = Float.parseFloat(value);
+            return Float.isNaN(v) || Float.isInfinite(v) ? -1 : Math.max(0f, Math.min(1f, v));
+        } catch (NumberFormatException | NullPointerException e) {
+            return -1;
+        }
+    }
+
     /** The decision for one call of permission {@code perm}, checked fresh on every call. */
     public static Decision check(State s, String perm) {
         if (s.recovery) return Decision.DENY_RECOVERY;

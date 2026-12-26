@@ -199,9 +199,8 @@ put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w
 apply_prefs lang=en advanced=true
 mark_log
 open_app
-# The card asks first; once it is allowed, its script runs, is denied the volume it never
-# listed, and throws.
-tap_key card_approve_button --exact
+# Once the card is allowed, its script runs, is denied the volume it never listed, and throws.
+allow_card "Crashy (test card)"
 sleep 6
 check_alive
 on_screen shortcuts_title || fail "Home did not stay up with the crashing card"
@@ -209,17 +208,22 @@ logged "card crashy script error" || fail "the crashing card's script did not ru
 
 # A card whose script loops forever must be taken off, with Home up and usable. The watchdog
 # asks every 10 seconds, and the stuck page does not answer.
-check_loop() { # check_loop <card id> <folder with the card's files>
+check_loop() { # check_loop <card id> <title> <folder with the card's files>
+    local strict
     adb shell mkdir -p "$CARDS/$1" >/dev/null 2>&1 || true
-    retry adb push "$2/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
+    retry adb push "$3/." "$CARDS/$1/" >/dev/null || fail "could not put the $1 card"
     put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:'"$1"'", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
     apply_prefs lang=en advanced=true
     mark_log
     open_app
-    tap_key card_approve_button --exact
+    allow_card "$2"
     sleep 30
     check_alive
     logged "card $1 stopped responding" || fail "the $1 card, which loops forever, was not stopped"
+    strict=$(since_mark StrictMode:D) || fail "could not read StrictMode's lines from the log"
+    ! grep -F "CardStore.markHung(" <<<"$strict" || fail "the $1 card, which loops forever, was marked on the main thread"
+    [ "$(retry adb shell "[ ! -e $SNAPSHOTS/$1/hung ] || echo yes" | tr -d '\r')" = yes ] ||
+        fail "the $1 card, which loops forever, was not marked"
     on_screen shortcuts_title || fail "Home did not stay up with the $1 card, which loops forever"
     tap_key nav_apps --exact
     sleep 4
@@ -231,17 +235,87 @@ check_loop() { # check_loop <card id> <folder with the card's files>
 
 log "custom cards: a script that loops forever once the page has loaded"
 adb shell rm -rf "$CARDS/crashy" >/dev/null 2>&1 || true
-check_loop loop "$ROOT/examples/cards/loop"
+check_loop loop "Loop (test card)" "$ROOT/examples/cards/loop"
 
 log "custom cards: a script that loops from the start, while the page loads"
 mkdir -p "$TMP/loopstart"
 printf '{"format": 1, "id": "loopstart", "title": "Loop from the start (test card)", "permissions": []}\n' > "$TMP/loopstart/card.json"
 printf '<!DOCTYPE html>\n<html><body><p>Loop from the start</p>\n<script>while (true) { }</script>\n</body></html>\n' > "$TMP/loopstart/index.html"
-check_loop loopstart "$TMP/loopstart"
+check_loop loopstart "Loop from the start (test card)" "$TMP/loopstart"
 
-log "custom cards: Not now asks again on a tap, and Not now on the system command warning still approves the rest"
+# Three things a page does by mistake, in one card: its own dialogs, levels that are no numbers, and no background.
+# It says what it got as an error in the log.
+log "custom cards: a page's dialogs, wrong levels and missing background"
+mkdir -p "$TMP/slip"
+printf '{"format": 1, "id": "slip", "title": "Slip (test card)", "permissions": ["volume", "brightness"]}\n' > "$TMP/slip/card.json"
+cat > "$TMP/slip/index.html" <<'EOF'
+<!DOCTYPE html>
+<html><body><h1>Slip</h1>
+<script>
+alert("x");
+var said = [confirm("x"), prompt("x")];
+var before = broady.getVolume();
+var wrong = [undefined, null, "loud", NaN, {}];
+for (var i = 0; i < wrong.length; i++) said.push(broady.setVolume(wrong[i]), broady.setBrightness(wrong[i]));
+setTimeout(function () {
+  said.push(broady.getVolume() === before, broady.setBrightness(0.5), broady.setVolume(1));
+  console.error("slip got " + said.join());
+}, 2000);
+</script></body></html>
+EOF
+adb shell mkdir -p "$CARDS/slip" >/dev/null 2>&1 || true
+retry adb push "$TMP/slip/." "$CARDS/slip/" >/dev/null || fail "could not put the slip card"
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:slip", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en theme=dark advanced=true
+mark_log
+open_app
+allow_card "Slip (test card)"
+sleep 25
+screencap "$SHOTS/custom-card-slip.png"
+check_alive
+! logged "card slip stopped responding" || fail "a card that calls alert() was taken for one that hangs"
+logged "slip got false,,false,false,false,false,false,false,false,false,false,false,true,true,true" ||
+    fail "a page's dialog or a level that is no number did not come back as nothing done"
+python3 - "$HERE" "$SHOTS/custom-card-slip.png" "$ROOT/res/raw/theme.css" <<'PY' || fail "a card without a background does not have the theme's"
+import collections, re, sys
+sys.path.insert(0, sys.argv[1])
+from samepng import pixels
+night = open(sys.argv[3]).read().split("\nnight {")[1]
+want = bytes.fromhex(re.search(r"card-top: #(\w{6})", night).group(1))
+_, _, bpp, rows = pixels(sys.argv[2])
+seen = collections.Counter(bytes(rows[y][x * bpp:x * bpp + 3]) for y in range(110, 290) for x in range(75, 355))
+most = seen.most_common(1)[0][0]
+if max(abs(a - b) for a, b in zip(most, want)) > 3:
+    sys.exit("the card is %s, it must be %s" % (most.hex(), want.hex()))
+if not any(min(p) > 200 for p in seen):
+    sys.exit("the text on the card is not light")
+PY
+adb shell rm -rf "$CARDS/slip" >/dev/null 2>&1 || true
+
+# Three cards at once, with the first-run card still to come: it must be alone on screen, and once it is closed each
+# card must have a note that names it, with nothing asked.
+log "custom cards: three new cards name themselves and ask nothing"
+for n in One Two Three; do
+    put_look "cards/${n,,}/card.json" '{"format": 1, "id": "'"${n,,}"'", "title": "'"$n"' (test card)"}'
+    put_look "cards/${n,,}/index.html" '<!DOCTYPE html><html><body><p>Test card</p></body></html>'
+done
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:one", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "custom:two", "x": 370, "y": 106, "w": 330, "h": 220}, {"id": "custom:three", "x": 720, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+apply_prefs lang=en advanced=true
+retry adb shell rm -f "/data/data/$PKG/shared_prefs/firstrun.xml" || fail "could not forget the first run"
+open_app
+screencap "$SHOTS/custom-cards-first-run.png"
+on_screen firstrun_title || fail "the first-run card did not come up"
+! on_screen card_approve_title || fail "a card asked over the first-run card"
+tap_key action_done --exact
+sleep 2
+screencap "$SHOTS/custom-cards-new.png"
+! on_screen card_approve_title || fail "a new card asked by itself"
+for n in One Two Three; do noted "$n (test card)" || fail "the new card $n has no note with its title"; done
+adb shell rm -rf "$CARDS/one" "$CARDS/two" "$CARDS/three" >/dev/null 2>&1 || true
+
+log "custom cards: Not now asks again only on a tap, and Not now on the system command warning still approves the rest"
 mkdir -p "$TMP/sys"
-printf '{"format": 1, "id": "sys", "title": "System test", "permissions": ["speed", "system-commands"]}\n' > "$TMP/sys/card.json"
+printf '{"format": 1, "id": "sys", "title": "System test", "permissions": ["speed", "system-commands"], "internet": ["example.com"]}\n' > "$TMP/sys/card.json"
 printf '<!DOCTYPE html>\n<html><body><p>System test</p></body></html>\n' > "$TMP/sys/index.html"
 adb shell mkdir -p "$CARDS/sys" >/dev/null 2>&1 || true
 retry adb push "$TMP/sys/." "$CARDS/sys/" >/dev/null || fail "could not put the system test card"
@@ -249,12 +323,15 @@ put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w
 apply_prefs lang=en advanced=true
 mark_log
 open_app
+ask_card "System test"
+screencap "$SHOTS/custom-card-prompt.png"
 tap_key card_deny_button --exact
 sleep 2
-on_screen card_denied || fail "Not now did not leave a note on the card"
-tap_key card_denied --exact
-sleep 2
-tap_key card_approve_button --exact
+noted "System test" || fail "Not now did not leave a note on the card"
+retry adb shell am force-stop "$PKG"
+open_app
+! on_screen card_approve_title || fail "a card asked again after Not now and a restart"
+allow_card "System test"
 sleep 2
 on_screen card_sys_warn_title || fail "system commands were not asked about separately"
 tap_key card_deny_button --exact
@@ -269,17 +346,16 @@ log "custom cards: the Home key closes a prompt, which allows nothing"
 apply_prefs lang=en advanced=true
 mark_log
 open_app
+ask_card "System test"
 on_screen card_approve_title || fail "the card did not ask"
 home_key
 screencap "$SHOTS/home-key-approval.png"
-on_screen card_denied || fail "the Home key did not close the card's prompt, or left no note on the card"
-tap_key card_denied --exact
-sleep 2
-tap_key card_approve_button --exact
+noted "System test" || fail "the Home key did not close the card's prompt, or left no note on the card"
+allow_card "System test"
 sleep 2
 on_screen card_sys_warn_title || fail "system commands were not asked about separately"
 home_key
-on_screen card_denied || fail "the Home key did not close the system command warning, or left no note on the card"
+noted "System test" || fail "the Home key did not close the system command warning, or left no note on the card"
 ! logged "card sys approved" || fail "the Home key on a prompt approved the card"
 
 # The web view lives only while the card is on screen: Home shown and Broady in front. Choosing
@@ -293,7 +369,7 @@ put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w
 apply_prefs lang=en theme=dark advanced=true
 mark_log
 open_app
-tap_key card_approve_button --exact
+allow_card "Hello speed"
 sleep 4
 logged "card hello web view made" || fail "the card made no web view on Home"
 mark_log
@@ -361,7 +437,7 @@ apply_prefs theme=light advanced=true
 mark_log
 open_app
 logged "StrictMode enabled" || fail "StrictMode was not enabled for the custom card builds"
-tap_key card_approve_button --exact
+allow_card "Hello speed"
 sleep 4
 card_shot custom-card-before
 retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
@@ -380,9 +456,9 @@ printf '#card { border: 12px solid red; }\n' > "$TMP/edit.css"
 cat "$ROOT/examples/cards/hello/style.css" "$TMP/edit.css" > "$TMP/style.css"
 retry adb push "$TMP/style.css" "$CARDS/hello/style.css" >/dev/null || fail "could not save the card's style"
 sleep 6
-on_screen card_approve_button || fail "the saved card did not come up, to be approved again"
+noted "Hello speed" || fail "the saved card did not come up, to be approved again"
 one_home "a card's file was saved"
-tap_key card_approve_button --exact
+allow_card "Hello speed"
 sleep 4
 card_shot custom-card-file-saved
 
@@ -396,7 +472,7 @@ cat "$TMP/style.css" - > "$TMP/style2.css" <<<'#card { border: 12px solid blue; 
 retry adb push "$TMP/style2.css" "$CARDS/hello/style.css" >/dev/null || fail "could not save the card's style"
 sleep 6
 one_home "a card's file was saved, with a second activity"
-tap_key card_approve_button --exact
+allow_card "Hello speed"
 sleep 4
 # Apps that change are read only while Broady is shown, which the first activity must not have ended.
 mark_log
@@ -431,7 +507,7 @@ retry adb shell settings delete global hidden_api_policy >/dev/null
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en theme=dark advanced=true
 open_app
-tap_key card_approve_button --exact
+allow_card "Hello speed"
 sleep 4
 
 # The hello card is approved and on Home now. Off, Advanced must take it off and keep it from loading
@@ -464,7 +540,7 @@ open_app
 check_alive
 logged "Advanced starts on" || fail "Advanced did not start on for a unit that uses a custom card"
 logged "card hello web view made" || fail "the card in use did not come up after the update"
-! on_screen card_approve_button || fail "the card in use asked for approval again after the update"
+! noted "Hello speed" || fail "the card in use asked for approval again after the update"
 
 # A crash Java never sees, such as a page that takes Broady's own process down on Android 7: the process is
 # killed outright, so no exception is marked, and all that is left is the mark of the card that was loading.

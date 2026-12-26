@@ -96,4 +96,16 @@ public class BridgeRulesTest {
         BridgeRules.State devOn = state(WITH_SYSTEM, false, false, true, false, true, false);
         assertEquals(BridgeRules.Decision.ALLOW, BridgeRules.check(devOn, CardPermissions.SYSTEM_COMMANDS));
     }
+
+    /** A level is a number held between 0 and 1. What a page passes by mistake is none, and must change nothing. */
+    @Test public void aLevelIsANumberFromZeroToOne() {
+        assertEquals(0.5f, BridgeRules.level("0.5"), 0);
+        assertEquals(1f, BridgeRules.level("1"), 0);
+        assertEquals(0f, BridgeRules.level("0"), 0);
+        assertEquals(1f, BridgeRules.level("7"), 0);
+        assertEquals(0f, BridgeRules.level("-0.2"), 0);
+        assertEquals(0.00001f, BridgeRules.level("1e-05"), 0);
+        for (String wrong : new String[] {null, "", "undefined", "null", "loud", "true", "nan", "NaN", "inf", "Infinity"})
+            assertEquals(String.valueOf(wrong), -1f, BridgeRules.level(wrong), 0);
+    }
 }
