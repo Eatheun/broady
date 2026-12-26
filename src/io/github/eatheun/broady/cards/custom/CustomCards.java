@@ -25,6 +25,7 @@ import java.util.concurrent.Executors;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Advanced;
 import io.github.eatheun.broady.core.Prefs;
+import io.github.eatheun.broady.core.Texts;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.LocalAdb;
@@ -347,7 +348,7 @@ public final class CustomCards {
                 store(app).markHung(loaded);
             }
         });
-        Toast.makeText(app, app.getString(R.string.card_stopped, loaded.card.title), Toast.LENGTH_LONG).show();
+        Toast.makeText(app, text(app, R.string.card_stopped, loaded.card.title), Toast.LENGTH_LONG).show();
     }
 
     /** Log each unknown {@code card.json} key once per card and per process. */
@@ -362,7 +363,7 @@ public final class CustomCards {
      */
     private static void broken(Context c, String id, String file, int line, boolean hasLastGood) {
         Log.w(TAG, "card " + id + ": " + file + " is broken at line " + line);
-        tell(c, id, file + ":" + line, c.getString(hasLastGood ? R.string.card_broken : R.string.card_broken_hidden,
+        tell(c, id, file + ":" + line, text(c, hasLastGood ? R.string.card_broken : R.string.card_broken_hidden,
                 file, line));
     }
 
@@ -371,8 +372,13 @@ public final class CustomCards {
         String file = CardStore.FOLDER.equals(r.brokenFile) ? "cards/" + id : r.brokenFile;
         String limit = r.limit >= 1 << 20 ? (r.limit >> 20) + " MB" : (r.limit >> 10) + " KB";
         Log.w(TAG, "card " + id + ": " + file + " is over " + limit);
-        tell(c, id, file, c.getString(r.loaded != null ? R.string.card_too_big : R.string.card_too_big_hidden,
+        tell(c, id, file, text(c, r.loaded != null ? R.string.card_too_big : R.string.card_too_big_hidden,
                 file, limit));
+    }
+
+    /** A text for a toast: it is shown through the app's own context, which does not have {@link Texts} by itself. */
+    private static String text(Context c, int id, Object... values) {
+        return Texts.over(c.getResources()).getString(id, values);
     }
 
     private static void tell(Context c, String id, String where, String text) {

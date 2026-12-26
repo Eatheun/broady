@@ -71,12 +71,25 @@ for f in res/values-*/strings.xml; do
     esac
     TAGS="$TAGS, \"$tag\""
 done
+# A language file has its texts by name (core/Texts.java), and the APK has no names any more, so they go in here in the
+# order of their numbers, which aapt2 gives without a gap. Not by reflection on R.string: with that class kept, the APK is
+# 1.6 KB larger, and without it no text is found and nothing says so.
+TEXTS=$(perl -ne '
+    if (/ class string \{/ .. /^  \}/) { $name{hex $2} = $1 if / int (\w+)=(0x\w+);/ }
+    END {
+        my @ids = sort { $a <=> $b } keys %name;
+        die "The texts have no numbers in a row in R.java.\n" unless @ids && $ids[-1] - $ids[0] == $#ids;
+        print "    public static final int FIRST_TEXT = $ids[0];\n";
+        print "    public static final String TEXTS = \"@name{@ids}\";";
+    }' "build/gen/$(tr . / <<<"$PKG")/R.java")
 cat > "build/gen/$(tr . / <<<"$PKG")/Languages.java" <<EOF
 package $PKG;
 
 /** Made by build.sh from the strings.xml files in res/. */
 public final class Languages {
     public static final String[] TAGS = {$TAGS};
+    /** The number of the first text in R.string, and the names of all of them in the order of their numbers. */
+$TEXTS
 }
 EOF
 

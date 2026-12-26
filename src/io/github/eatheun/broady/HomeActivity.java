@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.drawable.ColorDrawable;
 import android.location.Location;
 import android.net.Uri;
@@ -41,6 +42,7 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.core.Prefs;
+import io.github.eatheun.broady.core.Texts;
 import io.github.eatheun.broady.core.Tiles;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
@@ -118,6 +120,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private boolean homeDirty;
     /** The whole stage is out of date, Home with it: it is laid out again before anything else is shown. */
     private boolean stale;
+    /** The resources every screen reads its texts from, once {@link #applyLocale} has set them; see {@link Texts}. */
+    private Resources texts;
     /** The locale the resources point at now, and the unit's own locale the screens were built for. */
     private Locale shown, unit;
     /** The first-run card while it is over the window, and whether it is up. */
@@ -320,9 +324,15 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private void applyLocale() {
         shown = Env.locale(this);
         unit = Ui.unitLocale();
-        Configuration config = new Configuration(getResources().getConfiguration());
+        Resources own = super.getResources();
+        Configuration config = new Configuration(own.getConfiguration());
         config.setLocale(shown);
-        getResources().updateConfiguration(config, getResources().getDisplayMetrics());
+        own.updateConfiguration(config, own.getDisplayMetrics());
+        texts = Texts.over(own);
+    }
+
+    @Override public Resources getResources() {
+        return texts != null ? texts : super.getResources();
     }
 
     /**
