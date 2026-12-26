@@ -38,28 +38,35 @@ public class GridRulesTest {
     }
 
     @Test public void aKeyGoesAlongTheRow() {
-        assertEquals(1, GridRules.beside(0, 1, 30));
-        assertEquals(0, GridRules.beside(1, -1, 30));
-        assertEquals(10, GridRules.beside(11, -1, 30));
+        assertEquals(1, GridRules.beside(0, 1, 30, 12));
+        assertEquals(0, GridRules.beside(1, -1, 30, 12));
+        assertEquals(10, GridRules.beside(11, -1, 30, 12));
     }
 
     @Test public void aKeyAtTheEndOfARowGoesToTheSameRowOfTheNextPage() {
-        assertEquals(12, GridRules.beside(5, 1, 30));
-        assertEquals(18, GridRules.beside(11, 1, 30));
-        assertEquals(5, GridRules.beside(12, -1, 30));
-        assertEquals(11, GridRules.beside(18, -1, 30));
+        assertEquals(12, GridRules.beside(5, 1, 30, 12));
+        assertEquals(18, GridRules.beside(11, 1, 30, 12));
+        assertEquals(5, GridRules.beside(12, -1, 30, 12));
+        assertEquals(11, GridRules.beside(18, -1, 30, 12));
     }
 
     /** The last page may have nothing on its second row. */
     @Test public void aKeyGoesToTheFirstAppWhenTheRowIsEmptyThere() {
-        assertEquals(24, GridRules.beside(23, 1, 27));
+        assertEquals(24, GridRules.beside(23, 1, 27, 12));
     }
 
     @Test public void aKeyLeavesTheGridAtItsEnds() {
-        assertEquals(-1, GridRules.beside(0, -1, 30));
-        assertEquals(-1, GridRules.beside(6, -1, 30));
-        assertEquals(-1, GridRules.beside(29, 1, 30));
-        assertEquals(-1, GridRules.beside(26, 1, 27));
-        assertEquals(-1, GridRules.beside(5, 1, 12));
+        assertEquals(-1, GridRules.beside(0, -1, 30, 12));
+        assertEquals(-1, GridRules.beside(6, -1, 30, 12));
+        assertEquals(-1, GridRules.beside(29, 1, 30, 12));
+        assertEquals(-1, GridRules.beside(26, 1, 27, 12));
+        assertEquals(-1, GridRules.beside(5, 1, 12, 12));
+    }
+
+    /** While the keyboard is up a page has one row. */
+    @Test public void aKeyGoesFromPageToPageOfOneRow() {
+        assertEquals(6, GridRules.beside(5, 1, 14, 6));
+        assertEquals(5, GridRules.beside(6, -1, 14, 6));
+        assertEquals(-1, GridRules.beside(13, 1, 14, 6));
     }
 }

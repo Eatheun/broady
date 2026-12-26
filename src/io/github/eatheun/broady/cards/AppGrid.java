@@ -25,9 +25,9 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
- * A 6x2 app grid per page; swipe left or right, or go past the end of a row with a key, to change page. A page's cells
- * are built when it comes into view, and go again once it is more than one page away or, but for the first page's, once
- * the grid is hidden.
+ * A 6x2 app grid per page, or 6x1 while there is room for one row only; swipe left or right, or go past the end of a
+ * row with a key, to change page. A page's cells are built when it comes into view, and go again once it is more than
+ * one page away or, but for the first page's, once the grid is hidden.
  */
 public final class AppGrid extends FrameLayout {
     public interface Host {
@@ -43,11 +43,17 @@ public final class AppGrid extends FrameLayout {
         public void onPage(int page, int pages);
     }
 
-    public static final int COLS = GridRules.COLS, PER = GridRules.PER;
+    public static final int COLS = GridRules.COLS;
     /** The rows at full size: the margin above them, the step from one to the next, and a cell's height. */
     private static final float TOP = 28, ROW_STEP = 168, CELL_H = 160;
-    /** A cell and its icon, and the rows: a page's width in six columns, the rows shrunk to fit a shorter page. */
-    private final float cellW, cellH, top, rowStep, iconSize;
+    /** The least margin above a single row. */
+    private static final float MIN_TOP = 4;
+    /** A page's width in six columns. */
+    private final float cellW;
+    /** A cell's height and its icon, and the rows, shrunk to fit a shorter page ({@link #setRows}). */
+    private float cellH, top, rowStep, iconSize;
+    /** The apps on a page. */
+    private int per;
 
     private final float pageDesign;
     private final Host host;
@@ -78,18 +84,36 @@ public final class AppGrid extends FrameLayout {
         super(c);
         pageDesign = pageWidth;
         this.host = host;
-        float fit = Math.min(1f, pageHeight / (TOP + ROW_STEP + CELL_H));
         cellW = pageWidth / COLS;
-        cellH = CELL_H * fit;
-        top = TOP * fit;
-        rowStep = ROW_STEP * fit;
-        iconSize = cellH - 48;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         strip = new FrameLayout(c);
         // One finger at a time: a second one never presses another app.
         setMotionEventSplittingEnabled(false);
         strip.setMotionEventSplittingEnabled(false);
         addView(strip, new LayoutParams(Env.px(pageWidth), LayoutParams.MATCH_PARENT));
+        setRows(GridRules.ROWS, pageHeight);
+    }
+
+    /**
+     * Pages of this many rows, one or two, in a height of {@code pageHeight} units. The cells there are have another
+     * size, so they go; {@link #setApps} must follow. A single row keeps its size and gives up the margin above it first.
+     */
+    public void setRows(int rows, float pageHeight) {
+        strip.animate().cancel();
+        strip.removeAllViews();
+        cells.clear();
+        built = new boolean[pages];
+        per = COLS * rows;
+        if (rows == 1) {
+            top = Math.max(MIN_TOP, Math.min(TOP, pageHeight - CELL_H));
+            cellH = Math.min(CELL_H, pageHeight - top);
+        } else {
+            float fit = Math.min(1f, pageHeight / (TOP + ROW_STEP + CELL_H));
+            top = TOP * fit;
+            cellH = CELL_H * fit;
+            rowStep = ROW_STEP * fit;
+        }
+        iconSize = cellH - 48;
     }
 
     public void setOnPage(PageListener l) {
@@ -138,7 +162,7 @@ public final class AppGrid extends FrameLayout {
         strip.removeAllViews();
         cells.clear();
         apps = list;
-        pages = Math.max(1, (list.size() + PER - 1) / PER);
+        pages = Math.max(1, (list.size() + per - 1) / per);
         built = new boolean[pages];
         LayoutParams lp = (LayoutParams) strip.getLayoutParams();
         lp.width = Env.px(pageDesign) * pages;
@@ -154,13 +178,13 @@ public final class AppGrid extends FrameLayout {
         for (int p = 0; p < pages; p++) {
             if (!built[p] || p >= first && p <= last) continue;
             built[p] = false;
-            for (int i = p * PER; i < end(p); i++) strip.removeView(cells.remove(apps.get(i)));
+            for (int i = p * per; i < end(p); i++) strip.removeView(cells.remove(apps.get(i)));
         }
     }
 
     /** One past the last app of a page. */
     private int end(int p) {
-        return Math.min(apps.size(), (p + 1) * PER);
+        return Math.min(apps.size(), (p + 1) * per);
     }
 
     /** Give a page its cells as it comes into view, unless it has them or is past the last. */
@@ -175,17 +199,17 @@ public final class AppGrid extends FrameLayout {
         prepare(p);
         // The next page's icons too, so they are there when it slides in.
         prepare(p + 1);
-        for (int i = p * PER; i < end(p); i++) {
+        for (int i = p * per; i < end(p); i++) {
             Apps.App a = apps.get(i);
             View v = had.get(a);
             if (v == null) v = cell(a);
             cells.put(a, v);
-            strip.addView(v, Ui.at(p * pageDesign + i % COLS * cellW, top + i % PER / COLS * rowStep, cellW, cellH));
+            strip.addView(v, Ui.at(p * pageDesign + i % COLS * cellW, top + i % per / COLS * rowStep, cellW, cellH));
         }
     }
 
     private void prepare(int p) {
-        for (int i = p * PER; i < end(p); i++) {
+        for (int i = p * per; i < end(p); i++) {
             if (apps.get(i).icon != null) apps.get(i).icon.prepare();
         }
     }
@@ -331,7 +355,7 @@ public final class AppGrid extends FrameLayout {
     /** Keys reach only the apps of the page in view; the page beside it may have cells too. */
     @Override public void addFocusables(ArrayList<View> views, int direction, int mode) {
         if (page >= pages || !built[page]) return;
-        for (int i = page * PER; i < end(page); i++) cells.get(apps.get(i)).addFocusables(views, direction, mode);
+        for (int i = page * per; i < end(page); i++) cells.get(apps.get(i)).addFocusables(views, direction, mode);
     }
 
     /** Left and right go along the row and on to the page beside it; next and previous go through all the apps. */
@@ -339,11 +363,11 @@ public final class AppGrid extends FrameLayout {
         boolean ahead = direction == FOCUS_FORWARD, inOrder = ahead || direction == FOCUS_BACKWARD;
         if (inOrder || direction == FOCUS_LEFT || direction == FOCUS_RIGHT) {
             int step = inOrder ? (ahead ? 1 : -1) : direction == FOCUS_RIGHT ? dir : -dir;
-            for (int i = page * PER; i < end(page); i++) {
+            for (int i = page * per; i < end(page); i++) {
                 if (cells.get(apps.get(i)) != focused) continue;
-                int to = inOrder ? i + step : GridRules.beside(i, step, apps.size());
+                int to = inOrder ? i + step : GridRules.beside(i, step, apps.size(), per);
                 if (to < 0 || to >= apps.size()) break;
-                if (to / PER != page) snap(to / PER);
+                if (to / per != page) snap(to / per);
                 return cells.get(apps.get(to));
             }
         }

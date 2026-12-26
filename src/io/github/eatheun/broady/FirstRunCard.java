@@ -60,7 +60,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         act = a;
         // Home stays dimly in sight behind the card, in the theme's own window colour, across the whole window.
         setBackgroundColor(Ui.alpha(Ui.WINDOW, 0xE0));
-        FrameLayout card = Ui.add(Ui.stage(this), new FrameLayout(a), X, Y, W, H);
+        FrameLayout card = Ui.add(Ui.stage(this, Ui.W), new FrameLayout(a), X, Y, W, H);
         card.setBackground(Ui.card());
         TextView title = Ui.add(card, Ui.text(a, 36, Ui.bold, Ui.TEXT), PAD + 8, 24, ROW_W - 16, 44);
         Ui.textIn(title, a.getString(R.string.firstrun_title), 36, ROW_W - 16);

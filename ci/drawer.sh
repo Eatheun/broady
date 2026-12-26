@@ -31,6 +31,11 @@
 #                     off, the keyboard and the text must go; and with location off, so with no
 #                     speed, it must be off again, and without the text. In between All Apps is
 #                     built again for another window size, which must keep the text
+#     keyboard        parked, at 1280x720 and 1024x600: a tap on the magnifier must bring up the
+#                     keyboard, a whole row of results and "No apps" must show above it, and
+#                     the next visit must start without the text
+#     messages        the message that an app is hidden must leave the mini player's buttons free,
+#                     and an app's menu must close when that app is removed
 #     icons           what Broady logs that it let go of as it was hidden: on Home only the icons Home
 #                     shows may have pixels, and no more after two pages of All Apps were looked at,
 #                     nor after the app picker of a shortcut was opened and closed on Home after that
@@ -543,6 +548,153 @@ once "type in search" adb shell input text c
 wait_for python3 "$HERE/expecttext.py" c || fail "search took no text while the car is parked"
 clock_leads c || fail "the results for \"c\" are not the matching apps with the app opened last first"
 shot drawer-parked
+
+# Where the keyboard starts, in pixels from the top: Android names what its window leaves free above the keys.
+keyboard_top() {
+    local windows
+    windows=$(retry adb shell dumpsys window windows) || return 1
+    python3 -c '
+import re, sys
+part = next(p for p in re.split(r"\n  Window #", sys.stdin.read()) if re.match(r"\d+ Window\{\S+ \S+ InputMethod\}", p))
+frame = re.search(r"mFrame=\[-?\d+,(-?\d+)\]", part)
+inset = re.search(r"mGivenContentInsets=\[\d+,(\d+)\]", part)
+print(int(frame.group(1)) + int(inset.group(1)))' <<<"$windows"
+}
+above_keyboard() { # above_keyboard <row|empty>: a whole row of results with their names, or "No apps", is over the keys
+    local top
+    top=$(keyboard_top) || fail "could not read where the keyboard starts"
+    python3 - "$HERE" "$1" "$top" "$(label apps_empty)" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+what, keys, empty = sys.argv[2], int(sys.argv[3]), sys.argv[4]
+views = [v for v in nodes(dump()) if v["package"] == "io.github.eatheun.broady"]
+if what == "row":
+    found = [(v["content-desc"], v["bounds"]) for v in views if v.get("long-clickable") == "true" and v["content-desc"]
+             and v["class"] == "android.widget.FrameLayout"]
+else:
+    found = [(v["text"], v["bounds"]) for v in views if v["text"] == empty]
+print("the keyboard starts at %d; on screen: %s" % (keys, found))
+# "No apps" stands in the middle of its view.
+low = [b[3] if what == "row" else (b[1] + b[3]) // 2 + 12 for _, b in found]
+sys.exit(not found or max(low) > keys)
+PY
+}
+once "press Back" adb shell input keyevent KEYCODE_BACK
+wait_for no_keyboard || fail "Back did not close the keyboard"
+for size in 1280x720 1024x600; do
+    log "parked, at $size: what is found shows above the keyboard"
+    retry adb shell wm size "$size"
+    sleep 4
+    start_app true
+    once "tap Home" python3 "$HERE/tapbytext.py" "$(label nav_home)" --exact
+    sleep 1
+    once "tap All Apps" python3 "$HERE/tapbytext.py" "$(label nav_apps)" --exact
+    sleep 2
+    if says apps_search_hint; then echo "ok: a new visit has an empty search"; else
+        wrong "a new visit to All Apps shows the search before it"
+        shot "drawer-old-search-$size"
+        retry adb shell am force-stop "$PKG"
+        start_app true
+        sleep 4
+        once "tap All Apps" python3 "$HERE/tapbytext.py" "$(label nav_apps)" --exact
+        wait_for says apps_search_hint || fail "search is not on while the car is parked"
+    fi
+    # The magnifier is 26 units before the start of the field's text; the field's own view may start there or fill the box.
+    at=$(python3 - "$HERE" "$(label apps_search_hint)" "$size" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+box = next(v["bounds"] for v in nodes(dump()) if v["text"] == sys.argv[2])
+unit = int(sys.argv[3].split("x")[0]) / 1280
+start = box[0] if box[2] - box[0] > 340 * unit else box[0] - 64 * unit
+print(round(start + 38 * unit), (box[1] + box[3]) // 2)
+PY
+    ) || fail "the search field is not on screen"
+    # shellcheck disable=SC2086
+    once "tap the magnifier" adb shell input tap $at
+    if wait_for keyboard; then echo "ok: the magnifier brings up the keyboard"; else
+        wrong "a tap on the magnifier brought up no keyboard at $size"
+        once "tap search" python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
+        wait_for keyboard || fail "a tap on search brought up no keyboard at $size"
+    fi
+    once "type in search" adb shell input text c
+    sleep 2
+    shot "drawer-found-$size"
+    if above_keyboard row; then echo "ok: a whole row shows above the keyboard"; else
+        wrong "the keyboard hides the names of the apps found at $size"
+    fi
+    once "type in search" adb shell input text zzz
+    sleep 2
+    shot "drawer-none-$size"
+    if above_keyboard empty; then echo "ok: No apps shows above the keyboard"; else
+        wrong "the keyboard hides the No apps message at $size"
+    fi
+    once "press Back" adb shell input keyevent KEYCODE_BACK
+    wait_for no_keyboard || fail "Back did not close the keyboard"
+    sleep 1
+    shot "drawer-none-no-keyboard-$size"
+    says tab_nav || wrong "the tabs did not come back with the keyboard gone at $size"
+done
+retry adb shell wm size 1280x720
+sleep 4
+start_app true
+first_page
+
+log "messages and menus"
+cell_at() { # cell_at <app>: where it is on the grid
+    grid_now | sed -n "s/^$1@\([0-9]*\),\([0-9]*\)\$/\1 \2/p" | head -1
+}
+long_press() { # long_press <app>
+    local x y
+    read -r x y <<<"$(cell_at "$1")"
+    [ -n "$y" ] || fail "$1 is not on the grid"
+    once "long press $1" adb shell input swipe $((x + 90)) $((y + 40)) $((x + 90)) $((y + 40)) 900
+    wait_for says menu_hide || fail "the menu of $1 did not open"
+}
+player_top() {
+    python3 - "$HERE" "$(label cd_open_player)" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from tapbytext import dump, nodes
+print(next(v["bounds"][1] for v in nodes(dump()) if v["content-desc"].endswith(sys.argv[2])))
+PY
+}
+toast_low() { # the lower edge of the message on screen
+    local windows
+    windows=$(adb shell dumpsys window windows) || return 1
+    python3 -c '
+import re, sys
+part = next(p for p in re.split(r"\n  Window #", sys.stdin.read()) if re.match(r"\d+ Window\{\S+ \S+ Toast\}", p))
+print(re.search(r"mFrame=\[-?\d+,-?\d+\]\[-?\d+,(-?\d+)\]", part).group(1))' <<<"$windows"
+}
+top=$(player_top) || fail "the mini player is not on screen"
+long_press Calendar
+at=$(python3 "$HERE/tapbytext.py" "$(label menu_hide)" --exact --where) || fail "no Hide in the menu"
+# shellcheck disable=SC2086
+once "tap Hide" adb shell input tap $at
+sleep 0.7
+shot drawer-hidden-message
+low=$(toast_low) || fail "no message that Calendar is hidden"
+if [ "$low" -le "$top" ]; then echo "ok: the message ends at $low, above the mini player at $top"; else
+    wrong "the message that an app is hidden ends at $low, over the mini player at $top"
+fi
+long_press Clock
+mark_log
+CLOCK=$(retry adb shell pm list packages deskclock | tr -d '\r' | sed -n '1s/^package://p')
+retry adb shell pm disable-user "$CLOCK" >/dev/null || fail "could not disable Clock"
+sleep 4
+if says menu_hide; then
+    wrong "the menu of an app that was removed stays up"
+    shot drawer-removed-app
+    once "press Back" adb shell input keyevent KEYCODE_BACK
+else echo "ok: the menu of an app that was removed closes"; fi
+retry adb shell pm enable "$CLOCK" >/dev/null || fail "could not enable Clock"
+wait_for python3 "$HERE/expecttext.py" Clock || fail "Clock did not come back"
+[ "$wrong" -eq 0 ] || fail "$wrong of the checks of search, messages and menus went wrong; see the lines above"
+once "tap search" python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
+once "type in search" adb shell input text c
+wait_for keyboard || fail "a tap on search brought up no keyboard while the car is parked"
 
 log "moving off: the keyboard and the text go"
 feed 54

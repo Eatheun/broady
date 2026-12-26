@@ -39,7 +39,7 @@ import io.github.eatheun.broady.core.Sun;
  * and the shell the other screens carry with it, fill the whole screen in units ({@link #screenW} by
  * {@link #screenH}), and the arcade fills what the shell leaves of it; All Apps, Settings, the first-run card and a
  * format 1 Home, with its shell, are written for a 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the
- * screen ({@link #stageScale}).
+ * screen ({@link #stageScale}). All Apps and Settings take the whole width of a screen that is wider than that.
  *
  * Colours are theme tokens (Light/Dark, see {@link #theme}). Views read the tokens when they are created, so changing
  * the theme means rebuilding the interface (HomeActivity.applyTheme).
@@ -303,13 +303,14 @@ public final class Ui {
     }
 
     /**
-     * Add a 1280x720 stage to {@code parent}: right-to-left languages mirror it, and it is scaled about its centre to
-     * fit the window, which it may overhang.
+     * Add a stage {@code w} units wide, {@link #W} or more, and {@link #H} high to {@code parent}: right-to-left
+     * languages mirror it, and it is scaled about its centre by {@link #stageScale}, before which it may overhang the
+     * window.
      */
-    public static FrameLayout stage(FrameLayout parent) {
+    public static FrameLayout stage(FrameLayout parent, float w) {
         FrameLayout s = new FrameLayout(parent.getContext());
         s.setLayoutDirection(layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        parent.addView(s, new FrameLayout.LayoutParams(Env.px(W), Env.px(H), Gravity.CENTER));
+        parent.addView(s, new FrameLayout.LayoutParams(Env.px(w), Env.px(H), Gravity.CENTER));
         s.setScaleX(stageScale());
         s.setScaleY(stageScale());
         return s;
