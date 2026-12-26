@@ -1,0 +1,86 @@
+name: Lab
+# A throwaway test branch: search and Settings before and after. Never merged.
+on:
+  push:
+    branches: [fm/broady-fix-search-measure]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}-lab
+  cancel-in-progress: true
+env:
+  BT_VERSION: "35.0.0"
+  PLATFORM: "android-34"
+  EMULATOR_HEAP: "576m"
+  EMULATOR_LOCAL_PROP: "system-images/android-29/google_apis/x86_64/data/local.prop"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+      - id: parts
+        run: echo "parts=$(cat lab/parts.json)" >> "$GITHUB_OUTPUT"
+      - run: |
+          set -euo pipefail
+          SDKM=$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
+          export BT="$ANDROID_HOME/build-tools/$BT_VERSION" JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar"
+          bash lab/builds.sh
+          bash ci/simapp/build.sh
+          cp ci/simapp/build/{sim,entries}.apk pack/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: {name: pack, path: pack, retention-days: 7}
+  lab:
+    needs: build
+    name: ${{ matrix.part.name }}
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: ${{ fromJSON(needs.build.outputs.parts) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {name: pack, path: pack}
+      - run: |
+          mkdir -p build ci/simapp/build
+          cp "pack/${{ matrix.part.apk }}.apk" build/broady.apk
+          cp pack/sim.apk pack/entries.apk ci/simapp/build/
+          mkdir -p res/values-ar-rXB
+          sed 's|\(name="language_name">\)[^<]*|\1ar-XB|' res/values/strings.xml > res/values-ar-rXB/strings.xml
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 29
+          arch: x86_64
+          target: google_apis
+          profile: pixel
+          emulator-build: "17187113"
+          ram-size: 4096M
+          pre-emulator-launch-script: |
+            printf '\nvm.heapSize=%s\n' "$EMULATOR_HEAP" >> "$HOME/.android/avd/test.avd/config.ini"
+            printf '\ndalvik.vm.heapsize=%s\n' "$EMULATOR_HEAP" >> "$ANDROID_HOME/$EMULATOR_LOCAL_PROP"
+          script: ${{ matrix.part.run }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: ${{ matrix.part.name }}
+          path: |
+            perf-out/*
+            shots/*
+          if-no-files-found: warn
+          retention-days: 90
