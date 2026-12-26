@@ -586,9 +586,11 @@ break and needs no device:
   dimensions and text of 24 units, judged at the pixels Broady lays that many units out at, so a
   76-unit target passes on a scale where 76 units rounds down to fewer pixels.
 - `TextRoomTest` - that every text of the app's own with a room of a fixed size fits it whole, in every language of
-  `res` and of `languages`, on five screens, in the three curated layouts and at both text sizes. The rooms come from
-  the layout code itself: `LayoutCode` works out the expressions in `src`, so a layout that gives a text less room fails
-  this test. The widths are those of Android's own fonts (`Letters`): Roboto for Latin, Cyrillic and Vietnamese, in
+  `res` and of `languages`, on five screens, in the three curated layouts and at both text sizes. The rooms, sizes and
+  fonts are read from the layout code: `LayoutCode` finds the expressions in `src` and works them out, so more words, a
+  smaller room or a larger text fails this test. It reads the source and draws nothing, so a layout that is only
+  written in another way can fail it too: look at the test beside the layout then, and correct the words it searches
+  for. The widths are those of Android's own fonts (`Letters`): Roboto for Latin, Cyrillic and Vietnamese, in
   `roboto.txt`, and one em for a Chinese or Japanese letter. A letter without a width fails the test; Tamil has none
   yet. A new text must be checked there too, or named with the reason it cannot be: it is only read aloud, or is in a
   dialog, a list or a message of Android's own.

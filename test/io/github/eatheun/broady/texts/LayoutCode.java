@@ -14,13 +14,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Numbers out of the layout code. The rooms the screens give their texts are worked out here by the very expressions in
- * the source of the app, so no test has a copy of them that can fall behind: a layout that gives a text less room fails
- * the test of the texts. An expression is found by the words in front of it, with every run of spaces and line breaks
- * as one space and without comments. Words that are gone from the source, or in it twice, fail the test that asks, which
- * is then to be looked at beside the layout that changed.
+ * Numbers out of the layout code. The rooms the screens give their texts, and the sizes of the texts, are worked out here
+ * by the very expressions in the source of the app, so that the test of the texts needs no copy of them that can fall
+ * behind. An expression is found by the words in front of it, with every run of spaces and line breaks as one space and
+ * without comments.
+ *
+ * <p>This reads the source and does not run it, so it says what a layout asks for, not what is drawn. Words that are
+ * gone from the source, or in it twice, fail the test that asks, so a change that only writes the layout in another way
+ * can fail it too: look at the test beside the layout then, and correct the words.
  */
-final class LayoutCode {
+public final class LayoutCode {
     private static final Map<String, String> SOURCES = new HashMap<String, String>();
     /** Where words and names were found, by class: every language asks for the same ones. */
     private static final Map<String, Integer> FOUND = new HashMap<String, Integer>();
@@ -29,24 +32,29 @@ final class LayoutCode {
     /** What a test says of the names in the source it cannot look up, such as the arguments of a constructor. */
     private final Map<String, Float> given;
 
-    private LayoutCode(String name, Map<String, Float> given) {
+    private LayoutCode(String name, String source, Map<String, Float> given) {
         this.name = name;
+        this.source = source;
         this.given = given;
-        if (SOURCES.isEmpty()) read(new File("src"));
-        source = SOURCES.get(name);
-        assertTrue("there is no " + name + ".java under src", source != null);
     }
 
     /** The source of the class with this name. */
-    static LayoutCode of(String name) {
-        return new LayoutCode(name, new HashMap<String, Float>());
+    public static LayoutCode of(String name) {
+        if (SOURCES.isEmpty()) read(new File("src"));
+        assertTrue("there is no " + name + ".java under src", SOURCES.containsKey(name));
+        return in(name, SOURCES.get(name));
+    }
+
+    /** A class with this name and this source, which is in one line and has no comments. */
+    static LayoutCode in(String name, String source) {
+        return new LayoutCode(name, source, new HashMap<String, Float>());
     }
 
     /** The same source where {@code what}, a name or a piece of code that ends like one or with ), is {@code value}. */
-    LayoutCode with(String what, float value) {
+    public LayoutCode with(String what, float value) {
         Map<String, Float> more = new HashMap<String, Float>(given);
         more.put(what, value);
-        return new LayoutCode(name, more);
+        return new LayoutCode(name, source, more);
     }
 
     LayoutCode with(String what, boolean value) {
@@ -102,7 +110,7 @@ final class LayoutCode {
     }
 
     /** The arguments that follow these words, up to the end of the call they are in. */
-    List<String> args(String words) {
+    public List<String> args(String words) {
         return split(source, after(words));
     }
 
@@ -147,7 +155,7 @@ final class LayoutCode {
     }
 
     /** The value of an expression with the names of this source; true is 1 and false is 0. */
-    float eval(String code) {
+    public float eval(String code) {
         Reader r = new Reader(code);
         float v = r.choice();
         assertEquals(name + ".java: this cannot be worked out here: " + code, code.length(), r.at);
@@ -176,7 +184,7 @@ final class LayoutCode {
         if (method.equals("Math.max")) return Math.max(args.get(0), args.get(1));
         if (method.equals("Math.min")) return Math.min(args.get(0), args.get(1));
         int dot = method.lastIndexOf('.');
-        LayoutCode in = of(dot < 0 ? name : method.substring(0, dot));
+        LayoutCode in = dot < 0 ? in(name, source) : of(method.substring(0, dot));
         Matcher m = Pattern.compile("static float " + method.substring(dot + 1) + "\\(([^)]*)\\) \\{ return ([^;]+); \\}")
                 .matcher(in.source);
         assertTrue(in.name + ".java has no method of one line " + method, m.find());

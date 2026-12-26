@@ -31,15 +31,20 @@ import io.github.eatheun.broady.ui.ThemeFile;
 /**
  * Every text of Broady's own that has a room of a fixed size fits it whole: in every language, those of the language
  * files too, on every screen, in the three layouts the app has and at both text sizes. A longer one would end in an
- * ellipsis, so it needs shorter words. The rooms are worked out from the layout code itself ({@link LayoutCode}), and
- * the widths are those of the letters in Android's own fonts ({@link Letters}).
+ * ellipsis, so it needs shorter words. The rooms, the sizes and the fonts are read from the layout code itself
+ * ({@link LayoutCode}), and the widths are those of the letters in Android's own fonts ({@link Letters}).
+ *
+ * <p>Nothing is drawn here: this says that a text fits the room the code asks for. The words that find a place in the
+ * code are in this class, so a layout that is only written in another way can fail this test. Look at it beside the
+ * layout then, and correct the words.
  *
  * <p>At the large text size most texts are held back as far as they need, but never under the normal size
  * ({@link TextFit}); those the app puts on the screen without that have to fit at the large size too. A text that wraps
  * has to fit its box with all its lines. {@link #ELSEWHERE} names the texts with no such room, each with the reason.
  */
 public class TextRoomTest {
-    private static final float LARGE = 1.2f;
+    private static final float LARGE = LayoutCode.of("Ui").with("\"large\".equals(textSizePref(c))", true)
+            .value("static float textScale(Context c) { return ");
     /** The screens, in pixels at a density of 1. */
     private static final int[][] SCREENS = {{1280, 720}, {1024, 600}, {1280, 672}, {1920, 1080}, {1920, 720}};
     private static final String[] LAYOUTS = {"solid", "dock", "column"};
@@ -106,7 +111,7 @@ public class TextRoomTest {
         button(LayoutCode.of("SettingsScreen"), "SWITCH_W", "toggle_on", "toggle_off");
         assertEquals(1, wrong.size());
         String said = wrong.values().iterator().next();
-        assertTrue(said, said.startsWith("languages/xx.properties toggle_on \"Eingeschaltet\"") && said.contains("104"));
+        assertTrue(said, said.startsWith("languages/xx.properties toggle_on \"Eingeschaltet\" is "));
     }
 
     private void everywhere() throws Exception {
@@ -275,8 +280,9 @@ public class TextRoomTest {
                 "action_open");
         held(c, "TextView d = Ui.add(r, ", "R.string.settings_usb_warning : R.string.settings_usb_desc), ",
                 "settings_usb_warning");
-        // This row is as large as the others at the large text size, without being held back.
-        fit("settings_location_desc", REGULAR, 24, c.with("buttons", c.eval(state)).name("textW"), 0, false);
+        // What the permission for the location is for is not even held back at the large text size.
+        in(c.with("buttons", c.eval(state)), "TextView d = Ui.add(r, Ui.text(", "Ui.textIn(d, act.getString(desc), ", false,
+                "settings_location_desc");
     }
 
     /** A row across the screen with {@code buttons} units of buttons at its end. */
@@ -293,23 +299,35 @@ public class TextRoomTest {
 
     private void apps(LayoutCode c) {
         // The Manage button is as wide as its label needs, up to a limit; the title and the search field make way.
-        c = c.with("Ui.width(aturText)", Letters.width(texts.get("apps_manage"), MEDIUM, 24 * scale));
+        List<String> manage = c.args("TextView aturText = Ui.text(");
+        int weight = weight(manage.get(2));
+        float size = c.eval(manage.get(1));
+        c = c.with("Ui.width(aturText)", Letters.width(texts.get("apps_manage"), weight, size * scale));
         c.has("aturText.setText(c.getString(R.string.apps_manage))");
-        fit("apps_manage", MEDIUM, 24, c.eval(c.args("Ui.add(atur, aturText, ").get(2)), 0, false);
+        fit("apps_manage", weight, size, c.eval(c.args("Ui.add(atur, aturText, ").get(2)), 0, false);
         put(c, "TextView title = Ui.add(this, ", "title.setText(c.getString(R.string.apps_title))", "apps_title");
         put(c, "TextView t = Ui.add(tabBar, ", "t.setText(tabNames[i])", "tab_all", "tab_nav", "tab_media", "tab_system");
 
-        c.has("search.setTypeface(Ui.regular)");
-        float hint = c.eval(c.args("Ui.add(box, search, ").get(2)) - c.value("search.setPaddingRelative(Env.px(")
-                - c.value("search.setPaddingRelative(Env.px(64), 0, Env.px(");
+        List<String> edges = c.args("search.setPaddingRelative(");
+        float hint = c.eval(c.args("Ui.add(box, search, ").get(2)) - units(c, edges.get(0)) - units(c, edges.get(2));
         for (String key : new String[] {"apps_search_hint", "apps_search_parked"}) {
-            fit(key, REGULAR, c.value("search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf("), hint, 0, false);
+            fit(key, weight(c.args("search.setTypeface(").get(0)),
+                    c.value("search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf("), hint, 0, false);
         }
+        // It is as wide as the list it stands in.
+        List<String> empty = c.args("empty = Ui.text(");
         c.has("empty.setText(c.getString(R.string.apps_empty))");
-        float wide = c.eval(c.args("FrameLayout list = Ui.add(this, new FrameLayout(c), ").get(2));
-        fit("apps_empty", MEDIUM, 24, wide, 0, false);
-        held(LayoutCode.of("AppGrid").with("pageWidth", wide), "TextView t = Ui.add(f, ", "Ui.textIn(t, a.label, ", "nav_arcade");
-        miniPlayer(wide);
+        fit("apps_empty", weight(empty.get(2)), c.eval(empty.get(1)),
+                c.eval(c.args("FrameLayout list = Ui.add(this, new FrameLayout(c), ").get(2)), 0, false);
+        held(LayoutCode.of("AppGrid").with("pageWidth", c.eval(c.args("new AppGrid(c, ").get(0))), "TextView t = Ui.add(f, ",
+                "Ui.textIn(t, a.label, ", "nav_arcade");
+        miniPlayer(c.eval(c.args("new MiniPlayer(c, ").get(0)));
+    }
+
+    /** The units in a length the code turns into pixels. */
+    private static float units(LayoutCode c, String pixels) {
+        assertTrue("not in units: " + pixels, pixels.startsWith("Env.px(") && pixels.endsWith(")"));
+        return c.eval(pixels.substring("Env.px(".length(), pixels.length() - 1));
     }
 
     /** The arcade on {@code w} by {@code h} units beside the shell of a screen {@code screenW} wide. */
@@ -320,16 +338,16 @@ public class TextRoomTest {
         list = list.with("w", list.name("cardW"));
         held(list, "Ui.textIn(Ui.add(card, ", "24, y + 48, room, 32), c.getString(e.line), ", of(GAMES, "_line"));
         held(list, "TextView last = Ui.add(card, ", "Ui.textIn(last, said, ", "arcade_best", "arcade_solved", "arcade_carry");
-        name(list.eval(list.args("24, y, room, 42), e, ").get(0)), list.name("room"));
+        name(list, "name(Ui.add(card, Ui.text(", list.args("24, y, room, 42), e, "));
 
         LayoutCode host = LayoutCode.of("ArcadeHost").with("w", w).with("h", h)
                 .with("side", LayoutCode.of("GamePanel").with("Ui.screenW", screenW).eval("width()"));
         panel(LayoutCode.of("GamePanel").with("w", host.name("side")).with("h", host.name("tall")));
 
         LayoutCode view = LayoutCode.of("GameView"), wall = LayoutCode.of("BreakoutView").with("w", host.name("wide"));
-        drawn(view, "pen.text(c, getContext().getString(title), w / 2, h / 2 - 26, ", "breakout_over", "tubes_done");
-        drawn(view, "pen.text(c, getContext().getString(next), w / 2, h / 2 + 34, ", "arcade_again");
-        drawn(wall, "pen.text(c, getContext().getString(R.string.breakout_slide), w / 2, middle, ", "breakout_slide");
+        drawn(view, "pen.text(c, getContext().getString(title), ", "breakout_over", "tubes_done");
+        drawn(view, "pen.text(c, getContext().getString(next), ", "arcade_again");
+        drawn(wall, "pen.text(c, getContext().getString(R.string.breakout_slide), ", "breakout_slide");
     }
 
     private static String[] of(String[] games, String text) {
@@ -338,30 +356,31 @@ public class TextRoomTest {
         return keys;
     }
 
-    /** The names of the games at {@code size}, or at the smaller size a long one gets where it has little room. */
-    private void name(float size, float room) {
-        LayoutCode.of("GamePanel").has("GameList.name(name, e, size, room)");
+    /** The names of the games at a size and in a room, or at the smaller size a long one gets where it has little room. */
+    private void name(LayoutCode c, String font, List<String> sizeAndRoom) {
+        int weight = weight(c.args(font).get(2));
+        float size = c.eval(sizeAndRoom.get(0)), room = c.eval(sizeAndRoom.get(1));
         for (String key : of(GAMES, "_name")) {
-            boolean fits = Letters.width(shown(texts, key), BOLD, size) <= room;
-            fit(key, BOLD, fits ? size : LayoutCode.of("GameList").value("1.5f * size) ? size : "), room, 0, true);
+            boolean fits = Letters.width(shown(texts, key), weight, size) <= room;
+            fit(key, weight, fits ? size : LayoutCode.of("GameList").value(" ? size : "), room, 0, true);
         }
     }
 
     /** The panel beside a game. */
     private void panel(LayoutCode c) {
         c = c.with("y", c.value("float size = thin ? 32 : 40, y = "));
-        name(c.name("size"), c.name("room"));
+        name(c, "name = Ui.add(this, Ui.text(", c.args("GameList.name(name, e, "));
 
         // The line on how to play is left out where it does not fit; it has to fit wherever the English one does.
         List<String> how = c.args("if (fits) Ui.textIn(how, c.getString(e.how), ");
         c = c.with("space", c.value("float space = "));
+        int weight = weight(c.args("how = Ui.text(").get(2));
         for (String key : of(GAMES, "_how")) {
             float size = c.eval(how.get(0)), w = c.eval(how.get(1)), h = c.eval(how.get(2));
-            assertEquals("how is regular", REGULAR, weight(c.args("how = Ui.text(").get(2)));
-            if (h > 0 && fits(shown(english, key), REGULAR, w, h).test(size)) fit(key, REGULAR, size, w, h, true);
+            if (h > 0 && fits(shown(english, key), weight, w, h).test(size)) fit(key, weight, size, w, h, true);
             checked.add(key);
         }
-        held(c, "float at = low ? 14 : 32; Ui.textIn(Ui.add(numbers, ", "c.getString(e.value), ", "arcade_score", "arcade_pours");
+        held(c, "; Ui.textIn(Ui.add(numbers, ", "c.getString(e.value), ", "arcade_score", "arcade_pours");
         held(c, "best = Ui.add(numbers, ", "Ui.textIn(best, getContext().getString(entry.record, scores.number(record())), ",
                 "arcade_best", "arcade_solved");
 
@@ -377,7 +396,7 @@ public class TextRoomTest {
                 thin ? "arcade_new_short" : "arcade_new");
         if (!thin) {
             held(c.with("all", LayoutCode.of("BreakoutRules").name("BALLS")), "if (!thin) { Ui.textIn(Ui.add(numbers, ",
-                    "low ? 14 : 32, 38 * all, 32), c.getString(R.string.arcade_balls), ", "arcade_balls");
+                    "32), c.getString(R.string.arcade_balls), ", "arcade_balls");
         }
     }
 
@@ -385,10 +404,15 @@ public class TextRoomTest {
 
     /** Texts the app holds back at the large size: {@code view} is in front of their font, {@code call} of size and room. */
     private void held(LayoutCode c, String view, String call, String... keys) {
+        in(c, view + "Ui.text(", call, true, keys);
+    }
+
+    /** Texts by the font and the size and room the code has for them; {@code held} when the large size may be held back. */
+    private void in(LayoutCode c, String font, String call, boolean held, String... keys) {
         List<String> room = c.args(call);
-        int weight = weight(c.args(view + "Ui.text(").get(2));
+        int weight = weight(c.args(font).get(2));
         float h = room.size() > 2 ? c.eval(room.get(2)) : 0;
-        for (String key : keys) fit(key, weight, c.eval(room.get(0)), c.eval(room.get(1)), h, true);
+        for (String key : keys) fit(key, weight, c.eval(room.get(0)), c.eval(room.get(1)), h, held);
     }
 
     /** Texts the app just sets, as {@code call} does, so the large size is not held back; the box is after the font. */
@@ -398,10 +422,10 @@ public class TextRoomTest {
         for (String key : keys) fit(key, weight(font.get(2)), c.eval(font.get(1)), c.eval(box.get(2)), 0, false);
     }
 
-    /** Texts a game draws, which are held back too. */
+    /** Texts a game draws, which are held back too: after its place, a call has the size, the font, the colour and the room. */
     private void drawn(LayoutCode c, String call, String... keys) {
         List<String> args = c.args(call);
-        for (String key : keys) fit(key, weight(args.get(1)), c.eval(args.get(0)), c.eval(args.get(3)), 0, true);
+        for (String key : keys) fit(key, weight(args.get(3)), c.eval(args.get(2)), c.eval(args.get(5)), 0, true);
     }
 
     private static int weight(String font) {
@@ -413,8 +437,8 @@ public class TextRoomTest {
     /** Check one text, of one line in a room {@code w} wide, or of as many as are in a height {@code h} that is not 0. */
     private void fit(String key, int weight, float size, float w, float h, boolean held) {
         String text = shown(texts, key);
-        // Shipped before there was this check: whole in its button, but nearer to the edges than the 8 units all others keep.
-        if (key.equals("toggle_off") && text.equals("Nonaktif")) w += 2 * 8;
+        // Shipped before there was this check: whole in its button, but nearer to the edges than all others.
+        if (key.equals("toggle_off") && text.equals("Nonaktif")) w = Math.max(w, LayoutCode.of("SettingsScreen").name("SPEED_W"));
         Predicate<Float> fits = fits(text, weight, w, h);
         float at = held ? TextFit.size(size, scale, fits) : size * scale;
         checked.add(key);
@@ -480,14 +504,21 @@ public class TextRoomTest {
         assertEquals(Arrays.asList("Alle", "Einstellungen"), Letters.wrap("Alle Einstellungen", REGULAR, 24, 150));
     }
 
-    /** The rooms move with the code: these are the ones Settings has at a width that can be worked out by hand. */
+    /** The reader of the layout code, with a layout of its own whose numbers can be worked out by hand. */
     @Test public void theLayoutCodeIsWorkedOut() {
-        LayoutCode c = LayoutCode.of("SettingsScreen").with("w", 1280).with("edge", 100).with("far", 20);
-        assertEquals(1160, c.name("rowW"), 0);
-        assertEquals(1132, c.name("end"), 0);
-        assertEquals(1132 - 28 - 248 - 24, c.with("buttons", c.eval("2 * SWITCH_W + GAP")).name("textW"), 0);
-        assertEquals(7, c.eval("w > 1000 && !(edge >= far * 6) ? w == 1 ? 5 : Math.max(3, 7) : 9"), 0);
-        for (Runnable wrong : new Runnable[] {() -> c.value("float nothing = "), () -> c.value("float "), () -> c.name("nothing"),
+        LayoutCode c = LayoutCode.in("Sample", "class Sample { static final float PAD = 10, GAP = 2.5f; "
+                + "static float half(float all, float less) { return (all - less) / 2; } "
+                + "Sample(Context c, float w, float far) { float rowW = w - far, textW = half(rowW, 2 * PAD) - GAP; "
+                + "TextView t = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), PAD, 0, textW, 32); "
+                + "Ui.textIn(t, c.getString(R.string.name), 24, textW - 6); } }").with("w", 120).with("far", 20);
+        assertEquals(100, c.name("rowW"), 0);
+        assertEquals("(100 - 20) / 2 - 2.5", 37.5, c.name("textW"), 0);
+        assertEquals(Arrays.asList("c", "24", "Ui.medium", "Ui.TEXT"), c.args("TextView t = Ui.add(this, Ui.text("));
+        assertEquals(Arrays.asList("PAD", "0", "textW", "32"), c.argsAfter("TextView t = Ui.add(this, Ui.text("));
+        assertEquals(31.5, c.eval(c.args("Ui.textIn(t, c.getString(R.string.name), ").get(1)), 0);
+        assertEquals("a value that is said comes first", 1.5, c.with("rowW", 28).name("textW"), 0);
+        assertEquals(7, c.eval("w > 100 && !(w >= far * 7) ? w == 1 ? 5 : Math.max(3, 7) : 9"), 0);
+        for (Runnable wrong : new Runnable[] {() -> c.value("float nothing = "), () -> c.value("PAD"), () -> c.name("nothing"),
             () -> c.eval("w +"), () -> c.eval("new Thing()")}) {
             boolean failed = false;
             try {

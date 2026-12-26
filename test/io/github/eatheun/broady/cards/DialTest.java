@@ -3,17 +3,19 @@ package io.github.eatheun.broady.cards;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.Test;
 
+import io.github.eatheun.broady.texts.LayoutCode;
 import io.github.eatheun.broady.texts.Letters;
 import io.github.eatheun.broady.texts.Texts;
 
 /**
  * The speedometer: at every size it is drawn, with one, two and three digits and at both text sizes, the number, the unit
  * and the ring do not touch, in every language. The widths are those of Roboto Bold's digits and of "km/h" in Roboto
- * Medium, or of the unit as a language writes it.
+ * Medium, or of the unit as a language writes it; the sizes are those the speedometer asks for in its code.
  */
 public class DialTest {
     private static final float DIGIT = 0.575f, UNIT = 2.33f, CAP = 0.711f;
@@ -41,10 +43,17 @@ public class DialTest {
         }
     }
 
+    /** An argument of the speedometer after its box: 0 is the size of the number and 3 that of the unit. */
+    private static float size(float scale, int which) {
+        LayoutCode c = LayoutCode.of("SpeedGauge").with("Ui.fontScale", scale);
+        List<String> sizes = c.args("new Dial(Math.min(getWidth(), getHeight()) / Env.s, ");
+        return c.eval(sizes.get(which));
+    }
+
     private static void check(String of, float unitW, float box, float scale, int digits) {
         String where = of + digits + " digits in " + box + " at " + scale;
-        float unit = 24 * scale;
-        Dial d = new Dial(box, 62 * scale, digits * DIGIT, unitW * unit, unit);
+        float unit = size(scale, 3);
+        Dial d = new Dial(box, size(scale, 0), digits * DIGIT, unitW * unit, unit);
         float inside = d.r - Dial.LINE / 2, half = digits * DIGIT * d.size / 2, top = d.numY - CAP * d.size;
         assertTrue(where + ": the ring is in the box", d.r + Dial.LINE / 2 <= box / 2);
         assertTrue(where + ": the number is over the ring", Math.hypot(half, Math.max(-top, d.numY)) <= inside);
@@ -59,7 +68,7 @@ public class DialTest {
     }
 
     private static Dial dial(float box, float scale, int digits) {
-        return new Dial(box, 62 * scale, digits * DIGIT, UNIT * 24 * scale, 24 * scale);
+        return new Dial(box, size(scale, 0), digits * DIGIT, UNIT * size(scale, 3), size(scale, 3));
     }
 
     /** From 9 to 10 and from 99 to 100 only the number changes. */
