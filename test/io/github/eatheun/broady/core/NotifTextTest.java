@@ -76,6 +76,14 @@ public class NotifTextTest {
         assertEquals("ETA 09:12", trip("12 min | 8.4 km | ETA 09:12", 10));
     }
 
+    /** On the speed card a line never starts with the dot that splits two parts. */
+    @Test public void eachPartOfATripCanHaveALineOfItsOwn() {
+        assertEquals("12 min\n8.4 km\nETA 09:12", lines("12 min \u00b7 8.4 km \u00b7 ETA 09:12", 3));
+        assertEquals("12 min\nETA 09:12", lines("12 min \u00b7 8.4 km \u00b7 ETA 09:12", 2));
+        assertEquals("Arrive 10:42 PM", lines("Arrive 10:42 PM - 1 hr 12 min - 128.4 km", 1));
+        assertEquals("Arriving at 09:12", lines("Arriving at 09:12", 1));
+    }
+
     @Test public void aRoadNameWithALongDashIsLeftOutWhole() {
         assertEquals("ETA 09:12", trip("ETA 09:12 \u00b7 Example City \u2013 Example Town Highway", 25));
         assertEquals("ETA 09:12", trip("ETA 09:12 \u00b7 Example City \u2014 Example Town Highway", 25));
@@ -120,6 +128,10 @@ public class NotifTextTest {
 
     @Test public void aTripOfOnePartIsLeftAsItIs() {
         assertEquals("Arriving at 09:12", trip("Arriving at 09:12", 10));
+    }
+
+    private static String lines(String text, int room) {
+        return NotifText.tripLines(text, t -> t.split("\n").length <= room);
     }
 
     /** A trip text shown where {@code room} characters fit. */

@@ -8,6 +8,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.Arrays;
+
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
@@ -21,6 +23,9 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
     private final ImageView art;
     private final TextView title, artist;
     private final Controls controls;
+    private boolean visible;
+    /** What it shows now ({@link MediaCard#now}). */
+    private Object[] shown;
 
     public MiniPlayer(Context c) {
         super(c);
@@ -40,12 +45,17 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
             if (a != null) Apps.get(c).launch(c, a);
             else Media.openPlayer(c);
         });
-        show();
     }
 
+    /** Filled in only while it can be seen, and only when something on it changes. */
     private void show() {
+        if (!visible) return;
         Context c = getContext();
         Media m = Media.get(c);
+        Apps.App app = m.has() ? Apps.get(c).find(m.pkg()) : null;
+        Object[] now = MediaCard.now(c, m, app);
+        if (Arrays.equals(now, shown)) return;
+        shown = now;
         Bitmap b = m.has() ? m.art() : null;
         if (b != null) {
             art.setImageTintList(null);
@@ -57,7 +67,7 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
             MediaCard.placeholderArt(art, 18);
         }
         String a = m.has() ? m.artist() : null;
-        Ui.textIn(title, m.has() ? MediaCard.track(c, m, Apps.get(c).find(m.pkg())) : c.getString(R.string.media_nothing_playing),
+        Ui.textIn(title, m.has() ? MediaCard.track(c, m, app) : c.getString(R.string.media_nothing_playing),
                 24, TEXT_W);
         Ui.textIn(artist, a != null ? a : m.has() ? "" : c.getString(R.string.media_tap_to_open), 24, TEXT_W);
         setContentDescription(Ui.spoken(title.getText(), artist.getText(), c.getString(R.string.cd_open_player)));
@@ -68,10 +78,15 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
         show();
     }
 
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        visible = v;
+        show();
+    }
+
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         Media.get(getContext()).add(this);
-        show();
     }
 
     @Override protected void onDetachedFromWindow() {

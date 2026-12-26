@@ -79,6 +79,8 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private float menuW, menuH;
     private final List<Integer> menuDoes = new ArrayList<Integer>();
     private int current = HOME;
+    /** The texts are filled in only while the shell can be seen, and once when it comes up. */
+    private boolean visible;
 
     private final BroadcastReceiver rx = new BroadcastReceiver() {
         @Override public void onReceive(Context ctx, Intent i) {
@@ -120,7 +122,6 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             select(current);
         }
         if (weather != null) Weather.load(c);
-        refresh();
     }
 
     /** The box of one item, {@code len} along the shell from {@code at}, and the whole depth across it. */
@@ -242,6 +243,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     private void showLevels() {
+        if (!visible) return;
         if (volValue != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, LayoutFile.SLOT);
         if (briValue != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, LayoutFile.SLOT);
     }
@@ -262,6 +264,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     private void refresh() {
+        if (!visible) return;
         Date now = new Date();
         if (time != null) time.setText(Clock.time(c, now));
         if (date != null) Ui.textIn(date, Clock.shortDate(c, now), 24, LayoutFile.length("clock", true));
@@ -271,7 +274,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     }
 
     private void showWeather() {
-        if (weather == null) return;
+        if (!visible || weather == null) return;
         temp.setText(ClockCard.tempText());
         if (cond != null) Ui.textIn(cond, ClockCard.condText(c), 24, LayoutFile.length("weather", true) - 66);
         weather.invalidate();
@@ -308,7 +311,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     /** Home and the other screens each keep a shell of their own; the one that comes up shows things as they are now. */
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
-        if (!v) return;
+        visible = v;
         refresh();
         showLevels();
     }

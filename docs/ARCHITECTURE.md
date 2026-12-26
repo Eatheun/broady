@@ -128,7 +128,7 @@ notification listener, once it has access, keeps the process above that. When Ho
 asks for its tiles again from the disk cache or Broady's folder, and each icon is decoded again from its PNG
 copy as it is drawn.
 Android drops the drawn frames of a hidden window itself, and the timers of the cards and All Apps - the
-player's 1 s progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
+player's progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
 their card or screen is not seen.
 
 ## Layout and theme
@@ -170,15 +170,19 @@ direction. The labels live in
 first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
-Text is 24 units or more and touch targets 76 units or more on every screen Broady draws; Android's own
-dialogs, such as the app menus All Apps opens, keep the system's sizes. The one smaller text Broady draws is
+Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
+and the speed are 32 or more in every curated layout; Android's own dialogs, such as the app menus All Apps opens, keep
+the system's sizes. The one smaller text Broady draws is
 the map's attribution, the tile provider's credit line: it stays small fine print in a corner, a legal line
 rather than text to read while driving. The sizes hold on screen on a format 2
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
-and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box.
+and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box. `Ui.textIn` returns
+at once when the text already shows as it was asked for, and measures without touching the view, so news that changes one
+text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be seen, and once
+when it comes up; only the Shortcuts card and the shell's favourites take a change of their apps at once, seen or not.
 
 ### The theme and layout files
 
@@ -287,8 +291,10 @@ bar, on the edge the layout names, and the other screens carry the same shell.
   while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
 - `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch` - the map that fills
   Home.
-- `TurnCard`, `Nav` - the turn instruction.
-- `SpeedCard`, `SpeedGauge` - the speedometer and what the navigation app says about the trip.
+- `TurnCard`, `TurnPanel`, `TurnBox`, `Nav` - the turn instruction: the card, what it shares with the drive card, where
+  the arrow and the texts sit, and the instruction held.
+- `SpeedCard`, `SpeedGauge`, `Dial` - the speedometer, whose number, unit and ring never touch (`Dial`), and what the
+  navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `ShortcutSlots`, `AppPicker` - the six saved shortcuts and the four of them
   the card shows, which fold away.
 - `MediaCard`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player.
@@ -357,7 +363,8 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   Geocoder). With a tile source on the internet, the map may ask it for the tiles around the saved
   position.
 - `LiveMap` draws the map at the position, and draws again only when its picture changes: the first
-  position, a turn of the marker, a tile that arrives, or, with tiles, a move of at least a whole
+  position, a turn of the marker, a tile that arrives, a turn instruction that comes or goes on the
+  drive card, which moves the car clear of it (`TurnBox.car`), or, with tiles, a move of at least a whole
   pixel (`MapRules.moved`). Without tiles a move changes nothing on screen, so it draws nothing. A
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
@@ -479,7 +486,8 @@ break and needs no device:
 - `NotifText` - picking the distance out of a navigation notification, when two texts are the same, which
   notices are a turn, when a text has something to read, and that
   a trip text too long for its box loses its other parts before its arrival time.
-- `Nav` - when a reposted turn instruction counts as unchanged, and when the cards are told to redraw.
+- `Nav` - when a reposted turn instruction counts as unchanged, when the cards are told to redraw, and which icons
+  are a full picture, which is not tinted.
 - `MediaProgress` - the playback position from the last reported position, speed and state, and which
   states show as playing.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
@@ -518,7 +526,8 @@ break and needs no device:
 - `TextFile` - that no more of a user's file is read than its limit, and that a byte-order mark is left out.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
   `theme.css` shipped in `res/raw` reads cleanly, is flat and solid, and can be read, by day, by night and in
-  high contrast.
+  high contrast; and that a format 1 layout keeps the size it gives a card, but for the turn, speed and drive cards,
+  which are drawn at their least size in a smaller place.
 - `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
   card with its size, that their worked examples read, and that the window's first colour is the day `window`.
 - `Blueprint` - the format 2 layout checker: the grid, the shell and when it has the arcade's button, the
@@ -534,11 +543,16 @@ break and needs no device:
   76-unit target passes on a scale where 76 units rounds down to fewer pixels.
 - `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
   destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
-  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium,
-  that both cards show the arrival time of a trip text that does not fit whole, that the turn instruction
-  has two lines on the lowest drive card a layout can ask for (`TurnBox`), that at the large text size
-  (`TextFit`) a text of two lines keeps the full size and a longer one is held back so all of it shows, and
-  that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
+  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium;
+  that the next turn and the trip are 32 units and whole in every curated layout, and the trip always has the
+  arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that a
+  distance, an instruction and a trip in a script with tall letters have the height for their line; that the car
+  on the drive card's map is clear of the turn and the trip; that the large text size (`TextFit`) is held back
+  only as far as needed, and found in a few measurements; and that what the Location row in Settings says it is for
+  fits one line at that size on a 1024-unit wide screen.
+- `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size, and
+  that only the number changes as the speed gains a digit: the ring and the unit stay as they are, and the filled part
+  never steps back while the speed rises.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
   shorter ones at its least width.

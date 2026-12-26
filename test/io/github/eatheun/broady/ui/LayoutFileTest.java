@@ -133,6 +133,26 @@ public class LayoutFileTest {
         return LayoutFile.read(file(cards), 1280, 720, 1, KNOWN).error;
     }
 
+    /** Turn, speed and drive draw at no less than their least size; every other card adapts to the place it is given. */
+    @Test public void onlyTurnSpeedAndDriveAreDrawnLargerThanASmallPlace() {
+        String[] own = {"media", "shortcuts", "clock", "volume", "brightness", "map"};
+        for (String id : own) assertDrawn(id, 330, 200, 330, 200);
+        assertDrawn("media", 300, 240, 300, 240);
+        assertDrawn("turn", 200, 80, 264, 100);
+        assertDrawn("speed", 200, 300, 264, 300);
+        assertDrawn("drive", 600, 150, 600, 200);
+        for (String id : new String[] {"turn", "speed", "drive", "media"}) assertDrawn(id, 700, 400, 700, 400);
+    }
+
+    private static void assertDrawn(String id, float w, float h, float drawnW, float drawnH) {
+        LayoutFile f = LayoutFile.read(file(card(id, "0", "0", "" + w, "" + h)), 1280, 720, 1, LayoutFile.CARDS);
+        assertNull(id, f.error);
+        LayoutFile.Card c = f.cards().get(0);
+        float[] drawn = LayoutFile.drawn(c.id, c.w, c.h);
+        assertEquals(id + " width", drawnW, drawn[0], 0);
+        assertEquals(id + " height", drawnH, drawn[1], 0);
+    }
+
     /** A card nobody can see whole, or that is there twice, refuses the file, as it does in format 2. */
     @Test public void rejectsACardOffTheStageOrThereTwice() {
         assertNull(error(card("clock", "0", "0", "1280", "720")));
