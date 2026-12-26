@@ -1,5 +1,5 @@
 name: Measure app icons
-on:
+on: workflow_dispatch
   push:
     branches: [fm/broady-fix-apps-measure]
 permissions:
