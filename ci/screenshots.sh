@@ -1,12 +1,12 @@
 #!/bin/bash
 # Screenshots on an Android 10 emulator (API 29, 1280x720 landscape, 160 dpi).
 #
-# Use: bash ci/screenshots.sh <screens|files|layouts|device>
+# Use: bash ci/screenshots.sh <screens|touch|files|layouts|device>
 #
 # This header is the one list of what the screenshots jobs take and check; CONTRIBUTING.md and
 # docs/ARCHITECTURE.md point here. Change it with the checks.
 #
-# The run is split into four parts, each a CI job on an emulator of its own, so they run side by side. This file
+# The run is split into five parts, each a CI job on an emulator of its own, so they run side by side. This file
 # sets the emulator up and has what the parts share; ci/screenshots/<part>.sh has the part's own checks. A part
 # relies on nothing another part did. Keep each shorter than the slowest of the other jobs.
 #
@@ -24,12 +24,13 @@
 # Advanced on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
-# Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
+# Last, a night switch must close an open list and keep the page and the tab of All Apps.
+#
+# touch: touches and rebuilds. A double tap on Permissions, Layout, Manage or Language must
 # leave what its first tap opened, and nothing else, one on a layout must pick that one, and one on Allow must answer the
 # card's prompt and not reach the card under it, or the system command warning it brings up. The Home key must close the Manage list, an app's menu, the
 # language list, the shortcut picker and the volume dialog. A double tap on Volume must leave its dialog open, a later
-# tap beside it must close it, and the dialog must show the level the unit took, as the bar does. A night switch must
-# close an open list and keep the page and the tab of All Apps. Settings must come back from a page scrolled as it was, a
+# tap beside it must close it, and the dialog must show the level the unit took, as the bar does. Settings must come back from a page scrolled as it was, a
 # tap on the choice already made must keep every view, and Home must follow another density in a window of the same size
 # at once.
 #
@@ -154,8 +155,8 @@ DPI=160
 HERE=$(dirname "$(readlink -f "$0")")
 PART=${1:-}
 case $PART in
-    screens|files|layouts|device) ;;
-    *) echo "use: bash ci/screenshots.sh <screens|files|layouts|device>" >&2; exit 2 ;;
+    screens|touch|files|layouts|device) ;;
+    *) echo "use: bash ci/screenshots.sh <screens|touch|files|layouts|device>" >&2; exit 2 ;;
 esac
 ROOT=$(dirname "$HERE")
 SHOTS="$ROOT/shots"
@@ -460,6 +461,20 @@ check_rtl() { # check_rtl <left|right>
     python3 "$HERE/check_rtl.py" "$(label nav_apps)" "$1" "$(label settings_menu_pos_title)" "$WANT_W" ||
         fail "the right-to-left layout is wrong"
 }
+
+fresh() { # fresh [preference name=value ...]
+    apply_prefs lang=en "$@"
+    mark_log
+    open_app
+}
+pic() { # pic <name>: a picture for a reader, taken before the check that may fail the run
+    screencap "$SHOTS/$1.png"
+}
+open_apps() {
+    tap_key nav_apps --exact
+    sleep 4
+}
+sees() { python3 "$HERE/expecttext.py" "$1" 2>/dev/null; } # sees <text>
 
 LOOK="/sdcard/Android/data/$PKG/files"
 
