@@ -85,7 +85,8 @@ helper() { # helper <script.py> <argument...>
     return "$status"
 }
 hung() {
-    trap '' TERM
+    # Caught, not ignored: what is started while TERM is ignored ignores it too, and the runner's timeout could not end it.
+    trap : TERM
     # A check that only asks sends its output nowhere.
     exec >&3 2>&3
     echo "no answer in $ADB_SECONDS s: $(cat "$TMP/hung")"
