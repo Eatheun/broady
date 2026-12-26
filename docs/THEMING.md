@@ -1,7 +1,9 @@
 # Theming Broady
 
 The look of Broady is one small file, `theme.css`: every colour by day and by night, the corners, the fonts and
-one spacing. No colour is written in the code. Where things go is the other file, the layout, in
+one spacing. No colour is written in the code. The dialogs and the short messages are the exception for now: they are
+made of new parts with colours of their own, by day, by night and in high contrast, which `theme.css` does not change yet.
+Where things go is the other file, the layout, in
 [LAYOUTS.md](LAYOUTS.md). For real CSS and scripts, see [Your own CSS and scripts](#your-own-css-and-scripts).
 
 ## Change the look
@@ -82,7 +84,7 @@ is also the cheapest to draw; make them differ and it is a gradient.
 | `inner-bottom` | `#F1F3F6` | `#20242C` | The same, bottom. |
 | `field-top` | `#E8EBF0` | `#262B34` | Fields and quiet buttons: search, the tab bar, a choice that is not picked. Top. |
 | `field-bottom` | `#E8EBF0` | `#262B34` | The same, bottom. |
-| `over-top` | `#FFFFFF` | `#171A20` | Boxes that lie on the map: the turn card, the speed card, the drive card's turn and trip boxes, the volume dialog. Top. |
+| `over-top` | `#FFFFFF` | `#171A20` | Boxes that lie on the map: the turn card, the speed card, the drive card's turn and trip boxes. Top. |
 | `over-bottom` | `#FFFFFF` | `#171A20` | The same, bottom, and the plate behind the map's credit line. |
 | `button-top` | `#E4EEFD` | `#262A45` | The round play button. Top. Its icon is drawn in `text`. |
 | `button-bottom` | `#E4EEFD` | `#262A45` | The same, bottom. |

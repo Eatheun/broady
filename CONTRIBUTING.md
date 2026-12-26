@@ -39,10 +39,11 @@ launcher. Use `DEVICE=<unit>:5555` when more than one ADB device is attached.
 ```
 
 That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-256, and runs every
-`*Test` class under `test/`. Test code lives outside `src/`, so it is never compiled into the APK, and
+`*Test` class under `test/` and `kit/test/`. Test code lives outside `src/` and `kit/src/`, so it is never compiled into the APK, and
 CI fails if a test class does end up in there. The script needs `curl`, `sha256sum` and `python3`.
 Before the unit tests it runs the string checks, that every translation has the same keys and the
-same placeholders as the default, and the colour check, that no colour is written in the code.
+same placeholders as the default, the colour check, that no colour is written in the code, and the kit
+check, that nothing more is made by hand that the kit has a part for.
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
 turn instructions, GPS speed, the tile cache, the volume stepping, which unit a head unit is, the unit
@@ -58,7 +59,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 
 - Build the APK with a pinned JDK, build-tools and platform.
 - Run the unit tests and the string checks: a missing or extra translation key or different
-  placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`).
+  placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`), or a dialog, message,
+  button or surface made by hand beyond those still left (`ci/check_kit.py`).
 - Fail if the APK contains any test class.
 - Take screenshots of Home, All Apps, Settings and the first-run card on an Android 10 emulator at
   1280x720, upload them as artifacts, and check on the way that Broady works there. Six jobs share the work, each on
@@ -102,6 +104,9 @@ CI, not from your machine.
 
 - **No behaviour change unless the pull request says so.** A rename, a cleanup or a refactor keeps the
   screen looking and behaving the same.
+- **Use the kit.** A dialog, a message, a button, a row or a slider is a part from `kit/`, so everything looks and
+  answers the same; see [The kit](docs/ARCHITECTURE.md#the-kit). A part that is missing is made there, once, with
+  nothing of Broady in it.
 - **No new dependency, and no Gradle.** If a change really needs one, say why in the pull request.
 - **Keep the APK small.** The NWD K2401 head unit this was written for is flagged low memory with a
   128 MB per-app limit. Optional work must cost nothing when it is unused.

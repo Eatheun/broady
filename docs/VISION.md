@@ -45,29 +45,34 @@ them and shows their state.
 4. **Always starts.** A bad file, a broken custom card, no GPS or no
    network never stop Home from appearing. Recovery acts only on
    real crashes.
-5. **Building blocks, not a fixed UI.** Broady provides the minimum
+5. **Looks good and feels cohesive.** Every screen, dialog and
+   message is made of the same few parts, so it looks and answers
+   the same wherever it is touched: clean, simple, and with depth
+   only where it shows what can be pressed. A part is made once, in
+   the kit, and used everywhere.
+6. **Building blocks, not a fixed UI.** Broady provides the minimum
    blocks for a whole dash: the blueprint, the shell, a small set of
    cards, the theme tokens and the data sources. Each one is small,
    documented with examples and loaded only when used, and colours
    never live in code. The curated layouts and the basic theme
-   (flat, solid surfaces, one icon style, colour only where it means
+   (solid surfaces, one icon style, colour only where it means
    something) are examples built from the blocks, not a rule: owners
    and developers arrange their own. The blocks promise only that
    they cost no frames.
-6. **Any unit.** Any Android head unit from Android 7 (API 24), at
+7. **Any unit.** Any Android head unit from Android 7 (API 24), at
    any screen size, filling the screen. Android 7 is already the
    minimum the build declares. Today Broady is tested on Android 10
    only; testing on 7 comes later, and nothing new may rule it out.
    Each unit's quirks live in one place.
-7. **Everyone.** Every language the unit speaks, left-hand or
+8. **Everyone.** Every language the unit speaks, left-hand or
    right-hand drive, readable for older eyes.
-8. **Private.** No accounts and no tracking. The network is used
+9. **Private.** No accounts and no tracking. The network is used
    only for map tiles and weather, and both are optional.
-9. **Yours, all the way.** Beyond the theme files, developers can
-   add their own CSS and scripts through custom cards and reshape
-   Broady as far as they like, but never at the cost of the
-   principles above. Extensions are opt-in, they load only when
-   switched on, and a broken one never stops Home.
+10. **Yours, all the way.** Beyond the theme files, developers can
+    add their own CSS and scripts through custom cards and reshape
+    Broady as far as they like, but never at the cost of the
+    principles above. Extensions are opt-in, they load only when
+    switched on, and a broken one never stops Home.
 
 ## Scope
 
