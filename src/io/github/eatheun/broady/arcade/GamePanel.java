@@ -80,7 +80,6 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         turn.setBackground(Ui.inner());
         arrow = Ui.add(turn, new ImageView(c), row.arrowX, (TURN_H - row.arrow) / 2, row.arrow, row.arrow);
         arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        arrow.setImageTintList(ColorStateList.valueOf(Ui.ACCENT));
         far = Ui.add(turn, Ui.text(c, row.size, Ui.bold, Ui.TEXT), row.wordsX, thin ? 28 : 8, row.words, 44);
         road = Ui.add(turn, Ui.text(c, 32, Ui.regular, Ui.TEXT2), row.wordsX, 52, row.words, 40);
         road.setVisibility(thin ? GONE : VISIBLE);
@@ -184,6 +183,7 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         if (!on) return;
         if (Nav.icon != null) arrow.setImageBitmap(Nav.icon);
         else arrow.setImageResource(R.drawable.ic_turn);
+        arrow.setImageTintList(Nav.picture ? null : ColorStateList.valueOf(Ui.ACCENT));
         Ui.textIn(far, Nav.primary, row.size, row.words);
         Ui.textIn(road, Nav.secondary == null ? "" : Nav.secondary, 32, row.words);
         turn.setContentDescription(Ui.spoken(Nav.primary, Nav.secondary, Nav.footer));

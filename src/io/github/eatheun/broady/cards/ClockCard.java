@@ -27,6 +27,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
         }
     };
     private final Runnable weatherChanged = this::showWeather;
+    private boolean visible;
 
     public ClockCard(Context c) {
         super(c);
@@ -39,10 +40,11 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
         temp = Ui.add(this, tempView(c, 46), 156, 194, 230, 52);
         cond = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT), 158, 240, 230, 32);
         Weather.load(c);
-        refresh();
     }
 
+    /** The texts are filled in only while the card can be seen, and once when it comes up. */
     private void refresh() {
+        if (!visible) return;
         showTime();
         showWeather();
         askWeather(this);
@@ -55,6 +57,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     }
 
     private void showWeather() {
+        if (!visible) return;
         Weather.Result w = Weather.now();
         Ui.textIn(city, w != null && w.city != null ? w.city : getContext().getString(R.string.weather_city), 24, 230);
         Ui.textIn(temp, tempText(), 46, 230);
@@ -120,7 +123,8 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
     /** What the card says may be old by the time it is on screen again, such as after location was allowed elsewhere. */
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
-        if (v) refresh();
+        visible = v;
+        refresh();
     }
 
     @Override protected void onDetachedFromWindow() {

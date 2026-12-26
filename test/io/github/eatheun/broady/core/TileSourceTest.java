@@ -66,6 +66,24 @@ public class TileSourceTest {
         assertNull(TileSource.parse("{\"url\": \"https://t.example.org/{z}/{x}/{y}.png?key={key}\", \"key\": \" \"}"));
     }
 
+    /** Providers' examples have a server letter, a size or a style in the address; nothing here would fill them in. */
+    @Test public void refusesAPlaceNothingFillsIn() {
+        assertNull(TileSource.parse("{\"url\": \"https://{s}.t.example.org/{z}/{x}/{y}.png\"}"));
+        assertNull(TileSource.parse("{\"url\": \"https://t.example.org/{z}/{x}/{y}{r}.png\"}"));
+        assertNull(TileSource.parse("{\"url\": \"https://t.example.org/{style-id}/{z}/{x}/{y}.png\"}"));
+        assertNull(TileSource.parse("{\"url\": \"tiles/{q}/{z}/{x}/{y}.png\"}"));
+    }
+
+    /** What a server refused is only held against the same address with the same key. */
+    @Test public void knowsTheSameSource() {
+        TileSource a = TileSource.parse(WEB);
+        assertTrue(a.same(TileSource.parse(WEB)));
+        assertFalse(a.same(TileSource.parse(WEB.replace("k123", "another"))));
+        assertFalse(a.same(TileSource.parse(WEB.replace("tiles.example.com", "maps.example.net"))));
+        assertFalse(a.same(null));
+        assertEquals(a.tile(16, 35210, 21493), a.tile(TilesCache.key(16, 35210, 21493)));
+    }
+
     /** The cache name comes from the address without the key, so a new key keeps the cached tiles and leaks nothing. */
     @Test public void namesTheCacheByTheAddressAlone() {
         TileSource a = TileSource.parse(WEB);

@@ -188,38 +188,122 @@ sizes_passed_with() { # sizes_passed_with <text or spoken description>...
     done
 }
 
+# Wait for such a Home, a minute at most.
+wait_sizes_passed_with() { # wait_sizes_passed_with <where> <text or spoken description>...
+    local where=$1
+    shift
+    for _ in $(seq 1 30); do
+        if sizes_passed_with "$@"; then return 0; fi
+        sleep 2
+    done
+    since_mark Broady:I | grep -F "Home size check" | tail -1 >&2 || true
+    fail "$where: the size check passed no Home with all of: $(printf '"%s" ' "$@")"
+}
+
 nav_shot() { # nav_shot <curated layout> [ending of the picture's name]
-    local file="$SHOTS/nav-$1${2:-}.png" try
+    local file="$SHOTS/nav-$1${2:-}.png" lines
     apply_prefs lang=en layout="$1"
     mark_log
     open_app
-    for try in $(seq 1 30); do
-        if sizes_passed_with "Turn right onto Example Street" "Long Drive Home" "$(label cd_like)" "$(label cd_pause)"; then
-            break
-        fi
-        if [ "$try" = 30 ]; then
-            since_mark Broady:I | grep -F "Home size check" >&2 || true
-            fail "$1: the size check judged no Home with the turn instruction and the playing track"
-        fi
-        sleep 2
-    done
+    wait_sizes_passed_with "nav-$1" "Turn right onto Example Street" "Long Drive Home" "$(label cd_like)" "$(label cd_pause)"
+    # What is read while driving: the turn and the trip, at least 32 units and whole.
+    ! driving_text "Home texts under 32 units" || fail "nav-$1: driving text is under 32 units"
+    ! driving_text "Home texts cut" || fail "nav-$1: driving text is cut"
+    ! driving_text "Home texts past their box" || fail "nav-$1: driving text is drawn past its box"
     logged "$SAVED_FIX" || fail "nav-$1: Home did not start from the saved position"
     check_home_sizes
     check_alive
     screencap "$file"
     python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot nav-$1 has a problem"
     log "screenshot nav-$1 ($(stat -c%s "$file") bytes)"
+    # A new distance and a new second of the track each change one text in place: Home is not laid out again for them.
+    mark_log
+    sleep 10
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    passes=$(grep -c "Home size check" <<<"$lines" || true)
+    log "nav-$1: Home was laid out $passes times in 10 s"
+    [ "$passes" -le 2 ] || fail "nav-$1: Home is laid out again for news that moves nothing: $passes times in 10 s"
+}
+
+# Home's last line of this kind names a text about the turn or the trip.
+driving_text() { # driving_text <start of the line in the log>
+    local lines
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    lines=$(grep -F "$1" <<<"$lines" | tail -1)
+    [ -n "$lines" ] || fail "Home did not log '$1'"
+    grep -E '\| ((in )?[0-9]+ (m|米)|[^|]*(Example Street|人民路|ETA 09:12)[^|]*) \|' <<<"$lines"
+}
+
+start_sim() {
+    retry adb shell "am force-stop $SIM_PKG && am start-foreground-service -n $SIM_PKG/.Sim" >/dev/null ||
+        fail "could not start the music and navigation simulator"
+}
+
+unseen_stays() { # unseen_stays <what covers Home>: no text on Home changes in 8 s, though the news goes on
+    local lines
+    sleep 3
+    mark_log
+    sleep 8
+    lines=$(since_mark Broady:W) || fail "could not read the log"
+    ! grep -F "Home changed a text that nobody can see" <<<"$lines" || fail "Home fills in its texts behind $1"
 }
 
 log "Home while navigating with music on"
 install_sim
-retry adb shell "am force-stop $SIM_PKG && am start-foreground-service -n $SIM_PKG/.Sim" >/dev/null ||
-    fail "could not start the music and navigation simulator"
+start_sim
 nav_shot solid
 nav_shot dock
 nav_shot column
 screen_size 1024 600 nobar
 for layout in solid dock; do WANT_W=1024 WANT_H=600 nav_shot "$layout" -1024x600; done
+screen_size "$WANT_W" "$WANT_H" bar
+
+log "nothing on Home is filled in while it cannot be seen"
+# The simulator starts once Settings is up: the Settings button cannot be looked up while Home moves each second.
+for layout in solid dock; do
+    retry adb shell am force-stop "$SIM_PKG" || fail "could not stop the simulator"
+    apply_prefs lang=en layout="$layout"
+    open_app
+    open_settings
+    start_sim
+    unseen_stays "Settings, in $layout"
+    retry adb shell am start -a android.settings.SETTINGS >/dev/null || fail "could not open the Android settings"
+    unseen_stays "another app, in $layout"
+    # The news did reach Broady: Home comes up with the turn and the track.
+    mark_log
+    home_key
+    wait_sizes_passed_with "$layout, shown again" "Turn right onto Example Street" "Long Drive Home"
+done
+
+# A step is sent before Home opens, so Home is laid out, and judged, with it.
+log "turns with no distance, with one in words, and in scripts with tall letters"
+retry adb shell am force-stop "$SIM_PKG" || fail "could not stop the simulator"
+turn_step() { # turn_step <curated layout> <step> [ending of the picture's name]
+    local file="$SHOTS/nav-$1-$2${3:-}.png" turn
+    case $2 in
+        turn-street) turn=("Turn right onto Example Street") ;;
+        turn-in) turn=("in 300 m" "Turn right onto Example Street") ;;
+        turn-scripts) turn=("300 m" "انعطف يمينا 中文 Example Street") ;;
+        turn-chinese) turn=("300 米" "右转进入人民路") ;;
+    esac
+    retry adb shell am broadcast -f 0x20 -n "$SIM_PKG/.Signals" --es do "$2" >/dev/null || fail "could not send $2"
+    apply_prefs lang=en layout="$1"
+    mark_log
+    open_app
+    wait_sizes_passed_with "$1, $2" "${turn[@]}"
+    check_alive
+    ! driving_text "Home texts past their box" || fail "$1, $2: a line of the instruction is cut through"
+    # Two lines of tall letters may not fit; then the first shows whole.
+    [ "$2" = turn-scripts ] || ! driving_text "Home texts cut" || fail "$1, $2: the instruction is cut though it has room"
+    screencap "$file"
+    python3 "$HERE/pngcheck.py" "$file" "$WANT_W" "$WANT_H" || fail "screenshot nav-$1-$2${3:-} has a problem"
+}
+for layout in solid dock; do
+    for step in turn-street turn-in turn-scripts; do turn_step "$layout" "$step"; done
+done
+# The lowest turn box of the three: a distance in tall letters keeps its place beside the arrow there.
+screen_size 1024 600 nobar
+WANT_W=1024 WANT_H=600 turn_step dock turn-chinese -1024x600
 screen_size "$WANT_W" "$WANT_H" bar
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en

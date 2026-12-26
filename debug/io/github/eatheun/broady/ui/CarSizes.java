@@ -18,6 +18,8 @@ public final class CarSizes {
     public static final float MIN_TARGET = 76f;
     /** The smallest text, in units. */
     public static final float MIN_TEXT = 24f;
+    /** The smallest text that is read while driving, in units: the next turn, the trip and the speed. */
+    public static final float MIN_DRIVING = 32f;
 
     private CarSizes() { }
 

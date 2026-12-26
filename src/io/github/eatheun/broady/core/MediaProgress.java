@@ -7,7 +7,7 @@ package io.github.eatheun.broady.core;
  *
  * <p>While playing, fast-forwarding or rewinding, the position is the position the state last
  * reported plus the time since that report at the state's playback speed, which is negative when
- * rewinding, so a 1 s progress tick needs no session call. Android applies the same rule when a
+ * rewinding, so a progress tick needs no session call. Android applies the same rule when a
  * session is asked for its state, but not to the state it hands the callbacks. Paused, buffering
  * and every other state keep the reported position.</p>
  */

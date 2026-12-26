@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
+import android.location.Location;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,14 +20,21 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.Arrays;
+
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.ui.Ui;
 
-/** The player card: cover, app, title, artist, progress and controls. Progress only ticks while it is visible and playing. */
-public final class MediaCard extends FrameLayout implements Media.Listener {
+/**
+ * The player card: cover, app, title, artist, progress and controls. Progress only ticks while it is visible and
+ * playing: with each GPS fix, so that it is drawn in the same frame as the speed and the map, or once a second by itself
+ * while none comes.
+ */
+public final class MediaCard extends FrameLayout implements Media.Listener, Loc.Listener {
     private final ImageView art, appIcon, heart;
     private final TextView appName, status, title, artist, pos, dur;
     private final Bar bar;
@@ -39,13 +47,16 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private final float textW, colW;
     private final Handler h = new Handler(Looper.getMainLooper());
     /** The player icon and name are refreshed when an app is installed or removed. */
-    private final Apps.Listener appsListener = this::show;
+    private final Apps.Listener appsListener = this::onApps;
     private boolean visible;
+    /** What the card shows now ({@link #now}), and the position of the player's progress when it was last drawn. */
+    private Object[] shown;
+    private long shownPos;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             showProgress();
-            if (visible && Media.get(getContext()).playing()) h.postDelayed(this, 1000);
+            next(1000);
         }
     };
 
@@ -90,7 +101,6 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         float cw = Controls.width(76, 30, 12);
         controls = Ui.add(this, new Controls(c, 76, 30, 12), colX, h - 76, cw, 76);
         setOnClickListener(v -> open());
-        show();
     }
 
     private void open() {
@@ -105,10 +115,26 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
         else Media.openPlayer(c);
     }
 
+    /** What a player card shows of {@code m}, apart from the position, which some players report each second. */
+    static Object[] now(Context c, Media m, Apps.App app) {
+        PlaybackState.CustomAction like = m.likeAction();
+        return new Object[] {app, m.has(), m.title(), m.artist(), m.art(), m.playing(), Media.allowed(c), m.pkg(),
+            like == null ? null : like.getAction() + " " + like.getIcon()};
+    }
+
+    /** Filled in only while the card can be seen, and only when something on it changes. */
     private void show() {
+        if (!visible) return;
         Context c = getContext();
         Media m = Media.get(c);
         Apps.App app = m.has() ? Apps.get(c).find(m.pkg()) : Media.player(c);
+        Object[] now = now(c, m, app);
+        if (Arrays.equals(now, shown)) {
+            // While it plays, the next tick shows the position; only a jump is shown at once.
+            if (!m.playing() || Math.abs(m.position() - shownPos) > 1500) showProgress();
+            return;
+        }
+        shown = now;
         if (app != null && app.icon != null) {
             appIcon.setImageTintList(null);
             appIcon.setBackground(null);
@@ -154,8 +180,18 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
                 c.getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
         showProgress();
+        next(1000);
+    }
+
+    /** Move the progress in {@code ms}, when it can be seen moving. */
+    private void next(long ms) {
         h.removeCallbacks(tick);
-        if (visible && m.playing()) h.postDelayed(tick, 1000);
+        if (visible && Media.get(getContext()).playing()) h.postDelayed(tick, ms);
+    }
+
+    private void onApps() {
+        shown = null;
+        show();
     }
 
     /** Show the player's name, over the like button's place too while that is hidden. Call it after {@link #showLike}. */
@@ -210,6 +246,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     private void showProgress() {
         Media m = Media.get(getContext());
         long d = m.has() ? m.duration() : 0, p = m.has() ? m.position() : 0;
+        shownPos = p;
         bar.set(d > 0 ? p / (float) d : 0f);
         Ui.textIn(pos, Ui.mmss(p), 24, TIME_W);
         Ui.textIn(dur, d > 0 ? Ui.mmss(d) : "", 24, TIME_W);
@@ -222,20 +259,28 @@ public final class MediaCard extends FrameLayout implements Media.Listener {
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
         visible = v;
-        if (v) show();
-        else h.removeCallbacks(tick);
+        show();
+        if (v) showProgress();
+        next(1000);
+    }
+
+    @Override public void onLocation(Location l) {
+        if (!visible || !Media.get(getContext()).playing()) return;
+        showProgress();
+        next(1500);
     }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         Media.get(getContext()).add(this);
         Apps.get(getContext()).add(appsListener);
-        show();
+        Loc.get(getContext()).add(this);
     }
 
     @Override protected void onDetachedFromWindow() {
         Media.get(getContext()).remove(this);
         Apps.get(getContext()).remove(appsListener);
+        Loc.get(getContext()).remove(this);
         h.removeCallbacks(tick);
         super.onDetachedFromWindow();
     }

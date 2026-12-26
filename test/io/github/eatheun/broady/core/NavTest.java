@@ -40,6 +40,17 @@ public class NavTest {
         assertFalse(Nav.unchanged("300 m", "Turn right", null, null));
     }
 
+    /** Tinted in one colour, an icon with a solid background would be a blot, so it keeps its own colours. */
+    @Test public void anIconWithASolidBackgroundIsAPicture() {
+        int clear = 0x00FFFFFF, solid = 0xFFFFFFFF;
+        assertTrue("a square", Nav.filled(128, 128, (x, y) -> solid));
+        assertTrue("a disc", Nav.filled(128, 128, (x, y) -> Math.hypot(x - 63.5, y - 63.5) < 64 ? solid : clear));
+        assertFalse("nothing at all", Nav.filled(128, 128, (x, y) -> clear));
+        assertFalse("a thick arrow", Nav.filled(96, 96, (x, y) ->
+                x >= 36 && x < 60 && y > 40 || y <= 40 && Math.abs(x - 48) < y ? solid : clear));
+        assertTrue("smaller than the places looked at", Nav.filled(4, 4, (x, y) -> solid));
+    }
+
     @Test public void nothingIsUnchangedOnceCleared() {
         Nav.set("300 m", "Turn right", "12 min", null, null);
         Nav.clear();

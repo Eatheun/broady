@@ -12,9 +12,15 @@ public final class TextFit {
      */
     public static float size(float normal, float scale, Predicate<Float> fits) {
         float size = normal * scale;
-        // A text does not shrink exactly with its size, so it is measured again after every step.
-        while (size > normal && !fits.test(size)) size = Math.max(normal, size - 0.25f);
-        return size;
+        if (size <= normal || fits.test(size)) return size;
+        // Of the quarter steps down to normal, the first that fits, looked for by halves: each test measures the text.
+        int over = 0, held = (int) Math.ceil((size - normal) * 4);
+        while (held - over > 1) {
+            int step = (over + held) / 2;
+            if (fits.test(size - step / 4f)) held = step;
+            else over = step;
+        }
+        return Math.max(normal, size - held / 4f);
     }
 
     /**

@@ -227,7 +227,7 @@ A few things to keep in mind:
 - Icons have no colour of their own. Most are line icons and a few are filled, all drawn in the colour of the text they
   go with.
 - The icons of other apps, album covers and the turn arrow a map app sends are theirs; the turn arrow is tinted with
-  `accent`.
+  `accent`, unless it is a full picture, such as an arrow on a solid background, which keeps its own colours.
 
 ## Your own CSS and scripts
 

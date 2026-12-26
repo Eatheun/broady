@@ -957,12 +957,15 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (level >= TRIM_MEMORY_UI_HIDDEN && !started) letGo();
+        else if (level >= TRIM_MEMORY_RUNNING_LOW && started) {
+            Log.i(TAG, "memory is low: let go of " + Tiles.trim() + " map tiles");
+        }
     }
 
     /**
-     * Free what only showing needs while Broady is hidden: the map tiles in memory and the map's waiting tile requests,
-     * and the pixels of the app icons. When Home is shown again, the map asks for its tiles again from the disk cache
-     * or Broady's folder, and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a
+     * Free what only showing needs while Broady is hidden: the map tiles in memory, the map's tile requests and open
+     * downloads, and the pixels of the app icons. When Home is shown again, the map asks for its tiles again from the
+     * disk cache or Broady's folder, and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a
      * hidden window, and the cards and All Apps stop their own timers when they are no longer seen
      * (onVisibilityAggregated). The arcade is taken off whole, with the game in it; {@link #resume} builds it again.
      * Only that goes with an activity another one replaced, as Broady is not hidden then.
