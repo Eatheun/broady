@@ -47,6 +47,26 @@ public class CardCheckTest {
         assertEquals(2, CardCheck.checkJs("if (a) /x/.test(s);\nvar s = \"open;"));
     }
 
+    /** The brackets of {@code for await} are those of a loop; those after any other {@code await} hold a value. */
+    @Test public void aRegularExpressionMayFollowTheBracketsOfAForAwait() {
+        assertEquals(0, CardCheck.checkJs("for await (const x of y) /[(]/.test(x);"));
+        assertEquals(0, CardCheck.checkJs("for /* each */ await\n(const x of y) /[(]/.test(x);"));
+        assertEquals(0, CardCheck.checkJs("var a = await (b) / 2 + (c / 3);"));
+        assertEquals(0, CardCheck.checkJs("var a = o.for\nawait (b) / 2 + (c / 3);"));
+    }
+
+    @Test public void aModuleMayExportARegularExpression() {
+        assertEquals(0, CardCheck.checkJs("export default /[\"(]/;"));
+        assertEquals(0, CardCheck.checkJs("var a = o.default / 2 + (b / 3);"));
+    }
+
+    /** A private name may be a word of the language; it is still a value, so a slash after it divides. */
+    @Test public void aSlashAfterAPrivateNameIsADivision() {
+        assertEquals(0, CardCheck.checkJs("var a = this.#in / 2 + (b / 3);"));
+        assertEquals(0, CardCheck.checkJs("var a = this.#if(b) / 2 + (c / 3);"));
+        assertEquals(0, CardCheck.checkJs("var a = #in in /[(]/;"));
+    }
+
     /** What comes before a slash is the code before it, not a comment, and a regular expression is a value itself. */
     @Test public void aCommentDoesNotHideWhatASlashIs() {
         assertEquals(0, CardCheck.checkJs("x = /* why */ /[(\"]/.test(s);"));
@@ -66,7 +86,7 @@ public class CardCheckTest {
 
     /** A line on which no regular expression ends is read once, not again from every slash. */
     @Test(timeout = 5000) public void aLongLineOfSlashesIsReadOnce() {
-        for (String part : new String[] {",/[", ",/\\]", ",/[\\]", "=/(", "/"}) {
+        for (String part : new String[] {",/[", ",/\\]", ",/[\\]", "=/(", "/", "for await(/[", "await (/[", "#in/["}) {
             StringBuilder s = new StringBuilder("a");
             while (s.length() < 1 << 20) s.append(part);
             CardCheck.checkJs(s.toString());

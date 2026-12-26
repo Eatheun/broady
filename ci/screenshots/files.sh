@@ -244,8 +244,9 @@ printf '<!DOCTYPE html>\n<html><body><p>Loop from the start</p>\n<script>while (
 check_loop loopstart "Loop from the start (test card)" "$TMP/loopstart"
 
 # Three things a page does by mistake, in one card: its own dialogs, levels that are no numbers, and no background.
-# It says what it got as an error in the log.
-log "custom cards: a page's dialogs, wrong levels and missing background"
+# It says what it got as an error in the log. Beside it, a card with a white background, from a file of its own, and no
+# text colour: its text must stay dark at night.
+log "custom cards: a page's dialogs, wrong levels and missing colours"
 mkdir -p "$TMP/slip"
 printf '{"format": 1, "id": "slip", "title": "Slip (test card)", "permissions": ["volume", "brightness"]}\n' > "$TMP/slip/card.json"
 cat > "$TMP/slip/index.html" <<'EOF'
@@ -265,10 +266,15 @@ setTimeout(function () {
 EOF
 adb shell mkdir -p "$CARDS/slip" >/dev/null 2>&1 || true
 retry adb push "$TMP/slip/." "$CARDS/slip/" >/dev/null || fail "could not put the slip card"
-put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:slip", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+put_look cards/paper/card.json '{"format": 1, "id": "paper", "title": "Paper (test card)"}'
+put_look cards/paper/index.html '<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css"></head><body><h1>Paper</h1></body></html>'
+put_look cards/paper/style.css 'body { background: #fff; }'
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:slip", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "custom:paper", "x": 370, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en theme=dark advanced=true
 mark_log
 open_app
+allow_card "Paper (test card)"
+sleep 2
 allow_card "Slip (test card)"
 sleep 25
 screencap "$SHOTS/custom-card-slip.png"
@@ -276,21 +282,25 @@ check_alive
 ! logged "card slip stopped responding" || fail "a card that calls alert() was taken for one that hangs"
 logged "slip got false,,false,false,false,false,false,false,false,false,false,false,true,true,true" ||
     fail "a page's dialog or a level that is no number did not come back as nothing done"
-python3 - "$HERE" "$SHOTS/custom-card-slip.png" "$ROOT/res/raw/theme.css" <<'PY' || fail "a card without a background does not have the theme's"
+python3 - "$HERE" "$SHOTS/custom-card-slip.png" "$ROOT/res/raw/theme.css" <<'PY' || fail "a card without a background or a text colour cannot be read at night"
 import collections, re, sys
 sys.path.insert(0, sys.argv[1])
 from samepng import pixels
 night = open(sys.argv[3]).read().split("\nnight {")[1]
 want = bytes.fromhex(re.search(r"card-top: #(\w{6})", night).group(1))
 _, _, bpp, rows = pixels(sys.argv[2])
-seen = collections.Counter(bytes(rows[y][x * bpp:x * bpp + 3]) for y in range(110, 290) for x in range(75, 355))
-most = seen.most_common(1)[0][0]
-if max(abs(a - b) for a, b in zip(most, want)) > 3:
-    sys.exit("the card is %s, it must be %s" % (most.hex(), want.hex()))
-if not any(min(p) > 200 for p in seen):
-    sys.exit("the text on the card is not light")
+def card(name, left, right, want):
+    seen = collections.Counter(bytes(rows[y][x * bpp:x * bpp + 3]) for y in range(115, 285) for x in range(left, right))
+    most = seen.most_common(1)[0][0]
+    if max(abs(a - b) for a, b in zip(most, want)) > 3:
+        sys.exit("the %s card is %s, it must be %s" % (name, most.hex(), want.hex()))
+    return seen
+if not any(min(p) > 200 for p in card("slip", 75, 355, want)):
+    sys.exit("the text on the slip card is not light")
+if not any(max(p) < 60 for p in card("paper", 415, 675, b"\xff\xff\xff")):
+    sys.exit("the text on the paper card is not dark")
 PY
-adb shell rm -rf "$CARDS/slip" >/dev/null 2>&1 || true
+adb shell rm -rf "$CARDS/slip" "$CARDS/paper" >/dev/null 2>&1 || true
 
 # Three cards at once, with the first-run card still to come: it must be alone on screen, and once it is closed each
 # card must have a note that names it, with nothing asked.

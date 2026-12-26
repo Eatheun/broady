@@ -38,9 +38,11 @@ public final class CardCheck {
 
     /** Words after which a {@code /} starts a regular expression rather than a division. */
     private static final Set<String> BEFORE_REGEX = new HashSet<String>(Arrays.asList("return", "typeof", "case",
-            "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await"));
+            "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await",
+            "default"));
 
-    /** Words whose brackets are followed by a statement, so a {@code /} after them starts a regular expression. */
+    /** Words whose brackets are followed by a statement, so a {@code /} after them starts a regular expression. So are
+     *  those of {@code for await}. */
     private static final Set<String> BEFORE_STATEMENT = new HashSet<String>(Arrays.asList("if", "while", "for", "with"));
 
     /** What an open bracket is: one like any other, that of an {@code if} or a loop, or a template's <code>${</code>. */
@@ -59,8 +61,8 @@ public final class CardCheck {
         // 0 normal, 1 single quote, 2 double quote, 3 template, 4 line comment, 5 block comment
         int line = 1, started = 1, state = 0, n = text.length();
         // Where the last character of the code before this one is, and whether it ended a regular expression, which is a
-        // value, or closed the brackets of a statement.
-        int last = -1;
+        // value, or closed the brackets of a statement. The code before the last word ends at beforeWord.
+        int last = -1, beforeWord = -1;
         boolean value = false, statement = false;
         for (int i = 0; i < n; i++) {
             char c = text.charAt(i);
@@ -107,8 +109,14 @@ public final class CardCheck {
                         }
                     }
                     value = statement = false;
-                    if (c == '(') open.push(line * KINDS + (BEFORE_STATEMENT.contains(wordAt(text, last)) ? STATEMENT : PLAIN));
-                    else if (c == '[' || c == '{') open.push(line * KINDS + PLAIN);
+                    if (last >= 0 && Character.isJavaIdentifierPart(c)
+                            && (last < i - 1 || !Character.isJavaIdentifierPart(text.charAt(last)))) beforeWord = last;
+                    if (c == '(') {
+                        String word = wordAt(text, last);
+                        boolean head = BEFORE_STATEMENT.contains(word)
+                                || word.equals("await") && wordAt(text, beforeWord).equals("for");
+                        open.push(line * KINDS + (head ? STATEMENT : PLAIN));
+                    } else if (c == '[' || c == '{') open.push(line * KINDS + PLAIN);
                     else if (c == ')' || c == ']' || c == '}') {
                         if (open.isEmpty()) return line;
                         int was = open.pop();
@@ -152,12 +160,13 @@ public final class CardCheck {
         return "(,=:[!&|?{};+-*%<>~^/".indexOf(p) >= 0 || BEFORE_REGEX.contains(wordAt(text, last));
     }
 
-    /** The word that ends at {@code last}, or "" when none does or it is the name of a property, as in {@code a.in}. */
+    /** The word that ends at {@code last}, or "" when none does or it is the name of a property, as in {@code a.in}
+     *  or {@code this.#in}. */
     private static String wordAt(String text, int last) {
         int j = last;
         // No word looked for is longer than 10 letters, so a long name is not read to its start.
         while (j >= 0 && last - j <= 10 && Character.isJavaIdentifierPart(text.charAt(j))) j--;
-        return j >= 0 && text.charAt(j) == '.' ? "" : text.substring(j + 1, last + 1);
+        return j >= 0 && (text.charAt(j) == '.' || text.charAt(j) == '#') ? "" : text.substring(j + 1, last + 1);
     }
 
     /** CSS: strings, comments and {@code {} } balance. */

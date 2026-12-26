@@ -174,7 +174,10 @@ line. The snapshot is on disk, so it is still there after a restart and costs no
 fingerprint before each use: one that a power cut damaged is made again from your folder, and never shown. Remove a
 card's folder and Broady deletes its snapshot the next time it reads Home's files.
 
-This is a balance check, not a parser, and lets through what it is not sure of: it does not catch a script that runs and throws, or one that loops
+This is a balance check, not a parser. In a few places it cannot tell a division from the start of a regular expression,
+and may then refuse a sound script: a `/` after a `}` that ends a value, as in `function () { return 4 } / 2`, or after a
+variable named `of`, `yield` or `await`, with another `/` later on the line. Put that value in brackets, `(of) / 2`, and
+it is read right. The check does not catch a script that runs and throws, or one that loops
 forever. Those are contained while the card runs. More than three uncaught script errors, or a dead renderer, drop
 the card, and the rest of the dash keeps going; a request that fails or is refused, and a `console.error`, do not
 count. On Android 7 the page renders inside Broady's own process, so there a dead renderer ends Broady too;
@@ -229,9 +232,11 @@ cannot be unloaded. The page runs in a process of its own from Android 8 on, whi
 shared with other apps, and ends when the card leaves the screen. A layout without a custom card pays none of this.
 
 Until the page is drawn, the card has the theme's card colour, and so does a page that sets no background of its own;
-text it gives no colour has the theme's text colour. A card that sets one of the two should set the other as well, or its
-text may not be readable in the other theme. A page's own dialogs, `alert`, `confirm` and `prompt`, are not shown: they
-return at once, as if they were cancelled.
+text that page gives no colour has the theme's text colour. Once `html` or `body` has a background of its own, a colour or
+an image, when the page's files have loaded, text without a colour is black in both themes, as on any web page. A
+background on another element does not count, so give the text on it a colour as well. A card that sets only a text colour
+should set a background too, or that text may not be readable in the other theme. A page's own dialogs, `alert`,
+`confirm` and `prompt`, are not shown: they return at once, as if they were cancelled.
 
 ## Examples
 

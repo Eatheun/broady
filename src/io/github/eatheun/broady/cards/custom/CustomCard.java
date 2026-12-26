@@ -313,12 +313,17 @@ public final class CustomCard extends FrameLayout {
                 return serve(request);
             }
 
-            /** The page is about to be drawn: text it gives no colour takes the theme's, as black is not readable on a
-             *  dark card. The rule goes first, so any colour the card sets wins. */
+            /** The page is about to be drawn: on one whose html and body have no background, text it gives no colour takes
+             *  the theme's, as black is not readable on a dark card. The rule goes first, so any colour the card sets wins.
+             *  A style or script still to load may set a background, so each file that loads has it looked at again. */
             @Override public void onPageCommitVisible(WebView view, String url) {
-                view.evaluateJavascript("(function(){var s=document.createElement('style');s.textContent='html{color:"
-                        + String.format("#%06X", Ui.TEXT & 0xFFFFFF)
-                        + "}';document.documentElement.insertBefore(s,document.documentElement.firstChild)})()", null);
+                view.evaluateJavascript("(function(){var d=document,r=d.documentElement,s=d.createElement('style');"
+                        + "function own(e){if(!e)return false;var c=getComputedStyle(e);"
+                        + "return c.backgroundImage!='none'||!/^rgba\\(.*, 0\\)$/.test(c.backgroundColor)}"
+                        + "function fit(){s.disabled=own(r)||own(d.body)}"
+                        + "s.textContent='html{color:" + String.format("#%06X", Ui.TEXT & 0xFFFFFF) + "}';"
+                        + "r.insertBefore(s,r.firstChild);fit();"
+                        + "d.addEventListener('load',fit,true);addEventListener('load',fit)})()", null);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
