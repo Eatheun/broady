@@ -29,7 +29,11 @@ them and shows their state.
    everything else at least 24, and contrast at least 4.5:1. That is
    the base design, not a setting. Nothing needs typing while the car
    moves, and no control ever jumps. The blocks carry these rules
-   themselves, so any arrangement of them stays safe.
+   themselves, so any arrangement stays safe that gives driving text
+   its room: `turn` at least 118 high, `drive` at least 214 high and
+   `speed` at least 282 wide. A smaller card still loads, down to its
+   [least room](LAYOUTS.md#cards), but shows the instruction or a
+   three-digit speed under 32.
 2. **Instant and light.** Start time, memory and frames are measured
    in CI against budgets. Nothing is built until it is shown, nothing
    is kept when it is hidden, and nothing runs that the driver can't
