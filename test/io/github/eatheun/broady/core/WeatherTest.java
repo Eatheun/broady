@@ -111,6 +111,30 @@ public class WeatherTest {
         assertFalse(Weather.held(clock + HOUR));
     }
 
+    @Test public void aServerThatKeepsAskingForAShortTimeIsAskedLessAndLessOftenToo() {
+        for (long after : new long[] {1000, 30_000, MINUTE}) {
+            long clock = UP;
+            Weather.answered(null, clock);
+            for (long wait : new long[] {1, 2, 4, 8, 16, 30, 30}) {
+                refuse(after, clock);
+                assertTrue(after + " ms: asked again before " + wait + " minutes",
+                        Weather.held(clock + wait * MINUTE - 1));
+                clock += wait * MINUTE;
+                assertFalse(after + " ms: still left alone after " + wait + " minutes", Weather.held(clock));
+            }
+        }
+    }
+
+    @Test public void aLongTimeTheServerAsksForCountsAsOneMoreRefusal() {
+        long clock = UP;
+        Weather.answered(null, clock);
+        refuse(HOUR, clock);
+        clock += HOUR;
+        refuse(0, clock);
+        assertTrue(Weather.held(clock + 2 * MINUTE - 1));
+        assertFalse(Weather.held(clock + 2 * MINUTE));
+    }
+
     @Test public void noInternetHoldsNothingBackOnceItReturns() {
         long clock = UP;
         Weather.answered(null, clock);

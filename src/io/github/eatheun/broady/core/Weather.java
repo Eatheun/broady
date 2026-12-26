@@ -163,7 +163,7 @@ public final class Weather {
     static void answered(Exception failed, long clock) {
         if (failed == null) pause = new Pause();
         else if (failed instanceof Fetch.Failed && ((Fetch.Failed) failed).code != 0) {
-            pause.refused(((Fetch.Failed) failed).waitMs, clock);
+            pause.backOff(((Fetch.Failed) failed).waitMs, clock);
         }
     }
 

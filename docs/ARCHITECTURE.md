@@ -419,8 +419,10 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   each new fix and every minute, the shell also when the network changes, so a parked car with no new
   fix still gets new weather, for its last position in this run. After a failed request the next one
   waits at least 5 minutes, or 1 minute while there is no weather to show or after a move of more than
-  10 km (`Weather.due`). A server that answers with an error is left alone for longer each time, by the rule the
-  map has for one that refuses (`Pause`); having no internet does not count. A result 3 hours old is no longer shown (`Weather.now`). The city name comes
+  10 km (`Weather.due`). A server that answers with an error is left alone for 1 minute, then twice as long
+  each time up to 30, or for its `Retry-After` when that is longer. Unlike for the map, this wait also grows
+  when the server names a time (`Pause.backOff`); having no internet does not count. A result 3 hours old is
+  no longer shown (`Weather.now`). The city name comes
   from Android's own Geocoder and changes only together with the weather. A request gets 20 s in all:
   the name gets what the weather left of it, and when none came by then the weather shows without a
   name, never with the old one. No other lookup starts while one still hangs. A failed request saves
