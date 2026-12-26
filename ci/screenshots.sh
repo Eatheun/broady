@@ -23,10 +23,17 @@
 # on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
+# Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
+# leave what its first tap opened, and nothing else, one on a layout must pick that one, and one on Allow must answer the
+# card's prompt on top and not the one under it. The Home key must close the Manage list, an app's menu, the
+# language list, the shortcut picker and the volume dialog. A night switch must close an open list and keep the page
+# and the tab of All Apps. Settings must come back from a page scrolled as it was, a tap on the choice already made must
+# keep every view, and Home must follow another density in a window of the same size at once.
 #
-# files: the look files and the custom cards. A layout.json put in Broady's own folder must change Home; a layout in the
-# layouts folder there must be offered in Settings, go on Home as it is tapped and be saved as the pick,
-# and give way to Column once its file is gone; a
+# files: the look files and the custom cards. A layout.json put in Broady's own folder must change Home, and stay there
+# through a theme switch while shared storage is gone, and come back with that storage when custom files are switched off
+# and on without it; a layout in the layouts folder there must be offered in Settings, go on Home as it is tapped and be
+# saved as the pick, and give way to Column once its file is gone; a
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the
 # built-in fallback layout, Column, and Home must still open; and a damaged setting that
 # makes the shortcuts card throw as it is attached must leave that card out, and Home must
@@ -35,13 +42,14 @@
 # Then the custom cards: a broken card.json, a card over the limit and a card whose script throws
 # must leave Home up, Broady must keep no copy of a card over the limit or removed, Home must come
 # back with its card and read no card file on the main thread
-# when the unit's language changes while Broady is hidden, a card's file is saved or Home was
-# dropped behind Settings, a card whose script loops forever, once its page has loaded or from
+# when the unit's language changes while Broady is hidden, a card's file is saved, also after a second activity
+# took over, with which an updated app must be read too, or Home was dropped behind Settings, a language change must
+# close an open list, a card whose script loops forever, once its page has loaded or from
 # the start, must be taken off with Home still usable, "Not now" must leave a note that
-# asks again on a tap, "Not now" on the system command warning must still approve the rest
-# of a card, a card's web view must live only while the card is on screen, three kills while a
-# card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and recovery
-# mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
+# asks again on a tap, and so must the Home key on either prompt, which allows nothing, "Not now" on the system
+# command warning must still approve the rest of a card, a card's web view must live only while the card is on screen,
+# three kills while a card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and
+# recovery mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
 # that ends it in Settings while Advanced is off. With Advanced off, an
 # approved card must not load, and an update from a Broady without that switch must start with it on
 # for a unit that has a card, with the card still approved.
@@ -432,6 +440,29 @@ clear_look() {
     retry adb shell rm -rf "$LOOK/theme.css" "$LOOK/layout.json" "$LOOK/layouts" "$LOOK/tiles.json" "$LOOK/tiles" >/dev/null ||
         fail "could not clear Broady's folder"
 }
+
+# What the Home key sends to the home screen that is in front already.
+home_key() {
+    retry adb shell am start -n "$ACT" -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null ||
+        fail "could not press Home"
+    sleep 3
+}
+
+# The unit's night mode, which the Auto theme follows. With no fix Auto is dark in the evening too, by the unit's clock,
+# so between midday and any_time the unit is in a time zone where it is past noon now.
+night() { # night <yes|no>
+    retry adb shell cmd uimode night "$1" >/dev/null || fail "could not switch the unit's night mode"
+    sleep 5
+}
+midday() {
+    local hour
+    hour=$(retry adb shell date -u +%H | tr -d '\r')
+    ZONE=$(retry adb shell getprop persist.sys.timezone | tr -d '\r')
+    retry adb shell service call alarm 3 s16 "Etc/GMT$(printf '%+d' $((10#$hour - 12)))" >/dev/null || fail "could not set the time zone"
+    hour=$(retry adb shell date +%H | tr -d '\r')
+    case $hour in 12|13) ;; *) fail "it is $hour o'clock in the time zone set, not midday" ;; esac
+}
+any_time() { retry adb shell service call alarm 3 s16 "${ZONE:-GMT}" >/dev/null || fail "could not set the time zone back"; }
 
 on_screen() { # on_screen <string key>
     python3 "$HERE/expecttext.py" "$(label "$1")" 2>/dev/null

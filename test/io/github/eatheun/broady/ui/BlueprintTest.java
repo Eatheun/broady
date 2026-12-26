@@ -389,6 +389,18 @@ public class BlueprintTest {
         }
     }
 
+    /**
+     * docs/LAYOUTS.md: a tap on the file Home uses loads it again after a change, and Column stands in for a file that
+     * is gone only until the driver picks another. A tap on a curated layout already picked and used builds nothing.
+     */
+    @Test public void onlyATapOnTheCuratedLayoutInUseChangesNothing() {
+        assertTrue("Solid, picked and used", LayoutFile.settled("solid", "solid", "solid"));
+        assertFalse("another layout", LayoutFile.settled("dock", "solid", "solid"));
+        assertFalse("the file Home uses", LayoutFile.settled("layouts/errands.json", "layouts/errands.json", "layouts/errands.json"));
+        assertFalse("Column, in place of a file that is gone", LayoutFile.settled("column", "layouts/errands.json", "column"));
+        assertFalse("the pick, once it fits the screen again", LayoutFile.settled("solid", "solid", "column"));
+    }
+
     /** A picked layout goes by its own name, or its file's when it gives none; a layout.json always by its file's. */
     @Test public void aLayoutWithNoNameGoesByItsFileName() {
         LayoutFile named = at(file(TOP, "", ""), 1280, 720);

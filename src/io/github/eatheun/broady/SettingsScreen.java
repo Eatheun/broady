@@ -25,6 +25,7 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Ui;
@@ -234,14 +235,14 @@ final class SettingsScreen extends ScrollView {
         tags[0] = Env.LANG_FOLLOW;
         System.arraycopy(Languages.TAGS, 0, tags, 1, Languages.TAGS.length);
         for (int i = 0; i < tags.length; i++) names[i] = languageName(tags[i]);
-        new AlertDialog.Builder(act, Ui.DIALOG)
+        Dialogs.show(act, new AlertDialog.Builder(act, Ui.DIALOG)
                 .setTitle(act.getString(R.string.settings_lang_title))
                 .setSingleChoiceItems(names, indexOf(tags, Env.langPref(act)), (d, which) -> {
                     d.dismiss();
                     act.changeLanguage(tags[which]);
                 })
                 .setNegativeButton(act.getString(R.string.action_cancel), null)
-                .show();
+                .create());
     }
 
     private String languageName(String tag) {

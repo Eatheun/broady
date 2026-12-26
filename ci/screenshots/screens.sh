@@ -66,3 +66,5 @@ log "dark high contrast"
 apply_prefs lang=en theme=dark highContrast=true
 open_app
 shot home-dark-contrast shortcuts_title
+
+. "$HERE/screenshots/touch.sh"

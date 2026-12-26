@@ -49,8 +49,8 @@ def mem():
     sh("kill -10 $(pidof %s)" % PKG); time.sleep(2.5); t = sh("dumpsys meminfo " + PKG)
     g = lambda k: int(re.search(k + r":?\s+(\d+)", t).group(1)); return "PSS %d KB graphics %d views %d" % (g("TOTAL"), g("Graphics"), g("Views"))
 def do_frames(n):
-    for r in range(n):
-        for v in ("before", "after", "whole"):
+    for r in range(4):
+        for v in (("before", "after") if r % 2 else ("after", "before")):
             put(v); start(); go("All Apps"); time.sleep(1.5)
             for k in range(5):
                 for what in (("new",) if k < 4 else ("new", "back", "again")):

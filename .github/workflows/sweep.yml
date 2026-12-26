@@ -48,7 +48,7 @@ jobs:
           python3 ci/sweep/make.py sweep-apps
           bash ci/simapp/build.sh
           mkdir -p pack/ci/simapp/build pack/sweep-apps
-          cp -r apks pack/; cp sweep-apps/*.apk pack/sweep-apps/; cp ci/simapp/build/sim.apk pack/ci/simapp/build/
+          cp -r apks pack/; cp sweep-apps/*.apk pack/sweep-apps/; cp ci/simapp/build/*.apk pack/ci/simapp/build/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: pack

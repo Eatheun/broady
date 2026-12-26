@@ -20,6 +20,7 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.LevelSteps;
 import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.core.Prefs;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -221,7 +222,7 @@ public final class NwdUnit extends GenericUnit {
             super.restoreHome(a, done);
             return;
         }
-        new AlertDialog.Builder(a, Ui.DIALOG)
+        Dialogs.show(a, new AlertDialog.Builder(a, Ui.DIALOG)
                 .setMessage(a.getString(R.string.homeswitch_restore_message))
                 .setNegativeButton(a.getString(R.string.action_cancel), null)
                 .setPositiveButton(a.getString(R.string.action_go_back), (d, w) -> {
@@ -236,7 +237,7 @@ public final class NwdUnit extends GenericUnit {
                         if (r != LocalAdb.DONE) HomeSwitch.fail(a, HomeSwitch.failure(a, r));
                     })));
                 })
-                .show();
+                .create());
     }
 
     private static SharedPreferences prefs(Context c) {
