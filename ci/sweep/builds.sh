@@ -31,6 +31,6 @@ s=s.replace("    private void snap(int target) {","""    private android.animati
     private void snap(int target) {""")
 open(g,"w").write(s)
 P
-for v in before after whole; do one $v "$RUNNER_TEMP/$v" & done; wait
+for v in before after; do one $v "$RUNNER_TEMP/$v" & done; wait
 ls -l apks
-[ "$(ls apks | wc -l)" = 3 ]
+[ "$(ls apks | wc -l)" = 2 ]
