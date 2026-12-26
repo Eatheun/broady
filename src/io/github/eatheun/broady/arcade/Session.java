@@ -62,7 +62,7 @@ final class Session {
         return record;
     }
 
-    /** Whether {@code n} is a new record. It is only written when the game is let go or started again. */
+    /** Whether {@code n} is a new record. It is written with the game, or when that starts again. */
     boolean record(int n) {
         if (n <= record) return false;
         record = n;
@@ -77,25 +77,35 @@ final class Session {
     void newGame() {
         writeRecord();
         game.newGame();
+        if (!untouched) store.keep(id, null, value);
+    }
+
+    /**
+     * Write down the open game and its record as they are now, so that a head unit that goes off with the engine loses
+     * neither. A game that throws while it saves has nothing to carry on.
+     */
+    void keep() {
+        String text = null;
+        try {
+            text = game.save();
+        } catch (RuntimeException broken) {
+            // Its record still counts.
+        }
+        writeRecord();
+        if (text != null) untouched = false;
+        if (!untouched) store.keep(id, text, value);
     }
 
     /** Let go of the open game, if there is one: it saves, exits and is forgotten, also when it throws while it does. */
     void close() {
+        if (game == null) return;
+        keep();
         ArcadeGame g = game;
         game = null;
-        if (g == null) return;
-        String text = null;
-        try {
-            text = g.save();
-        } catch (RuntimeException broken) {
-            // There is nothing to carry on; it still has to exit.
-        }
         try {
             g.onExit();
         } catch (RuntimeException broken) {
             // It is dropped all the same.
         }
-        writeRecord();
-        if (text != null || !untouched) store.keep(id, text, value);
     }
 }

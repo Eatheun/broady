@@ -8,8 +8,14 @@ public interface Table {
     /** The record of the game, with what was reached since it was opened. */
     int record();
 
-    /** Show {@code n} as the record if it is higher. It is kept when the game is let go or started again. */
+    /** Show {@code n} as the record if it is higher. It is written with the game. */
     void record(int n);
+
+    /**
+     * Write down the game and its record now, off the main thread: a head unit goes off with the engine, and then
+     * nobody leaves the game. For when a move has come to rest, not for each frame. It calls {@link ArcadeGame#save}.
+     */
+    void keep();
 
     /** Show that {@code n} of {@code all} balls, or lives, are left. */
     void left(int n, int all);

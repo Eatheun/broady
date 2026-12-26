@@ -143,6 +143,7 @@ public class SessionTest {
         session.open("a", new Fake("a", null, null), 700, 650);
         session.value(0);
         session.newGame();
+        assertTrue("started again without a move", waits(800, 600));
         session.close();
         assertTrue("looked at and left", waits(800, 600));
         assertEquals(1240, (int) shelf.value.get("a"));
@@ -171,6 +172,62 @@ public class SessionTest {
         session.newGame();
         session.close();
         assertNull(shelf.kept("a"));
+    }
+
+    @Test public void aMoveAndARecordAreKeptWhileTheGameGoesOn() {
+        Fake a = new Fake("a", null, "800x600 one move");
+        shelf.record.put("a", 100);
+        session.open("a", a, 800, 600);
+        session.value(120);
+        session.record(120);
+        session.keep();
+        // The power goes here: nothing more is asked of the session.
+        assertEquals("800x600 one move", shelf.kept("a"));
+        assertEquals(120, (int) shelf.value.get("a"));
+        assertEquals(120, shelf.record("a"));
+        assertSame("it is still open", a, session.game());
+        assertEquals("a saves, ", did.toString());
+
+        a.text = null;
+        session.keep();
+        assertNull("a game that is over does not wait", shelf.kept("a"));
+        assertEquals("the same record is written once", 1, shelf.written);
+    }
+
+    @Test public void aGameThatWasKeptNoLongerWaitsOnceItIsStartedAgain() {
+        session.open("a", new Fake("a", null, "800x600 half way"), 800, 600);
+        session.value(500);
+        session.keep();
+        assertTrue(waits(800, 600));
+        session.newGame();
+        // The power goes here: the game is not left.
+        assertNull(shelf.kept("a"));
+        assertEquals(0, (int) shelf.value.get("a"));
+    }
+
+    @Test public void aGameThatWasKeptBeforeItScoredNoLongerWaitsOnceItIsStartedAgain() {
+        session.open("a", new Fake("a", null, "800x600 a ball lost"), 800, 600);
+        session.value(0);
+        session.keep();
+        assertTrue(waits(800, 600));
+        session.newGame();
+        assertNull(shelf.kept("a"));
+    }
+
+    @Test public void keepingANewGameWithoutAMoveLeavesTheOneForAnotherField() {
+        shelf.keep("a", "800x600 half way", 1240);
+        session.open("a", new Fake("a", null, null), 700, 650);
+        session.keep();
+        assertTrue(waits(800, 600));
+    }
+
+    @Test public void aGameThatBreaksWhileItIsKeptGoesOn() {
+        Fake a = new Fake("a", "saves", "a's game");
+        session.open("a", a, 800, 600);
+        session.record(50);
+        session.keep();
+        assertEquals("its record counts", 50, shelf.record("a"));
+        assertSame(a, session.game());
     }
 
     @Test public void aRecordShowsAtOnceAndIsWrittenWhenTheGameIsLetGo() {

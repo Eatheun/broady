@@ -17,9 +17,14 @@ import io.github.eatheun.broady.ui.Ui;
  * again: the wall and the strip are drawn when a brick goes. Frames run only while the ball flies.
  */
 final class BreakoutView extends GameView {
+    /** The longest a brick that went waits to be written down while the ball flies, in seconds. */
+    private static final float KEEP = 2;
+
     private final Table table;
     private final BreakoutRules rules;
     private final View ball, paddle;
+    /** For how long there has been something to write down, in seconds, or -1 when there is nothing. */
+    private float unkept = -1;
 
     BreakoutView(Context c, float w, float h, String kept, Table table) {
         super(c, w, h);
@@ -39,6 +44,7 @@ final class BreakoutView extends GameView {
 
     /** Begin with the game that was kept, or a new one; the ball waits for a touch. */
     void start(String kept) {
+        unkept = -1;
         rules.start();
         rules.read(kept);
         rules.move(w / 2);
@@ -69,8 +75,19 @@ final class BreakoutView extends GameView {
     }
 
     @Override protected void frame(float dt) {
-        if (rules.step(dt) == BreakoutRules.NOTHING) place();
-        else show();
+        if (rules.step(dt) == BreakoutRules.NOTHING) {
+            place();
+        } else {
+            show();
+            if (unkept < 0) unkept = 0;
+        }
+        if (unkept < 0) return;
+        unkept += dt;
+        // Bricks can go several times a second, so they are written down together.
+        if (rules.held || unkept >= KEEP) {
+            unkept = -1;
+            table.keep();
+        }
     }
 
     @Override protected void touch(float x, float y, boolean down) {

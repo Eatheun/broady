@@ -21,15 +21,18 @@ public interface ArcadeGame {
     boolean reads(float w, float h, String kept);
 
     /**
-     * Build the field, {@code w} by {@code h} units, for the game that was {@code kept} when it was last left, or a new
-     * one when that is null or does not read. It tells {@code table} what to show beside the field.
+     * Build the field, {@code w} by {@code h} units, for the game that was {@code kept}, or a new one when that is null
+     * or does not read. It tells {@code table} what to show beside the field.
      */
     View view(Context c, float w, float h, String kept, Table table);
 
     /** The field goes: stop every timer and animation, and let go of what was registered. */
     void onExit();
 
-    /** The game as a short text to carry on from later, or null when there is nothing to carry on. Called before exit. */
+    /**
+     * The game as a short text to carry on from later, or null when there is nothing to carry on. Called by
+     * {@link Table#keep}, after which the game goes on, and before exit.
+     */
     String save();
 
     /** Start again: the New game button, or {@link Table#newGame}. */

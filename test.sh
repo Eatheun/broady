@@ -56,14 +56,14 @@ fi
 
 SRC=src/io/github/eatheun/broady
 # Pure rule classes (no Android) plus Nav, whose icon and opener are Android types the tests leave null, Weather, of
-# which the tests call only methods that use no Android, Loc, which Weather names, and Prefs, which both open their
-# preference files through.
+# which the tests call only methods that use no Android, as of LocalAdb, Loc, which Weather names, and Prefs, which
+# both open their preference files through.
 rm -rf "$OUT"; mkdir -p "$OUT"
 javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
     -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/Nav.java" "$SRC/core/MediaProgress.java" "$SRC/core/GpsSpeed.java" "$SRC/core/AppOrder.java" "$SRC/core/TilesCache.java" "$SRC/core/Sun.java" \
     debug/io/github/eatheun/broady/ui/CarSizes.java \
     "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/TileImage.java" \
-    "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
+    "$SRC/units/LocalAdb.java" "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
     "$SRC/ui/Json.java" "$SRC/ui/TextFile.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" \
     "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \
     "$SRC/cards/custom/CardCheck.java" "$SRC/cards/custom/CardFingerprint.java" \

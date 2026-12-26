@@ -19,7 +19,9 @@ drive.
   preference file, `arcade`, is loaded with the others at start.
 - **Open, one game.** `ArcadeHost` holds the list or one game. Leaving a game, for the list, for another
   screen or because Broady is hidden, saves it, tells it to exit and drops it with its view. While Broady is
-  hidden the arcade is not built. The log says `arcade: opened <id>` and `arcade: let go of <id>`.
+  hidden the arcade is not built. A game is also written down while it is played, off the main thread: when a move
+  has come to rest, and in Brick Break at most 2 seconds after a brick goes. The log says `arcade: opened <id>`
+  and `arcade: let go of <id>`.
 - **At rest, no frames.** Frames run only while something in a game moves, and they wait while a dialog or
   another app has the front.
 
@@ -68,17 +70,21 @@ public interface ArcadeGame {
 The arcade makes a game with no arguments and asks it either for its picture or for its field. `view` gets the
 size of the field in units, which follows the screen and the shell: about 870 by 590 at 1280x720 under a shell
 along the top, and at 1024x600 about 740 by 470 under one, or 640 by 570 beside a shell on the start edge.
-`kept` is what `save` returned when the game was last left, maybe on a screen of another size, or null. A game
-that cannot read it starts a new one. `reads` says beforehand whether it can: the list offers to carry a game on
+`kept` is what `save` last returned, maybe on a screen of another size, or null. A game that cannot read it
+starts a new one. `reads` says beforehand whether it can: the list offers to carry a game on
 only then, and one that does not fit this field stays kept until the first move in the new one.
 
-`onExit` is called once for each field, after `save`, and must leave no timer, frame, thread or listener
-running. A game that throws in either is dropped all the same.
+`save` is called when the game is left and each time the game calls `keep`, after which it goes on, so it must
+leave a field at rest as it is. `onExit` is called once for each field, after the last `save`, and must leave no
+timer, frame, thread or listener running. A game that throws in either as it is left is dropped all the same.
 
 `Table` is how a game fills the panel: `value` for the number it shows, which is 0 until the first move,
 `record` for the best one, `left` for balls or lives, and `action` to switch its own button on or off. The game
-draws none of that itself. A new record shows at once, and is written when the game is let go or started again.
-A game that has ended starts again with `newGame`.
+draws none of that itself. `keep` writes down the game and its record: call it when a move has come to rest,
+because a head unit goes off with the engine and then nobody leaves the game. A new record shows at once, and is
+written by `keep`, or when the game is let go or started again. Starting again also clears what was kept of the
+game, so one the player gave up does not come back after a power cut. A game that has ended starts again with
+`newGame`.
 
 ## Add a game
 

@@ -77,8 +77,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   `ci/perf.sh` describes.
 - Check the arcade on an emulator of its own with `ci/arcade.sh`, with the same build as the screenshots: take the
   list and each game in the middle of play in every language and look and at 1024x600, and fail when the arcade shows
-  before it is switched on, when leaving a game keeps a view of it, when something draws while nothing moves, or when
-  StrictMode reports disk work.
+  before it is switched on, when leaving a game keeps a view of it, when a kill in the middle of a game loses a move
+  or a record, when something draws while nothing moves, or when StrictMode reports disk work.
 - Check All Apps on an emulator of its own with `ci/drawer.sh`: print how long it takes to open, and
   fail when a page is built before it is shown, when its views are over their budget in
   `ci/perf-budgets`, when an app just opened does not lead the grid or the search results, or when
