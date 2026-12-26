@@ -13,9 +13,23 @@ public final class NotifText {
 
     private NotifText() { }
 
-    /** True when the text is a distance, for example "300 m", "1.5 km", "12 mi". */
+    /**
+     * True when the text starts with a distance, for example "300 m", "1,5 км", "300米". The units are the short and
+     * narrow ones of Unicode CLDR 28 (Android 7) and 48, without the foot mark, which is also a minute. The Thai point is
+     * needed: "5 ม.ค." is a day in January. No letter may follow a unit, so "5 мин" is no distance, but a Chinese or
+     * Japanese one may: they write no spaces. The classes are spelled out because \d, \s and \b know every script on
+     * Android and only ASCII on the desktop, where the tests run.
+     */
     public static boolean isDistance(String s) {
-        return s.matches("^\\s*[\\d.,]+\\s?(m|km|mi|ft|yd)\\b.*");
+        return s.matches("[\\s\\p{Z}\\p{Cf}\\p{Nd}.,\u066b\u066c]*\\p{Nd}[\\s\\p{Z}\\p{Cf}]{0,2}("
+                + "k?m|mi|ft|yd|pi|pés?|milhas?|dặm"
+                + "|к?м|ми(л[ьия])?|фу?т(а|ов)?|ярд(а|ов)?"
+                + "|米|公里|英[里尺]|码(?!头)|マイル|ヤード"
+                + "|ك?م|(متر|ميل|قدم)[اً]*|أ(متار|ميال|قدام)|يارد(ة|ات)"
+                + "|(कि[.॰]?)?मी|मील|फ़ीट|यार्ड|गज"
+                + "|ก?ม\\.|ไมล์|ฟุต|หลา"
+                + "|(கி\\.)?மீ|மை|அடி|கெஜ"
+                + ")(?!(?![\u2e80-\u9fff])[\\p{L}\\p{M}\\p{Nd}]).*");
     }
 
     /**
@@ -46,7 +60,7 @@ public final class NotifText {
 
     /** True when the text has a time of day in it, for example "ETA 09:12", "10:42 AM", "Tiba 09.12". */
     private static boolean isClock(String s) {
-        return s.matches(".*\\d{1,2}[:.]\\d{2}.*") && !isDistance(s);
+        return s.matches(".*\\p{Nd}[:.]\\p{Nd}{2}.*") && !isDistance(s);
     }
 
     /**
