@@ -638,7 +638,8 @@ PY
 done
 retry adb shell wm size 1280x720
 sleep 4
-start_app true
+new_process
+sleep 1
 first_page
 
 log "messages and menus"
@@ -669,13 +670,13 @@ part = next(p for p in re.split(r"\n  Window #", sys.stdin.read()) if re.match(r
 print(re.search(r"mFrame=\[-?\d+,-?\d+\]\[-?\d+,(-?\d+)\]", part).group(1))' <<<"$windows"
 }
 top=$(player_top) || fail "the mini player is not on screen"
-long_press Calendar
+long_press Camera
 at=$(python3 "$HERE/tapbytext.py" "$(label menu_hide)" --exact --where) || fail "no Hide in the menu"
 # shellcheck disable=SC2086
 once "tap Hide" adb shell input tap $at
 sleep 0.7
 shot drawer-hidden-message
-low=$(toast_low) || fail "no message that Calendar is hidden"
+low=$(toast_low) || fail "no message that Camera is hidden"
 if [ "$low" -le "$top" ]; then echo "ok: the message ends at $low, above the mini player at $top"; else
     wrong "the message that an app is hidden ends at $low, over the mini player at $top"
 fi
