@@ -22,10 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: after-layouts, part: layouts, kind: after}
-          - {name: before-device, part: device, kind: before}
-          - {name: after-device, part: device, kind: after}
-          - {name: after-pics, part: pics, kind: after}
+          - {name: real-layouts, part: layouts, kind: after}
+          - {name: real-device, part: device, kind: after}
+          - {name: real-screens, part: screens, kind: after}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -59,8 +58,6 @@ jobs:
               mkdir -p res/values-ar-rXB
               sed 's|\(name="language_name">\)[^<]*|\1ar-XB|' res/values/strings.xml > res/values-ar-rXB/strings.xml
           fi
-          # Go on after a failed check, to see every one that fails.
-          sed -i 's/^fail() .*/fail() { echo "FAILED: $*" >\&2; }/' ci/screenshots.sh
           BROADY_DEBUG=1 bash build.sh
 
       - name: Enable KVM

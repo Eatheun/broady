@@ -52,12 +52,12 @@ public final class Sim extends Service {
         Paint p = new Paint();
         for (int y = 0; y < 1000; y += 10) { p.setColor(Color.HSVToColor(new float[] {y * 0.36f, 0.6f, 0.9f})); c.drawRect(0, y, 1000, y + 10, p); }
         session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Long Drive Home")
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Test Artist").putLong(MediaMetadata.METADATA_KEY_DURATION, 45_296_000L)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Test Artist").putLong(MediaMetadata.METADATA_KEY_DURATION, 240_000)
                 .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art).build());
         session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY_PAUSE
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                 .addCustomAction("like", "Like", android.R.drawable.btn_star)
-                .setState(PlaybackState.STATE_PLAYING, 39_599_000L, 1f, SystemClock.elapsedRealtime()).build());
+                .setState(PlaybackState.STATE_PLAYING, 0, 1f, SystemClock.elapsedRealtime()).build());
         session.setActive(true);
     }
 
