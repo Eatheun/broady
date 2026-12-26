@@ -91,6 +91,8 @@ public final class LayoutFile {
      * along a top or bottom shell; and the gap at the ends.
      */
     public static final float SLOT = 76, CLOCK_WIDE = 180, CLOCK_TALL = 64, WEATHER_WIDE = 200, SHELL_PAD = 16;
+    /** Room for "100%" at 24 units, the least a level's text gets. */
+    private static final float LEVEL_W = 64;
 
     /** The smallest screen Broady supports, in units. The built-in fallback must load on it and on every larger one. */
     public static final float SMALLEST_W = 1024, SMALLEST_H = 600;
@@ -210,24 +212,33 @@ public final class LayoutFile {
     }
 
     /**
-     * Where each of {@code items} starts along a shell {@code room} units long, and last, after them, the gap between
-     * the ones at its end. What stands last and only shows how things are, from the clock to the levels, goes to the end
-     * of the shell, with a gap before each of {@link #GAP}, or an equal share of the room when that is less; the rest
-     * is packed from the start.
+     * Where each of {@code items} starts along a shell {@code room} units long. What stands last and only shows how
+     * things are, from the clock to the levels, goes to the end of the shell, with a gap before each of {@link #GAP}, or
+     * an equal share of the room when that is less; the rest is packed from the start.
      */
     public static float[] places(List<String> items, boolean wide, float room) {
         int n = items.size(), first = n;
         while (first > 0 && shows(items.get(first - 1))) first--;
         float spare = Math.max(0, room - need(items, wide)), gap = Math.min(GAP, spare / Math.max(1, n - first));
-        float[] at = new float[n + 1];
+        float[] at = new float[n];
         float next = SHELL_PAD;
         for (int i = 0; i < n; i++) {
             if (i == first) next += spare - gap * (n - first - 1);
             at[i] = next;
             next += length(items.get(i), wide) + (i >= first ? gap : 0);
         }
-        at[n] = gap;
         return at;
+    }
+
+    /**
+     * The width the text of the level at {@code i} gets along a top or bottom shell with its items at {@code places}: its
+     * slot less {@link #GAP}, plus the smaller of the gaps beside it, and at least room for "100%" at 24 units. So two
+     * levels side by side stay 12 units or more apart.
+     */
+    public static float levelW(List<String> items, float[] places, int i) {
+        float before = i == 0 ? places[i] : places[i] - places[i - 1] - length(items.get(i - 1), true);
+        float after = i == places.length - 1 ? GAP : places[i + 1] - places[i] - SLOT;
+        return Math.max(LEVEL_W, SLOT - GAP + Math.min(GAP, Math.min(before, after)));
     }
 
     /** The length of a shell with these items, in units. */

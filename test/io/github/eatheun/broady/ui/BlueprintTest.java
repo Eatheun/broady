@@ -356,6 +356,29 @@ public class BlueprintTest {
         }
     }
 
+    /**
+     * Two levels side by side at "100%" are 12 units or more apart, as ci/check_look.py asks of the bar, wherever a layout
+     * puts them: before its last button, at its end, or with only the clock at its end. Each text is centred in its slot,
+     * and has the 64 units "100%" takes at the normal text size.
+     */
+    @Test public void levelsSideBySideNeverRunIntoEachOther() {
+        for (String items : new String[] {"home,apps,settings,volume,brightness,favourites:3",
+                "home,apps,volume,brightness,settings,clock", "volume,brightness,home,apps,settings",
+                "home,apps,settings,volume,brightness", "home,apps,settings,favourites:5,clock,volume,brightness"}) {
+            String shell = "{\"edge\": \"top\", \"items\": [\"" + items.replace(",", "\", \"") + "\"]}";
+            for (int w = 1024; w <= 1600; w++) {
+                LayoutFile f = at(file(shell, "", ""), w, 720);
+                assertNull(items, f.error);
+                float[] x = LayoutFile.places(f.items, true, f.shell.w);
+                int v = f.items.indexOf("volume");
+                float vol = LayoutFile.levelW(f.items, x, v), bri = LayoutFile.levelW(f.items, x, v + 1);
+                float apart = x[v + 1] - x[v] - (vol + bri) / 2;
+                assertTrue(items + " in " + w + ": " + apart + " apart", apart >= 12 - 0.01f);
+                assertTrue(items + " in " + w + ": " + vol + " and " + bri, Math.min(vol, bri) >= 64);
+            }
+        }
+    }
+
     private static List<String> ids(LayoutFile f) {
         List<String> out = new ArrayList<String>();
         for (LayoutFile.Card c : f.cards()) out.add(c.id);
