@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -138,13 +139,13 @@ public final class HomeSwitch {
     }
 
     static void fail(HomeActivity a, String msg) {
-        new AlertDialog.Builder(a, Ui.DIALOG)
+        Dialogs.show(a, new AlertDialog.Builder(a, Ui.DIALOG)
                 .setTitle(a.getString(R.string.homeswitch_fail_title))
                 .setMessage(msg)
                 .setNegativeButton(a.getString(R.string.action_close), null)
                 .setPositiveButton(a.getString(R.string.action_dev_options), (d, w) ->
                         Env.start(a, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
-                .show();
+                .create());
     }
 
     /**

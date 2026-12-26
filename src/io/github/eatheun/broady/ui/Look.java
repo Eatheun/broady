@@ -43,9 +43,9 @@ import io.github.eatheun.broady.core.TileSource;
  *
  * <p>The files are read once and kept. HomeActivity reads the user's files with {@link #preload} off the main thread
  * before it builds Home, and again the same way when the day or night theme changes, or once when shared storage was
- * mounted too late for that Home, so the theme, the layout for each screen size and the tile source are then made from
- * what was read. Nothing is read again while the app is idle and nothing is read while a screen is drawn; besides
- * {@link #preload}, only {@link #reload} has them read again.
+ * mounted too late for that Home or is back after it went, so the theme, the layout for each screen size and the tile
+ * source are then made from what was read. Nothing is read again while the app is idle and nothing is read while a
+ * screen is drawn; besides {@link #preload}, only {@link #reload} has them read again.
  */
 public final class Look {
     private static final String TAG = "Broady";
@@ -145,11 +145,14 @@ public final class Look {
 
     /**
      * Use this layout from now on: one of the {@link #CURATED}, or a file in the {@code layouts} folder as
-     * {@link LayoutFile#inFolder} has it. The user's own layout.json still wins over it.
+     * {@link LayoutFile#inFolder} has it. The user's own layout.json still wins over it. False when that changes nothing
+     * ({@link LayoutFile#settled}).
      */
-    public static synchronized void pick(Context c, String pick) {
+    public static synchronized boolean pick(Context c, String pick) {
+        if (LayoutFile.settled(pick, picked(c), used)) return false;
         Ui.prefs(c).edit().putString("layout", pick).apply();
         layout = null;
+        return true;
     }
 
     /** The layout picked, as {@link #pick} saved it; the default when nothing it could have saved is there. */

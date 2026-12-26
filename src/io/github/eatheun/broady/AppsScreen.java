@@ -39,6 +39,7 @@ import io.github.eatheun.broady.core.AppOrder;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
 
 /** The All Apps screen: search, category tabs, a paged grid and the mini player, under the shell the layout places.
@@ -59,6 +60,8 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private final Runnable openArcade;
     private int tab;
     private boolean visible;
+    /** The next time it is seen goes on with the visit of the screen this one replaced ({@link #resume}). */
+    private boolean resumed;
     /** When a visit began, in uptime and before the screen was built if it is the first one; 0 once a frame is drawn. */
     long began;
 
@@ -172,6 +175,21 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         refilter(true);
     }
 
+    /** Whether a visit is going on: only then does a screen built in its place go on with it. */
+    boolean visited() {
+        return visible;
+    }
+
+    /** Go on with the visit to {@code was}, which this one replaces: the same tab, page and search text. */
+    void resume(AppsScreen was) {
+        resumed = true;
+        setTab(was.tab);
+        // Text is there only while the car is parked, and goes when it moves off.
+        allowSearch(was.search.isEnabled());
+        search.setText(was.search.getText().toString());
+        grid.startAt(was.grid.page());
+    }
+
     /** Put the apps that match on the grid, in order; while the screen is hidden this waits for the next visit. */
     private void refilter(boolean resetPage) {
         if (!visible) return;
@@ -251,7 +269,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         final Context c = getContext();
         String[] items = {c.getString(R.string.menu_add_shortcut), c.getString(R.string.menu_app_info),
             c.getString(R.string.menu_hide)};
-        new AlertDialog.Builder(c, Ui.DIALOG).setTitle(a.label).setItems(items, (d, w) -> {
+        Dialogs.show(c, new AlertDialog.Builder(c, Ui.DIALOG).setTitle(a.label).setItems(items, (d, w) -> {
             if (w == 0) {
                 addToShortcut(a);
             } else if (w == 1) {
@@ -261,7 +279,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
                 refilter(false);
                 Toast.makeText(c, c.getString(R.string.toast_app_hidden, a.label), Toast.LENGTH_SHORT).show();
             }
-        }).show();
+        }).create());
     }
 
     private void addToShortcut(final Apps.App a) {
@@ -274,12 +292,12 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             boolean onCard = Arrays.binarySearch(shown, i) >= 0;
             slots[i] = (i + 1) + ". " + (onCard ? name : c.getString(R.string.shortcut_not_on_card, name));
         }
-        new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.replace_which)).setItems(slots, (d, w) -> {
+        Dialogs.show(c, new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.replace_which)).setItems(slots, (d, w) -> {
             Shortcuts.set(c, w, a);
             boolean onCard = Arrays.binarySearch(Shortcuts.shown(c), w) >= 0;
             Toast.makeText(c, onCard ? c.getString(R.string.toast_added_shortcut, a.label)
                     : c.getString(R.string.toast_saved_shortcut, a.label, w + 1), Toast.LENGTH_SHORT).show();
-        }).setNegativeButton(c.getString(R.string.action_cancel), null).show();
+        }).setNegativeButton(c.getString(R.string.action_cancel), null).create());
     }
 
     private void arrange() {
@@ -291,14 +309,14 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             (byUse ? "✓ " : "") + c.getString(R.string.sort_most_used),
             c.getString(R.string.hidden_apps_count, Apps.get(c).hiddenApps().size()),
         };
-        new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.apps_manage)).setItems(items, (d, w) -> {
+        Dialogs.show(c, new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.apps_manage)).setItems(items, (d, w) -> {
             if (w < 2) {
                 p.edit().putBoolean("byUse", w == 1).apply();
                 refilter(true);
             } else {
                 hiddenDialog();
             }
-        }).show();
+        }).create());
     }
 
     private void hiddenDialog() {
@@ -314,14 +332,14 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             names[i] = hidden.get(i).label;
             keep[i] = true;
         }
-        new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.untick_to_show))
+        Dialogs.show(c, new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.untick_to_show))
                 .setMultiChoiceItems(names, keep, (d, w, on) -> keep[w] = on)
                 .setPositiveButton(c.getString(R.string.action_save), (d, w) -> {
                     for (int i = 0; i < keep.length; i++) if (!keep[i]) Apps.get(c).setHidden(hidden.get(i), false);
                     refilter(false);
                 })
                 .setNegativeButton(c.getString(R.string.action_cancel), null)
-                .show();
+                .create());
     }
 
     @Override public void onAppsChanged() {
@@ -334,7 +352,10 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         Apps.get(getContext()).add(this);
     }
 
-    /** Every visit starts on the first page, where the apps opened last lead. The speed is followed only while shown. */
+    /**
+     * Every visit starts on the first page, where the apps opened last lead, unless it goes on from a screen this one
+     * replaced. The speed is followed only while shown.
+     */
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
         if (v == visible) return;
@@ -342,7 +363,8 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             Loc.get(getContext()).add(this);
             visible = true;
             postDelayed(this, 2000);
-            refilter(true);
+            refilter(!resumed);
+            resumed = false;
         } else {
             visible = false;
             removeCallbacks(this);

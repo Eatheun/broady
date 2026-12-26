@@ -90,7 +90,8 @@ still send them off the unit (see [What a card can reach](#what-a-card-can-reach
 
 `system-commands` is a second approval with its own plain warning, separate from the permission list. "Not now"
 on that warning approves the card without system commands: its other permissions work, and every system command
-is denied. Developer mode skips approvals while editing and turns itself off at restart (Settings, Advanced,
+is denied. Pressing HOME while it is up approves nothing.
+Developer mode skips approvals while editing and turns itself off at restart (Settings, Advanced,
 Developer mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css`,
 layouts and `tiles.json`, so the built-in look is used and the map has no tiles - until a tap on the Custom
 cards row in Settings, which shows while recovery mode is on even with Advanced off, switches them back on. It

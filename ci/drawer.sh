@@ -21,7 +21,8 @@
 #                     bring up no keyboard; with fixes that stand still it must take text and
 #                     show the apps that match, the app opened last first; when the car moves
 #                     off, the keyboard and the text must go; and with location off, so with no
-#                     speed, it must be off again
+#                     speed, it must be off again, and without the text. In between All Apps is
+#                     built again for another window size, which must keep the text
 #     icons           what Broady logs that it let go of as it was hidden: on Home only the icons Home
 #                     shows may have pixels, and no more after two pages of All Apps were looked at,
 #                     nor after the app picker of a shortcut was opened and closed on Home after that
@@ -325,6 +326,14 @@ wait_for says apps_search_parked || fail "search stayed on as the car moved off"
 log "speed unknown: search is off"
 feed 0
 wait_for says apps_search_hint || fail "search is not on again while the car is parked"
+once "tap search again" python3 "$HERE/tapbytext.py" "$(label apps_search_hint)" --exact
+once "type in search again" adb shell input text c
+wait_for python3 "$HERE/expecttext.py" c || fail "search took no text while the car is parked"
+retry adb shell wm size 1280x700
+sleep 3
+wait_for python3 "$HERE/expecttext.py" c || fail "All Apps lost the search text as it was built again"
+retry adb shell wm size 1280x720
+sleep 3
 stop_feed
 retry adb shell settings put secure location_mode 0
 wait_for says apps_search_parked || fail "search stayed on with no speed"

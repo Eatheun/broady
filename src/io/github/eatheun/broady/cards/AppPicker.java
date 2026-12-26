@@ -19,6 +19,7 @@ import java.util.List;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
 
 /** App list dialog used to pick a shortcut's content. */
@@ -62,12 +63,12 @@ public final class AppPicker {
                 return row;
             }
         };
-        new AlertDialog.Builder(c, Ui.DIALOG)
+        Dialogs.show(c, new AlertDialog.Builder(c, Ui.DIALOG)
                 .setTitle(title)
                 .setAdapter(adapter, (d, which) -> pick.pick(list.get(which)))
                 .setNegativeButton(c.getString(R.string.action_cancel), null)
                 .setOnDismissListener(d -> Apps.letGoUnused())
-                .show();
+                .create());
     }
 
     private static LinearLayout row(Context c) {

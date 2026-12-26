@@ -5,6 +5,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -55,6 +56,7 @@ public final class ArcadeHost extends FrameLayout {
     private void show(ArcadeRegistry.Entry e) {
         close();
         removeAllViews();
+        ((Dialogs.Owner) getContext()).dialogs().pause();
         open = e;
         if (e == null) {
             Ui.add(this, new GameList(getContext(), w, h, wide, tall, scores, this::show), 0, 0, w, h);
