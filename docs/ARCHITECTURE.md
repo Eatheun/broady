@@ -585,19 +585,24 @@ break and needs no device:
 - `CarSizes` - the car-size rules the Home size check applies: a target of 76 units in both
   dimensions and text of 24 units, judged at the pixels Broady lays that many units out at, so a
   76-unit target passes on a scale where 76 units rounds down to fewer pixels.
-- `SpeedPanelTextTest` - that every drive status text Home shows of its own - the speed card's
-  destination and hint, the drive card's footer and the shell's weather conditions - in every shipped
-  language, fits its box at 24 units at the normal text size, measured with the widths of Roboto Medium;
-  that the next turn and the trip are 32 units and whole in every curated layout, and the trip always has the
-  arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that a
-  distance, an instruction and a trip in a script with tall letters have the height for their line; that the car
-  on the drive card's map is clear of the turn and the trip; that the large text size (`TextFit`) is held back
-  only as far as needed, and found in a few measurements, and an artist is never larger than the title over it; that what
-  the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen; and that what the
-  Custom cards row says fits one line in Column at 1024x600.
-- `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size, and
-  that only the number changes as the speed gains a digit: the ring and the unit stay as they are, and the filled part
-  never steps back while the speed rises.
+- `TextRoomTest` - that every text of the app's own with a room of a fixed size fits it whole, in every language of
+  `res` and of `languages`, on five screens, in the three curated layouts and at both text sizes. The rooms, sizes and
+  fonts are read from the layout code: `LayoutCode` finds the expressions in `src` and works them out, so more words, a
+  smaller room or a larger text fails this test. It reads the source and draws nothing, so a layout that is only
+  written in another way can fail it too: look at the test beside the layout then, and correct the words it searches
+  for. The widths are those of Android's own fonts (`Letters`): Roboto for Latin, Cyrillic and Vietnamese, in
+  `roboto.txt`, and one em for a Chinese or Japanese letter. A letter without a width fails the test; Tamil has none
+  yet. A new text must be checked there too, or named with the reason it cannot be: it is only read aloud, or is in a
+  dialog, a list or a message of Android's own.
+- `SpeedPanelTextTest` - that the next turn and the trip are 32 units and whole in every curated layout, and the
+  trip always has the arrival time; that the least cards a layout can ask for show the whole instruction
+  (`TurnBox`); that a distance, an instruction and a trip in a script with tall letters have the height for their
+  line; that the car on the drive card's map is clear of the turn and the trip; that the large text size
+  (`TextFit`) is held back only as far as needed, and found in a few measurements, and an artist is never larger
+  than the title over it.
+- `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size and
+  with the unit of every language, and that only the number changes as the speed gains a digit: the ring and the
+  unit stay as they are, and the filled part never steps back while the speed rises.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
   shorter ones at its least width.

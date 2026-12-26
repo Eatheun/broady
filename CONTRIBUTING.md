@@ -110,8 +110,9 @@ CI, not from your machine.
   signing key lives outside the repository and is never committed or printed.
 - **Text on screen belongs in one place.** The labels live in `res/values/strings.xml` (English,
   the default) and `res/values-in/strings.xml` (Indonesian), with the same Indonesian texts in
-  `languages/in.properties`: change both together. `ci/check_strings.py` fails on a missing or extra
-  key, on different placeholders, and when the two differ. Do not add a label in Java; say what the
+  `languages/in.properties`: change both together. A new, renamed or removed label also changes every
+  other file in `languages/`. `ci/check_strings.py` fails on a missing or extra key, on different
+  placeholders, and when the two Indonesian files differ. Do not add a label in Java; say what the
   label should be and it goes into the string resources.
 - **Keep the credits.** The licence copyright line and the credits for GoldenDash, KlikDash,
   OpenStreetMap, Open-Meteo and Material Icons stay.
@@ -141,6 +142,8 @@ For the app it is one file, with no Java to change:
 2. Translate the values. Set `language_name` to the language's own name, such as `Deutsch`. Keep the
    keys, the format placeholders (`%1$s` and so on) and the app name (`translatable="false"`)
    unchanged; the CI check fails when a key or a placeholder differs from the default.
+3. Run `./test.sh`. It names every text that is too long for its place, with its width and the room it has. Such a
+   text needs shorter words; the text size stays.
 
 `build.sh` finds the new file, and the language is then in the Language list in Settings. "Follow unit"
 also uses it when the unit's own locale is that language.
