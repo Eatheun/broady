@@ -275,7 +275,7 @@ public final class CustomCard extends FrameLayout {
 
     private void buildWeb() {
         web = new WebView(activity);
-        // Until the page is drawn, and behind one with no background of its own, the theme's card and not white.
+        // Until the page has loaded, and behind one with no background of its own, the theme's card and not white.
         web.setBackgroundColor(Ui.CARD_T);
         withWeb++;
         page = new PageWatch();
@@ -319,8 +319,8 @@ public final class CustomCard extends FrameLayout {
                 return serve(request);
             }
 
-            /** The first page, the same one loaded again or another of the card's: until its background is known, the
-             *  theme's card goes under it. */
+            /** The first page, the same one loaded again or another of the card's: until it has loaded, the theme's card
+             *  goes under it. */
             @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 if (view == web) view.setBackgroundColor(Ui.CARD_T);
             }
@@ -335,7 +335,6 @@ public final class CustomCard extends FrameLayout {
                         + "s.textContent='html{color:" + String.format("#%06X", Ui.TEXT & 0xFFFFFF) + "}';"
                         + "r.insertBefore(s,r.firstChild);fit();"
                         + "d.addEventListener('load',fit,true);addEventListener('load',fit)})()", null);
-                fitBase(view);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
@@ -402,7 +401,8 @@ public final class CustomCard extends FrameLayout {
     }
 
     /** Under a page with a background of its own, which may be see-through, goes the web's white; under any other, the
-     *  theme's card. The page is drawn with that background first, so a dark one never shows the white. */
+     *  theme's card. Asked only once the page's files have loaded, its background image too: a dark picture that is
+     *  still on its way would show the white. */
     private void fitBase(WebView view) {
         view.evaluateJavascript("(function(){" + OWN_BACKGROUND + "return own()})()", own -> {
             if (view != web) return;

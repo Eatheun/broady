@@ -231,13 +231,13 @@ memory of its own. Both stay until Broady's process ends, also while Broady is h
 cannot be unloaded. The page runs in a process of its own from Android 8 on, which takes about 130 MB more, some of it
 shared with other apps, and ends when the card leaves the screen. A layout without a custom card pays none of this.
 
-Until the page is drawn, the card has the theme's card colour, and so does a page that sets no background of its own;
-text that page gives no colour has the theme's text colour. Once `html` or `body` has a background of its own, a colour or
-an image, when the page's files have loaded, the page is as on any web page in both themes: text without a colour is
-black, and what shows through a see-through background is white. A background on another element does not count, so give
-the text on it a colour as well. A card that sets only a text colour should set a background too, or that text may not be
-readable in the other theme. A page's own dialogs, `alert`, `confirm` and `prompt`, are not shown: they return at once, as
-if they were cancelled.
+Until the page's files have loaded, the theme's card colour is under the page, and it stays under one that sets no
+background of its own; text that page gives no colour has the theme's text colour. When `html` or `body` has a background
+of its own, a colour or an image, the page is as on any web page in both themes once its files have loaded: text without a
+colour is black, and what shows through a see-through background is white. A background on another element does not count,
+so give the text on it a colour as well. A card that sets only a text colour should set a background too, or that text may
+not be readable in the other theme. A page's own dialogs, `alert`, `confirm` and `prompt`, are not shown: they return at
+once, as if they were cancelled.
 
 ## Examples
 
