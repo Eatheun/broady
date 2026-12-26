@@ -338,15 +338,17 @@ public final class LayoutFile {
      */
     public float[] car(boolean mirror) {
         float r = MapRules.CAR_RADIUS, usual = area.w * MapRules.CAR_X, y = area.h * MapRules.CAR_Y;
+        // All of it is measured from the shell's side, as the cards are, and turned round at the end when mirrored.
+        if (mirror) usual = area.w - usual;
         List<Card> over = new ArrayList<Card>(panels);
         over.addAll(cards);
-        // The start and end of each on the map; first the map's own start edge, which covers nothing.
+        // The start and end of each on the map; first the map's own edge, which covers nothing.
         List<float[]> spans = new ArrayList<float[]>();
         spans.add(new float[2]);
         boolean covered = false;
         for (Card c : over) {
-            if (area.y + y + r <= c.y || area.y + y - r >= c.y + c.h) continue;
-            float x = mirror ? area.x + area.w - c.x - c.w : c.x - area.x;
+            float x = c.x - area.x, top = c.y - area.y;
+            if (y + r <= top || y - r >= top + c.h) continue;
             spans.add(new float[] {x, x + c.w});
             covered |= usual + r > x && usual - r < x + c.w;
         }
@@ -359,7 +361,7 @@ public final class LayoutFile {
                 at = from[1] + free / 2;
             }
         }
-        return covered && at > 0 ? new float[] {at, y} : null;
+        return covered && at > 0 ? new float[] {mirror ? area.w - at : at, y} : null;
     }
 
     /**
