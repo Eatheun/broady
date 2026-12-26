@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.ref }}-lab
+  group: ${{ github.run_id }}-lab
   cancel-in-progress: true
 env:
   BT_VERSION: "35.0.0"

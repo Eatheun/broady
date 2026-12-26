@@ -53,7 +53,9 @@ public final class AppGrid extends FrameLayout {
     /** A cell's height and its icon, and the rows, shrunk to fit a shorter page ({@link #setRows}). */
     private float cellH, top, rowStep, iconSize;
     /** The apps on a page. */
-    private int per;
+    private int per = COLS;
+    /** The app that has the focus while the cells are built again at another size, else null. */
+    private Apps.App focused;
 
     private final float pageDesign;
     private final Host host;
@@ -96,14 +98,26 @@ public final class AppGrid extends FrameLayout {
 
     /**
      * Pages of this many rows, one or two, in a height of {@code pageHeight} units. The cells there are have another
-     * size, so they go; {@link #setApps} must follow. A single row keeps its size and gives up the margin above it first.
+     * size, so they go; {@link #setApps} must follow, and shows the page with the same apps, the focus on the one that
+     * had it. A single row keeps its size and gives up the margin above it first.
      */
     public void setRows(int rows, float pageHeight) {
         strip.animate().cancel();
+        int first = page * per;
+        for (Map.Entry<Apps.App, View> cell : cells.entrySet()) {
+            if (cell.getValue().isFocused()) focused = cell.getKey();
+        }
+        if (focused != null) {
+            first = apps.indexOf(focused);
+            // Else Android moves the focus to the search field, which brings the keyboard up.
+            strip.setFocusableInTouchMode(true);
+            strip.requestFocus();
+        }
         strip.removeAllViews();
         cells.clear();
         built = new boolean[pages];
         per = COLS * rows;
+        page = first / per;
         if (rows == 1) {
             top = Math.max(MIN_TOP, Math.min(TOP, pageHeight - CELL_H));
             cellH = Math.min(CELL_H, pageHeight - top);
@@ -120,9 +134,9 @@ public final class AppGrid extends FrameLayout {
         pageListener = l;
     }
 
-    /** The page in view, from 0. */
+    /** The page in view, from 0, counted in pages of two rows. */
     public int page() {
-        return page;
+        return page * per / (COLS * GridRules.ROWS);
     }
 
     /** Show this page, or the last one there is, when apps next go on without going back to the first. */
@@ -170,6 +184,12 @@ public final class AppGrid extends FrameLayout {
         page = reset ? 0 : Math.min(page, pages - 1);
         strip.setTranslationX(rest());
         buildPage(page, had);
+        if (focused != null) {
+            View now = cells.get(focused);
+            focused = null;
+            if (now != null) now.requestFocus();
+            strip.setFocusable(false);
+        }
         if (pageListener != null) pageListener.onPage(page, pages);
     }
 

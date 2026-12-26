@@ -144,6 +144,11 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
                 refilter(true);
             }
         });
+        // Keys can leave the field with the keyboard up.
+        search.setOnFocusChangeListener((v, on) -> {
+            if (!on) closeKeyboard();
+            post(this::onGlobalLayout);
+        });
         search.setOnEditorActionListener((v, id, ev) -> {
             hideKeyboard();
             return true;
@@ -254,7 +259,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     /** Every change of the layout while shown, as the keyboard makes when it comes or goes: see what it leaves free. */
     @Override public void onGlobalLayout() {
         float free = 0;
-        if (search.hasFocus()) {
+        if (visible && search.hasFocus()) {
             Rect seen = new Rect();
             int[] at = new int[2], window = new int[2];
             getWindowVisibleDisplayFrame(seen);
@@ -265,7 +270,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         }
         if (free == room) return;
         room = free;
-        refilter(true);
+        refilter(false);
     }
 
     /** Put the card between the search field and the keyboard, or back in its place under the tabs without one. */
@@ -327,9 +332,13 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
     void hideKeyboard() {
         if (!search.hasFocus()) return;
+        closeKeyboard();
+        search.clearFocus();
+    }
+
+    private void closeKeyboard() {
         InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(search.getWindowToken(), 0);
-        search.clearFocus();
     }
 
     @Override public void open(Apps.App a) {

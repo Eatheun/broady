@@ -15,5 +15,6 @@ for v in new old flat; do
 done
 sed -i '/^        layer(LAYER_TYPE_HARDWARE);$/d' /tmp/flat/src/io/github/eatheun/broady/SettingsScreen.java
 ! cmp -s /tmp/flat/src/io/github/eatheun/broady/SettingsScreen.java /tmp/new/src/io/github/eatheun/broady/SettingsScreen.java
-for v in new old flat; do build "/tmp/$v" "$v"; done
+build /tmp/new new
+for v in old flat; do cp -r /tmp/new/.keys "/tmp/$v/"; build "/tmp/$v" "$v"; done
 ls -l "$OUT"
