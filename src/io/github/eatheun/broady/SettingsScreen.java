@@ -56,8 +56,6 @@ final class SettingsScreen extends ScrollView {
      */
     private static final float BTN_Y = 3, BTN_H = 76, ROW_H = BTN_H + 2 * BTN_Y, GAP = 8, TOP = 84, END = 6,
             PAD = 28, LANG_W = 240, SWITCH_W = 120, SPEED_W = 100;
-    /** The rows are drawn as one picture until they have not moved for this long, in milliseconds. */
-    private static final int STILL_MS = 200;
     /** The everyday rows in a column. Two columns make eight, the most Settings shows (ci/check_settings.py). */
     private static final int LINES = 4;
 
@@ -70,7 +68,6 @@ final class SettingsScreen extends ScrollView {
     /** The scroll position to start at, in design units. */
     private final float startAt;
     private final FrameLayout content;
-    private final Runnable still = () -> layer(LAYER_TYPE_NONE);
     /** The buttons of the rows; those of a page or of Advanced rows that are not up are null. */
     private TextView langBtn, permBtn, launcherBtn, locBtn, notifBtn, brightBtn, usbBtn, usbDescView;
     private TextView[] themeBtns, sideBtns, speedBtns, textSizeBtns, contrastBtns, motionBtns, advancedBtns, customBtns,
@@ -241,22 +238,6 @@ final class SettingsScreen extends ScrollView {
         boolean first = !isLaidOut();
         super.onLayout(changed, l, t, r, b);
         if (first) scrollTo(0, Env.px(startAt));
-    }
-
-    /**
-     * The rows move as one picture, which is let go once they are still: drawing each row again for every step of a
-     * scroll is the dearest thing Settings does.
-     */
-    @Override protected void onScrollChanged(int l, int t, int oldL, int oldT) {
-        super.onScrollChanged(l, t, oldL, oldT);
-        if (!isShown()) return;
-        layer(LAYER_TYPE_HARDWARE);
-        removeCallbacks(still);
-        postDelayed(still, STILL_MS);
-    }
-
-    private void layer(int type) {
-        if (content.getLayerType() != type) content.setLayerType(type, null);
     }
 
     /** The scroll position in design units. */
