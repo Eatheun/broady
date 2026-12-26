@@ -1,0 +1,501 @@
+package io.github.eatheun.broady.texts;
+
+import static io.github.eatheun.broady.texts.Letters.BOLD;
+import static io.github.eatheun.broady.texts.Letters.MEDIUM;
+import static io.github.eatheun.broady.texts.Letters.REGULAR;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Predicate;
+
+import org.junit.Test;
+
+import io.github.eatheun.broady.ui.LayoutFile;
+import io.github.eatheun.broady.ui.TextFit;
+import io.github.eatheun.broady.ui.ThemeFile;
+
+/**
+ * Every text of Broady's own that has a room of a fixed size fits it whole: in every language, those of the language
+ * files too, on every screen, in the three layouts the app has and at both text sizes. A longer one would end in an
+ * ellipsis, so it needs shorter words. The rooms are worked out from the layout code itself ({@link LayoutCode}), and
+ * the widths are those of the letters in Android's own fonts ({@link Letters}).
+ *
+ * <p>At the large text size most texts are held back as far as they need, but never under the normal size
+ * ({@link TextFit}); those the app puts on the screen without that have to fit at the large size too. A text that wraps
+ * has to fit its box with all its lines. {@link #ELSEWHERE} names the texts with no such room, each with the reason.
+ */
+public class TextRoomTest {
+    private static final float LARGE = 1.2f;
+    /** The screens, in pixels at a density of 1. */
+    private static final int[][] SCREENS = {{1280, 720}, {1024, 600}, {1280, 672}, {1920, 1080}, {1920, 720}};
+    private static final String[] LAYOUTS = {"solid", "dock", "column"};
+
+    private static final String[] CONDITIONS = {"weather_allow_location", "weather_clear", "weather_cloudy",
+        "weather_drizzle", "weather_fog", "weather_none", "weather_partly", "weather_rain", "weather_rain_heavy",
+        "weather_rain_light", "weather_rain_moderate", "weather_snow", "weather_thunder", "weather_waiting_gps"};
+    /** What the speed card and the drive card show when the navigation app has written nothing. */
+    private static final String[] ROUTE = {"nav_active_short", "nav_off_short", "nav_need_notif_short"};
+    private static final String[] GAMES = {"match3", "breakout", "tubes"};
+
+    /** The texts without a fixed room in the app's own layouts, by the reason; a * ends the beginning of a name. */
+    private static final Map<String, String> ELSEWHERE = new LinkedHashMap<String, String>();
+    static {
+        ELSEWHERE.put("only read aloud", "nav_home nav_maps nav_music nav_apps nav_settings cd_* media_allow_notif "
+                + "media_tap_to_show nav_active_footer nav_off_footer nav_need_notif");
+        ELSEWHERE.put("in a dialog, a list or a message of Android's own, which wraps or grows with the text",
+                "action_cancel action_save action_close action_clear action_dev_options toast_* menu_* replace_which "
+                + "shortcut_empty shortcut_not_on_card shortcut_n sort_* hidden_apps_count untick_to_show homeswitch_* "
+                + "card_approve_* card_deny_button card_sys_* card_perm_* card_broken card_broken_hidden card_too_big "
+                + "card_too_big_hidden card_stopped");
+        ELSEWHERE.put("in the unit report, which is copied and not shown", "report_* value_*");
+        ELSEWHERE.put("arcade_carry stands in for one that is too long", "arcade_carry_score arcade_carry_pours");
+        ELSEWHERE.put("the same in every language", "app_name");
+    }
+
+    /** What did not fit, by language and text, where it lacks most, and how much that is. */
+    private final Map<String, String> wrong = new TreeMap<String, String>();
+    private final Map<String, Float> lacks = new TreeMap<String, Float>();
+    private final Set<String> checked = new TreeSet<String>();
+
+    /** What is being checked: the file, its texts beside the English ones, the text size and the screen. */
+    private String file, where;
+    private Map<String, String> texts, english;
+    private float scale;
+
+    /** A new text is checked too, or named here with the reason it cannot be. */
+    @Test public void everyTextFitsItsRoom() throws Exception {
+        everywhere();
+        assertTrue("These texts need shorter words:\n" + String.join("\n", wrong.values()), wrong.isEmpty());
+
+        Set<String> left = new TreeSet<String>(english.keySet());
+        for (String names : ELSEWHERE.values()) {
+            for (String name : names.split(" ")) {
+                Set<String> named = new TreeSet<String>(english.keySet());
+                named.removeIf(k -> name.endsWith("*") ? !k.startsWith(name.substring(0, name.length() - 1)) : !k.equals(name));
+                assertTrue("there is no text " + name, !named.isEmpty());
+                left.removeAll(named);
+                named.retainAll(checked);
+                assertTrue("checked, and named as one that cannot be: " + named, named.isEmpty());
+            }
+        }
+        left.removeAll(checked);
+        assertTrue("neither checked nor named with a reason: " + left, left.isEmpty());
+    }
+
+    /** A text that is too long is found, whatever file it is in, and said with the room it has. */
+    @Test public void aTextTooLongForItsRoomIsFound() throws Exception {
+        english = texts = Texts.all().get(Texts.ENGLISH);
+        file = "languages/xx.properties";
+        where = "any screen";
+        scale = 1;
+        texts.put("toggle_on", "Eingeschaltet");
+        button(LayoutCode.of("SettingsScreen"), "SWITCH_W", "toggle_on", "toggle_off");
+        assertEquals(1, wrong.size());
+        String said = wrong.values().iterator().next();
+        assertTrue(said, said.startsWith("languages/xx.properties toggle_on \"Eingeschaltet\"") && said.contains("104"));
+    }
+
+    private void everywhere() throws Exception {
+        Map<String, Map<String, String>> all = Texts.all();
+        english = all.get(Texts.ENGLISH);
+        for (String f : all.keySet()) {
+            file = f;
+            texts = all.get(f);
+            for (float s : new float[] {1, LARGE}) {
+                scale = s;
+                onAnyScreen();
+                for (int[] screen : SCREENS) {
+                    for (String layout : LAYOUTS) on(layout, screen[0], screen[1]);
+                }
+            }
+        }
+    }
+
+    // ---------- the screens ----------
+
+    /** What has the same room on every screen. */
+    private void onAnyScreen() {
+        where = "any screen";
+        firstRun();
+        LayoutCode level = LayoutCode.of("LevelDialog"), clock = LayoutCode.of("ClockCard");
+        put(level, "TextView title = Ui.add(panel, ", "title.setText(label)", "volume", "brightness");
+        held(level, "TextView hint = Ui.add(panel, ", "Ui.textIn(hint, getContext().getString(R.string.level_hint), ",
+                "level_hint");
+        put(LayoutCode.of("SliderCard"), "TextView l = Ui.add(this, ", "l.setText(label)", "volume", "brightness");
+        held(clock, "city = Ui.add(this, ", "w.city : getContext().getString(R.string.weather_city), ", "weather_city");
+        held(clock, "cond = Ui.add(this, ", "Ui.textIn(cond, condText(getContext()), ", CONDITIONS);
+        // A shell down the side has no room for the conditions and leaves them out.
+        LayoutCode shell = LayoutCode.of("Shell")
+                .with("LayoutFile.length(\"weather\", true)", LayoutFile.length("weather", true));
+        held(shell, "if (wide) cond = Ui.add(box, ", "Ui.textIn(cond, ClockCard.condText(c), ", CONDITIONS);
+        for (String id : new String[] {"speed", "drive", "media", "shortcuts"}) {
+            where = "the least " + id + " card";
+            card(id, LayoutFile.min(id)[0], LayoutFile.min(id)[1]);
+        }
+        where = "a custom card as large as the least media card";
+        float[] size = LayoutFile.min("media");
+        LayoutCode custom = LayoutCode.of("CustomCard").with("width", size[0]).with("height", size[1]);
+        custom = custom.with("w", custom.value("float w = ")).with("h", custom.value("Math.max(1f, width - 40), h = "));
+        held(custom, "note = ", "Ui.textIn(note, activity.getString(R.string.card_denied, loaded.card.title), ",
+                "card_denied");
+    }
+
+    private void on(String layout, int width, int height) throws Exception {
+        where = layout + " at " + width + "x" + height;
+        float px = LayoutFile.scale(width, height, 1), w = width / px, h = height / px;
+        LayoutFile f = LayoutFile.read(read("res/raw/" + layout + ".json"), width, height, px, LayoutFile.CARDS);
+        assertNull(where + ": " + f.error, f.error);
+        for (LayoutFile.Card c : f.cards()) card(c.id, c.w, c.h);
+
+        LayoutCode home = LayoutCode.of("HomeActivity").with("grid", true).with("Ui.screenW", w).with("Ui.screenH", h)
+                .with("s", LayoutCode.of("Ui").with("screenW", w).with("screenH", h).eval("stageScale()"))
+                .with("wide", !LayoutFile.START.equals(f.shell.id)).with("f.shell.w", f.shell.w).with("f.shell.h", f.shell.h)
+                .with("Ui.contentEdge", ThemeFile.parse(read("res/raw/theme.css")).numbers.get("content-edge"));
+        home = home.with("far", home.value("; far = "));
+        float stageW = home.name("stageW"), far = home.name("far"), edge = home.name("contentEdge");
+        settings(LayoutCode.of("SettingsScreen").with("w", stageW).with("edge", edge).with("far", far));
+        apps(LayoutCode.of("AppsScreen").with("w", stageW).with("edge", edge).with("far", far));
+        arcade(f.area.w, f.area.h, w);
+    }
+
+    private static String read(String file) throws Exception {
+        return new String(Files.readAllBytes(Paths.get(file)), StandardCharsets.UTF_8);
+    }
+
+    /** A card of Home; the speed and drive cards with the speedometer, which leaves their texts the least room. */
+    private void card(String id, float w, float h) {
+        if (id.equals("speed")) {
+            LayoutCode c = LayoutCode.of("SpeedCard").with("w", w).with("h", h);
+            c = c.with("x", c.value("0, 0, box, box); x = "));
+            c = c.with("Ui.boxH(place)", c.eval(c.args("Ui.add(this, place, ").get(3)));
+            held(c, "place = ", ": R.string.nav_need_notif_short), ", ROUTE);
+            held(c, "hint = Ui.add(this, ", "Ui.textIn(hint, c.getString(R.string.nav_hint), ", "nav_hint");
+        } else if (id.equals("drive")) {
+            LayoutCode c = LayoutCode.of("DriveCard").with("w", w).with("trip", false);
+            c = c.with("mapX", c.value("float mapX = "));
+            held(c, "footText = ", "Ui.textIn(footText, foot, ", ROUTE);
+        } else if (id.equals("media")) {
+            media(LayoutCode.of("MediaCard").with("w", w).with("h", h));
+        } else if (id.equals("shortcuts")) {
+            LayoutCode c = LayoutCode.of("ShortcutsCard").with("w", w);
+            held(c, "title = Ui.add(head, ", "Ui.textIn(title, c.getString(R.string.shortcuts_title), ", "shortcuts_title",
+                    "shortcuts_choose");
+            held(c, "labels[i] = Ui.add(cell, ", "Ui.textIn(labels[i], label, ", "shortcut_add");
+        }
+    }
+
+    private void media(LayoutCode c) {
+        String both = "Ui.titled(title, track, artist, by, ";
+        // The smaller card leaves out the state.
+        if (c.name("full") != 0) {
+            held(c, "status = Ui.add(this, ", "Ui.textIn(status, state, ", "media_player", "media_nothing_playing",
+                    "media_now_playing", "media_paused");
+        }
+        held(c, "title = Ui.add(this, ", both, "media_allow_notif_short", "media_no_music", "media_playing", "media_music");
+        held(c, "artist = Ui.add(this, ", both, "media_tap_to_show_short", "media_tap_to_open");
+        c = c.with("textW", c.name("textW")).with("colW", c.name("colW")).with("heart.getVisibility()", 1)
+                .with("View.VISIBLE", 1);
+        held(c.with("w", c.value("showName(String name) { float w = ")), "appName = Ui.add(this, ",
+                "Ui.textIn(appName, name, ", "media_music");
+    }
+
+    private void miniPlayer(float w) {
+        LayoutCode c = LayoutCode.of("MiniPlayer").with("w", w);
+        String both = "Ui.titled(title, m.has() ? MediaCard.track(c, m, app) : c.getString(R.string.media_nothing_playing), "
+                + "artist, a != null ? a : m.has() ? \"\" : c.getString(R.string.media_tap_to_open), ";
+        held(c, "title = Ui.add(this, ", both, "media_nothing_playing", "media_playing", "media_music");
+        held(c, "artist = Ui.add(this, ", both, "media_tap_to_open");
+    }
+
+    private void firstRun() {
+        LayoutCode c = LayoutCode.of("FirstRunCard");
+        String button = "TextView b = Ui.add(parent, ";
+        held(c, "TextView title = Ui.add(card, ", "Ui.textIn(title, a.getString(R.string.firstrun_title), ", "firstrun_title");
+        held(c, "TextView t = Ui.add(row, ", "Ui.textIn(t, a.getString(TITLES[i]), ", keys(c, "TITLES = {"));
+        held(c, button, "Ui.textIn(b, getContext().getString(given ? GIVEN[i] : ASK[i]), ", keys(c, "ASK = {"));
+        held(c, button, "Ui.textIn(b, getContext().getString(given ? GIVEN[i] : ASK[i]), ", keys(c, "GIVEN = {"));
+        held(c, button, "Ui.textIn(done, a.getString(R.string.action_done), ", "action_done");
+    }
+
+    /** The names of the texts in a list of the source. */
+    private static String[] keys(LayoutCode c, String list) {
+        String[] keys = c.args(list).toArray(new String[0]);
+        for (int i = 0; i < keys.length; i++) keys[i] = keys[i].replace("R.string.", "");
+        return keys;
+    }
+
+    /** Settings with its Advanced rows, and its pages. */
+    private void settings(LayoutCode c) {
+        put(c, "TextView t = Ui.add(content, ", "t.setText(act.getString(text))", "settings_title",
+                "settings_permissions_title", "settings_layout_title");
+        held(c, "TextView back = Ui.add(content, ", "Ui.textIn(back, act.getString(R.string.action_go_back), ", "action_go_back");
+
+        // In the rows w is the width of a button.
+        c = c.with("rowW", c.name("rowW")).with("end", c.name("end"));
+        for (String row : new String[] {"theme", "layout", "speedo", "textsize", "contrast", "motion", "lang", "permissions"}) {
+            String title = "settings_" + row + "_title";
+            List<String> room = c.args("everyday(i++, R.string." + title + ", ");
+            held(c.with("n", c.eval(room.get(0))).with("w", c.eval(room.get(1))),
+                    "LINES * step, colW, title); TextView t = Ui.add(r, ",
+                    "t.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL); Ui.textIn(t, act.getString(title), ", title);
+        }
+        button(c, "SWITCH_W", "theme_light", "theme_dark", "theme_auto", "text_normal", "text_large", "toggle_on",
+                "toggle_off", "side_left", "side_right");
+        button(c, "SPEED_W", "unit_kmh", "unit_mph", "toggle_off");
+        held(c, "TextView b = Ui.add(row, ", "Ui.textIn(langBtn, languageName(Env.langPref(act)), ", "lang_follow",
+                "language_name");
+
+        for (String row : new String[] {"advanced", "custom_cards", "arcade", "devmode", "usb", "android", "menu_pos"}) {
+            row(c, c.args("R.string.settings_" + row + "_title, R.string.settings_" + row + "_desc, ").get(0), row);
+        }
+        String state = c.args("return button(rowBox(y, title, desc, ").get(0);
+        String report = c.args("value(button(rowBox(y, title, desc, ").get(0);
+        for (String row : new String[] {"make_home", "location", "notif", "brightness"}) row(c, state, row);
+        row(c, report, "report");
+        button(c, report, "action_copy_unit_report");
+        held(c.with("b.getLayoutParams().width / Env.s", c.eval(state)), "TextView b = Ui.add(row, ",
+                "Ui.textIn(b, ok ? on : off, ", "status_active", "status_allowed", "action_make_default", "action_allow",
+                "action_open");
+        held(c, "TextView b = Ui.add(row, ",
+                "Ui.textIn(usbBtn, act.getString(usbOn ? R.string.toggle_on : R.string.action_open), ", "toggle_on",
+                "action_open");
+        held(c, "TextView d = Ui.add(r, ", "R.string.settings_usb_warning : R.string.settings_usb_desc), ",
+                "settings_usb_warning");
+        // This row is as large as the others at the large text size, without being held back.
+        fit("settings_location_desc", REGULAR, 24, c.with("buttons", c.eval(state)).name("textW"), 0, false);
+    }
+
+    /** A row across the screen with {@code buttons} units of buttons at its end. */
+    private void row(LayoutCode c, String buttons, String row) {
+        c = c.with("buttons", c.eval(buttons));
+        held(c, "box(edge, y, rowW, title); TextView t = Ui.add(r, ",
+                "PAD, 6 + BTN_Y, textW, 32); Ui.textIn(t, act.getString(title), ", "settings_" + row + "_title");
+        held(c, "TextView d = Ui.add(r, ", "Ui.textIn(d, act.getString(desc), ", "settings_" + row + "_desc");
+    }
+
+    private void button(LayoutCode c, String w, String... keys) {
+        held(c.with("w", c.eval(w)), "TextView b = Ui.add(row, ", "Ui.textIn(b, label, ", keys);
+    }
+
+    private void apps(LayoutCode c) {
+        // The Manage button is as wide as its label needs, up to a limit; the title and the search field make way.
+        c = c.with("Ui.width(aturText)", Letters.width(texts.get("apps_manage"), MEDIUM, 24 * scale));
+        c.has("aturText.setText(c.getString(R.string.apps_manage))");
+        fit("apps_manage", MEDIUM, 24, c.eval(c.args("Ui.add(atur, aturText, ").get(2)), 0, false);
+        put(c, "TextView title = Ui.add(this, ", "title.setText(c.getString(R.string.apps_title))", "apps_title");
+        put(c, "TextView t = Ui.add(tabBar, ", "t.setText(tabNames[i])", "tab_all", "tab_nav", "tab_media", "tab_system");
+
+        c.has("search.setTypeface(Ui.regular)");
+        float hint = c.eval(c.args("Ui.add(box, search, ").get(2)) - c.value("search.setPaddingRelative(Env.px(")
+                - c.value("search.setPaddingRelative(Env.px(64), 0, Env.px(");
+        for (String key : new String[] {"apps_search_hint", "apps_search_parked"}) {
+            fit(key, REGULAR, c.value("search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf("), hint, 0, false);
+        }
+        c.has("empty.setText(c.getString(R.string.apps_empty))");
+        float wide = c.eval(c.args("FrameLayout list = Ui.add(this, new FrameLayout(c), ").get(2));
+        fit("apps_empty", MEDIUM, 24, wide, 0, false);
+        held(LayoutCode.of("AppGrid").with("pageWidth", wide), "TextView t = Ui.add(f, ", "Ui.textIn(t, a.label, ", "nav_arcade");
+        miniPlayer(wide);
+    }
+
+    /** The arcade on {@code w} by {@code h} units beside the shell of a screen {@code screenW} wide. */
+    private void arcade(float w, float h, float screenW) {
+        LayoutCode list = LayoutCode.of("GameList").with("w", w);
+        put(list, "TextView title = Ui.add(this, ", "title.setText(c.getString(R.string.nav_arcade))", "nav_arcade");
+        miniPlayer(list.eval(list.args("Ui.add(this, new MiniPlayer(c, ").get(0)));
+        list = list.with("w", list.name("cardW"));
+        held(list, "Ui.textIn(Ui.add(card, ", "24, y + 48, room, 32), c.getString(e.line), ", of(GAMES, "_line"));
+        held(list, "TextView last = Ui.add(card, ", "Ui.textIn(last, said, ", "arcade_best", "arcade_solved", "arcade_carry");
+        name(list.eval(list.args("24, y, room, 42), e, ").get(0)), list.name("room"));
+
+        LayoutCode host = LayoutCode.of("ArcadeHost").with("w", w).with("h", h)
+                .with("side", LayoutCode.of("GamePanel").with("Ui.screenW", screenW).eval("width()"));
+        panel(LayoutCode.of("GamePanel").with("w", host.name("side")).with("h", host.name("tall")));
+
+        LayoutCode view = LayoutCode.of("GameView"), wall = LayoutCode.of("BreakoutView").with("w", host.name("wide"));
+        drawn(view, "pen.text(c, getContext().getString(title), w / 2, h / 2 - 26, ", "breakout_over", "tubes_done");
+        drawn(view, "pen.text(c, getContext().getString(next), w / 2, h / 2 + 34, ", "arcade_again");
+        drawn(wall, "pen.text(c, getContext().getString(R.string.breakout_slide), w / 2, middle, ", "breakout_slide");
+    }
+
+    private static String[] of(String[] games, String text) {
+        String[] keys = games.clone();
+        for (int i = 0; i < keys.length; i++) keys[i] += text;
+        return keys;
+    }
+
+    /** The names of the games at {@code size}, or at the smaller size a long one gets where it has little room. */
+    private void name(float size, float room) {
+        LayoutCode.of("GamePanel").has("GameList.name(name, e, size, room)");
+        for (String key : of(GAMES, "_name")) {
+            boolean fits = Letters.width(shown(texts, key), BOLD, size) <= room;
+            fit(key, BOLD, fits ? size : LayoutCode.of("GameList").value("1.5f * size) ? size : "), room, 0, true);
+        }
+    }
+
+    /** The panel beside a game. */
+    private void panel(LayoutCode c) {
+        c = c.with("y", c.value("float size = thin ? 32 : 40, y = "));
+        name(c.name("size"), c.name("room"));
+
+        // The line on how to play is left out where it does not fit; it has to fit wherever the English one does.
+        List<String> how = c.args("if (fits) Ui.textIn(how, c.getString(e.how), ");
+        c = c.with("space", c.value("float space = "));
+        for (String key : of(GAMES, "_how")) {
+            float size = c.eval(how.get(0)), w = c.eval(how.get(1)), h = c.eval(how.get(2));
+            assertEquals("how is regular", REGULAR, weight(c.args("how = Ui.text(").get(2)));
+            if (h > 0 && fits(shown(english, key), REGULAR, w, h).test(size)) fit(key, REGULAR, size, w, h, true);
+            checked.add(key);
+        }
+        held(c, "float at = low ? 14 : 32; Ui.textIn(Ui.add(numbers, ", "c.getString(e.value), ", "arcade_score", "arcade_pours");
+        held(c, "best = Ui.add(numbers, ", "Ui.textIn(best, getContext().getString(entry.record, scores.number(record())), ",
+                "arcade_best", "arcade_solved");
+
+        String button = "TextView b = Ui.add(this, ", label = "Ui.textIn(b, getContext().getString(label), ";
+        boolean thin = c.name("thin") != 0;
+        float whole = c.eval(c.args("button(R.string.arcade_all, 0, buttons + BUTTON + GAP, ").get(0));
+        held(c.with("w", whole), button, label, "arcade_all");
+        String fresh = "button(thin && own > 0 ? R.string.arcade_new_short : R.string.arcade_new, own, buttons, ";
+        held(c.with("w", c.with("own", 0).value(fresh)), button, label, "arcade_new");
+        float own = c.with("game.action()", 1).value("float own = ");
+        held(c.with("w", own), button, label, "arcade_undo");
+        held(c.with("w", c.with("own", own + c.value("own += ")).value(fresh)), button, label,
+                thin ? "arcade_new_short" : "arcade_new");
+        if (!thin) {
+            held(c.with("all", LayoutCode.of("BreakoutRules").name("BALLS")), "if (!thin) { Ui.textIn(Ui.add(numbers, ",
+                    "low ? 14 : 32, 38 * all, 32), c.getString(R.string.arcade_balls), ", "arcade_balls");
+        }
+    }
+
+    // ---------- one text ----------
+
+    /** Texts the app holds back at the large size: {@code view} is in front of their font, {@code call} of size and room. */
+    private void held(LayoutCode c, String view, String call, String... keys) {
+        List<String> room = c.args(call);
+        int weight = weight(c.args(view + "Ui.text(").get(2));
+        float h = room.size() > 2 ? c.eval(room.get(2)) : 0;
+        for (String key : keys) fit(key, weight, c.eval(room.get(0)), c.eval(room.get(1)), h, true);
+    }
+
+    /** Texts the app just sets, as {@code call} does, so the large size is not held back; the box is after the font. */
+    private void put(LayoutCode c, String view, String call, String... keys) {
+        c.has(call);
+        List<String> font = c.args(view + "Ui.text("), box = c.argsAfter(view + "Ui.text(");
+        for (String key : keys) fit(key, weight(font.get(2)), c.eval(font.get(1)), c.eval(box.get(2)), 0, false);
+    }
+
+    /** Texts a game draws, which are held back too. */
+    private void drawn(LayoutCode c, String call, String... keys) {
+        List<String> args = c.args(call);
+        for (String key : keys) fit(key, weight(args.get(1)), c.eval(args.get(0)), c.eval(args.get(3)), 0, true);
+    }
+
+    private static int weight(String font) {
+        int weight = Arrays.asList("Ui.regular", "Ui.medium", "Ui.bold").indexOf(font);
+        assertTrue("this is no font: " + font, weight >= 0);
+        return weight;
+    }
+
+    /** Check one text, of one line in a room {@code w} wide, or of as many as are in a height {@code h} that is not 0. */
+    private void fit(String key, int weight, float size, float w, float h, boolean held) {
+        String text = shown(texts, key);
+        // Shipped before there was this check: whole in its button, but nearer to the edges than the 8 units all others keep.
+        if (key.equals("toggle_off") && text.equals("Nonaktif")) w += 2 * 8;
+        Predicate<Float> fits = fits(text, weight, w, h);
+        float at = held ? TextFit.size(size, scale, fits) : size * scale;
+        checked.add(key);
+        if (fits.test(at)) return;
+        float needs = Letters.width(text, weight, at), lack = h == 0 ? needs / w : needs / w * at / h;
+        String name = file + " " + key;
+        if (lacks.containsKey(name) && lacks.get(name) >= lack) return;
+        lacks.put(name, lack);
+        wrong.put(name, String.format(Locale.ROOT, "%s \"%s\" is %.1f wide and has %.1f%s, at %s text (%s)", name, text,
+                needs, w, h == 0 ? "" : String.format(Locale.ROOT, " by %.1f to wrap in", h), scale > 1 ? "large" : "normal", where));
+    }
+
+    private static Predicate<Float> fits(String text, int weight, float w, float h) {
+        return size -> {
+            if (h == 0) return Letters.width(text, weight, size) <= w;
+            List<String> lines = Letters.wrap(text, weight, size, w);
+            return lines != null && lines.size() * size * Letters.line(text) <= h;
+        };
+    }
+
+    /** The text with something in its placeholder: the title of a card, or a number as its language writes it. */
+    private String shown(Map<String, String> from, String key) {
+        String text = from.get(key);
+        assertNotNull(file + " has no " + key, text);
+        String tag = file.replaceAll(".*(?:values-|languages/)|/strings.xml|\\.properties", "").replace("-r", "-");
+        String value = key.equals("card_denied") ? "Fuel prices"
+                : String.format(tag.startsWith("res") ? Locale.ENGLISH : Locale.forLanguageTag(tag), "%,d", 99999);
+        return text.replace("%1$s", value);
+    }
+
+    // ---------- the widths and the reader themselves ----------
+
+    /** The letters of the languages Broady is to have in Latin, Cyrillic and Vietnamese script. */
+    @Test public void theFontDataHasTheLettersOfTheLanguagesInRoboto() {
+        for (int weight : new int[] {REGULAR, MEDIUM, BOLD}) {
+            for (String letters : new String[] {"ÄÖÜẞäöüß„“‚‘\u2013", "ÁÉÍÑÓÚÜáéíñóúü¿¡ªº«»", "ÀÂÆÇÈÉÊËÎÏÔŒÙÛÜŸàâæçèéêëîïôœùûüÿ’«»\u00a0\u202f",
+                "ÀÈÉÌÒÙàèéìòù", "ÃÂÁÀÇÉÊÍÓÔÕÚãâáàçéêíóôõú", "ĂÂĐÊÔƠƯăâđêôơưẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"
+                + "ạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ", "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя№"}) {
+                assertTrue(Letters.width(letters, weight, 1) > letters.length() / 5f);
+            }
+        }
+        assertEquals("Roboto Medium's e", 1099 / 2048f, Letters.width("e", MEDIUM, 1), 0);
+    }
+
+    @Test public void aLetterWithoutAWidthFails() {
+        for (String text : new String[] {"நிறுத்து", "a\u0301", "\uac00", "ab\u200bc", "→"}) {
+            boolean failed = false;
+            try {
+                Letters.width(text, REGULAR, 24);
+            } catch (AssertionError e) {
+                failed = e.getMessage().startsWith("no width for ");
+            }
+            if (!failed) fail(text + " has a width");
+        }
+    }
+
+    @Test public void aHanLetterIsOneEmAndMayEndALine() {
+        assertEquals(96, Letters.width("设置。ア", MEDIUM, 24), 0);
+        assertEquals(Arrays.asList("打开设置。", "Broady"), Letters.wrap("打开设置。Broady", REGULAR, 24, 120));
+        assertEquals("a full stop begins no line", Arrays.asList("打开设", "置。"), Letters.wrap("打开设置。", REGULAR, 24, 96));
+        assertTrue("its line is higher", Letters.line("设置") > Letters.line("Einstellungen"));
+        assertNull("a word too wide for its room", Letters.wrap("Alle Einstellungen", REGULAR, 24, 100));
+        assertEquals(Arrays.asList("Alle", "Einstellungen"), Letters.wrap("Alle Einstellungen", REGULAR, 24, 150));
+    }
+
+    /** The rooms move with the code: these are the ones Settings has at a width that can be worked out by hand. */
+    @Test public void theLayoutCodeIsWorkedOut() {
+        LayoutCode c = LayoutCode.of("SettingsScreen").with("w", 1280).with("edge", 100).with("far", 20);
+        assertEquals(1160, c.name("rowW"), 0);
+        assertEquals(1132, c.name("end"), 0);
+        assertEquals(1132 - 28 - 248 - 24, c.with("buttons", c.eval("2 * SWITCH_W + GAP")).name("textW"), 0);
+        assertEquals(7, c.eval("w > 1000 && !(edge >= far * 6) ? w == 1 ? 5 : Math.max(3, 7) : 9"), 0);
+        for (Runnable wrong : new Runnable[] {() -> c.value("float nothing = "), () -> c.value("float "), () -> c.name("nothing"),
+            () -> c.eval("w +"), () -> c.eval("new Thing()")}) {
+            boolean failed = false;
+            try {
+                wrong.run();
+            } catch (AssertionError e) {
+                failed = true;
+            }
+            assertTrue("what is not in the source has no value", failed);
+        }
+    }
+}

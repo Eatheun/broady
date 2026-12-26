@@ -141,6 +141,8 @@ For the app it is one file, with no Java to change:
 2. Translate the values. Set `language_name` to the language's own name, such as `Deutsch`. Keep the
    keys, the format placeholders (`%1$s` and so on) and the app name (`translatable="false"`)
    unchanged; the CI check fails when a key or a placeholder differs from the default.
+3. Run `./test.sh`. It names every text that is too long for its place, with its width and the room it has. Such a
+   text needs shorter words; the text size stays.
 
 `build.sh` finds the new file, and the language is then in the Language list in Settings. "Follow unit"
 also uses it when the unit's own locale is that language.
