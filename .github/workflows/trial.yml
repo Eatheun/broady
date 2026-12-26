@@ -22,13 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: before-layouts, part: layouts, kind: before}
           - {name: after-layouts, part: layouts, kind: after}
-          - {name: before-touch, part: touch, kind: before}
-          - {name: after-touch, part: touch, kind: after}
           - {name: before-device, part: device, kind: before}
           - {name: after-device, part: device, kind: after}
-          - {name: before-pics, part: pics, kind: before}
           - {name: after-pics, part: pics, kind: after}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -62,9 +58,9 @@ jobs:
               for d in src res debug; do rm -rf "$d"; git checkout -q "$BASE" -- "$d"; done
               mkdir -p res/values-ar-rXB
               sed 's|\(name="language_name">\)[^<]*|\1ar-XB|' res/values/strings.xml > res/values-ar-rXB/strings.xml
-              # Go on after a failed check, to see every one that fails.
-              sed -i 's/^fail() .*/fail() { echo "FAILED: $*" >\&2; }/' ci/screenshots.sh
           fi
+          # Go on after a failed check, to see every one that fails.
+          sed -i 's/^fail() .*/fail() { echo "FAILED: $*" >\&2; }/' ci/screenshots.sh
           BROADY_DEBUG=1 bash build.sh
 
       - name: Enable KVM

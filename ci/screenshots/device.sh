@@ -9,6 +9,7 @@ signal() { # signal <step>, see ci/simapp's Signals
 }
 shows() { python3 "$HERE/expecttext.py" "$1" "${@:3}" || fail "$2"; } # shows <text> <what is wrong without it> [--desc]
 
+install_sim
 open_app
 log "skipping to another track shows as playing"
 signal first-plays
