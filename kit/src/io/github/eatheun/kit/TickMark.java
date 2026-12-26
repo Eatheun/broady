@@ -1,13 +1,10 @@
 package io.github.eatheun.kit;
 
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 
 /** The round tick on the chosen one of several, such as a {@link Tile} or a {@link Row}. */
-final class TickMark extends Drawable {
+final class TickMark extends Drawn {
     static final int SIZE = 40;
     private final Surface disc;
     private final Mark tick;
@@ -36,13 +33,5 @@ final class TickMark extends Drawable {
 
     @Override public int getIntrinsicHeight() {
         return side;
-    }
-
-    @Override public void setAlpha(int alpha) { }
-
-    @Override public void setColorFilter(ColorFilter f) { }
-
-    @Override public int getOpacity() {
-        return PixelFormat.TRANSLUCENT;
     }
 }

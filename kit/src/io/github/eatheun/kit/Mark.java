@@ -2,16 +2,13 @@ package io.github.eatheun.kit;
 
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.view.View;
 
 /** The few signs the parts draw themselves, as one line on a grid of 24. Every other icon comes from the app. */
-final class Mark extends Drawable {
+final class Mark extends Drawn {
     /** Chosen, or on. */
     static final float[] TICK = {5, 12.5f, 9.5f, 17, 19, 7.5f};
     /** It opens something, and points the way the text reads. */
@@ -65,13 +62,5 @@ final class Mark extends Drawable {
 
     @Override public void setTintList(ColorStateList tint) {
         if (tint != null) paint.setColor(tint.getDefaultColor());
-    }
-
-    @Override public void setAlpha(int alpha) { }
-
-    @Override public void setColorFilter(ColorFilter f) { }
-
-    @Override public int getOpacity() {
-        return PixelFormat.TRANSLUCENT;
     }
 }

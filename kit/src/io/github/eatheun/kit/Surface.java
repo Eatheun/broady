@@ -1,22 +1,19 @@
 package io.github.eatheun.kit;
 
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.drawable.Drawable;
 
 /**
  * The one drawing behind every part: a rounded shape with light on its top edge and a soft shadow under it, or a groove
  * with shade under its top edge. It follows the state of its view: pressed it sinks in, not available it is flat, and
  * the one the keys are on has a ring.
  */
-final class Surface extends Drawable {
+final class Surface extends Drawn {
     /** Half as wide as the shape, whatever its size. */
     static final int ROUND = Integer.MAX_VALUE;
     /** How far down the light on a raised edge goes, and the three steps of the shade in a groove, in units. */
@@ -137,13 +134,5 @@ final class Surface extends Drawable {
         float in = style.px(inside) + line.getStrokeWidth() / 2, r = Math.max(0, radius() - in);
         line.setColor(colour);
         c.drawRoundRect(shape.left + in, shape.top + in, shape.right - in, shape.bottom - in, r, r, line);
-    }
-
-    @Override public void setAlpha(int alpha) { }
-
-    @Override public void setColorFilter(ColorFilter f) { }
-
-    @Override public int getOpacity() {
-        return PixelFormat.TRANSLUCENT;
     }
 }
