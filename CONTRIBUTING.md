@@ -110,8 +110,9 @@ CI, not from your machine.
   signing key lives outside the repository and is never committed or printed.
 - **Text on screen belongs in one place.** The labels live in `res/values/strings.xml` (English,
   the default) and `res/values-in/strings.xml` (Indonesian), with the same Indonesian texts in
-  `languages/in.properties`: change both together. `ci/check_strings.py` fails on a missing or extra
-  key, on different placeholders, and when the two differ. Do not add a label in Java; say what the
+  `languages/in.properties`: change both together. A new, renamed or removed label also changes every
+  other file in `languages/`. `ci/check_strings.py` fails on a missing or extra key, on different
+  placeholders, and when the two Indonesian files differ. Do not add a label in Java; say what the
   label should be and it goes into the string resources.
 - **Keep the credits.** The licence copyright line and the credits for GoldenDash, KlikDash,
   OpenStreetMap, Open-Meteo and Material Icons stay.
