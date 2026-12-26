@@ -28,7 +28,9 @@
 #     1024x600        no layout's bar has room for the button: All Apps has a tile for the
 #                     arcade and is marked while it is up. In Column the list and each game, where
 #                     the move in Gem Swap is a slide of the piece that is picked; in Solid, whose
-#                     bar along the top leaves a lower field, the list, Brick Break and Liquid Tubes
+#                     bar along the top leaves a lower field, the list, Brick Break and Liquid Tubes.
+#                     Under a format 1 Home the list and Settings must start and end where the mini
+#                     player of All Apps does, with a picture of the list
 #     StrictMode      no disk or exec work on the main thread in any of this
 #   Pictures and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too when
 #   the run fails or Android itself goes down; ci/applog.sh names the files. The script exits non-zero
@@ -468,6 +470,28 @@ small_arcade small column Column
 arcade_shots small 8
 small_arcade small-solid solid Solid
 arcade_shots small-solid 9 breakout tubes
+
+# The stage is scaled on this screen and the arcade is not, so a gap in the wrong units shows.
+log "a format 1 Home, where the list has the edges of All Apps and Settings"
+LOOK="/sdcard/Android/data/$PKG/files"
+printf '%s\n' '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}]}' > "$TMP/layout.json"
+retry adb shell mkdir -p "$LOOK" >/dev/null || fail "could not make Broady's folder: $LOOK"
+retry adb push "$TMP/layout.json" "$LOOK/layout.json" >/dev/null || fail "could not put layout.json in Broady's folder"
+start_with "$SMALL_BOARD" lang=en
+logged "Home layout of format 1, variant 0, at ${W}x$H units, from layout.json" || fail "Home does not use the format 1 layout"
+tap "$(label nav_apps)"
+sleep 2
+edges=$(python3 "$HERE/check_edges.py" "$W" --card "$(label media_nothing_playing)") || fail "could not measure the mini player of All Apps"
+tap "$(label nav_arcade)"
+sleep 1
+on_screen "$(label match3_line)" || fail "the list of games did not come up under a format 1 Home"
+shot format-1-list
+python3 "$HERE/check_edges.py" "$W" $edges || fail "under a format 1 Home the list of games does not have the edges of All Apps"
+tap "$(label nav_settings)"
+sleep 2
+on_screen "$(label settings_advanced_title)" || fail "Settings did not come up under a format 1 Home"
+python3 "$HERE/check_edges.py" "$W" $edges || fail "under a format 1 Home Settings does not have the edges of All Apps"
+retry adb shell rm -f "$LOOK/layout.json" || fail "could not remove layout.json"
 
 # ---------- StrictMode ----------
 log "StrictMode in the arcade"

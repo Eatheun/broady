@@ -80,8 +80,6 @@ import io.github.eatheun.broady.units.Units;
 public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.Owner {
     private static final String TAG = "Broady";
     static final int REQ_LOC = 1;
-    /** With a format 1 Home, which has no gap of its own, the gap on both sides of All Apps and Settings, in stage units. */
-    private static final float STAGE_EDGE = 24;
     /**
      * The preference files the main thread reads while Home is built and shown, loaded off it at start ({@link #load}).
      * Each is opened through {@link Prefs#get}, so none of them is looked up on disk again.
@@ -101,10 +99,10 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private int screen = Shell.HOME, builtW, builtH;
     /**
      * How wide the stage is and how All Apps and Settings clear the side shell, in stage units: {@code far} is the gap at
-     * the far edge, the one Home leaves ({@link LayoutFile#GAP}), then what of the stage it covers at the top or the
-     * bottom, and the edge their content starts at. {@code off} shifts the content towards the start when a start
-     * shell sits at the end edge. {@code right} is the physical side of a start shell, and {@code atEnd} whether
-     * that is the end edge.
+     * the far edge, the one a format 2 Home and the arcade's list leave ({@link LayoutFile#GAP}), then what of the
+     * stage it covers at the top or the bottom, and the edge their content starts at. {@code off} shifts the content
+     * towards the start when a start shell sits at the end edge. {@code right} is the physical side of a start shell,
+     * and {@code atEnd} whether that is the end edge.
      */
     private float stageW, far, topClear, bottomClear, contentEdge, off;
     private boolean right, atEnd;
@@ -602,7 +600,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         boolean wide = !LayoutFile.START.equals(edge);
         float s = Ui.stageScale();
         stageW = grid ? Ui.screenW / s : Ui.W;
-        far = grid ? LayoutFile.GAP / s : STAGE_EDGE;
+        far = LayoutFile.GAP / s;
         float cover = !grid ? LayoutFile.TOP_DEPTH
                 : (wide ? Math.max(0, f.shell.h - (Ui.screenH - Ui.H * s) / 2) : f.shell.w) / s;
         topClear = LayoutFile.TOP.equals(edge) ? cover : 0;
