@@ -129,6 +129,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private boolean locationBlocked;
     /** Between onStart and onStop: Broady can be seen. */
     private boolean started;
+    /** The one started last, until it stops. One that it replaced stops only after that, with Broady still shown. */
+    private static HomeActivity front;
     /** Between onResume and onPause. */
     private boolean resumed;
     /** The start files are loaded, so Home can be built: from here on the lifecycle does its work. */
@@ -484,6 +486,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         setupUp = false;
         if (setup != null) root.removeView(setup);
         setup = null;
+        dialogs.pause();
     }
 
     /** The window's size in pixels, or the display's while the window has none yet. */
@@ -555,6 +558,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
             apps.resume(visited);
         }
         if (setupUp) showSetup();
+        dialogs.pause();
     }
 
     /**
@@ -746,7 +750,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         apps = null;
         dropSideShell();
         placeShell();
-        rebuildSettings();
+        rebuildSettings(settings.position());
     }
 
     /** Take Settings off the stage. */
@@ -760,12 +764,12 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         if (settings != null) settings.refresh();
     }
 
-    /** Build Settings again while it is up, at the same scroll position, for a change to its own rows. */
-    private void rebuildSettings() {
-        float scrolled = settings.position();
+    /** Build Settings again while it is up, at this scroll position, for a page of it or a change to its own rows. */
+    private void rebuildSettings(float at) {
         dropSettings();
-        ensureSettings(scrolled);
+        ensureSettings(at);
         show(screen);
+        dialogs.pause();
     }
 
     /**
@@ -806,10 +810,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     void showPage(int p) {
         if (page == SettingsScreen.ROWS) rowsAt = settings.position();
         page = p;
-        dropSettings();
-        ensureSettings(p == SettingsScreen.ROWS ? rowsAt : 0);
-        show(screen);
-        dialogs.pause();
+        rebuildSettings(p == SettingsScreen.ROWS ? rowsAt : 0);
     }
 
     /** The layout Home uses in the window as it is now, or null when none loads. */
@@ -933,6 +934,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     @Override protected void onStart() {
         super.onStart();
         started = true;
+        front = this;
         Tiles.shown();
         Apps.shown();
         if (ready) Loc.get(this).start(this);
@@ -945,6 +947,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      */
     @Override protected void onStop() {
         started = false;
+        if (front == this) front = null;
         if (ready) Loc.get(this).stop(this);
         letGo();
         super.onStop();
@@ -961,9 +964,11 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * or Broady's folder, and each icon is decoded again as it is drawn. Android itself drops the drawn frames of a
      * hidden window, and the cards and All Apps stop their own timers when they are no longer seen
      * (onVisibilityAggregated). The arcade is taken off whole, with the game in it; {@link #resume} builds it again.
+     * Only that goes with an activity another one replaced, as Broady is not hidden then.
      */
     private void letGo() {
         dropArcade();
+        if (front != null) return;
         int tiles = Tiles.letGo(), icons = Apps.letGo();
         Log.i(TAG, "hidden: let go of " + tiles + " map tiles and " + icons + " app icons");
     }

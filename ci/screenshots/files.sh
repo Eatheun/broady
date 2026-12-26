@@ -398,6 +398,11 @@ sleep 6
 one_home "a card's file was saved, with a second activity"
 tap_key card_approve_button --exact
 sleep 4
+# Apps that change are read only while Broady is shown, which the first activity must not have ended.
+mark_log
+retry adb install -r "$SIM_APK" >/dev/null || fail "could not update the simapp"
+sleep 6
+logged "app list: read " || fail "an updated app was not read, with a second activity"
 
 open_settings
 tap_key theme_dark --exact

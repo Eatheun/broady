@@ -121,7 +121,8 @@ asking, the next ask opens Broady's app info instead.
 Nothing that only showing needs is kept while Broady is hidden. `onStop` lets go of the map tiles in
 memory, the map's waiting tile requests and the pixels of the app icons (`HomeActivity.letGo`, which
 logs `hidden: let go of ...`); a tile that finishes loading while hidden keeps no pixels either, and an app
-that changes meanwhile is read when Broady is shown again. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or
+that changes meanwhile is read when Broady is shown again. An activity that another one replaced stops only after that
+one has started, so it leaves these alone. `onTrimMemory` at `TRIM_MEMORY_UI_HIDDEN` or
 above does the same, but Android sends it only once the process has dropped to the background, and the
 notification listener, once it has access, keeps the process above that. When Home is shown again, the map
 asks for its tiles again from the disk cache or Broady's folder, and each icon is decoded again from its PNG

@@ -50,6 +50,15 @@ for gap in 60 120 200; do
     on_screen settings_menu_pos_title || fail "a double tap ($gap ms) on Layout did not leave its page up"
     check_pref layout solid
 
+    fresh layout=dock
+    open_settings
+    tap_text "$(label settings_layout_title), Dock" --exact
+    sleep 3
+    # Left of the middle, where the tile of Dock is once Column has its bar down the side.
+    double_tap "$(label settings_layout_title), Column" "$gap" -75
+    pic "double-tap-layout-tile-$gap"
+    check_pref layout column
+
     fresh
     open_apps
     double_tap "$(label apps_manage)" "$gap"

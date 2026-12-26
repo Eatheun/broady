@@ -14,9 +14,9 @@ import java.util.List;
  * The dialogs open over the activity's window. Every dialog goes up through {@link #show}, so the Home key and a screen
  * that is built again, in another theme or language, can close them ({@link #close}).
  *
- * <p>It also keeps the second tap of a double tap from landing on what the first one brought up: a dialog, a page of
- * Settings, or what was under a dialog that closed. For that moment the activity's window and every open dialog ignore
- * the touches that start ({@link TouchPause}).
+ * <p>It also keeps the second tap of a double tap from landing on what the first one brought up: a dialog, a screen laid
+ * out again, a page of Settings, a game, or what was under a dialog or the first-run card that closed. For that moment
+ * the activity's window and every open dialog ignore the touches that start ({@link TouchPause}).
  */
 public final class Dialogs {
     /** The activity, which is the context of every view that opens a dialog. */
