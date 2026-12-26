@@ -181,7 +181,7 @@ units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text 
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
 and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what
 fits its box. Both return at once when the text already shows as it was asked for, and measure without touching the view, so news that changes one text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be
-seen, and once when it comes up; only the Shortcuts card takes a change of its apps at once, seen or not.
+seen, and once when it comes up; only the Shortcuts card and the shell's favourites take a change of their apps at once, seen or not.
 
 ### The theme and layout files
 
