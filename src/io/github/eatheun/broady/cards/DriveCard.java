@@ -75,7 +75,8 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         footY = mapH - TurnBox.TRIP_UP;
         footer = Ui.add(navPanel, new FrameLayout(c), 12, footY, mapW - 24, TurnBox.TRIP_H);
         footer.setBackground(Ui.over(TurnBox.TRIP_H / 2));
-        Ui.add(footer, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 14, (TurnBox.TRIP_H - 22) / 2, 22, 22);
+        Ui.add(footer, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), 14, 0, 22, TurnBox.TRIP_H).getLayoutParams().height =
+                ViewGroup.LayoutParams.MATCH_PARENT;
         footW = mapW - 80;
         footText = Ui.text(c, TurnBox.OTHER, Ui.medium, Ui.TEXT);
         footer.addView(footText, Ui.at(44, 0, footW, TurnBox.TRIP_H));
