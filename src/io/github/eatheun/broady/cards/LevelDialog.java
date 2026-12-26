@@ -34,6 +34,8 @@ import io.github.eatheun.broady.ui.Ui;
  */
 public final class LevelDialog extends Dialog {
 
+    /** How long, in milliseconds, a touch outside the dialog does not close it. */
+    private static final int OUTSIDE_MS = 500;
     private final Track track;
     private final TextView value;
 
@@ -78,6 +80,9 @@ public final class LevelDialog extends Dialog {
         Ui.textIn(hint, getContext().getString(R.string.level_hint), 24, 324);
 
         track.onChange = this::showValue;
+        // The second tap of a slow double tap on the bar's button lands outside: it must not close what the first opened.
+        setCanceledOnTouchOutside(false);
+        track.postDelayed(() -> setCanceledOnTouchOutside(true), OUTSIDE_MS);
         showValue();
     }
 
@@ -130,6 +135,13 @@ public final class LevelDialog extends Dialog {
             show(LevelSteps.clamp(src.get()));
         }
 
+        /** The choice is made: show the level the unit took, which has whole levels and never a black screen. */
+        private void letGo() {
+            src.release();
+            pull();
+            if (onChange != null) onChange.run();
+        }
+
         /** Draw a new level, and tell a screen reader when the percent it speaks has changed. */
         private void show(float v) {
             int before = Math.round(level * 100);
@@ -177,7 +189,7 @@ public final class LevelDialog extends Dialog {
             if (Float.isNaN(v)) return super.performAccessibilityAction(action, args);
             if (LevelSteps.clamp(v) == level) return false;
             choose(v);
-            src.release();
+            letGo();
             return true;
         }
 
@@ -207,11 +219,11 @@ public final class LevelDialog extends Dialog {
                 case MotionEvent.ACTION_UP:
                     if (!dragging) choose(LevelSteps.tapVertical(level, dragStartYFraction, src.stepSize()));
                     dragging = false;
-                    src.release();
+                    letGo();
                     return true;
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
-                    src.release();
+                    letGo();
                     return true;
                 default:
                     return super.onTouchEvent(e);

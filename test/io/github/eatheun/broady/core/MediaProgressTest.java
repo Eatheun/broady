@@ -50,6 +50,16 @@ public class MediaProgressTest {
         assertFalse(MediaProgress.isPlaying(NONE));
     }
 
+    @Test public void aLongTrackIsToldInHours() {
+        assertEquals("0:00", MediaProgress.time(0));
+        assertEquals("0:00", MediaProgress.time(-5_000));
+        assertEquals("4:05", MediaProgress.time(245_999));
+        assertEquals("59:59", MediaProgress.time(3_599_999));
+        assertEquals("1:00:00", MediaProgress.time(3_600_000));
+        assertEquals("1:04:05", MediaProgress.time(3_845_000));
+        assertEquals("10:00:00", MediaProgress.time(36_000_000));
+    }
+
     @Test public void seekStartsFromTheNewReportedPosition() {
         assertEquals(150_000, MediaProgress.positionAt(140_000, 5_000, 1f, 15_000, PLAYING, 240_000));
     }

@@ -256,14 +256,14 @@ public class BlueprintTest {
     /**
      * At 1024x600 none of the three curated shells has room for the arcade's button, and each layout loads without it.
      * On a screen just large enough its small-screen shell has it: by the lengths in LAYOUTS.md and 16 at either end,
-     * Solid needs 1096 units with it, Dock 1048 and Column 628.
+     * Solid needs 1096 units with it, Dock 1056, 8 of them between its brightness and the clock, and Column 628.
      */
     @Test public void aSmallScreenHasTheArcadeOnlyWhereItFits() throws IOException {
         for (String path : new String[] {SOLID, DOCK, COLUMN}) assertFalse(path, smallHasArcade(path, 1024, 600));
         assertFalse(smallHasArcade(SOLID, 1095, 600));
         assertTrue(smallHasArcade(SOLID, 1096, 600));
-        assertFalse(smallHasArcade(DOCK, 1047, 600));
-        assertTrue(smallHasArcade(DOCK, 1048, 600));
+        assertFalse(smallHasArcade(DOCK, 1055, 600));
+        assertTrue(smallHasArcade(DOCK, 1056, 600));
         assertFalse(smallHasArcade(COLUMN, 1024, 627));
         assertTrue(smallHasArcade(COLUMN, 1024, 628));
     }
@@ -300,6 +300,107 @@ public class BlueprintTest {
             for (float density : new float[] {0.75f, 1f, 1.33f, 1.5f, 2f, 3f}) {
                 float k = LayoutFile.scale(s[0], s[1], density);
                 assertTrue(s[0] + "x" + s[1] + " at " + density, s[0] / k >= 1024 - 0.01f && s[1] / k >= 600 - 0.01f);
+            }
+        }
+    }
+
+    /**
+     * A large screen is never more than 1600 by 900 units in both directions, so the bar and Home grow with All Apps and
+     * Settings, which fill it from 1280x720: those are never drawn over 1.25 times as large.
+     */
+    @Test public void aLargeScreenShowsHomeAndTheBarLargerToo() {
+        near("2160x1440 at 160 dpi", 1.35f, LayoutFile.scale(2160, 1440, 1f));
+        near("1920x1080 at 160 dpi", 1.2f, LayoutFile.scale(1920, 1080, 1f));
+        near("a wide, low screen keeps its density", 1f, LayoutFile.scale(1920, 720, 1f));
+        near("1600x900 at 160 dpi", 1f, LayoutFile.scale(1600, 900, 1f));
+        for (int w = 800; w <= 3840; w += 80) {
+            for (int h = 480; h <= 2160; h += 60) {
+                float k = LayoutFile.scale(w, h, 1f), stage = Math.min(w / k / 1280, h / k / 720);
+                assertTrue(w + "x" + h + " draws the stage at " + stage, stage <= 1.25f + 0.001f);
+            }
+        }
+    }
+
+    /**
+     * The clock, weather, levels and status that end a shell stand at its far end, with a gap before each, and the
+     * buttons at its start. Whatever the room, the items keep their order and length, and none leaves the shell.
+     */
+    @Test public void theShellFillsFromBothEnds() throws IOException {
+        List<String> solid = at(read(SOLID), 1280, 720).shown(false);
+        float[] x = LayoutFile.places(solid, true, 1280);
+        near("Home", 16, x[0]);
+        near("Settings, right after the other buttons", 16 + 4 * 76, x[solid.indexOf("settings")]);
+        near("the status ends the bar", 1280 - 16 - 76, x[solid.indexOf("links")]);
+        near("a gap between the levels", x[solid.indexOf("volume")] + 76 + 16, x[solid.indexOf("brightness")]);
+        assertTrue("a gap before the clock", x[solid.indexOf("clock")] >= x[solid.indexOf("settings")] + 76 + 16);
+        // An item that shows something but has a button after it stays where it was.
+        float[] first = LayoutFile.places(Arrays.asList("clock", "home", "apps", "settings"), true, 1280);
+        near("a clock before the buttons", 16, first[0]);
+        near("the button after it", 16 + 180, first[1]);
+
+        for (String path : new String[] {SOLID, DOCK, COLUMN}) {
+            for (int[] size : new int[][] {{1280, 720}, {1280, 672}, {1024, 600}, {1920, 720}}) {
+                for (boolean arcade : new boolean[] {false, true}) {
+                    LayoutFile f = at(read(path), size[0], size[1]);
+                    List<String> items = f.shown(arcade);
+                    boolean wide = !"start".equals(f.shell.id);
+                    float room = wide ? f.shell.w : f.shell.h, end = 16;
+                    float[] at = LayoutFile.places(items, wide, room);
+                    for (int i = 0; i < items.size(); i++) {
+                        assertTrue(path + ": " + items.get(i) + " in " + room, at[i] >= end - 0.01f);
+                        end = at[i] + LayoutFile.length(items.get(i), wide);
+                    }
+                    near(path + " ends the shell in " + room, room - 16, end);
+                }
+            }
+        }
+    }
+
+    /**
+     * Two levels side by side at "100%" are 12 units or more apart, as ci/check_look.py asks of the bar, wherever a layout
+     * puts them: before its last button, at its end, or with only the clock at its end. Each text is centred in its slot,
+     * and has the 64 units "100%" takes at the normal text size.
+     */
+    @Test public void levelsSideBySideNeverRunIntoEachOther() {
+        for (String items : new String[] {"home,apps,settings,volume,brightness,favourites:3",
+                "home,apps,volume,brightness,settings,clock", "volume,brightness,home,apps,settings",
+                "home,apps,settings,volume,brightness", "home,apps,settings,favourites:5,clock,volume,brightness"}) {
+            String shell = "{\"edge\": \"top\", \"items\": [\"" + items.replace(",", "\", \"") + "\"]}";
+            for (int w = 1024; w <= 1600; w++) {
+                LayoutFile f = at(file(shell, "", ""), w, 720);
+                assertNull(items, f.error);
+                float[] x = LayoutFile.places(f.items, true, f.shell.w);
+                int v = f.items.indexOf("volume");
+                float vol = LayoutFile.levelW(f.items, x, v), bri = LayoutFile.levelW(f.items, x, v + 1);
+                float apart = x[v + 1] - x[v] - (vol + bri) / 2;
+                assertTrue(items + " in " + w + ": " + apart + " apart", apart >= 12 - 0.01f);
+                assertTrue(items + " in " + w + ": " + vol + " and " + bri, Math.min(vol, bri) >= 64);
+            }
+        }
+    }
+
+    /**
+     * A level at "100%" right before the clock ends 12 units or more before it, as ci/check_look.py asks of the bar: in the
+     * shipped Dock with the arcade on and off, and in a layout with the pair at the end, or before its last button. The
+     * level's text is centred in its slot, and the clock's starts where the clock does.
+     */
+    @Test public void aLevelNeverRunsIntoTheClock() throws IOException {
+        String start = "{\"edge\": \"bottom\", \"items\": [";
+        for (String text : new String[] {read(DOCK),
+                file(start + "\"home\", \"apps\", \"settings\", \"volume\", \"brightness\", \"clock\"]}", "", ""),
+                file(start + "\"brightness\", \"clock\", \"home\", \"apps\", \"settings\"]}", "", "")}) {
+            for (int w = 1024; w <= 1600; w++) {
+                LayoutFile f = at(text, w, 720);
+                assertNull(f.error);
+                for (boolean arcade : new boolean[] {false, true}) {
+                    List<String> items = f.shown(arcade);
+                    float[] x = LayoutFile.places(items, true, w);
+                    int b = items.indexOf("brightness");
+                    assertEquals("clock", items.get(b + 1));
+                    float level = LayoutFile.levelW(items, x, b), apart = x[b + 1] - x[b] - (76 + level) / 2;
+                    assertTrue(items + " in " + w + ": " + apart + " apart", apart >= 12 - 0.01f);
+                    assertTrue(items + " in " + w + ": " + level, level >= 64);
+                }
             }
         }
     }

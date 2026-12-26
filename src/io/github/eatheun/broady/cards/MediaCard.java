@@ -27,6 +27,7 @@ import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.MediaProgress;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -41,8 +42,10 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
     private final Controls controls;
     /** The smallest card that shows everything. */
     private static final float FULL_W = 400, FULL_H = 260;
-    /** Room for a time such as 1000:00 at the largest text size; the smallest full card fits two. */
+    /** Room for a time such as 10:00:00 at the largest text size; the smallest full card fits two. */
     private static final float TIME_W = 112;
+    /** What a larger text size gives a time, so that hours keep clear of the play button on the lowest full card. */
+    private static final float TIME_FIT = 100;
     /** The width of a line that stops before the like button, and of one across the whole column. */
     private final float textW, colW;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -75,7 +78,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         colW = w - 24 - colX;
         art = Ui.add(this, new ImageView(c), 10, 10, 110, 110);
         Ui.clip(art, 14);
-        appIcon = Ui.add(this, new ImageView(c), colX, 12, 24, 24);
+        appIcon = Ui.add(this, new ImageView(c), colX, 8, 24, 24);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         appName = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), colX + 32, 4, textW - 32, 32);
         status = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, 38, textW, 32);
@@ -99,7 +102,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         }
         (rtl ? pos : dur).setGravity(Gravity.END);
         float cw = Controls.width(76, 30, 12);
-        controls = Ui.add(this, new Controls(c, 76, 30, 12), colX, h - 76, cw, 76);
+        // As far from the bottom edge as the cover is from the top.
+        controls = Ui.add(this, new Controls(c, 76, 30, 12), colX, h - 86, cw, 76);
         setOnClickListener(v -> open());
     }
 
@@ -248,8 +252,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         long d = m.has() ? m.duration() : 0, p = m.has() ? m.position() : 0;
         shownPos = p;
         bar.set(d > 0 ? p / (float) d : 0f);
-        Ui.textIn(pos, Ui.mmss(p), 24, TIME_W);
-        Ui.textIn(dur, d > 0 ? Ui.mmss(d) : "", 24, TIME_W);
+        Ui.textIn(pos, MediaProgress.time(p), 24, TIME_FIT);
+        Ui.textIn(dur, d > 0 ? MediaProgress.time(d) : "", 24, TIME_FIT);
     }
 
     @Override public void onMediaChanged() {

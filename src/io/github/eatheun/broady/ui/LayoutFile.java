@@ -91,17 +91,27 @@ public final class LayoutFile {
      * along a top or bottom shell; and the gap at the ends.
      */
     public static final float SLOT = 76, CLOCK_WIDE = 180, CLOCK_TALL = 64, WEATHER_WIDE = 200, SHELL_PAD = 16;
+    /** Room for "100%" at 24 units, the least a level's text gets. */
+    private static final float LEVEL_W = 64;
 
     /** The smallest screen Broady supports, in units. The built-in fallback must load on it and on every larger one. */
     public static final float SMALLEST_W = 1024, SMALLEST_H = 600;
 
     /**
+     * The size in units from which a screen shows everything larger and not more of it, so Home and the shell grow with
+     * the other screens, which fill the screen from their 1280x720 stage: that is at most 1.25 times as large as they.
+     */
+    public static final float LARGEST_W = 1600, LARGEST_H = 900;
+
+    /**
      * Pixels per unit on a screen of {@code width} by {@code height} pixels: the display's {@code density}, so text and
-     * targets keep their size, unless that leaves less than {@link #SMALLEST_W} by {@link #SMALLEST_H} units, in which
-     * case the screen is that many units in its tighter direction. Either way the screen is filled in both directions.
+     * targets keep their size, unless that leaves less than {@link #SMALLEST_W} by {@link #SMALLEST_H} units, or more
+     * than {@link #LARGEST_W} by {@link #LARGEST_H} in both directions; then the screen is that many units in its tighter
+     * direction. Either way the screen is filled in both directions.
      */
     public static float scale(int width, int height, float density) {
-        return Math.min(density, Math.min(width / SMALLEST_W, height / SMALLEST_H));
+        return Math.max(Math.min(width / LARGEST_W, height / LARGEST_H),
+                Math.min(density, Math.min(width / SMALLEST_W, height / SMALLEST_H)));
     }
 
     /** Whether {@code id} names a custom card, {@code custom:} followed by a card id. The card itself may still be
@@ -180,11 +190,13 @@ public final class LayoutFile {
 
     /**
      * What of {@code items} a shell {@code room} units long holds, along a top or bottom edge when {@code wide}: all
-     * of them, but {@link #ARCADE} only while the arcade is switched on and there is room for it. So a layout can name
-     * it and still load on a screen that is too small for one more button, where All Apps has the arcade instead.
+     * of them, but {@link #ARCADE} only while the arcade is switched on and there is room for it, and for half a
+     * {@link #GAP} between a level and the clock after it, which keeps their texts 12 units apart. So a layout can name it
+     * and still load on a screen that is too small for one more button, where All Apps has the arcade instead.
      */
     public static List<String> shown(List<String> items, boolean arcade, boolean wide, float room) {
-        if (!items.contains(ARCADE) || arcade && Math.round(need(items, wide)) <= Math.round(room)) return items;
+        float need = need(items, wide) + (wide ? GAP / 2 * clocksAfterLevel(items) : 0);
+        if (!items.contains(ARCADE) || arcade && Math.round(need) <= Math.round(room)) return items;
         List<String> rest = new ArrayList<String>(items);
         rest.removeAll(Collections.singleton(ARCADE));
         return rest;
@@ -194,6 +206,58 @@ public final class LayoutFile {
     public List<String> shown(boolean arcade) {
         boolean wide = !START.equals(shell.id);
         return shown(items, arcade, wide, wide ? shell.w : shell.h);
+    }
+
+    /** Whether a shell item shows how things are, and is no button to somewhere. */
+    private static boolean shows(String item) {
+        return item.startsWith("volume") || Arrays.asList("clock", "weather", "brightness", "links").contains(item);
+    }
+
+    /** Whether the item at {@code i} is the clock right after a level: along a top or bottom shell, text beside text. */
+    private static boolean clockAfterLevel(List<String> items, int i) {
+        return i > 0 && "clock".equals(items.get(i)) && Arrays.asList("volume", "brightness").contains(items.get(i - 1));
+    }
+
+    private static int clocksAfterLevel(List<String> items) {
+        int n = 0;
+        for (int i = 0; i < items.size(); i++) if (clockAfterLevel(items, i)) n++;
+        return n;
+    }
+
+    /**
+     * Where each of {@code items} starts along a shell {@code room} units long. What stands last and only shows how
+     * things are, from the clock to the levels, goes to the end of the shell, with a gap before each of {@link #GAP}, or
+     * an equal share of the room when that is less; the rest is packed from the start. Along a top or bottom shell a clock
+     * right after a level gets its gap first, wherever the two stand, so the level does not run into it.
+     */
+    public static float[] places(List<String> items, boolean wide, float room) {
+        int n = items.size(), first = n, clocks = wide ? clocksAfterLevel(items) : 0, others = 0;
+        while (first > 0 && shows(items.get(first - 1))) first--;
+        for (int i = first; i < n; i++) if (!wide || !clockAfterLevel(items, i)) others++;
+        float spare = Math.max(0, room - need(items, wide)), clockGap = Math.min(GAP, spare / Math.max(1, clocks));
+        spare -= clockGap * clocks;
+        float gap = Math.min(GAP, spare / Math.max(1, others));
+        float[] at = new float[n];
+        float next = SHELL_PAD;
+        for (int i = 0; i < n; i++) {
+            if (i == first) next += spare - gap * others;
+            if (wide && clockAfterLevel(items, i)) next += clockGap;
+            else if (i >= first) next += gap;
+            at[i] = next;
+            next += length(items.get(i), wide);
+        }
+        return at;
+    }
+
+    /**
+     * The width the text of the level at {@code i} gets along a top or bottom shell with its items at {@code places}: its
+     * slot less {@link #GAP}, plus the smaller of the gaps beside it, and at least room for "100%" at 24 units. So two
+     * levels side by side stay 12 units or more apart, and so do a level and a clock with half a {@link #GAP} between.
+     */
+    public static float levelW(List<String> items, float[] places, int i) {
+        float before = i == 0 ? places[i] : places[i] - places[i - 1] - length(items.get(i - 1), true);
+        float after = i == places.length - 1 ? GAP : places[i + 1] - places[i] - SLOT;
+        return Math.max(LEVEL_W, SLOT - GAP + Math.min(GAP, Math.min(before, after)));
     }
 
     /** The length of a shell with these items, in units. */

@@ -397,6 +397,13 @@ signal first-pauses
 tap_key nav_home --exact
 sleep 4
 
+log "nothing but the player is in the mini player"
+tap_key nav_apps --exact
+sleep 4
+python3 "$HERE/check_look.py" mini "$(label cd_play)" || fail "the mini player has something with no use"
+tap_key nav_home --exact
+sleep 4
+
 log "notices that are not turns are not shown as one"
 for step in download running recording; do
     signal "$step"
@@ -428,6 +435,19 @@ signal turn-solid-other
 shot nav-turn-solid-other shortcuts_title
 differ nav-turn-solid nav-turn-solid-other 100 || fail "an arrow on a solid background is a square of one colour"
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
+
+log "with no player open, each button of the player opens one"
+for key in cd_play cd_next cd_prev; do
+    retry adb shell am force-stop com.google.android.music || fail "could not close the player"
+    apply_prefs lang=en
+    open_app
+    shows "$(label media_nothing_playing)" "a player is still open"
+    tap_key "$key" --exact
+    sleep 5
+    window=$(retry adb shell dumpsys window) || fail "could not read which app is in front"
+    ! grep -qE "mCurrentFocus=.* $PKG/" <<<"$window" || fail "a tap on '$(label "$key")' with no player open does nothing"
+done
+retry adb shell am force-stop com.google.android.music || fail "could not close the player"
 apply_prefs lang=en
 
 # ---------- a fresh install: the first run ----------
@@ -446,6 +466,11 @@ retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
 mark_log
 open_app
 shot first-run firstrun_title
+lines_up() { # Done and the layout tiles end level
+    python3 "$HERE/check_look.py" firstrun "$(label action_done)" "$(label settings_layout_title)" ||
+        fail "Done does not line up with the layout tiles"
+}
+lines_up
 # USB debugging is on here, as adb needs it, and a fresh install must still start with Advanced off.
 stored=$(retry adb shell cat "$PREFS") || fail "could not read the preferences"
 grep -qF '<boolean name="advanced" value="false" />' <<<"$stored" ||
@@ -474,6 +499,7 @@ apply_prefs
 open_app
 offers_all
 WANT_W=1024 WANT_H=600 shot first-run-1024x600 firstrun_title
+lines_up
 screen_size "$WANT_W" "$WANT_H" bar
 apply_prefs
 open_app

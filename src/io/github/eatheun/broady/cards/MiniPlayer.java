@@ -3,7 +3,6 @@ package io.github.eatheun.broady.cards;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -19,7 +18,7 @@ import io.github.eatheun.broady.ui.Ui;
 
 /** The mini player at the bottom of All Apps and of the arcade's list of games. */
 public final class MiniPlayer extends FrameLayout implements Media.Listener {
-    /** The card's width on the 1280x720 stage. A wider one keeps the shares of it that the controls and the line have. */
+    /** The card's width on the 1280x720 stage. A wider one keeps the share of it that the controls have. */
     private static final float STAGE_W = Ui.W - 2 * LayoutFile.GAP;
     private static final float TEXT_X = 102;
     /** The room for the title and the artist: up to the controls. */
@@ -42,9 +41,6 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
         title = Ui.add(this, Ui.text(c, 24, Ui.bold, Ui.TEXT), TEXT_X, 16, textW, 32);
         artist = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), TEXT_X, 52, textW, 32);
         controls = Ui.add(this, new Controls(c, 76, 38, 50), controlsX, 7, cw, 76);
-        View sep = new View(c);
-        sep.setBackgroundColor(Ui.LINE);
-        Ui.add(this, sep, 930 * k, 20, 1.5f, 50);
         setOnClickListener(v -> {
             Media m = Media.get(c);
             Apps.App a = m.has() ? Apps.get(c).find(m.pkg()) : null;

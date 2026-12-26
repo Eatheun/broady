@@ -38,11 +38,12 @@ import io.github.eatheun.broady.core.Sun;
 
 /**
  * Shared units, colours and view builders. Every position is written in units: one unit is one density-independent
- * pixel, unless the screen would then be smaller than 1024x600 units ({@link LayoutFile#scale}). Home's format 2 layout,
- * and the shell the other screens carry with it, fill the whole screen in units ({@link #screenW} by
- * {@link #screenH}), and the arcade fills what the shell leaves of it; All Apps, Settings, the first-run card and a
- * format 1 Home, with its shell, are written for a 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the
- * screen ({@link #stageScale}). All Apps and Settings take the whole width of a screen that is wider than that.
+ * pixel, unless the screen would then be less than 1024x600 units, or more than 1600x900 in both directions; then the
+ * screen is that many units in its tighter direction ({@link LayoutFile#scale}). Home's format 2 layout, and the shell
+ * the other screens carry with it, fill the whole screen in units ({@link #screenW} by {@link #screenH}), and the arcade
+ * fills what the shell leaves of it; All Apps, Settings, the first-run card and a format 1 Home, with its shell, are
+ * written for a 1280x720 stage ({@link #W} by {@link #H}) that is scaled to fit the screen ({@link #stageScale}). All
+ * Apps and Settings take the whole width of a screen that is wider than that.
  *
  * Colours are theme tokens (Light/Dark, see {@link #theme}). Views read the tokens when they are created, so changing
  * the theme means rebuilding the interface (HomeActivity.applyTheme).
@@ -541,10 +542,5 @@ public final class Ui {
             }
         });
         v.setClipToOutline(true);
-    }
-
-    public static String mmss(long ms) {
-        long s = Math.max(0, ms / 1000);
-        return (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
     }
 }

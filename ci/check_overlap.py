@@ -6,7 +6,9 @@ hold the other, as a card holds its buttons; one that covers part of another is 
 overlap class of bug, where a tap meant for one lands on the other. Every control must
 also lie inside the screen of the given size and have an area.
 
-Use: python3 ci/check_overlap.py <screen width> <screen height>
+Use: python3 ci/check_overlap.py <screen width> <screen height> [<pixels two may share>]
+
+At a scale that is no whole number, places and sizes are rounded apart, so neighbours can share one pixel.
 """
 import sys
 
@@ -20,9 +22,9 @@ def inside(a, b):
     return b[0] <= a[0] and b[1] <= a[1] and a[2] <= b[2] and a[3] <= b[3]
 
 
-def overlap(a, b):
-    """Whether boxes a and b share an area, not just an edge."""
-    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+def overlap(a, b, slack):
+    """Whether boxes a and b share an area, not just an edge or slack pixels of one."""
+    return a[0] < b[2] - slack and b[0] < a[2] - slack and a[1] < b[3] - slack and b[1] < a[3] - slack
 
 
 def name(view):
@@ -31,6 +33,7 @@ def name(view):
 
 def main():
     w, h = int(sys.argv[1]), int(sys.argv[2])
+    slack = int(sys.argv[3]) if len(sys.argv) > 3 else 0
     screen = (0, 0, w, h)
     controls = [v for v in nodes(dump()) if v.get("package") == PKG and v.get("clickable") == "true"]
     bad = []
@@ -41,7 +44,7 @@ def main():
     for i, a in enumerate(controls):
         for b in controls[i + 1:]:
             p, q = a["bounds"], b["bounds"]
-            if overlap(p, q) and not inside(p, q) and not inside(q, p):
+            if overlap(p, q, slack) and not inside(p, q) and not inside(q, p):
                 bad.append("overlapping: %s and %s" % (name(a), name(b)))
     if bad:
         for b in bad:

@@ -49,7 +49,7 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 | Belokan | Petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd, tampil selama navigasi berjalan. Ketuk untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
 | Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Bila sinyal GPS hilang (terowongan, basement), yang tampil adalah tanda pisah di cincin kosong, bukan 0 atau angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi. |
 | Pintasan | Empat ikon aplikasi dalam grid 2x2 selebar kartunya, dengan ruang untuk namanya. Ketuk bilah judulnya untuk melipat atau membukanya lagi. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. Enam bisa disimpan: aplikasi yang Anda pilih ditampilkan lebih dulu dari slot yang belum terisi, sesuai urutan penyimpanannya, dan yang tidak muat tetap tersimpan. Kosongkan salah satu yang tampil untuk memunculkannya, atau lihat keenamnya lewat Tambahkan ke Pintasan di Semua Aplikasi, yang menandai pintasan yang tidak ada di kartu Pintasan. |
-| Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada yang diputar, tombol putar dan tombol Musik membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
+| Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada pemutar yang terbuka, tombol sebelumnya, putar, berikutnya, dan Musik masing-masing membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
 
 Semua Aplikasi, Pengaturan, dan arcade membawa bilah yang sama, di tepi yang sama dengan item yang sama, jadi
 hanya ada satu cara berpindah. Pengaturan meletakkan bilah di tepi awal di kiri atau kanan.
@@ -150,8 +150,8 @@ langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan d
 
 Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Posisi
 ditulis dalam unit, masing-masing satu piksel independen-kerapatan kecuali layar jadi lebih kecil dari
-1024x600 unit. Tata letak Home memenuhi layar pada sebuah grid; Semua Aplikasi dan Pengaturan ditulis
-untuk 1280x720 unit dan diskalakan agar muat, selebar seluruh layar.
+1024x600 unit, atau lebih besar dari 1600x900 di kedua arah. Tata letak Home memenuhi layar pada sebuah
+grid; Semua Aplikasi dan Pengaturan ditulis untuk 1280x720 unit dan diskalakan agar muat, selebar seluruh layar.
 
 | Unit | Status |
 |---|---|
