@@ -44,6 +44,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
     private static final float FULL_W = 400, FULL_H = 260;
     /** Room for a time such as 10:00:00 at the largest text size; the smallest full card fits two. */
     private static final float TIME_W = 112;
+    /** What a larger text size gives a time, so that hours keep clear of the play button on the lowest full card. */
+    private static final float TIME_FIT = 100;
     /** The width of a line that stops before the like button, and of one across the whole column. */
     private final float textW, colW;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -250,8 +252,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         long d = m.has() ? m.duration() : 0, p = m.has() ? m.position() : 0;
         shownPos = p;
         bar.set(d > 0 ? p / (float) d : 0f);
-        Ui.textIn(pos, MediaProgress.time(p), 24, TIME_W);
-        Ui.textIn(dur, d > 0 ? MediaProgress.time(d) : "", 24, TIME_W);
+        Ui.textIn(pos, MediaProgress.time(p), 24, TIME_FIT);
+        Ui.textIn(dur, d > 0 ? MediaProgress.time(d) : "", 24, TIME_FIT);
     }
 
     @Override public void onMediaChanged() {

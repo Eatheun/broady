@@ -45,7 +45,7 @@ def home(views, w, h, *play):
     button = described(views, play)[0]
     card = card_of(views, button)
     gap = (card[3] - button[3]) / unit
-    print("the play button ends %.1f units above the bottom of its card" % gap)
+    print("the play button ends %.1f units above the bottom of its card: %s in %s" % (gap, button, card))
     if gap < 8:
         bad.append("the play button is on the bottom edge of its card")
 
