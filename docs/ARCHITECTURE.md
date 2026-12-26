@@ -620,13 +620,7 @@ default home app after the unlock, after one more HOME press and after a second 
 cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
 when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells. One
 question more is let through only when Android's own chooser crashed on the first answer.
-`ci/arcade.sh`, on an emulator of its own, switches the arcade on in Settings and takes its list and every game in the
-middle of play, in the same languages and looks as the other screens and at 1024x600 in Column, and then the list,
-Brick Break and Liquid Tubes at 1024x600 in Solid, whose bar along the top leaves a lower field. It fails when the arcade is
-there before it is switched on, when a move in Gem Swap that lines up three does not score, when a game that is left
-for its list, Home, All Apps, Settings or another app is not let go or leaves a view in the window, when a move or a
-record is lost because Broady is killed in the middle of a game, when anything draws while nothing moves, or when
-StrictMode reports disk work.
+`ci/arcade.sh` and `ci/drawer.sh` check the arcade and All Apps, each on an emulator of its own; their headers list what.
 A screen reader pass on a real head unit is still to be done.
 
 ## What comes next in the shape

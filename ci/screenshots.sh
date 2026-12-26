@@ -19,8 +19,9 @@
 # selected (ci/check_choice.py), and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
 # Apps and Settings: its everyday rows, which must be 8 or fewer and fit on one screen with
-# Advanced off (ci/check_settings.py), its Layout page, which must offer no menu position under Solid, its Permissions
-# page, and its last rows with Advanced on. The passes are English, Indonesian, the
+# Advanced off, with the edge of each row in sight above and below its buttons (ci/check_settings.py), its
+# Layout page, which must offer no menu position under Solid, its Permissions page, and its last rows with
+# Advanced on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 # Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
