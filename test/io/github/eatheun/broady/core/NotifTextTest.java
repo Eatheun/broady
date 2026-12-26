@@ -93,6 +93,55 @@ public class NotifTextTest {
         assertEquals("10:42-10:50", trip("10:42-10:50 - 8.4 km", 12));
     }
 
+    /** Metres, kilometres, miles and feet, as Unicode CLDR 28 (Android 7) or 48 shortens them. */
+    @Test public void aDistanceInAnotherScriptIsADistance() {
+        distances("300 м", "1,5 км", "2 ми", "500 фт", "500 фут");
+        distances("300米", "300 米", "1.5公里", "2英里", "500英尺");
+        distances("300 m", "1.5 km", "2マイル", "500 ft");
+        distances("300 م", "300 متر", "11 مترًا", "1.5 كم", "2 ميل", "11 ميلاً", "500 قدم", "11 قدمًا");
+        distances("300 मी", "1.5 किमी", "1.5 कि.मी.", "1.5 कि॰मी॰", "2 मील", "500 फ़ीट");
+        distances("300 ม.", "300ม.", "1.5 กม.", "2 ไมล์", "500 ฟุต");
+        distances("300 மீ.", "1.5 கி.மீ.", "2 மை.", "500 அடி");
+    }
+
+    @Test public void aDistanceMayHaveOtherDigitsSpacesAndMarks() {
+        distances("\u0663\u0660\u0660 م", "\u0661\u066b\u0665 كم", "\u0969\u0966\u0966 मी", "\u0e53\u0e50\u0e50 ม.");
+        distances("300\u00a0m", "300\u202fm", "300\u00a0м", "1\u00a0500 м", "1\u202f000 м");
+        distances("\u200f300 م", "\u202b300 م\u202c", "300\u200f م");
+    }
+
+    @Test public void whatFollowsTheDistanceMayTouchIt() {
+        distances("300米后右转", "300m先、右折", "1.5km先", "300 м, направо", "300 м\u00b7направо");
+    }
+
+    @Test public void aTimeIsNotADistance() {
+        String[] times = {"5 min", "5min", "5 мин", "5 ч", "5分", "5 分", "5分钟", "5 分钟", "2小时", "2 時間", "5 د", "2 س",
+                "5 मि", "5 मि॰", "5 मि.", "2 घं॰", "5 นาที", "2 ชม.", "5 நிமி.", "2 ம.", "2 ம.நே.", "5 phút", "2 giờ",
+                "10:42", "10:42 م", "\u0661\u0660:\u0664\u0662 م", "10:42 PM", "5 ม.ค.", "5 мая", "5 مايو", "5 mai"};
+        for (String s : times) {
+            assertFalse(s, NotifText.isDistance(s));
+            assertFalse(s, NotifText.isTurn(MAPS, "service", false, "Example", s));
+        }
+    }
+
+    @Test public void aWordThatStartsAsAUnitIsNotADistance() {
+        for (String s : new String[] {"5 минут", "3 мая", "300 метров", "3码头", "5 मीनार", "5 மீன்", "300 meters", "300 m2"}) {
+            assertFalse(s, NotifText.isDistance(s));
+        }
+    }
+
+    @Test public void aTripInAnotherScriptKeepsTheArrivalTimeAndNotTheDistance() {
+        assertEquals("09:12 \u00b7 12 мин", trip("09:12 \u00b7 12 мин \u00b7 128.45 км", 16));
+        assertEquals("\u0660\u0669:\u0661\u0662", trip("12 د \u00b7 \u0660\u0669:\u0661\u0662", 6));
+    }
+
+    private static void distances(String... all) {
+        for (String s : all) {
+            assertTrue(s, NotifText.isDistance(s));
+            assertTrue(s, NotifText.isTurn(MAPS, "service", true, "Example", s));
+        }
+    }
+
     @Test public void aNoticeOfWorkGoingOnIsNotATurn() {
         assertFalse(NotifText.isTurn(MAPS, "progress", true, "Downloading Example Region", "12 of 80 MB"));
         assertFalse(NotifText.isTurn(MAPS, null, true, "Downloading Example Region", null));

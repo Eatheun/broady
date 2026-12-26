@@ -52,7 +52,9 @@ public final class Signals extends BroadcastReceiver {
             case "turn-street": post(c, turn(c).setContentTitle(STREET).setContentText(null).setLargeIcon(arrow(true))); break;
             case "turn-in": post(c, turn(c).setContentTitle(STREET).setContentText("in 300 m").setLargeIcon(arrow(true))); break;
             case "turn-scripts": post(c, turn(c).setContentText(SCRIPTS).setLargeIcon(arrow(true))); break;
-            case "turn-chinese": post(c, turn(c).setContentTitle("300 \u7c73").setContentText(CHINESE).setLargeIcon(arrow(true))); break;
+            // The distance below the instruction and no navigation label: only the unit tells that it is a turn.
+            case "turn-chinese": post(c, turn(c).setContentTitle(CHINESE).setContentText("300 \u7c73")
+                    .setCategory(Notification.CATEGORY_SERVICE).setLargeIcon(arrow(true))); break;
             case "download": post(c, note(c).setContentTitle("Downloading Example Region").setContentText("12 of 80 MB")
                     .setProgress(80, 12, false)); break;
             case "running": post(c, note(c).setContentTitle("Example Maps is running")
