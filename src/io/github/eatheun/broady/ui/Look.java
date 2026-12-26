@@ -145,11 +145,14 @@ public final class Look {
 
     /**
      * Use this layout from now on: one of the {@link #CURATED}, or a file in the {@code layouts} folder as
-     * {@link LayoutFile#inFolder} has it. The user's own layout.json still wins over it.
+     * {@link LayoutFile#inFolder} has it. The user's own layout.json still wins over it. False when that changes nothing
+     * ({@link LayoutFile#settled}).
      */
-    public static synchronized void pick(Context c, String pick) {
+    public static synchronized boolean pick(Context c, String pick) {
+        if (LayoutFile.settled(pick, picked(c), used)) return false;
         Ui.prefs(c).edit().putString("layout", pick).apply();
         layout = null;
+        return true;
     }
 
     /** The layout picked, as {@link #pick} saved it; the default when nothing it could have saved is there. */

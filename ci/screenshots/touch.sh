@@ -70,6 +70,39 @@ done
 tap_text "$INDONESIAN" --exact
 check_pref lang in
 
+# Two cards that are not approved ask at once, one prompt on top of the other, with Allow in the same place. A double
+# tap on Allow must answer the one on top alone, whether that closes it or opens the system command warning.
+log "a double tap on a card's prompt does not answer the prompt under it"
+prompts() { # prompts <permission>: Home with two cards that want it
+    local id
+    for id in one two; do
+        put_look "cards/$id/card.json" '{"format": 1, "id": "'"$id"'", "title": "Test card", "permissions": ["'"$1"'"]}'
+        put_look "cards/$id/index.html" '<!DOCTYPE html><html><body><p>Test card</p></body></html>'
+    done
+    fresh advanced=true
+    on_screen card_approve_title || fail "the cards did not ask"
+    double_tap "$(label card_approve_button)" 200
+}
+approvals() { # how many cards were approved since the mark
+    local lines
+    lines=$(since_mark Broady:I) || fail "could not read the log"
+    grep -cE 'card (one|two) approved' <<<"$lines" || true
+}
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:one", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "custom:two", "x": 20, "y": 370, "w": 330, "h": 220}]}'
+prompts speed
+pic double-tap-prompt
+on_screen card_approve_title || fail "a double tap on Allow answered the prompt under it too"
+[ "$(approvals)" = 1 ] || fail "a double tap on Allow approved $(approvals) cards, it must be 1"
+prompts system-commands
+pic double-tap-prompt-system
+on_screen card_sys_warn_title || fail "system commands were not asked about separately"
+tap_key card_deny_button --exact
+sleep 2
+on_screen card_approve_title || fail "a double tap on Allow answered the prompt under the system command warning"
+[ "$(approvals)" = 1 ] || fail "$(approvals) cards were approved, it must be the one on top alone"
+clear_look
+retry adb shell rm -rf "$LOOK/cards" || fail "could not remove the cards"
+
 # ---------- the Home key ----------
 log "the Home key closes an open dialog"
 closes() { # closes <name> <a text of the dialog>
@@ -186,19 +219,27 @@ view_ids() {
     retry adb shell dumpsys activity "$ACT" | sed -nE 's/^ *([[:alnum:]_.$]+\{[0-9a-f]+) [VIG][F.].*/\1/p' |
         LC_ALL=C sort -u | grep . || fail "no views in Broady's window"
 }
-fresh textSize=normal
-open_settings
-for row in "settings_textsize_title text_normal" "settings_contrast_title toggle_off" "settings_motion_title toggle_off"; do
-    read -r title choice <<<"$row"
+builds_nothing() { # builds_nothing <label of the choice already made>
+    local was now kept total
     was=$(view_ids)
-    tap_text "$(label "$title"), $(label "$choice")" --exact
+    tap_text "$1" --exact
     sleep 2
     now=$(view_ids)
     kept=$(LC_ALL=C comm -12 <(echo "$was") <(echo "$now") | wc -l)
     total=$(wc -l <<<"$was")
-    echo "$(label "$title"), $(label "$choice"), tapped again: $kept of $total views kept"
-    [ "$kept" = "$total" ] || fail "a tap on the choice already made built the screen again: $title"
+    echo "$1, tapped again: $kept of $total views kept"
+    [ "$kept" = "$total" ] || fail "a tap on the choice already made built the screen again: $1"
+}
+fresh layout=solid textSize=normal
+open_settings
+for row in "settings_textsize_title text_normal" "settings_contrast_title toggle_off" "settings_motion_title toggle_off"; do
+    read -r title choice <<<"$row"
+    builds_nothing "$(label "$title"), $(label "$choice")"
 done
+tap_text "$(label settings_layout_title), Solid" --exact
+sleep 3
+on_screen settings_menu_pos_title || fail "the Layout page did not open"
+builds_nothing "$(label settings_layout_title), Solid"
 
 # ---------- another density in the same window ----------
 log "another density is followed at once, with the window's size as it was"

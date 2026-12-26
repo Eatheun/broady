@@ -36,6 +36,35 @@ on_screen nav_hint || fail "Home does not show the speed panel once shared stora
 night no
 any_time
 
+# In a theme that does not follow the time, so nothing else has the files read again. The row is found first.
+log "custom files switched off and on while shared storage is gone are read once it is back"
+apply_prefs lang=en theme=light advanced=true
+open_app
+open_settings
+at=$(python3 "$HERE/tapbytext.py" "$(label settings_custom_cards_title), $(label toggle_on)" --exact --where) ||
+    fail "the Custom cards row is not on screen"
+retry adb shell sm unmount emulated >/dev/null || fail "could not unmount shared storage"
+sleep 3
+mark_log
+for to in off on; do
+    # shellcheck disable=SC2086
+    once "switch custom files $to" adb shell input tap $at
+    sleep 3
+done
+missed=
+logged "from the built-in solid.json" && ! logged "units, from layout.json" || missed=1
+mark_log
+retry adb shell sm mount emulated >/dev/null || fail "could not mount shared storage"
+sleep 10
+screencap "$SHOTS/storage-back-switched.png"
+[ -z "$missed" ] || fail "the custom files were not switched while shared storage was gone"
+check_alive
+logged "units, from layout.json" || fail "the files were not read again once shared storage was back, after the switch"
+tap_key nav_home --exact
+sleep 4
+on_screen nav_hint || fail "Home does not show the speed panel after custom files were switched without shared storage"
+! on_screen shortcuts_title || fail "Home lost the layout file when custom files were switched without shared storage"
+
 log "a layout in the layouts folder, picked in Settings"
 clear_look
 apply_prefs lang=en

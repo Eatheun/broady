@@ -75,8 +75,9 @@ unit tells when. So `StorageWait` looks, off the main thread, whether it is moun
 it is, as at every start but the one at boot, they are read at once. When it is not, it looks again every 100 ms, and Home
 waits for at most 3 s; then Home is built without those files, and it looks on once a second, until the activity goes.
 When the storage comes, the files are read once more and what is shown is built again from them, as when custom files are
-switched on in Settings. Storage that goes later is waited for the same way when a theme switch or a custom card's check
-finds it gone; until it is back the files read before are kept. An update that would set where the Advanced switch starts by the card folders leaves it unset
+switched on in Settings. Storage that goes later is waited for the same way when a theme switch, the custom files
+switch or a custom card's check finds it gone; through a theme switch the theme, layout and tile source read before are
+kept, while a custom card is off Home until the storage is back. An update that would set where the Advanced switch starts by the card folders leaves it unset
 until they can be seen.
 
 Nothing is updated in place but the choices and statuses Settings shows: a change builds again only what it touches. When the screen size, the
@@ -552,8 +553,8 @@ break and needs no device:
   Home waits from the first one asked for until then; and that a layout needs only the custom cards it names checked.
 - `UnlockWait` - that a start with the user unlocked goes on at once and listens for nothing, that one before the unlock
   goes on once and only after it, also when the unlock comes as it starts to listen, and never once its activity is gone.
-- `TouchPause` - that the second tap of a double tap is ignored after something new came up, and any touch under an open
-  dialog, while a touch that began before is taken to its end.
+- `TouchPause` - that the second tap of a double tap is ignored after something else came under the finger, in every
+  window, and any touch under an open dialog, while a touch that began before is taken to its end.
 - `StorageWait` - that with shared storage mounted the user's files are read at once, after one look; that Home waits for
   a late mount and is built once; that after the limit it is built without them and they are read once more when the mount
   comes, or when storage that went later is back; and that with no mount, or once the activity is gone, nothing more is read and the looking ends with it.

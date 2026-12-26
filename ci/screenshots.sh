@@ -24,13 +24,15 @@
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 # Last, touches and rebuilds (ci/screenshots/touch.sh). A double tap on Permissions, Layout, Manage or Language must
-# leave what its first tap opened, and nothing else. The Home key must close the Manage list, an app's menu, the
+# leave what its first tap opened, and nothing else, and one on Allow must answer the card's prompt on top and not the one
+# under it. The Home key must close the Manage list, an app's menu, the
 # language list, the shortcut picker and the volume dialog. A night switch must close an open list and keep the page
 # and the tab of All Apps. Settings must come back from a page scrolled as it was, a tap on the choice already made must
 # keep every view, and Home must follow another density in a window of the same size at once.
 #
 # files: the look files and the custom cards. A layout.json put in Broady's own folder must change Home, and stay there
-# through a theme switch while shared storage is gone; a layout in the
+# through a theme switch while shared storage is gone, and come back with that storage when custom files are switched off
+# and on without it; a layout in the
 # layouts folder there must be offered in Settings, go on Home as it is tapped and be saved as the pick,
 # and give way to Column once its file is gone; a
 # broken theme.css must leave the built-in theme, a broken layout.json must bring up the

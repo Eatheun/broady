@@ -127,6 +127,15 @@ public final class LayoutFile {
     }
 
     /**
+     * Whether a tap on {@code pick} changes nothing: it is a curated layout, the one {@code saved} as the pick and the
+     * one {@code used}. A file in {@link #FOLDER} may have been edited, so a tap on it always counts, and so does one on
+     * the fallback while that only stands in for the pick.
+     */
+    static boolean settled(String pick, String saved, String used) {
+        return !inFolder(pick) && pick.equals(saved) && pick.equals(used);
+    }
+
+    /**
      * What this layout, read from {@code from}, is called where the driver picks one: its own name, or its file's when
      * it gives none. A {@link #OWN} always goes by its file name.
      */

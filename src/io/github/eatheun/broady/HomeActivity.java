@@ -296,9 +296,11 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /**
      * Custom files were switched on or off in Settings, or came with shared storage after Home was built: take the look
-     * from them again and rebuild what is shown.
+     * from them again and rebuild what is shown. While shared storage is gone they are read as if there were none, and
+     * all of it is read again once it is back.
      */
     void customFilesSwitched() {
+        if (!CustomCards.storageMounted()) new Thread(storage::again, "storage").start();
         Ui.theme(Look.theme(this), Ui.wantDark(this));
         windowColors();
         rebuild();
@@ -825,8 +827,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * around its shell again.
      */
     void changeLayout(String pick) {
-        Look.pick(this, pick);
-        rebuild();
+        if (Look.pick(this, pick)) rebuild();
     }
 
     /**
