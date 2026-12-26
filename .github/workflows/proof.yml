@@ -1,0 +1,92 @@
+name: Before and after
+on:
+  push:
+    branches: [fm/broady-fix-tile-cache-lab]
+permissions:
+  contents: read
+concurrency:
+  group: tile-cache-lab
+  cancel-in-progress: true
+env:
+  BT_VERSION: "35.0.0"
+  PLATFORM: "android-34"
+  EMULATOR_HEAP: "576m"
+  EMULATOR_LOCAL_PROP: "system-images/android-29/google_apis/x86_64/data/local.prop"
+jobs:
+  net:
+    name: ${{ matrix.build }} ${{ matrix.part }} ${{ matrix.rep }}
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3]
+        part: [old, queue, cpu, credit, device]
+        build: [after]
+        exclude:
+          - {part: credit, rep: 2}
+          - {part: credit, rep: 3}
+          - {part: device, rep: 2}
+          - {part: device, rep: 3}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: The code before the change
+        if: matrix.build == 'before'
+        run: |
+          rm -r src
+          git checkout dbc704f -- src
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install pinned build-tools and platform
+        run: |
+          set -euo pipefail
+          SDKM=$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
+      - name: Scratch changes, certificates and APK
+        run: |
+          set -euo pipefail
+          mkdir -p net-out srv
+          if [ ${{ matrix.part }} = device ]; then
+            BT="$ANDROID_HOME/build-tools/$BT_VERSION" JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" BROADY_DEBUG=1 bash build.sh
+            printf 'bash ci/screenshots.sh device\n' > run.sh
+            exit 0
+          fi
+          printf 'python3 ci/proof/net.py ${{ matrix.part }} net-out srv\n' > run.sh
+          bash ci/proof/prepare.sh "$PWD/srv"
+          BT="$ANDROID_HOME/build-tools/$BT_VERSION" JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar" BROADY_DEBUG=1 bash build.sh
+          mkdir -p net-out
+          nohup python3 ci/proof/server.py "$PWD/srv" > net-out/server.txt 2>&1 &
+          for i in $(seq 60); do grep -q serving net-out/server.txt && break; sleep 1; done
+          curl -s --cacert srv/testca.pem --connect-to 10.0.2.2:8443:127.0.0.1:8443 https://10.0.2.2:8443/t/16/1/1.png | file -
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Cases on an Android 10 emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 29
+          arch: x86_64
+          target: google_apis
+          profile: pixel
+          emulator-build: "17187113"
+          pre-emulator-launch-script: |
+            printf '\ndalvik.vm.heapsize=%s\n' "$EMULATOR_HEAP" >> "$ANDROID_HOME/$EMULATOR_LOCAL_PROP"
+          ram-size: 4096M
+          script: bash run.sh
+      - name: Keep the server's log
+        if: always()
+        run: cp srv/server.jsonl shots/home-map* shots/home-speed* net-out/ || true
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.build }}-${{ matrix.part }}-${{ matrix.rep }}
+          path: net-out/*
+          retention-days: 14
