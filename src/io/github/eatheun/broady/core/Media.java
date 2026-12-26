@@ -227,7 +227,7 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     }
 
     /**
-     * The player for the play button, the player card, and the Music button when there is no session: the app that last
+     * The player for the player's buttons, its card, and the Music button when there is no session: the app that last
      * played music, then a popular player, then an app labelled "music" (the head unit's built-in player).
      */
     public static Apps.App player(Context c) {

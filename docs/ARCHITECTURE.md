@@ -426,7 +426,7 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   nothing, and every place that shows the weather is told when a request ends. With no weather to show,
   the text says why: location is off, there is no fix in this run, or only the weather is missing.
 - `Media` follows the active media session for the player card and the mini player, and remembers the
-  app that played music last so the play button has somewhere to go when nothing is playing. It
+  app that played music last so the player's buttons have somewhere to go when no player is open. It
   listens to every open session, so one that starts to play takes over from a paused one, and starts
   again when notification access is given back. The cards read the metadata and state it holds from the
   session's callbacks, not the session itself, and `MediaProgress` works out the position from the last reported position and speed as a pure rule.

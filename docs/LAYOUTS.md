@@ -106,7 +106,7 @@ Any other field, such as `description`, is a note for people and is ignored.
 | Field | Required | Value |
 |---|---|---|
 | `edge` | yes | `top` (96 units deep), `bottom` (104 deep) or `start` (104 wide), the driver's side. |
-| `items` | yes | What is in it, in order. The buttons go from the start or the top. The clock, weather, levels and status that come after the last button go to the other end, with up to 16 units before each. Along the top or bottom, a clock right after a level gets its 16 first. |
+| `items` | yes | What is in it, in order. The buttons go from the start or the top. The clock, the weather, the levels with the volume's minus and plus, and the status that come after the last button go to the other end, with up to 16 units before each. Along the top or bottom, a clock right after a level gets its 16 first. |
 
 With `start`, Menu position on the Layout page in Settings puts the shell on the left or the right, and the whole grid is
 mirrored with it, so the shell stays beside the same cards.
