@@ -72,7 +72,7 @@ jobs:
           echo "OK: the APK contains no test classes"
 
   screenshots:
-    # Six jobs of their own, each on a fresh emulator, with the same build: the five parts of the screenshots, which the
+    # Seven jobs of their own, each on a fresh emulator, with the same build: the six parts of the screenshots, which the
     # header of ci/screenshots.sh lists, and the arcade.
     name: ${{ matrix.name }}
     strategy:
@@ -83,6 +83,7 @@ jobs:
           - {name: "Emulator screenshots: touch", script: screenshots.sh touch, artifact: screenshots-touch, path: "shots/*"}
           - {name: "Emulator screenshots: files", script: screenshots.sh files, artifact: screenshots-files, path: "shots/*"}
           - {name: "Emulator screenshots: layouts", script: screenshots.sh layouts, artifact: screenshots-layouts, path: "shots/*"}
+          - {name: "Emulator screenshots: full", script: screenshots.sh full, artifact: screenshots-full, path: "shots/*"}
           - {name: "Emulator screenshots: device", script: screenshots.sh device, artifact: screenshots-device, path: "shots/*"}
           - {name: Arcade checks, script: arcade.sh, artifact: arcade, path: "perf-out/*"}
     runs-on: ubuntu-latest
