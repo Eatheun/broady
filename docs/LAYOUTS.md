@@ -106,7 +106,7 @@ Any other field, such as `description`, is a note for people and is ignored.
 | Field | Required | Value |
 |---|---|---|
 | `edge` | yes | `top` (96 units deep), `bottom` (104 deep) or `start` (104 wide), the driver's side. |
-| `items` | yes | What is in it, in order. The buttons go from the start or the top. The clock, weather, levels and status that come after the last button go to the other end, with up to 16 units before each. |
+| `items` | yes | What is in it, in order. The buttons go from the start or the top. The clock, weather, levels and status that come after the last button go to the other end, with up to 16 units before each. A clock right after a level gets its 16 first. |
 
 With `start`, Menu position on the Layout page in Settings puts the shell on the left or the right, and the whole grid is
 mirrored with it, so the shell stays beside the same cards.
@@ -118,7 +118,7 @@ mirrored with it, so the shell stays beside the same cards.
 | `settings` | The way to Settings. Required. | 76 | 76 |
 | `maps` | Opens the map app. | 76 | 76 |
 | `music` | Opens the music app. | 76 | 76 |
-| `arcade` | The way to the [arcade](ARCADE.md). It is there only while the arcade is switched on in Settings, Advanced, and only where the shell has 76 units left for it, so it never makes a layout unusable. Without it, a tile in All Apps opens the arcade. | 76 | 76 |
+| `arcade` | The way to the [arcade](ARCADE.md). It is there only while the arcade is switched on in Settings, Advanced, and only where the shell has 76 units left for it, 84 when a level stands right before the clock along the top or bottom, so it never makes a layout unusable. Without it, a tile in All Apps opens the arcade. | 76 | 76 |
 | `clock` | The time, and the date along the top or bottom. | 180 | 64 |
 | `weather` | The weather now. | 200 | 76 |
 | `volume` | The volume. A tap opens its bar. | 76 | 76 |
@@ -129,7 +129,8 @@ mirrored with it, so the shell stays beside the same cards.
 | `favourites` | The 4 apps of the Shortcuts card, in its order. `favourites:1` to `favourites:6` for another number: the card's apps come first, then those of the other shortcuts. | 76 each | 76 each |
 
 The numbers are the units each item takes. Add 16 at each end: the sum must fit the edge, 1280 along the top of a
-1280x720 screen and 600 down the side of a 1024x600 one.
+1280x720 screen and 600 down the side of a 1024x600 one. Leave 8 more along the top or bottom where a level stands right
+before the clock, so that "100%" stays 12 units clear of it.
 
 `volume-down` and `volume-up` show no level of their own, so put `volume` between them, as Dock does:
 `"volume-down", "volume", "volume-up"`.

@@ -256,14 +256,14 @@ public class BlueprintTest {
     /**
      * At 1024x600 none of the three curated shells has room for the arcade's button, and each layout loads without it.
      * On a screen just large enough its small-screen shell has it: by the lengths in LAYOUTS.md and 16 at either end,
-     * Solid needs 1096 units with it, Dock 1048 and Column 628.
+     * Solid needs 1096 units with it, Dock 1056, 8 of them between its brightness and the clock, and Column 628.
      */
     @Test public void aSmallScreenHasTheArcadeOnlyWhereItFits() throws IOException {
         for (String path : new String[] {SOLID, DOCK, COLUMN}) assertFalse(path, smallHasArcade(path, 1024, 600));
         assertFalse(smallHasArcade(SOLID, 1095, 600));
         assertTrue(smallHasArcade(SOLID, 1096, 600));
-        assertFalse(smallHasArcade(DOCK, 1047, 600));
-        assertTrue(smallHasArcade(DOCK, 1048, 600));
+        assertFalse(smallHasArcade(DOCK, 1055, 600));
+        assertTrue(smallHasArcade(DOCK, 1056, 600));
         assertFalse(smallHasArcade(COLUMN, 1024, 627));
         assertTrue(smallHasArcade(COLUMN, 1024, 628));
     }
@@ -375,6 +375,32 @@ public class BlueprintTest {
                 float apart = x[v + 1] - x[v] - (vol + bri) / 2;
                 assertTrue(items + " in " + w + ": " + apart + " apart", apart >= 12 - 0.01f);
                 assertTrue(items + " in " + w + ": " + vol + " and " + bri, Math.min(vol, bri) >= 64);
+            }
+        }
+    }
+
+    /**
+     * A level at "100%" right before the clock ends 12 units or more before it, as ci/check_look.py asks of the bar: in the
+     * shipped Dock with the arcade on and off, and in a layout with the pair at the end, or before its last button. The
+     * level's text is centred in its slot, and the clock's starts where the clock does.
+     */
+    @Test public void aLevelNeverRunsIntoTheClock() throws IOException {
+        String start = "{\"edge\": \"bottom\", \"items\": [";
+        for (String text : new String[] {read(DOCK),
+                file(start + "\"home\", \"apps\", \"settings\", \"volume\", \"brightness\", \"clock\"]}", "", ""),
+                file(start + "\"brightness\", \"clock\", \"home\", \"apps\", \"settings\"]}", "", "")}) {
+            for (int w = 1024; w <= 1600; w++) {
+                LayoutFile f = at(text, w, 720);
+                assertNull(f.error);
+                for (boolean arcade : new boolean[] {false, true}) {
+                    List<String> items = f.shown(arcade);
+                    float[] x = LayoutFile.places(items, true, w);
+                    int b = items.indexOf("brightness");
+                    assertEquals("clock", items.get(b + 1));
+                    float level = LayoutFile.levelW(items, x, b), apart = x[b + 1] - x[b] - (76 + level) / 2;
+                    assertTrue(items + " in " + w + ": " + apart + " apart", apart >= 12 - 0.01f);
+                    assertTrue(items + " in " + w + ": " + level, level >= 64);
+                }
             }
         }
     }

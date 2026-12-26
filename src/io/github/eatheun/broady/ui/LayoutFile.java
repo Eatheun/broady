@@ -190,11 +190,13 @@ public final class LayoutFile {
 
     /**
      * What of {@code items} a shell {@code room} units long holds, along a top or bottom edge when {@code wide}: all
-     * of them, but {@link #ARCADE} only while the arcade is switched on and there is room for it. So a layout can name
-     * it and still load on a screen that is too small for one more button, where All Apps has the arcade instead.
+     * of them, but {@link #ARCADE} only while the arcade is switched on and there is room for it, and for half a
+     * {@link #GAP} between a level and the clock after it, which keeps their texts 12 units apart. So a layout can name it
+     * and still load on a screen that is too small for one more button, where All Apps has the arcade instead.
      */
     public static List<String> shown(List<String> items, boolean arcade, boolean wide, float room) {
-        if (!items.contains(ARCADE) || arcade && Math.round(need(items, wide)) <= Math.round(room)) return items;
+        float need = need(items, wide) + (wide ? GAP / 2 * clocksAfterLevel(items) : 0);
+        if (!items.contains(ARCADE) || arcade && Math.round(need) <= Math.round(room)) return items;
         List<String> rest = new ArrayList<String>(items);
         rest.removeAll(Collections.singleton(ARCADE));
         return rest;
@@ -211,21 +213,38 @@ public final class LayoutFile {
         return item.startsWith("volume") || Arrays.asList("clock", "weather", "brightness", "links").contains(item);
     }
 
+    /** Whether the item at {@code i} is the clock right after a level: along a top or bottom shell, text beside text. */
+    private static boolean clockAfterLevel(List<String> items, int i) {
+        return i > 0 && "clock".equals(items.get(i)) && Arrays.asList("volume", "brightness").contains(items.get(i - 1));
+    }
+
+    private static int clocksAfterLevel(List<String> items) {
+        int n = 0;
+        for (int i = 0; i < items.size(); i++) if (clockAfterLevel(items, i)) n++;
+        return n;
+    }
+
     /**
      * Where each of {@code items} starts along a shell {@code room} units long. What stands last and only shows how
      * things are, from the clock to the levels, goes to the end of the shell, with a gap before each of {@link #GAP}, or
-     * an equal share of the room when that is less; the rest is packed from the start.
+     * an equal share of the room when that is less; the rest is packed from the start. Along a top or bottom shell a clock
+     * right after a level gets its gap first, wherever the two stand, so the level does not run into it.
      */
     public static float[] places(List<String> items, boolean wide, float room) {
-        int n = items.size(), first = n;
+        int n = items.size(), first = n, clocks = wide ? clocksAfterLevel(items) : 0, others = 0;
         while (first > 0 && shows(items.get(first - 1))) first--;
-        float spare = Math.max(0, room - need(items, wide)), gap = Math.min(GAP, spare / Math.max(1, n - first));
+        for (int i = first; i < n; i++) if (!wide || !clockAfterLevel(items, i)) others++;
+        float spare = Math.max(0, room - need(items, wide)), clockGap = Math.min(GAP, spare / Math.max(1, clocks));
+        spare -= clockGap * clocks;
+        float gap = Math.min(GAP, spare / Math.max(1, others));
         float[] at = new float[n];
         float next = SHELL_PAD;
         for (int i = 0; i < n; i++) {
-            if (i == first) next += spare - gap * (n - first - 1);
+            if (i == first) next += spare - gap * others;
+            if (wide && clockAfterLevel(items, i)) next += clockGap;
+            else if (i >= first) next += gap;
             at[i] = next;
-            next += length(items.get(i), wide) + (i >= first ? gap : 0);
+            next += length(items.get(i), wide);
         }
         return at;
     }
@@ -233,7 +252,7 @@ public final class LayoutFile {
     /**
      * The width the text of the level at {@code i} gets along a top or bottom shell with its items at {@code places}: its
      * slot less {@link #GAP}, plus the smaller of the gaps beside it, and at least room for "100%" at 24 units. So two
-     * levels side by side stay 12 units or more apart.
+     * levels side by side stay 12 units or more apart, and so do a level and a clock with half a {@link #GAP} between.
      */
     public static float levelW(List<String> items, float[] places, int i) {
         float before = i == 0 ? places[i] : places[i] - places[i - 1] - length(items.get(i - 1), true);
