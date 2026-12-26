@@ -233,10 +233,11 @@ shared with other apps, and ends when the card leaves the screen. A layout witho
 
 Until the page is drawn, the card has the theme's card colour, and so does a page that sets no background of its own;
 text that page gives no colour has the theme's text colour. Once `html` or `body` has a background of its own, a colour or
-an image, when the page's files have loaded, text without a colour is black in both themes, as on any web page. A
-background on another element does not count, so give the text on it a colour as well. A card that sets only a text colour
-should set a background too, or that text may not be readable in the other theme. A page's own dialogs, `alert`,
-`confirm` and `prompt`, are not shown: they return at once, as if they were cancelled.
+an image, when the page's files have loaded, the page is as on any web page in both themes: text without a colour is
+black, and what shows through a see-through background is white. A background on another element does not count, so give
+the text on it a colour as well. A card that sets only a text colour should set a background too, or that text may not be
+readable in the other theme. A page's own dialogs, `alert`, `confirm` and `prompt`, are not shown: they return at once, as
+if they were cancelled.
 
 ## Examples
 

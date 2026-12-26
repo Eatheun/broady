@@ -3,6 +3,7 @@ package io.github.eatheun.broady.cards.custom;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -71,6 +72,11 @@ public final class CustomCard extends FrameLayout {
     /** How long Broady has to stay up after a page has loaded for the card to count as loaded. Short, because a unit that
      *  ends every app as the ignition goes off, without a restart, looks the same as a crash while the mark is there. */
     private static final long STEADY_MS = 10_000L;
+    /** The page's own answer to whether html or body has a background: an image, or a colour one can see. */
+    private static final String OWN_BACKGROUND = "function own(){"
+            + "return [document.documentElement,document.body].some(function(e){if(!e)return false;"
+            + "var c=getComputedStyle(e);"
+            + "return c.backgroundImage!='none'||!/^rgba\\(.*, 0\\)$/.test(c.backgroundColor)})}";
     private static boolean engineLogged;
     /** Custom cards with a web view now. They share one renderer, so a hang cannot be told apart between them. */
     private static int withWeb;
@@ -313,21 +319,29 @@ public final class CustomCard extends FrameLayout {
                 return serve(request);
             }
 
+            /** The first page, the same one loaded again or another of the card's: until its background is known, the
+             *  theme's card goes under it. */
+            @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (view == web) view.setBackgroundColor(Ui.CARD_T);
+            }
+
             /** The page is about to be drawn: on one whose html and body have no background, text it gives no colour takes
              *  the theme's, as black is not readable on a dark card. The rule goes first, so any colour the card sets wins.
              *  A style or script still to load may set a background, so each file that loads has it looked at again. */
             @Override public void onPageCommitVisible(WebView view, String url) {
+                if (view != web) return;
                 view.evaluateJavascript("(function(){var d=document,r=d.documentElement,s=d.createElement('style');"
-                        + "function own(e){if(!e)return false;var c=getComputedStyle(e);"
-                        + "return c.backgroundImage!='none'||!/^rgba\\(.*, 0\\)$/.test(c.backgroundColor)}"
-                        + "function fit(){s.disabled=own(r)||own(d.body)}"
+                        + OWN_BACKGROUND + "function fit(){s.disabled=own()}"
                         + "s.textContent='html{color:" + String.format("#%06X", Ui.TEXT & 0xFFFFFF) + "}';"
                         + "r.insertBefore(s,r.firstChild);fit();"
                         + "d.addEventListener('load',fit,true);addEventListener('load',fit)})()", null);
+                fitBase(view);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
-                if (view != web || finished) return;
+                if (view != web) return;
+                fitBase(view);
+                if (finished) return;
                 finished = true;
                 main.postDelayed(steady, STEADY_MS);
             }
@@ -385,6 +399,20 @@ public final class CustomCard extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT));
         main.postDelayed(watchdog, WATCH_MS);
         web.loadUrl(CardRequests.entryUrl(id));
+    }
+
+    /** Under a page with a background of its own, which may be see-through, goes the web's white; under any other, the
+     *  theme's card. The page is drawn with that background first, so a dark one never shows the white. */
+    private void fitBase(WebView view) {
+        view.evaluateJavascript("(function(){" + OWN_BACKGROUND + "return own()})()", own -> {
+            if (view != web) return;
+            view.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                @Override public void onComplete(long requestId) {
+                    if (view != web) return;
+                    view.setBackgroundColor("true".equals(own) ? activity.getColor(android.R.color.white) : Ui.CARD_T);
+                }
+            });
+        });
     }
 
     /** Android 10 and later also say when the renderer stops taking input: the page has stopped responding. */

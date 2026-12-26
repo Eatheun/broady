@@ -244,8 +244,8 @@ printf '<!DOCTYPE html>\n<html><body><p>Loop from the start</p>\n<script>while (
 check_loop loopstart "Loop from the start (test card)" "$TMP/loopstart"
 
 # Three things a page does by mistake, in one card: its own dialogs, levels that are no numbers, and no background.
-# It says what it got as an error in the log. Beside it, a card with a white background, from a file of its own, and no
-# text colour: its text must stay dark at night.
+# It says what it got as an error in the log. Beside it, two cards with a background and no text colour, whose text must
+# stay dark at night: a white one, from a file of its own, and a see-through image, which must have white under it.
 log "custom cards: a page's dialogs, wrong levels and missing colours"
 mkdir -p "$TMP/slip"
 printf '{"format": 1, "id": "slip", "title": "Slip (test card)", "permissions": ["volume", "brightness"]}\n' > "$TMP/slip/card.json"
@@ -269,11 +269,15 @@ retry adb push "$TMP/slip/." "$CARDS/slip/" >/dev/null || fail "could not put th
 put_look cards/paper/card.json '{"format": 1, "id": "paper", "title": "Paper (test card)"}'
 put_look cards/paper/index.html '<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css"></head><body><h1>Paper</h1></body></html>'
 put_look cards/paper/style.css 'body { background: #fff; }'
-put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:slip", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "custom:paper", "x": 370, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
+put_look cards/glass/card.json '{"format": 1, "id": "glass", "title": "Glass (test card)"}'
+put_look cards/glass/index.html '<!DOCTYPE html><html><body style="background: linear-gradient(rgba(0,0,0,.05), rgba(0,0,0,.05))"><h1>Glass</h1></body></html>'
+put_look layout.json '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:slip", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "custom:paper", "x": 370, "y": 106, "w": 330, "h": 220}, {"id": "custom:glass", "x": 720, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}'
 apply_prefs lang=en theme=dark advanced=true
 mark_log
 open_app
 allow_card "Paper (test card)"
+sleep 2
+allow_card "Glass (test card)"
 sleep 2
 allow_card "Slip (test card)"
 sleep 25
@@ -299,8 +303,10 @@ if not any(min(p) > 200 for p in card("slip", 75, 355, want)):
     sys.exit("the text on the slip card is not light")
 if not any(max(p) < 60 for p in card("paper", 415, 675, b"\xff\xff\xff")):
     sys.exit("the text on the paper card is not dark")
+if not any(max(p) < 60 for p in card("glass", 741, 1001, b"\xf2\xf2\xf2")):
+    sys.exit("the text on the glass card is not dark")
 PY
-adb shell rm -rf "$CARDS/slip" "$CARDS/paper" >/dev/null 2>&1 || true
+adb shell rm -rf "$CARDS/slip" "$CARDS/paper" "$CARDS/glass" >/dev/null 2>&1 || true
 
 # Three cards at once, with the first-run card still to come: it must be alone on screen, and once it is closed each
 # card must have a note that names it, with nothing asked.
