@@ -145,7 +145,10 @@ javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR
 # d8 does not know, of the same length, d8 leaves it out: about 4.3 KB less compressed dex. Each file is read whole
 # (-0777), since the length before "Exceptions" is a line break.
 find build/classes -name '*.class' -exec perl -0777 -pi -e 's/\x01\x00(?:\x09Signature|\x0aExceptions|\x0cInnerClasses|\x0fEnclosingMethod|\x10MethodParameters)/substr($&, 0, -1) . "_"/ge' {} +
-"$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
+# The R classes stay out: javac has already written each resource's ID where the code names it, and nothing reads them
+# while Broady runs. Code that does, such as R.string.class.getFields(), needs its class kept here. d8 does not warn.
+"$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex \
+    $(find build/classes -name '*.class' ! -path "*/${PKG//.//}/R.class" ! -path "*/${PKG//.//}/R\$*.class")
 
 cp build/base.apk build/unaligned.apk
 (cd build/dex && zip -qX ../unaligned.apk classes.dex)
