@@ -82,8 +82,9 @@ once() { # once <what it does> <command...>
     fail "could not ${what//$'\n'/ }$why"
 }
 
+png_screen() { adb exec-out screencap -p > "$1"; }
 screencap() { # screencap <file>
-    retry sh -c 'adb exec-out screencap -p > "$1"' sh "$1" || fail "could not take the screenshot $1"
+    retry png_screen "$1" || fail "could not take the screenshot $1"
 }
 
 # Broady crashed since the boot, in Java or in native code; prints the end of the crash log then. A crash log that cannot

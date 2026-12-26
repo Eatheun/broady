@@ -32,6 +32,8 @@
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too when the run fails or
 #   Android itself goes down; ci/applog.sh names the files. The script exits non-zero when a check fails, and also when
 #   the emulator does not keep the user locked, as then nothing was tested.
+#   An adb call that gets no answer in $ADB_SECONDS s ends the run at once. The last line then names the call and the
+#   step, and hung-host.txt and hung-device.txt say what the emulator, adb and Android were doing.
 #
 # The emulator must already be running, on an image that allows `adb root` (google_apis). The script leaves it with a
 # PIN and without its own home apps, and reboots it, so it has a CI job of its own.
@@ -44,6 +46,8 @@ HOME_INTENT=(-a android.intent.action.MAIN -c android.intent.category.HOME)
 PIN=1357
 LAYOUT="Boot check"
 KILLS=3
+# The slowest whole step of a good run, of several calls, takes about 60 s.
+ADB_SECONDS=90
 
 HERE=$(dirname "$(readlink -f "$0")")
 ROOT=$(dirname "$HERE")
@@ -53,8 +57,45 @@ DATA=/data/data/$PKG/shared_prefs
 mkdir -p "$OUT"
 TMP=$(mktemp -d)
 
-log() { echo "== $*"; }
+STEP=
+log() { STEP=$*; echo "== $*"; }
 fail() { echo "FAILED: $*" >&2; exit 1; }
+
+# adb has no time limit of its own, and neither has all it can wait for, such as `am start -W` in Android 10. A call with
+# no answer held the job until its limit, with no log kept, as in https://github.com/Eatheun/broady/actions/runs/51957037881.
+# Here it ends the run, and is not made again: that would hide what held it. The Python helpers have a limit of their own.
+exec 3>&2
+adb() {
+    local status=0
+    [ ! -e "$TMP/hung" ] || return 124
+    timeout "$ADB_SECONDS" adb "$@" || status=$?
+    if [ "$status" = 124 ]; then
+        echo "adb $*" > "$TMP/hung"
+        # The script itself, as this can be a subshell of it.
+        kill -TERM $$
+    fi
+    return "$status"
+}
+hung() {
+    trap '' TERM
+    # A check that only asks sends its output nowhere.
+    exec >&3 2>&3
+    echo "no answer in $ADB_SECONDS s: $(cat "$TMP/hung")"
+    {
+        ps -eo pid,ppid,stat,pcpu,etime,wchan:30,args | grep -E '[q]emu-system|[a]db' || true
+        timeout 20 adb devices -l || true
+        timeout 20 adb emu avd status || true
+        cat "/tmp/adb.$(id -u).log" || true
+    } > "$OUT/hung-host.txt" 2>&1
+    {
+        timeout 20 adb shell 'date; uptime; ps -A -o PID,PPID,STAT,WCHAN,NAME,ARGS' || true
+        # Where each thread of Android's system server waits.
+        timeout 60 adb shell 'debuggerd -j $(pidof system_server)' || true
+        timeout 30 adb shell dumpsys activity activities || true
+    } > "$OUT/hung-device.txt" 2>&1
+    fail "no answer in $ADB_SECONDS s to '$(cat "$TMP/hung")', in the step '$STEP'"
+}
+trap hung TERM
 # No mark is ever put in the log here, so since_mark reads all of this boot's log.
 . "$HERE/applog.sh"
 trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
@@ -334,8 +375,9 @@ echo "control: Android asks which home app to use, and keeps asking after the un
 # ---------- Broady ----------
 log "installing Broady over the control"
 retry adb install -r "$APK" >/dev/null || fail "could not install Broady over the control"
-# Not start_app, which does not start it as the home screen.
-retry adb shell am start -W "${HOME_INTENT[@]}" -n "$ACT" >/dev/null || fail "could not start $ACT"
+# Not start_app, which does not start it as the home screen, and without -W, which in Android 10 has no time limit. That
+# Home is drawn is checked next.
+retry adb shell am start "${HOME_INTENT[@]}" -n "$ACT" >/dev/null || fail "could not start $ACT"
 wait_for 60 says "Home drawn" || fail "Home was not drawn"
 no_crash
 home_is "$ACT" || fail "the home screen is $(home_now), not Broady"
@@ -351,12 +393,13 @@ kept() { # kept <boot>
     never_says "recovery mode|crash marked" || fail "$1: a start before the unlock counted as a crash"
     says "Home layout $LAYOUT, " || fail "$1: Home does not use the layout.json in Broady's folder"
 }
+raw_screen() { adb exec-out screencap > "$1"; }
 home_up() { # home_up <boot>: Home is on screen, in the dark theme
     wait_for 60 says "Home drawn" || fail "$1: Home was not drawn after the unlock"
     wait_for 10 on_screen "$(label shortcuts_title)" || fail "$1: Home is not on screen"
     sleep 3
     shot "$1"
-    retry sh -c 'adb exec-out screencap > "$1"' sh "$TMP/screen.raw" || fail "could not read the screen"
+    retry raw_screen "$TMP/screen.raw" || fail "could not read the screen"
     python3 - "$TMP/screen.raw" <<'PY' || fail "$1: Home is not in the dark theme"
 import struct
 import sys
