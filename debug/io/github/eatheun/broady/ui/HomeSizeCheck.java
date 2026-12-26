@@ -24,8 +24,8 @@ import io.github.eatheun.broady.core.Env;
  * and is judged then.
  *
  * <p>Each time it also names the texts under {@link CarSizes#MIN_DRIVING} units, the texts of which part is left
- * out and the ones drawn past their box, so {@code ci/screenshots.sh} can check that none of what is read while driving is among them. And once a second it
- * looks whether a text on Home changed while nobody could see it, and logs it if so.
+ * out and the ones drawn past their box, so {@code ci/screenshots.sh} can check that none of what is read while driving
+ * is among them. And once a second it looks whether a text on Home changed while nobody could see it, and logs it if so.
  */
 public final class HomeSizeCheck {
     private static final String TAG = "Broady";

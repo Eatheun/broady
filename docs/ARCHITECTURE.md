@@ -128,7 +128,7 @@ notification listener, once it has access, keeps the process above that. When Ho
 asks for its tiles again from the disk cache or Broady's folder, and each icon is decoded again from its PNG
 copy as it is drawn.
 Android drops the drawn frames of a hidden window itself, and the timers of the cards and All Apps - the
-player's 1 s progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
+player's progress, and the speedometer's and search's checks for a fix that stopped - stop whenever
 their card or screen is not seen.
 
 ## Layout and theme
