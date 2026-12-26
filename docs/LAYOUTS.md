@@ -151,8 +151,8 @@ A panel is a plain area in the theme's `window` colour, between the backdrop and
 | Card | Shows | Least room, in units | In a larger area |
 |---|---|---|---|
 | `turn` | The next turn. Under 118 high the instruction is smaller. | 264x100 | Fills it |
-| `speed` | The speed and the destination | 264x140 | Fills it |
-| `drive` | Speed, map, next turn and trip in one | 518x200 | Fills it |
+| `speed` | The speed and the destination. Under 282 wide a speed of three digits is smaller. | 264x140 | Fills it |
+| `drive` | Speed, map, next turn and trip in one. Under 214 high the instruction is smaller. | 518x200 | Fills it |
 | `media` | What is playing, with its buttons. Under 400x260 it leaves out the cover and the times. | 330x220 | Fills it |
 | `shortcuts` | Four apps of your choice | 264x248 | Fills it |
 | `clock` | The time, the date and the weather | 410x280 | Centred |

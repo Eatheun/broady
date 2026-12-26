@@ -154,6 +154,35 @@ public class SpeedPanelTextTest {
                 TextFit.size(TEXT, LARGE, s -> onLines(TURN + " " + TURN, s, b.textW, b.textH)), 0);
     }
 
+    /**
+     * In Dock at 1024x600 the distance has 42 units of height, which hold a line of 35.84 units: of the quarter steps
+     * down from 38.4, that is 35.65. Each new distance is measured to find it, but not at every size on the way.
+     */
+    @Test public void aNewDistanceIsNotMeasuredSizeBySize() {
+        TurnBox b = new TurnBox(300, 128);
+        assertEquals(42, b.arrow, 0);
+        for (String far : new String[] {"300 m", "250 m", "1.5 km", "in 300 m"}) {
+            int[] measured = {0};
+            assertEquals(far, 35.65f, TextFit.size(TEXT, LARGE, s -> {
+                measured[0]++;
+                return onLines(far, s, b.bigW, b.arrow);
+            }), 0.001f);
+            assertTrue(far + " was measured " + measured[0] + " times", measured[0] <= 6);
+        }
+    }
+
+    /** Whatever the room, the size is the largest quarter step that fits, or the normal one. */
+    @Test public void theLargeSizeIsHeldBackToTheFirstStepThatFits() {
+        for (float room = 30; room <= 40; room += 0.1f) {
+            float most = room;
+            float size = TextFit.size(TEXT, LARGE, s -> s <= most);
+            String where = size + " in " + room;
+            assertEquals(where + ": a step", 0, size == TEXT ? 0 : (TEXT * LARGE - size) % 0.25f, 0);
+            assertTrue(where + ": fits", size <= most || size == TEXT);
+            assertTrue(where + ": the next step fits too", size == TEXT * LARGE || size + 0.25f > most);
+        }
+    }
+
     /** The cards of this name in the curated layouts, on every screen. */
     private static List<LayoutFile.Card> curated(String id) throws Exception {
         List<LayoutFile.Card> out = new ArrayList<LayoutFile.Card>();

@@ -154,6 +154,16 @@ public final class LayoutFile {
         return Arrays.asList("turn", "speed", "drive", "media", "shortcuts").contains(id) || isCustom(id);
     }
 
+    /**
+     * The size in units a format 1 card is drawn at in a place of {@code w} by {@code h}: turn, speed and drive at no
+     * less than {@link #min}, and cut where the place is smaller; every other card at the size of its place.
+     */
+    public static float[] drawn(String id, float w, float h) {
+        if (!Arrays.asList("turn", "speed", "drive").contains(id)) return new float[] {w, h};
+        float[] least = min(id);
+        return new float[] {Math.max(w, least[0]), Math.max(h, least[1])};
+    }
+
     /** How many favourites a shell item shows, or 0 when it is not a favourites item this reader knows. */
     public static int favourites(String item) {
         if ("favourites".equals(item)) return 4;

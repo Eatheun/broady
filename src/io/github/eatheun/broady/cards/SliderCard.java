@@ -45,7 +45,8 @@ public final class SliderCard extends FrameLayout {
     private final Source src;
     private final Slider slider;
     private final TextView pct;
-    private final Runnable changed = this::pull;
+    private final Runnable changed = this::follow;
+    private boolean visible;
 
     public SliderCard(Context c, int icon, String label, Source source) {
         super(c);
@@ -78,6 +79,11 @@ public final class SliderCard extends FrameLayout {
         pull();
     }
 
+    /** The level changed elsewhere: it is shown only while the card can be seen, and once when it comes up. */
+    private void follow() {
+        if (visible) pull();
+    }
+
     private void pull() {
         if (slider.dragging) return;
         float v = LevelSteps.clamp(src.get());
@@ -97,7 +103,8 @@ public final class SliderCard extends FrameLayout {
     /** The shell of another screen may have moved the level while Home was hidden. */
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
-        if (v) pull();
+        visible = v;
+        follow();
     }
 
     @Override protected void onDetachedFromWindow() {

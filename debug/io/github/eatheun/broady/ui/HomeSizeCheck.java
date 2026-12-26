@@ -10,7 +10,6 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.eatheun.broady.cards.Shell;
 import io.github.eatheun.broady.core.Env;
 
 /**
@@ -26,7 +25,7 @@ import io.github.eatheun.broady.core.Env;
  *
  * <p>Each time it also names the texts under {@link CarSizes#MIN_DRIVING} units, the texts of which part is left
  * out and the ones drawn past their box, so {@code ci/screenshots.sh} can check that none of what is read while driving is among them. And once a second it
- * looks whether a text on Home, outside the shell, changed while nobody could see it, and logs it if so.
+ * looks whether a text on Home changed while nobody could see it, and logs it if so.
  */
 public final class HomeSizeCheck {
     private static final String TAG = "Broady";
@@ -51,11 +50,11 @@ public final class HomeSizeCheck {
         }, 1000);
     }
 
-    /** Every text on Home outside the shell, shown or not. */
+    /** Every text on Home, shown or not. */
     private static String texts(View v) {
         if (v instanceof TextView) return ((TextView) v).getText() + " | ";
         StringBuilder all = new StringBuilder();
-        if (v instanceof ViewGroup && !(v instanceof Shell)) {
+        if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) all.append(texts(g.getChildAt(i)));
         }

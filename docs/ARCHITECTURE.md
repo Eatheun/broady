@@ -180,8 +180,8 @@ the 1280x720 stage and scale with it, so on a screen of fewer units they come ou
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
 and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what
-fits its box. Both return at once when the text already shows as it was asked for, and measure without touching the view, so news that changes one text lays out nothing else. A card fills in its texts only while it can be
-seen, and once when it comes up.
+fits its box. Both return at once when the text already shows as it was asked for, and measure without touching the view, so news that changes one text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be
+seen, and once when it comes up; only the Shortcuts card takes a change of its apps at once, seen or not.
 
 ### The theme and layout files
 
@@ -523,7 +523,8 @@ break and needs no device:
 - `TextFile` - that no more of a user's file is read than its limit, and that a byte-order mark is left out.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
   `theme.css` shipped in `res/raw` reads cleanly, is flat and solid, and can be read, by day, by night and in
-  high contrast.
+  high contrast; and that a format 1 layout keeps the size it gives a card, but for the turn, speed and drive cards,
+  which are drawn at their least size in a smaller place.
 - `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
   card with its size, that their worked examples read, and that the window's first colour is the day `window`.
 - `Blueprint` - the format 2 layout checker: the grid, the shell and when it has the arcade's button, the
@@ -543,8 +544,10 @@ break and needs no device:
   that the next turn and the trip are 32 units and whole in every curated layout, and the trip always has the
   arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that the car
   on the drive card's map is clear of the turn and the trip; that the large text size (`TextFit`) is held back
-  only as far as needed; and that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
-- `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size.
+  only as far as needed, and found in a few measurements; and that what the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen.
+- `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size, and
+  that only the number changes as the speed gains a digit: the ring and the unit stay as they are, and the filled part
+  never steps back while the speed rises.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
   shorter ones at its least width.

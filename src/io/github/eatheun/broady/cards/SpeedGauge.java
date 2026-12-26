@@ -14,7 +14,6 @@ import io.github.eatheun.broady.ui.Ui;
 /** Speedometer: a ring with a gap at the bottom, filled blue up to 140 km/h, with a large number in the
  *  middle ({@link Dial}), or a dash in an empty ring while the speed is not known. The number reads in km/h or mph per the Settings choice; the ring always fills by the same physical speed. */
 public final class SpeedGauge extends View {
-    private static final float MAX = 140f;
     /** Miles per kilometre, for a speed shown in mph. */
     public static final float KMH_TO_MPH = 0.621371f;
 
@@ -66,7 +65,7 @@ public final class SpeedGauge extends View {
         float r = Ui.pxf(d.r);
         oval.set(cx - r, cy - r, cx + r, cy + r);
         c.drawArc(oval, d.start, d.sweep, false, track);
-        float sweep = known ? d.sweep * Math.min(1f, speed / MAX) : 0;
+        float sweep = known ? d.filled(speed) : 0;
         if (sweep > 0) c.drawArc(oval, d.start, sweep, false, fill);
         num.setTextSize(Ui.pxf(d.size));
         c.drawText(shown, cx, cy + Ui.pxf(d.numY), num);

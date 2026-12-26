@@ -166,11 +166,10 @@ final class HomeScreen extends FrameLayout {
             panel.setBackgroundColor(Ui.WINDOW);
             return panel;
         }
-        float[] least = LayoutFile.min(id);
-        // A format 1 layout may give a card less room than it draws in: it is then drawn at its least size, and cut.
-        if (!grid && least != null) {
-            w = Math.max(w, least[0]);
-            h = Math.max(h, least[1]);
+        if (!grid) {
+            float[] size = LayoutFile.drawn(id, w, h);
+            w = size[0];
+            h = size[1];
         }
         // In the order of LayoutFile.CARDS.
         switch (Arrays.asList(LayoutFile.CARDS).indexOf(id)) {
