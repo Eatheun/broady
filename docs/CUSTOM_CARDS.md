@@ -232,10 +232,11 @@ cannot be unloaded. The page runs in a process of its own from Android 8 on, whi
 shared with other apps, and ends when the card leaves the screen. A layout without a custom card pays none of this.
 
 Until the page's files have loaded, the theme's card colour is under the page, and it stays under one that sets no
-background of its own; text that page gives no colour, or gives black on `html`, has the theme's text colour. That is an
-inline `color` on `html`, set only while the page's own colour there is black, so any other colour you give wins, as
-does one you write inline on `html` yourself, and the page has no style sheets but your own. A page that is dark through
-`color-scheme`, on a web engine that knows it, keeps the engine's own dark background and white text in both themes.
+background of its own; text that page gives no colour, or gives black on `html` without `!important`, has the theme's
+text colour. That is an inline `color` on `html`, set only where the page's own colour there is black. Any other colour
+you give wins, as does one you write inline on `html` yourself, but one that a script gives `html` later through your CSS
+may not show. The page has no style sheets but your own. A page that is dark through `color-scheme`, on a web engine that
+knows it, keeps the engine's own dark background and white text in both themes.
 When `html` or `body` has a background of its own, a colour or an image, the page is as on any web page in both themes
 once its files have loaded: text without a colour is black, and what shows through a see-through background is white.
 The page is looked at again when the class or style of `html` or `body` changes, so a background a script sets later
@@ -244,9 +245,11 @@ element does not count either. Give the text on both a colour as well. A card th
 background too, or that text may not be readable in the other theme. A page's own dialogs, `alert`, `confirm` and
 `prompt`, are not shown: they return at once, as if they were cancelled.
 
-Start the page with `<!DOCTYPE html>`, or the text in a table may stay black at night. Give the page a text colour and a
-background in its CSS if a script writes the page again with `document.open`, or changes the rules of a style sheet
-later: Broady does not look at its colours again then.
+Start the page with `<!DOCTYPE html>`, or the text in a table may stay black at night. Do not use `!important` for black
+on `html`, or the text stays black at night. Put the text colour on `body`, not `html`, if a script changes it later, as
+through a CSS variable, or the text may keep the theme's colour. Give the page a text colour and a background in its CSS
+if a script writes the page again with `document.open`, or changes the rules of a style sheet later: Broady does not look
+at its colours again then.
 
 ## Examples
 
