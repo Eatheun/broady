@@ -62,6 +62,8 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     private boolean visible;
     /** The next time it is seen goes on with the visit of the screen this one replaced ({@link #resume}). */
     private boolean resumed;
+    /** The grid goes to its first page when it is next filled. */
+    private boolean toFirst;
     /** When a visit began, in uptime and before the screen was built if it is the first one; 0 once a frame is drawn. */
     long began;
 
@@ -190,9 +192,16 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         grid.startAt(was.grid.page());
     }
 
-    /** Put the apps that match on the grid, in order; while the screen is hidden this waits for the next visit. */
+    /**
+     * Put the apps that match on the grid, in order, once no finger is on it; while the screen is hidden this waits for
+     * the next visit.
+     */
     private void refilter(boolean resetPage) {
-        if (!visible) return;
+        toFirst |= resetPage;
+        if (visible) grid.whenFree(this::fill);
+    }
+
+    private void fill() {
         Apps apps = Apps.get(getContext());
         String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         int cat = TAB_CAT[tab];
@@ -209,7 +218,8 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             AppOrder.recentFirst(out, apps.recent(), AppGrid.COLS);
         }
         if (arcade != null && cat < 0 && arcade.label.toLowerCase(Locale.ROOT).contains(q)) out.add(0, arcade);
-        grid.setApps(out, resetPage);
+        grid.setApps(out, toFirst);
+        toFirst = false;
         empty.setVisibility(out.isEmpty() && apps.loaded() ? View.VISIBLE : View.GONE);
     }
 
@@ -343,7 +353,6 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     }
 
     @Override public void onAppsChanged() {
-        grid.clearCache();
         refilter(false);
     }
 
@@ -363,10 +372,13 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             Loc.get(getContext()).add(this);
             visible = true;
             postDelayed(this, 2000);
-            refilter(!resumed);
+            // Filling in the screen this one replaced asked for the first page, but that visit goes on where it was.
+            toFirst = !resumed;
             resumed = false;
+            refilter(toFirst);
         } else {
             visible = false;
+            grid.letGo();
             removeCallbacks(this);
             Loc.get(getContext()).remove(this);
         }

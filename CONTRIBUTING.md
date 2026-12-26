@@ -83,7 +83,10 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   fail when a page is built before it is shown, when its views are over their budget in
   `ci/perf-budgets`, when an app just opened does not lead the grid or the search results, when
   search takes text while the car moves or its speed is unknown, when icons that Home does not show keep their pixels
-  there, or when an updated app is read more than once, or while Broady is hidden.
+  there, or when an updated app is read more than once, or while Broady is hidden. It touches the grid with exact
+  touches too, of one and two fingers, and presses keys, and fails when one leaves the grid between two pages, turns
+  the page or opens an app when it should not, when up or down cannot reach the apps of a later page, or when a
+  page's cells stay after going back to Home.
 - Boot an emulator of its own with Broady as the home screen beside two others (`ci/boot.sh`), with a PIN
   that keeps the user locked and with no lock at all, and fail when Android asks which home app to use, when
   Broady is not started before the unlock, or when Home does not come up after it with its settings, a file in
