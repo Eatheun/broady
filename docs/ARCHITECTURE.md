@@ -174,15 +174,16 @@ first translation. `build.sh` writes the list of languages into `build/gen` as `
 the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
-and the speed are 32 or more in every curated layout; Android's own dialogs, such as the app menus All Apps opens, keep
-the system's sizes. The one smaller text Broady draws is
+and the speed are 32 or more in every curated layout. Android's own lists, such as the app menus All Apps opens, have
+rows of these sizes too (`Dialogs`); the titles, messages and buttons of its dialogs keep the system's. The one smaller text Broady draws is
 the map's attribution, the tile provider's credit line: it stays small fine print, a legal line
 rather than text to read while driving. The sizes hold on screen on a format 2
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
-and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box. `Ui.textIn` returns
+and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box;
+`Ui.titled` does so for a title and the line under it, which is never larger than the title. `Ui.textIn` returns
 at once when the text already shows as it was asked for, and measures without touching the view, so news that changes one
 text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be seen, and once
 when it comes up; only the Shortcuts card and the shell's favourites take a change of their apps at once, seen or not.
@@ -295,8 +296,8 @@ bar, on the edge the layout names, and the other screens carry the same shell.
 - `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`, and the step of the
   shell's minus and plus. A step is whole levels of the unit, at least one, taken from the level last asked for
   while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
-- `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch` - the map that fills
-  Home.
+- `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch`, `Pause` - the map that fills
+  Home. `Fetch` and `Pause`, the wait for a server that refuses, serve the weather too.
 - `TurnCard`, `TurnPanel`, `TurnBox`, `Nav` - the turn instruction: the card, what it shares with the drive card, where
   the arrow and the texts sit, and the instruction held.
 - `SpeedCard`, `SpeedGauge`, `Dial` - the speedometer, whose number, unit and ring never touch (`Dial`), and what the
@@ -419,7 +420,10 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   each new fix and every minute, the shell also when the network changes, so a parked car with no new
   fix still gets new weather, for its last position in this run. After a failed request the next one
   waits at least 5 minutes, or 1 minute while there is no weather to show or after a move of more than
-  10 km (`Weather.due`). A result 3 hours old is no longer shown (`Weather.now`). The city name comes
+  10 km (`Weather.due`). A server that answers with an error is left alone for 1 minute, then twice as long
+  each time up to 30, or for its `Retry-After` when that is longer. Unlike for the map, this wait also grows
+  when the server names a time (`Pause.backOff`); having no internet does not count. A result 3 hours old is
+  no longer shown (`Weather.now`). The city name comes
   from Android's own Geocoder and changes only together with the weather. A request gets 20 s in all:
   the name gets what the weather left of it, and when none came by then the weather shows without a
   name, never with the old one. No other lookup starts while one still hangs. A failed request saves
@@ -544,7 +548,7 @@ break and needs no device:
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts, the age a result
-  may have, when the next request may start, what a request changes when it ends, and the time a reply
+  may have, when the next request may start, how long a server that refuses is left alone, what a request changes when it ends, and the time a reply
   and a city name get.
 - `Sun` - sunrise and sunset at given places and dates against the US Naval Observatory's times, the
   midnight sun and the polar night, and the Auto theme's rule with the night mode, with a fix and with
@@ -577,8 +581,9 @@ break and needs no device:
   arrival time; that the least cards a layout can ask for show the whole instruction (`TurnBox`); that a
   distance, an instruction and a trip in a script with tall letters have the height for their line; that the car
   on the drive card's map is clear of the turn and the trip; that the large text size (`TextFit`) is held back
-  only as far as needed, and found in a few measurements; and that what the Location row in Settings says it is for
-  fits one line at that size on a 1024-unit wide screen.
+  only as far as needed, and found in a few measurements, and an artist is never larger than the title over it; that what
+  the Location row in Settings says it is for fits one line at that size on a 1024-unit wide screen; and that what the
+  Custom cards row says fits one line in Column at 1024x600.
 - `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size, and
   that only the number changes as the speed gains a digit: the ring and the unit stay as they are, and the filled part
   never steps back while the speed rises.

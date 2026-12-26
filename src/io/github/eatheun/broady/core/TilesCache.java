@@ -21,8 +21,6 @@ import java.util.Map;
 public final class TilesCache {
     /** How long a tile that failed is left alone, and one the server says it does not have. */
     static final long RETRY = 30_000L, GONE = Fetch.DAY_MS;
-    /** How long a server that refuses is left alone when it does not say: this long, then twice as long each time. */
-    static final long PAUSE = 60_000L, PAUSE_MAX = 30 * 60_000L;
     /** How many 403s in a row are each about one tile, as past the edge of what a source covers, once it has sent one. */
     private static final int FORBIDDEN = 6;
     private static final long MAX_AGE = 7 * Fetch.DAY_MS, DISK_MAX = 40L * 1024 * 1024;
@@ -53,8 +51,7 @@ public final class TilesCache {
     /** The tiles that failed, the first to fail first. */
     private final Map<Long, Tile> failed = new LinkedHashMap<>();
     private int queueMax = QUEUE_MIN;
-    /** Until when the server is left alone, and for how long the next time it refuses without saying. */
-    private long pausedUntil = Long.MIN_VALUE, pause = PAUSE;
+    private Pause pause = new Pause();
     /** How many more 403s are each about one tile; the next one after them is the server refusing everything. */
     private int spare = 1;
     private final Object disk = new Object();
@@ -95,7 +92,7 @@ public final class TilesCache {
         }
         Tile mark = failed.get(key);
         boolean held = mark != null && now < mark.until;
-        if (old ? held || now < pausedUntil : held && !mark.old) return false;
+        if (old ? held || now < pause.until() : held && !mark.old) return false;
         Tile t = new Tile(key);
         t.web = t.old = t.shown = old;
         queue.addFirst(t);
@@ -135,7 +132,7 @@ public final class TilesCache {
     void missing(Tile t, boolean old, long now) {
         t.old = old;
         Tile mark = failed.get(t.key);
-        long until = mark == null ? pausedUntil : Math.max(mark.until, pausedUntil);
+        long until = mark == null ? pause.until() : Math.max(mark.until, pause.until());
         if (now < until) {
             failed(t, until - now, now);
             return;
@@ -149,7 +146,7 @@ public final class TilesCache {
         if (!queue.remove(t)) return false;
         failed.remove(t.key);
         if (t.web) {
-            pause = PAUSE;
+            pause.answered();
             spare = FORBIDDEN;
         }
         return true;
@@ -181,14 +178,11 @@ public final class TilesCache {
         if (!queue.contains(t)) return false;
         boolean all = code == 401 || code == 429 || code == 503 && after > 0 || code == 403 && spare == 0;
         if (code == 403 && spare > 0) spare--;
-        long wait = code == 403 ? 2 * Math.max(after, PAUSE_MAX) : code == 404 || code == 410 ? GONE : RETRY;
+        long wait = code == 403 ? 2 * Math.max(after, Pause.MAX) : code == 404 || code == 410 ? GONE : RETRY;
         if (!all) return failed(t, wait, now);
         // The other thread's request may be refused after this one's: that is the same refusal.
-        if (now >= pausedUntil) {
-            pausedUntil = now + (after > 0 ? Math.max(after, RETRY) : pause);
-            if (after <= 0) pause = Math.min(pause * 2, PAUSE_MAX);
-        }
-        failed(t, Math.max(wait, pausedUntil - now), now);
+        pause.refused(after, now);
+        failed(t, Math.max(wait, pause.until() - now), now);
         for (Iterator<Tile> i = queue.iterator(); i.hasNext(); ) {
             Tile w = i.next();
             if (w.web && !w.busy) i.remove();
@@ -214,8 +208,7 @@ public final class TilesCache {
     void reset() {
         clear();
         failed.clear();
-        pausedUntil = Long.MIN_VALUE;
-        pause = PAUSE;
+        pause = new Pause();
         spare = 1;
     }
 

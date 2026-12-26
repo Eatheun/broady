@@ -80,6 +80,71 @@ public class WeatherTest {
         assertTrue(Weather.due(AT + MINUTE, true, AT));
     }
 
+    /** The clock of a unit that has been on for a while; the server's pause is counted on it, not by the date. */
+    private static final long UP = 5 * HOUR;
+
+    private static void refuse(long after, long clock) {
+        assertFalse("asked while it is left alone", Weather.held(clock));
+        Weather.answered(new Fetch.Failed("HTTP 503", 503, after), clock);
+    }
+
+    @Test public void aServerThatRefusesIsAskedLessAndLessOftenUntilItAnswers() {
+        Weather.answered(null, UP);
+        assertFalse("the first request after a start", Weather.held(UP));
+        long clock = UP;
+        for (long wait : new long[] {1, 2, 4, 8, 16, 30, 30}) {
+            refuse(0, clock);
+            assertTrue("asked again before " + wait + " minutes", Weather.held(clock + wait * MINUTE - 1));
+            clock += wait * MINUTE;
+        }
+        Weather.answered(null, clock);
+        refuse(0, clock);
+        assertTrue(Weather.held(clock + MINUTE - 1));
+        assertFalse("it answered, so this refusal counts as the first", Weather.held(clock + MINUTE));
+    }
+
+    @Test public void aServerThatSaysHowLongIsLeftAloneForThat() {
+        long clock = UP;
+        Weather.answered(null, clock);
+        refuse(HOUR, clock);
+        assertTrue(Weather.held(clock + HOUR - 1));
+        assertFalse(Weather.held(clock + HOUR));
+    }
+
+    @Test public void aServerThatKeepsAskingForAShortTimeIsAskedLessAndLessOftenToo() {
+        for (long after : new long[] {1000, 30_000, MINUTE}) {
+            long clock = UP;
+            Weather.answered(null, clock);
+            for (long wait : new long[] {1, 2, 4, 8, 16, 30, 30}) {
+                refuse(after, clock);
+                assertTrue(after + " ms: asked again before " + wait + " minutes",
+                        Weather.held(clock + wait * MINUTE - 1));
+                clock += wait * MINUTE;
+                assertFalse(after + " ms: still left alone after " + wait + " minutes", Weather.held(clock));
+            }
+        }
+    }
+
+    @Test public void aLongTimeTheServerAsksForCountsAsOneMoreRefusal() {
+        long clock = UP;
+        Weather.answered(null, clock);
+        refuse(HOUR, clock);
+        clock += HOUR;
+        refuse(0, clock);
+        assertTrue(Weather.held(clock + 2 * MINUTE - 1));
+        assertFalse(Weather.held(clock + 2 * MINUTE));
+    }
+
+    @Test public void noInternetHoldsNothingBackOnceItReturns() {
+        long clock = UP;
+        Weather.answered(null, clock);
+        for (int i = 0; i < 10; i++) {
+            Weather.answered(new IOException("no network"), clock);
+            Weather.answered(new Fetch.Failed("no whole reply in time", 0, 0), clock);
+        }
+        assertFalse(Weather.held(clock));
+    }
+
     @Test public void aFailedRequestChangesNothingAndHasNothingToSave() {
         Weather.ended(result("Hereville", 21));
         assertFalse(Weather.ended(null));

@@ -7,6 +7,7 @@ import android.location.Geocoder;
 import android.location.Location;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 
 import java.io.IOException;
@@ -57,6 +58,8 @@ public final class Weather {
     private static final List<Runnable> listeners = new ArrayList<>();
     private static long lastTry;
     private static boolean busy, loaded;
+    /** Until when a server that refuses is left alone. It ends with the process. */
+    private static Pause pause = new Pause();
     /** The last lookup of a city name, which may still run. */
     private static FutureTask<String> naming;
 
@@ -105,7 +108,7 @@ public final class Weather {
         if (busy || !Loc.live(l)) return;
         long now = System.currentTimeMillis();
         boolean moved = last == null || distance(l) > 10_000;
-        if (!due(now, moved, lastTry)) return;
+        if (!due(now, moved, lastTry) || held(SystemClock.elapsedRealtime())) return;
         lastTry = now;
         busy = true;
         final Context app = c.getApplicationContext();
@@ -113,6 +116,7 @@ public final class Weather {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             Result r = null;
+            Exception why = null;
             long start = System.nanoTime();
             try {
                 String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
@@ -122,10 +126,14 @@ public final class Weather {
                 long left = LIMIT - (System.nanoTime() - start) / 1_000_000;
                 r = new Result(name(() -> geocode(app, lang, la, lo), left), temp, code, cur.optInt("is_day", 1) == 1,
                         System.currentTimeMillis(), la, lo);
-            } catch (Exception ignored) { }
+            } catch (Exception e) {
+                why = e;
+            }
             final Result got = r;
+            final Exception failed = why;
             main.post(() -> {
                 busy = false;
+                answered(failed, SystemClock.elapsedRealtime());
                 if (ended(got)) save(app);
             });
         }, "weather").start();
@@ -141,6 +149,22 @@ public final class Weather {
         if (!moved && fresh) return false;
         long gap = moved || at(now) == null ? 60_000L : 5 * 60_000L;
         return tried == 0 || Math.abs(now - tried) >= gap;
+    }
+
+    /** Whether the server refused and is still left alone at {@code clock}, which only goes forward. */
+    static boolean held(long clock) {
+        return clock < pause.until();
+    }
+
+    /**
+     * A request ended at {@code clock} with {@code failed}, or null when the weather came. Only an error from the server
+     * itself makes the wait longer: with no internet the next request is as soon as {@link #due} says.
+     */
+    static void answered(Exception failed, long clock) {
+        if (failed == null) pause = new Pause();
+        else if (failed instanceof Fetch.Failed && ((Fetch.Failed) failed).code != 0) {
+            pause.backOff(((Fetch.Failed) failed).waitMs, clock);
+        }
     }
 
     /**

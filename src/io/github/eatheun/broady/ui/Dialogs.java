@@ -1,14 +1,24 @@
 package io.github.eatheun.broady.ui;
 
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.BaseAdapter;
+import android.widget.ListAdapter;
+import android.widget.ListView;
+import android.widget.TextView;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+
+import io.github.eatheun.broady.core.Env;
 
 /**
  * The dialogs open over the activity's window. Every dialog goes up through {@link #show}, so the Home key and a screen
@@ -49,8 +59,46 @@ public final class Dialogs {
                     return method.invoke(own, args);
                 }));
         d.show();
+        ListView list = d instanceof AlertDialog ? ((AlertDialog) d).getListView() : null;
+        if (list != null) enlarge(list);
         open.add(d);
         pause();
+    }
+
+    /**
+     * Give the rows of an Android list the size of Broady's own: 24-unit text and 76 units of height. Their own adapter
+     * still makes them, so their look stays the theme's. It must be done before the list is laid out, or the dialog is as
+     * high as the small rows.
+     */
+    private static void enlarge(ListView list) {
+        ListAdapter rows = list.getAdapter();
+        int picked = list.getCheckedItemPosition();
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() {
+                return rows.getCount();
+            }
+
+            @Override public Object getItem(int i) {
+                return rows.getItem(i);
+            }
+
+            @Override public long getItemId(int i) {
+                return rows.getItemId(i);
+            }
+
+            @Override public View getView(int i, View old, ViewGroup parent) {
+                View v = rows.getView(i, old, parent);
+                if (v instanceof TextView) {
+                    ((TextView) v).setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.pxf(24) * Ui.fontScale);
+                    ((TextView) v).setMinHeight(Env.px(76));
+                }
+                return v;
+            }
+        });
+        // A new adapter forgets the pick of a single choice list. A list of ticks sets its own as its rows are made.
+        if (picked < 0) return;
+        list.setItemChecked(picked, true);
+        list.setSelection(picked);
     }
 
     /** Close every dialog, without taking that as an answer. */

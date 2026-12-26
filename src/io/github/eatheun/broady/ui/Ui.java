@@ -29,6 +29,7 @@ import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
@@ -365,12 +366,24 @@ public final class Ui {
      */
     public static boolean textIn(TextView t, String text, float size, float w) {
         if (shows(t, text, size, w, 0)) return false;
+        put(t, text, TextFit.size(pxf(size), fontScale, line(t, text, w)));
+        return true;
+    }
+
+    /** Show a title and the line under it, as {@link #textIn} does, but the line never larger than the title. */
+    public static void titled(TextView t, String title, TextView u, String under, float size, float w) {
+        float[] px = TextFit.titled(pxf(size), fontScale, line(t, title, w), line(u, under, w));
+        put(t, title, px[0]);
+        put(u, under, px[1]);
+    }
+
+    /** Whether a text in the font of t fits a line w units wide, at a size in pixels. */
+    private static Predicate<Float> line(TextView t, String text, float w) {
         TextPaint p = new TextPaint(t.getPaint());
-        put(t, text, TextFit.size(pxf(size), fontScale, px -> {
+        return px -> {
             p.setTextSize(px);
             return p.measureText(text) / Env.s <= w;
-        }));
-        return true;
+        };
     }
 
     /**
@@ -429,7 +442,8 @@ public final class Ui {
 
     private static void put(TextView t, String text, float px) {
         if (px != t.getTextSize()) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        t.setText(text);
+        // Setting it asks for a layout of the whole screen, even when it is the same.
+        if (!TextUtils.equals(text, t.getText())) t.setText(text);
     }
 
     /** A text wrapped at a width of w design units, at a size in pixels, as t itself will wrap it. */

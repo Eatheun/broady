@@ -69,9 +69,8 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
             MediaCard.placeholderArt(art, 18);
         }
         String a = m.has() ? m.artist() : null;
-        Ui.textIn(title, m.has() ? MediaCard.track(c, m, app) : c.getString(R.string.media_nothing_playing),
-                24, textW);
-        Ui.textIn(artist, a != null ? a : m.has() ? "" : c.getString(R.string.media_tap_to_open), 24, textW);
+        Ui.titled(title, m.has() ? MediaCard.track(c, m, app) : c.getString(R.string.media_nothing_playing),
+                artist, a != null ? a : m.has() ? "" : c.getString(R.string.media_tap_to_open), 24, textW);
         setContentDescription(Ui.spoken(title.getText(), artist.getText(), c.getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
     }
