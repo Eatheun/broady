@@ -47,7 +47,7 @@ for gap in 60 120 200; do
     # Right of the middle, where the page has the tile of another layout.
     double_tap "$(label settings_layout_title), Solid" "$gap" 60
     pic "double-tap-layout-$gap"
-    on_screen settings_menu_pos_title || fail "a double tap ($gap ms) on Layout did not leave its page up"
+    on_layout_page || fail "a double tap ($gap ms) on Layout did not leave its page up"
     check_pref layout solid
 
     fresh layout=dock
@@ -247,7 +247,7 @@ for row in "settings_textsize_title text_normal" "settings_contrast_title toggle
 done
 tap_text "$(label settings_layout_title), Solid" --exact
 sleep 3
-on_screen settings_menu_pos_title || fail "the Layout page did not open"
+on_layout_page || fail "the Layout page did not open"
 builds_nothing "$(label settings_layout_title), Solid"
 
 # ---------- another density in the same window ----------

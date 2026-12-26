@@ -5,18 +5,27 @@ Settings shows at most 8 rows before its Advanced switch. With the switch off, t
 one and the whole screen fits without scrolling; with it on, more rows follow it. While recovery
 mode is on, one row must follow the switch even when it is off: name that row as the last argument.
 
+A button must leave the edge of its row in sight above and below it.
+
 A row is counted by its buttons: each one's spoken description starts with the title of its row,
 "High contrast, On". Only what is inside the scroll view counts, so the shell does not.
 
 Use: python3 ci/check_settings.py <Advanced label> on
      python3 ci/check_settings.py <Advanced label> off [recovery row label]
 """
+import re
 import sys
 import xml.etree.ElementTree as ET
 
 from tapbytext import dump, norm
 
 MAX_BEFORE = 8
+
+
+def span(node):
+    """The top and the bottom of a view."""
+    box = [int(v) for v in re.findall(r"-?\d+", node.get("bounds"))]
+    return box[1], box[3]
 
 
 def main():
@@ -28,7 +37,15 @@ def main():
                    if n.get("class") == "android.widget.ScrollView"), None)
     if scroll is None:
         sys.exit("FAIL: Settings is not on screen")
-    rows = []
+    rows, view = [], span(scroll)
+    for row in scroll.iter("node"):
+        top, bottom = span(row)
+        # A row cut off by the end of the screen shows no edge there.
+        if top <= view[0] or bottom >= view[1]:
+            continue
+        for button in row.findall("node"):
+            if button.get("clickable") == "true" and not top < span(button)[0] < span(button)[1] < bottom:
+                sys.exit("FAIL: the button %r covers the edge of its row" % button.get("content-desc"))
     for node in scroll.iter("node"):
         title = norm(node.get("content-desc", "")).split(", ")[0]
         if node.get("clickable") == "true" and title and title not in rows:

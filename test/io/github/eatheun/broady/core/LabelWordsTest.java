@@ -23,4 +23,15 @@ public class LabelWordsTest {
         assertTrue(LabelWords.has(LabelWords.of("Car FM"), "fm"));
         assertFalse(LabelWords.has(LabelWords.of("Subtitles"), "bt"));
     }
+
+    @Test public void searchLeavesOutAccentsAndCase() {
+        assertEquals("cafe ebene", LabelWords.plain("Caf\u00e9 \u00c9b\u00e8ne"));
+        assertEquals("istanbul kart", LabelWords.plain("\u0130stanbul Kart"));
+        assertEquals("viet", LabelWords.plain("Vi\u1ec7t"));
+    }
+
+    /** A vowel sign is no accent: without it another word would match. */
+    @Test public void searchKeepsVowelSigns() {
+        assertEquals("\u0915\u093f", LabelWords.plain("\u0915\u093f"));
+    }
 }
