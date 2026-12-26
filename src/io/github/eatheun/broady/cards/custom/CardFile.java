@@ -37,6 +37,9 @@ public final class CardFile {
     /** A host name, such as {@code example.com}. No scheme, no path, no port, no wildcard. */
     private static final Pattern HOST = Pattern.compile("[a-z0-9]([a-z0-9.-]*[a-z0-9])?");
 
+    /** The most letters a title keeps, so it stays on about one line above what the approval prompt says next. */
+    private static final int MAX_TITLE = 60;
+
     public final String id, title;
     public final List<String> permissions, internet;
 
@@ -86,8 +89,8 @@ public final class CardFile {
         String id = string(file.get("id"));
         if (!isId(id))
             return bad("id", lineOf(text, "id"), unknown);
-        String title = string(file.get("title"));
-        if (title == null || title.trim().isEmpty())
+        String title = oneLine(string(file.get("title")));
+        if (title.isEmpty())
             return bad("title", lineOf(text, "title"), unknown);
         List<String> permissions = new ArrayList<String>();
         if (file.containsKey("permissions")) {
@@ -125,6 +128,19 @@ public final class CardFile {
 
     private static Attempt bad(String error, int line, List<String> unknown) {
         return new Attempt(null, error, Math.max(1, line), unknown);
+    }
+
+    /**
+     * A title as one line of at most {@link #MAX_TITLE} letters, a longer one ending in an ellipsis. Line breaks, other
+     * control characters and runs of spaces become one space, and characters that turn the direction of the text around
+     * are left out. Empty when nothing is left, or for null.
+     */
+    private static String oneLine(String title) {
+        if (title == null) return "";
+        String line = title.replaceAll("[\\u202A-\\u202E\\u2066-\\u2069]", "")
+                .replaceAll("[\\p{Cntrl}\\p{Z}\\s\\u0080-\\u009F]+", " ").trim();
+        if (line.codePointCount(0, line.length()) <= MAX_TITLE) return line;
+        return line.substring(0, line.offsetByCodePoints(0, MAX_TITLE - 1)).trim() + "\u2026";
     }
 
     /** A string value from the file, or null when it is missing or not a string. */

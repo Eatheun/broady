@@ -224,7 +224,7 @@
     <string name="toast_custom_cards_off">Custom cards are off. Open Settings to turn them back on.</string>
     <string name="card_approve_title">Allow this card?</string>
     <string name="card_approve_needs">This card needs:</string>
-    <string name="card_approve_internet">Internet access to:</string>
+    <string name="card_approve_internet">Internet access to the sites below. They can run code with this card\'s permissions:</string>
     <string name="card_approve_data_warning">This card can read your speed, music, weather or navigation. It could still send them off the unit: the site list cannot cover every way a web page can connect. Only allow cards you trust.</string>
     <string name="card_approve_button">Allow</string>
     <string name="card_deny_button">Not now</string>
@@ -236,7 +236,7 @@
     <string name="card_too_big">%1$s is over %2$s. The last working version is still shown.</string>
     <string name="card_too_big_hidden">%1$s is over %2$s. The card is not shown.</string>
     <string name="card_stopped">%1$s stopped responding and was taken off Home. It comes back when its files change.</string>
-    <string name="card_denied">This card is not allowed. Tap here to be asked again.</string>
+    <string name="card_denied">%1$s is not allowed yet. Tap to choose.</string>
     <string name="card_perm_speed">Read the speed</string>
     <string name="card_perm_music">Read what is playing</string>
     <string name="card_perm_weather">Read the weather</string>

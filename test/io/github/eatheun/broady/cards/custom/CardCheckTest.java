@@ -29,8 +29,71 @@ public class CardCheckTest {
         assertEquals(0, CardCheck.checkJs("function f(s) {\n  return /^[{]+$/.test(s);\n}"));
         // A slash after a value is a division, even with a quote further on the line.
         assertEquals(0, CardCheck.checkJs("var half = (a + b) / 2, q = \"/\";\nvar r = c / d / e;"));
-        // After ++ a slash is a division; the check reads it as one when no expression closes on that line.
         assertEquals(0, CardCheck.checkJs("i++ / 2;\nvar s = \"x\";"));
+    }
+
+    /** After {@code ++} and {@code --} a slash divides, also with another slash further on the line. */
+    @Test public void aSlashAfterAnIncrementIsADivision() {
+        assertEquals(0, CardCheck.checkJs("var x = i++ / 2 + (b / 3);"));
+        assertEquals(0, CardCheck.checkJs("var x = (i-- / 2) + '/';"));
+        assertEquals(0, CardCheck.checkJs("var x = a + +/[(]/.test(s);"));
+    }
+
+    /** After the brackets of an if or a loop a slash starts a regular expression; after other brackets it divides. */
+    @Test public void aRegularExpressionMayFollowTheBracketsOfAStatement() {
+        assertEquals(0, CardCheck.checkJs("if (ok(s)) /[\"(]/.test(s) && go();"));
+        assertEquals(0, CardCheck.checkJs("while (n--) /'/.exec(s);"));
+        assertEquals(0, CardCheck.checkJs("var x = f(a) / 2 + (b / 3);\nvar y = o.if(a) / 2 + (b / 3);"));
+        assertEquals(2, CardCheck.checkJs("if (a) /x/.test(s);\nvar s = \"open;"));
+    }
+
+    /** The brackets of {@code for await} are those of a loop; those after any other {@code await} hold a value. */
+    @Test public void aRegularExpressionMayFollowTheBracketsOfAForAwait() {
+        assertEquals(0, CardCheck.checkJs("for await (const x of y) /[(]/.test(x);"));
+        assertEquals(0, CardCheck.checkJs("for /* each */ await\n(const x of y) /[(]/.test(x);"));
+        assertEquals(0, CardCheck.checkJs("var a = await (b) / 2 + (c / 3);"));
+        assertEquals(0, CardCheck.checkJs("var a = o.for\nawait (b) / 2 + (c / 3);"));
+    }
+
+    @Test public void aModuleMayExportARegularExpression() {
+        assertEquals(0, CardCheck.checkJs("export default /[\"(]/;"));
+        assertEquals(0, CardCheck.checkJs("var a = o.default / 2 + (b / 3);"));
+    }
+
+    /** A private name may be a word of the language; it is still a value, so a slash after it divides. */
+    @Test public void aSlashAfterAPrivateNameIsADivision() {
+        assertEquals(0, CardCheck.checkJs("var a = this.#in / 2 + (b / 3);"));
+        assertEquals(0, CardCheck.checkJs("var a = this.#if(b) / 2 + (c / 3);"));
+        assertEquals(0, CardCheck.checkJs("var a = #in in /[(]/;"));
+    }
+
+    /** What comes before a slash is the code before it, not a comment, and a regular expression is a value itself. */
+    @Test public void aCommentDoesNotHideWhatASlashIs() {
+        assertEquals(0, CardCheck.checkJs("x = /* why */ /[(\"]/.test(s);"));
+        assertEquals(0, CardCheck.checkJs("var a = b // half\n / 2 + (c / 3);"));
+        assertEquals(0, CardCheck.checkJs("var a = /x+/ / 2 + (b / 3), c = d / /[(]/.exec(s);"));
+        assertEquals(0, CardCheck.checkJs("var a = o.in / 2 + (b / 3);"));
+    }
+
+    /** A template string may hold code, and that code more template strings, as deep as it likes. */
+    @Test public void acceptsTemplateStringsInsideTemplateStrings() {
+        assertEquals(0, CardCheck.checkJs("var s = `a ${b ? `(${c}` : '`'} d ${ {x: 1}.x } }`;\nvar t = [1];"));
+        assertEquals(0, CardCheck.checkJs("`${`${`${1}`}`}` + `$` + `$${2}{` + `\\${`"));
+        assertEquals(2, CardCheck.checkJs("var a = 1;\nvar s = `x ${a}\n y;"));
+        assertEquals(1, CardCheck.checkJs("var s = `x ${a;\n"));
+        assertEquals(3, CardCheck.checkJs("var s = `\n${a}\n${b)}`;\n"));
+    }
+
+    /** A line on which no regular expression ends is read once, not again from every slash. */
+    @Test(timeout = 5000) public void aLongLineOfSlashesIsReadOnce() {
+        for (String part : new String[] {",/[", ",/\\]", ",/[\\]", "=/(", "/", "for await(/[", "await (/[", "#in/["}) {
+            StringBuilder s = new StringBuilder("a");
+            while (s.length() < 1 << 20) s.append(part);
+            CardCheck.checkJs(s.toString());
+        }
+        StringBuilder s = new StringBuilder("a = [1");
+        for (int i = 0; i < 400000; i++) s.append(",/[");
+        assertEquals(1, CardCheck.checkJs(s.toString()));
     }
 
     @Test public void reportsTheLineOfBrokenJavaScriptAfterARegularExpression() {

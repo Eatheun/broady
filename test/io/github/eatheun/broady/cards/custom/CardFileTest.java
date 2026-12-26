@@ -88,6 +88,24 @@ public class CardFileTest {
         }
     }
 
+    private static String title(String json) {
+        CardFile c = CardFile.parse("{\"format\": 1, \"id\": \"hello\", \"title\": \"" + json + "\"}");
+        return c == null ? null : c.title;
+    }
+
+    /** The title is one line of at most 60 letters, so what the approval prompt says after it stays in view. */
+    @Test public void aTitleIsOneShortLine() {
+        String sixty = new String(new char[60]).replace("\0", "a");
+        assertEquals(sixty, title(sixty));
+        assertEquals(sixty.substring(1) + "\u2026", title(sixty + "a"));
+        assertEquals("One two three", title("  One\\n\\n\\r\\ttwo \\u2028\\u0085\\u00a0 three\\n"));
+        assertEquals("abc", title("a\\u202Eb\\u2066c"));
+        // A letter outside the basic plane is one letter, and is not cut in half.
+        String faces = new String(new char[61]).replace("\0", "\uD83D\uDE97");
+        assertEquals(faces.substring(0, 118) + "\u2026", title(faces));
+        assertNull(title("\\n \\u0000\\u202E"));
+    }
+
     @Test public void rejectsNonObjects() {
         assertNull(CardFile.parse("[]"));
         assertNull(CardFile.parse(null));

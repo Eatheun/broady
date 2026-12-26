@@ -154,7 +154,7 @@ final class HomeScreen extends FrameLayout {
         if (custom != null) {
             // A missing, broken or stopped custom card is left out here; CustomCard decides approval and loading.
             CardStore.Loaded loaded = checked == null ? null : checked.get(custom);
-            return loaded == null ? null : new CustomCard(a, loaded);
+            return loaded == null ? null : new CustomCard(a, loaded, w, h);
         }
         boolean grid = layout.format == LayoutFile.GRID;
         if ("shell".equals(id)) {

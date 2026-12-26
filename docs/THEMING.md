@@ -315,7 +315,7 @@ Then:
 2. Give the card a place in a layout of your own: `{ "card": "custom:clock", "col": 1, "row": 1, "cols": 4, "rows": 3 }`.
    [LAYOUTS.md](LAYOUTS.md#a-layout-with-a-custom-card) has the whole file.
 3. Switch on Advanced in Settings. It is off by default, and no custom card loads without it.
-4. Go to Home and approve the card. A change to any of its files asks again; Developer mode, under Advanced, skips that
+4. Go to Home, tap the card's note and allow it. A change to any of its files needs that again; Developer mode, under Advanced, skips that
    until the next restart.
 
 From here on, saving a file reloads the card. A page runs in the unit's web engine, which starts only while a custom

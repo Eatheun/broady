@@ -202,7 +202,8 @@ public final class CustomCards {
 
     /** The custom cards loading now. Used on the {@link #marker} thread only. */
     private static final Recovery.Loads loads = new Recovery.Loads();
-    /** Saves and removes the mark of a card that is loading, one step after another. Its thread starts with the first
+    /** Saves and removes the mark of a card that is loading, one step after another, and marks a card that stopped
+     *  responding. Its thread starts with the first
      *  custom card. */
     private static final ExecutorService marker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "card-mark");
@@ -337,10 +338,15 @@ public final class CustomCards {
         return r.loaded;
     }
 
-    /** A card's page stopped responding: keep this version off the dash until its files change, and say so. */
+    /** A card's page stopped responding: keep this version off the dash until its files change, and say so. The mark
+     *  is written off the main thread. */
     public static void stoppedResponding(Context c, CardStore.Loaded loaded) {
-        store(c).markHung(loaded);
         Context app = c.getApplicationContext();
+        marker.execute(() -> {
+            synchronized (files) {
+                store(app).markHung(loaded);
+            }
+        });
         Toast.makeText(app, app.getString(R.string.card_stopped, loaded.card.title), Toast.LENGTH_LONG).show();
     }
 
