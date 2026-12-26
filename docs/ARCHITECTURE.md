@@ -182,7 +182,8 @@ Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settin
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
-and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box. `Ui.textIn` returns
+and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box;
+`Ui.titled` does so for a title and the line under it, which is never larger than the title. `Ui.textIn` returns
 at once when the text already shows as it was asked for, and measures without touching the view, so news that changes one
 text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be seen, and once
 when it comes up; only the Shortcuts card and the shell's favourites take a change of their apps at once, seen or not.
@@ -295,8 +296,8 @@ bar, on the edge the layout names, and the other screens carry the same shell.
 - `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`, and the step of the
   shell's minus and plus. A step is whole levels of the unit, at least one, taken from the level last asked for
   while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
-- `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch` - the map that fills
-  Home.
+- `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch`, `Pause` - the map that fills
+  Home. `Fetch` and `Pause`, the wait for a server that refuses, serve the weather too.
 - `TurnCard`, `TurnPanel`, `TurnBox`, `Nav` - the turn instruction: the card, what it shares with the drive card, where
   the arrow and the texts sit, and the instruction held.
 - `SpeedCard`, `SpeedGauge`, `Dial` - the speedometer, whose number, unit and ring never touch (`Dial`), and what the
