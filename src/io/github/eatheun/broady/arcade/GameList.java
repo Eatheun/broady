@@ -4,94 +4,116 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.TextView;
+import android.widget.LinearLayout;
 
 import java.util.function.Consumer;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.MiniPlayer;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.LayoutFile;
-import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.ScreenRoom;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Label;
+import io.github.eatheun.kit.Plate;
 import io.github.eatheun.kit.Style;
 
 /**
- * The games to pick from: a card for each, three across, over the mini player. The whole card is the button.
+ * The games to pick from: a card for each, side by side, over the mini player. The whole card is the button.
  */
 final class GameList extends FrameLayout {
-    private static final float GAP = LayoutFile.GAP, TOP = 90, PLAYER_H = 90;
+    /** What is between two cards, what a card has around its picture, and its words beside that. */
+    private static final float GAP = ScreenRoom.SIDE, INSIDE = 8, WORDS = 16;
+    private static final float UNDER_NAME = 4;
 
+    private final Scores scores;
     /** The size of the field a game opens on. */
     private final float fieldW, fieldH;
+    /** The air around the picture of a game in its groove, over the words of a card, and under them. */
+    private final float around, over, under;
 
     GameList(Context c, float w, float h, float fieldW, float fieldH, Scores scores,
             Consumer<ArcadeRegistry.Entry> pick) {
         super(c);
+        this.scores = scores;
         this.fieldW = fieldW;
         this.fieldH = fieldH;
-        TextView title = Stage.add(this, Words.text(c, 52, Words.bold, Theme.INK), GAP + 12, 14, w - 2 * GAP - 24, 64);
-        title.setText(c.getString(R.string.nav_arcade));
+        setClipChildren(false);
+        ScreenRoom screen = new ScreenRoom(w, h);
+        around = screen.tight ? 8 : 16;
+        over = screen.tight ? 12 : 16;
+        under = screen.tight ? 8 : 20;
+        Stage.add(this, new Label(c, Theme.style, Label.Kind.STRONG, Style.TITLE, c.getString(R.string.nav_arcade)),
+                GAP + ScreenRoom.TITLE_IN, screen.title, screen.wide - ScreenRoom.TITLE_IN, ScreenRoom.TITLE_H);
 
-        float player = h - PLAYER_H - 8, cardW = (w - 4 * GAP) / 3, cardH = player - 12 - TOP;
         ArcadeRegistry.Entry[] games = ArcadeRegistry.GAMES;
+        float cardW = (screen.wide + GAP) / games.length - GAP, cardH = screen.player - GAP - screen.content;
         for (int i = 0; i < games.length; i++) {
             ArcadeRegistry.Entry e = games[i];
-            FrameLayout card = Stage.add(this, card(e, scores, cardW, cardH), GAP + i * (cardW + GAP), TOP, cardW, cardH);
+            View card = Stage.add(this, card(e, cardW), GAP + i * (cardW + GAP), screen.content, cardW, cardH);
             card.setOnClickListener(v -> pick.accept(e));
         }
-        Stage.add(this, new MiniPlayer(c, w - 2 * GAP), GAP, player, w - 2 * GAP, PLAYER_H);
+        Stage.add(this, new MiniPlayer(c), GAP, screen.player, screen.wide, ScreenRoom.PLAYER_H);
     }
 
     /** One game: its picture, its name, a few words, and its record or that a game waits to be carried on. */
-    private FrameLayout card(ArcadeRegistry.Entry e, Scores scores, float w, float h) {
+    private View card(ArcadeRegistry.Entry e, float w) {
         Context c = getContext();
         ArcadeGame game = e.create();
-        FrameLayout card = new FrameLayout(c);
-        card.setBackground(Shapes.card());
-        float picH = h - 188, room = w - 48, y = picH + 34;
-        View picture = Stage.add(card, new Picture(c, game, w - 32, picH), 16, 16, w - 32, picH);
-        picture.setBackground(Shapes.quiet());
-        Shapes.clip(picture, Style.BUTTON_CORNER);
-        name(Stage.add(card, Words.text(c, 34, Words.bold, Theme.INK), 24, y, room, 42), e, 34, room);
-        Words.textIn(Stage.add(card, Words.text(c, 24, Words.regular, Theme.INK_2), 24, y + 48, room, 32),
-                c.getString(e.line), 24, room);
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Plate.card(Theme.style));
+        int in = Env.px(INSIDE), side = Env.px(WORDS);
+        card.setPadding(in, in, in, in);
+        card.addView(new Picture(c, game), new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+
+        float room = w - 2 * (INSIDE + WORDS);
+        LinearLayout words = new LinearLayout(c);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPadding(side, Env.px(over), side, Env.px(under));
+        Label name = name(c, e, Style.LARGE, room), line = quiet(c.getString(e.line)), last = quiet("");
         int record = scores.record(e.id);
-        boolean waits = Session.waits(scores, e.id, game, fieldW, fieldH);
-        TextView last = Stage.add(card, Words.text(c, 24, Words.medium, waits ? Theme.ACCENT : Theme.INK),
-                24, y + 94, room, 32);
-        String said = waits ? c.getString(e.carry, scores.number(scores.value(e.id)))
-                : record > 0 ? c.getString(e.record, scores.number(record)) : "";
-        if (waits && !Words.fits(last, said, 24, room, 32)) said = c.getString(R.string.arcade_carry);
-        Words.textIn(last, said, 24, room);
-        card.setContentDescription(Words.spoken(c.getString(e.name), c.getString(e.line), said));
-        Shapes.pressable(card, Style.CARD_CORNER);
+        if (Session.waits(scores, e.id, game, fieldW, fieldH)) {
+            last.setText(c.getString(e.carry, scores.number(scores.value(e.id))));
+            if (!last.fits(room)) last.setText(c.getString(R.string.arcade_carry));
+        } else if (record > 0) {
+            last.setText(c.getString(e.record, scores.number(record)));
+        }
+        words.addView(name);
+        words.addView(line);
+        words.addView(last);
+        ((LinearLayout.LayoutParams) line.getLayoutParams()).topMargin = Env.px(UNDER_NAME);
+        card.addView(words);
+        card.setContentDescription(Words.spoken(name.getText(), line.getText(), last.getText()));
         return card;
     }
 
-    /** Show the name of a game at {@code size}, or smaller where a long one has little room. */
-    static void name(TextView t, ArcadeRegistry.Entry e, float size, float room) {
-        String s = t.getContext().getString(e.name);
-        Words.textIn(t, s, Words.fits(t, s, size, room, 1.5f * size) ? size : 26, room);
+    private Label quiet(String text) {
+        return new Label(getContext(), Theme.style, Label.Kind.QUIET, Style.TEXT, text);
     }
 
-    /** The still picture of a game. It is drawn once and then only shown. */
-    private static final class Picture extends View {
-        private final ArcadeGame game;
-        private final float w, h;
+    /** The name of a game at {@code size}, or as large as other text where a long one has little room. */
+    static Label name(Context c, ArcadeRegistry.Entry e, float size, float room) {
+        String name = c.getString(e.name);
+        Label l = new Label(c, Theme.style, Label.Kind.STRONG, size, name);
+        return l.fits(room) ? l : new Label(c, Theme.style, Label.Kind.STRONG, Style.TEXT, name);
+    }
 
-        Picture(Context c, ArcadeGame game, float w, float h) {
+    /** The still picture of a game, in a groove. It is drawn once and then only shown. */
+    private final class Picture extends View {
+        private final ArcadeGame game;
+
+        Picture(Context c, ArcadeGame game) {
             super(c);
             this.game = game;
-            this.w = w;
-            this.h = h;
+            setBackground(Plate.well(Theme.style));
         }
 
         @Override protected void onDraw(Canvas c) {
             c.scale(Env.s, Env.s);
-            game.picture(c, w, h);
+            c.translate(around, around);
+            game.picture(c, getWidth() / Env.s - 2 * around, getHeight() / Env.s - 2 * around);
         }
     }
 }

@@ -58,7 +58,7 @@ That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-
 CI fails if a test class does end up in there. The script needs `curl`, `sha256sum` and `python3`.
 Before the unit tests it runs the string checks, that every translation has the same keys and the
 same placeholders as the default, the colour check, that no colour is written in the code and that every palette can be
-read, the kit check, that nothing more is made by hand that the kit has a part for, the check that the code finds nothing by name
+read, the kit check, that nothing is made by hand that the kit has a part for, the check that the code finds nothing by name
 (`ci/check_by_name.py`), and the test of the tool that makes the list of languages (`test/language_list_test.py`), which
 also needs `git` and `openssl`.
 
@@ -77,7 +77,7 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 - Build the APK with a pinned JDK, build-tools and platform.
 - Run the unit tests and the string checks: a missing or extra translation key or different
   placeholders fails the run, and so does a colour written in the code or a palette that cannot be read (`ci/check_colours.py`), a
-  dialog, message, button or surface made by hand beyond those still left (`ci/check_kit.py`), or something found by name
+  dialog, message, button or surface made by hand (`ci/check_kit.py`), or something found by name
   (`ci/check_by_name.py`).
 - Check `languages.list` (`ci/language_list.py check`): its signature is good for the public key in the app, it names
   exactly the language files at its commit of main, and its number is higher than the one on main when it changed.

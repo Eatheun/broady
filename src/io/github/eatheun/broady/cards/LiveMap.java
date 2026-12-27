@@ -22,6 +22,7 @@ import io.github.eatheun.broady.core.TileSource;
 import io.github.eatheun.broady.core.Tiles;
 import io.github.eatheun.broady.core.TilesCache;
 import io.github.eatheun.broady.ui.Look;
+import io.github.eatheun.broady.ui.Pen;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
@@ -56,7 +57,8 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
     private final Paint tilePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG), attrBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Pen pen = new Pen();
     private final float attrScale = Math.max(1f, Words.scale);
     /** The provider's credit, or empty when there is none; its size, and where nothing covers it. */
     private final String credit;
@@ -85,7 +87,6 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
         arrow.setColor(Theme.ON_ACCENT);
         attr.setColor(Theme.INK_2);
         attr.setTextSize(Env.pxf(10) * attrScale);
-        attrBg.setColor(Theme.CARD_2);
         credit = tiles == null ? "" : source.attribution;
         creditW = attr.measureText(credit) + 2 * Env.pxf(5);
         creditH = Env.pxf(CREDIT_H);
@@ -212,9 +213,8 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
 
         // The provider's credit, small, where nothing covers it.
         if (credit.isEmpty()) return;
-        dst.set(creditAt[0], creditAt[1], creditAt[0] + creditW, creditAt[1] + creditH);
-        c.drawRoundRect(dst, Env.pxf(4), Env.pxf(4), attrBg);
-        c.drawText(credit, dst.left + Env.pxf(5), dst.bottom - Env.pxf(3), attr);
+        pen.box(c, creditAt[0], creditAt[1], creditW, creditH, Env.pxf(4), Theme.CARD_2);
+        c.drawText(credit, creditAt[0] + Env.pxf(5), creditAt[1] + creditH - Env.pxf(3), attr);
     }
 
     /** The tiles around the car; then ask for what is not there yet. */

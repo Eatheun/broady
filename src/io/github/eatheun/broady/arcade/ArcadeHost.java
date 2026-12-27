@@ -6,8 +6,9 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 import io.github.eatheun.broady.ui.Dialogs;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.kit.Plate;
 
 /**
  * The arcade: the list of games, or one game with its panel beside it. HomeActivity makes one when the arcade is shown
@@ -31,6 +32,7 @@ public final class ArcadeHost extends FrameLayout {
     /** The arcade on a screen with {@code w} by {@code h} units beside its shell, with {@code game} open, or the list. */
     public ArcadeHost(Context c, float w, float h, String game) {
         super(c);
+        setClipChildren(false);
         this.w = w;
         this.h = h;
         side = GamePanel.width();
@@ -67,7 +69,7 @@ public final class ArcadeHost extends FrameLayout {
         session.open(e.id, game, wide, tall);
         GamePanel panel = new GamePanel(getContext(), e, session, scores, side, tall, () -> show(null));
         FrameLayout card = new FrameLayout(getContext());
-        card.setBackground(Shapes.card());
+        card.setBackground(Plate.card(Theme.style));
         View field = game.view(getContext(), wide, tall, scores.kept(e.id), panel);
         field.setContentDescription(getContext().getString(e.name));
         Stage.add(card, field, 0, 0, wide, tall);

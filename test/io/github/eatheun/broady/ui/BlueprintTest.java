@@ -313,8 +313,8 @@ public class BlueprintTest {
     }
 
     /**
-     * A large screen is never more than 1600 by 900 units in both directions, so the bar and Home grow with All Apps and
-     * Settings, which fill it from 1280x720: those are never drawn over 1.25 times as large.
+     * A large screen is never more than 1600 by 900 units in both directions, so every screen grows with it, and a
+     * format 1 Home, which fills it from 1280x720, is never drawn over 1.25 times as large.
      */
     @Test public void aLargeScreenShowsHomeAndTheBarLargerToo() {
         near("2160x1440 at 160 dpi", 1.35f, LayoutFile.scale(2160, 1440, 1f));

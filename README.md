@@ -11,9 +11,8 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 215 KB.
-- Needs Android 7.0 or newer. Home and Settings fill any landscape screen, with no letterbox; All Apps
-  is designed for a 1280x720 screen, scales, and takes the whole width of a wider one.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 219 KB.
+- Needs Android 7.0 or newer. Every screen fills any landscape screen, with no letterbox.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
 
@@ -84,7 +83,7 @@ The Custom cards row can also be used with Advanced off while recovery mode is o
 within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and the
 switch in that row turns them back on.
 
-After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
+After a fresh install, a first-run card over the whole screen asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
 confirmation, and Done closes the card, so Home works after four taps in Broady. The card also offers
 three Home layouts, each with a preview: Solid, with one bar across the top; Dock, with a bar along the
@@ -124,9 +123,8 @@ spoken description, the volume and brightness level tracks are exposed as proper
 controls with their value, and Broady lays its own screens out with text of at least 24 units and
 touch targets of at least 76 units, its dialogs and messages too (a question too long for the screen gets
 smaller text, of at least 16 units, and the map's credit line for its tile provider stays small fine print), a unit being a pixel on a 1280x720 screen at
-160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
-its shell keep those sizes on any screen, and so does Settings. All Apps and a format 1 Home are laid out for
-1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.
+160 dpi. Every screen keeps those sizes on any head unit, but for a Home from a layout file of the old format 1:
+that is laid out for 1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, it comes out smaller.
 The automated checks cover translations, spoken descriptions, the text and target sizes on Home, and the
 target sizes on two pages of Settings, the first and Advanced. The Home size check measures a format 1 Home in 1280x720 stage units, before it is scaled, so
 it passes a format 1 Home that comes out smaller on such a screen. A screen reader pass on a real
@@ -141,8 +139,8 @@ copy-one-file, translate-it, add-one-link step described in
 
 Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. Positions are written
 in units, one density-independent pixel each unless the screen would then be smaller than 1024x600
-units, or larger than 1600x900 in both directions. Home's layout fills the screen on a grid, and Settings
-fills it too; All Apps is written for 1280x720 units and scaled to fit, over the whole width of the screen.
+units, or larger than 1600x900 in both directions. Home's layout fills the screen on a grid, and every other
+screen fills it too.
 
 | Unit | Status |
 |---|---|

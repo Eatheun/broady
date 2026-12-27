@@ -105,8 +105,8 @@ public final class LayoutFile {
     public static final float SMALLEST_W = 1024, SMALLEST_H = 600;
 
     /**
-     * The size in units from which a screen shows everything larger and not more of it, so Home and the shell grow with
-     * the other screens, which fill the screen from their 1280x720 stage: that is at most 1.25 times as large as they.
+     * The size in units from which a screen shows everything larger and not more of it, so every screen grows with
+     * it. A format 1 Home, which fills the screen from its 1280x720 stage, is then drawn at most 1.25 times as large.
      */
     public static final float LARGEST_W = 1600, LARGEST_H = 900;
 

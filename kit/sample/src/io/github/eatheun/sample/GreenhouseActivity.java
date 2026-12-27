@@ -3,6 +3,9 @@ package io.github.eatheun.sample;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -11,15 +14,18 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 
 import io.github.eatheun.kit.Button;
 import io.github.eatheun.kit.Card;
+import io.github.eatheun.kit.Cell;
 import io.github.eatheun.kit.Choice;
 import io.github.eatheun.kit.Field;
 import io.github.eatheun.kit.Fold;
 import io.github.eatheun.kit.Label;
 import io.github.eatheun.kit.Level;
 import io.github.eatheun.kit.Message;
+import io.github.eatheun.kit.Pages;
 import io.github.eatheun.kit.Picture;
 import io.github.eatheun.kit.Plate;
 import io.github.eatheun.kit.Question;
@@ -57,7 +63,12 @@ public final class GreenhouseActivity extends Activity {
         // The field does not take the keys before it is tapped.
         page.setFocusableInTouchMode(true);
         page.addView(header());
-        page.addView(both);
+        // All of it is more than a small screen holds.
+        ScrollView more = new ScrollView(this);
+        more.setClipChildren(false);
+        more.setClipToPadding(false);
+        more.addView(both);
+        page.addView(more);
         setContentView(page);
     }
 
@@ -65,7 +76,7 @@ public final class GreenhouseActivity extends Activity {
         LinearLayout l = across(16);
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.addView(new Label(this, style, Label.Kind.STRONG, Style.TITLE, "Greenhouse"), share(1));
-        l.addView(new Field(this, style, new Icon(Icon.SEARCH), "Find a plant"), share(1));
+        l.addView(new Field(this, style, new Icon(Icon.SEARCH), "Find a plant").roomFor("Find a plant", "Nothing planted"), share(1));
         Button alerts = Button.icon(this, style, Button.Kind.BARE, new Icon(Icon.BELL), "Alerts");
         alerts.setSelected(true);
         l.addView(alerts);
@@ -133,7 +144,34 @@ public final class GreenhouseActivity extends Activity {
                         new Label(this, style, Label.Kind.QUIET, Style.TEXT, "In use").ticked()),
                 heater);
         // The lists go on under the edge of the screen.
-        return new Scroll(this, style, down(16, settings, access), () -> 0);
+        return new Scroll(this, style, down(16, settings, plants(), access), () -> 0);
+    }
+
+    /**
+     * A look at the plants, and then each as a picture with its name, one empty, a sign to add one, and the first of three
+     * pages of them.
+     */
+    private View plants() {
+        View camera = new View(this);
+        camera.setBackground(new ColorDrawable(0xFF4F8F5B));
+        camera.setContentDescription("Camera");
+        camera.setOnClickListener(v -> new Message(this, style, "Nothing moves").show());
+        camera.setMinimumHeight(style.px(Style.TOUCH));
+        Plate.pane(camera, style, Style.BUTTON_CORNER);
+        LinearLayout cells = across(0);
+        String[] names = {"Fern", "Moss", "Basil"};
+        for (int i = 0; i < names.length; i++) {
+            Drawable leaf = i == 2 ? null : picture(0xFF7FA650 - i * 0x201810);
+            cells.addView(new Cell(this, style, 60, 8).show(names[i], leaf), share(1));
+        }
+        cells.addView(new Cell(this, style, 60, 8).sign("Add", new Icon(Icon.LEAF)), share(1));
+        Pages pages = new Pages(this, style);
+        pages.show(0, 3);
+        LinearLayout l = down(8, camera, cells, pages);
+        l.setBackground(Plate.card(style));
+        int side = style.px(12);
+        l.setPadding(side, side, side, side);
+        return l;
     }
 
     private View beds() {
@@ -151,6 +189,7 @@ public final class GreenhouseActivity extends Activity {
         soil.setPadding(side, side / 2, side, side / 2);
         Level ring = Level.ring(this, style, 8);
         ring.show(.62f);
+        ring.setBackground(Plate.well(style));
         Picture leaf = new Picture(this, style, new Icon(Icon.LEAF));
         soil.addView(leaf, new LinearLayout.LayoutParams(style.px(Style.TOUCH), style.px(Style.TOUCH)));
         soil.addView(ring, new LinearLayout.LayoutParams(style.px(108), style.px(108)));
@@ -174,6 +213,16 @@ public final class GreenhouseActivity extends Activity {
         roof.open(true);
 
         return down(16, tiles, new Card(this, style).with(soil), roof);
+    }
+
+    /** A picture for a {@link Cell}, cut to its shape. */
+    private Drawable picture(int colour) {
+        int size = style.px(60);
+        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Cell.cut(c, size);
+        c.drawColor(colour);
+        return new BitmapDrawable(getResources(), b);
     }
 
     private Drawable tinted(float[][] icon) {

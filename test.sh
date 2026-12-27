@@ -70,7 +70,7 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     debug/io/github/eatheun/broady/ui/CarSizes.java \
     "$SRC/core/FirstRun.java" "$SRC/core/GrantPages.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/Pause.java" "$SRC/core/TileImage.java" "$SRC/core/LanguageStore.java" "$SRC/core/LanguageList.java" "$SRC/core/LanguageDownloads.java" \
     "$SRC/units/LocalAdb.java" "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
-    "$SRC/ui/Json.java" "$SRC/ui/TextFile.java" "$SRC/ui/RuleFile.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/Palette.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" "$SRC/ui/TouchPause.java" \
+    "$SRC/ui/Json.java" "$SRC/ui/TextFile.java" "$SRC/ui/RuleFile.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/Palette.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" "$SRC/ui/ScreenRoom.java" "$SRC/AppsRoom.java" "$SRC/SetupRoom.java" "$SRC/ui/TouchPause.java" \
     "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \
     "$SRC/cards/custom/CardCheck.java" "$SRC/cards/custom/CardFingerprint.java" \
     "$SRC/cards/custom/BridgeRules.java" "$SRC/cards/custom/Recovery.java" \

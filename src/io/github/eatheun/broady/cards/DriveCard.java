@@ -16,7 +16,6 @@ import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.core.NotifText;
 import io.github.eatheun.broady.ui.LayoutFile;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
@@ -67,7 +66,8 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         float mapW = at[1], mapH = at[2];
 
         navPanel = Stage.add(this, new FrameLayout(c), at[0], LayoutFile.GAP, mapW, mapH);
-        Shapes.clip(navPanel, Style.BUTTON_CORNER);
+        // Pressed, the boxes on the map sink in, as Android tells what is in a view that it is pressed.
+        Plate.pane(navPanel, Theme.style, Style.BUTTON_CORNER);
         // The boxes on the map have shadows, which reach past them. The map has a parent that clips it.
         navPanel.setClipChildren(false);
         // The live map shows the theme's map colour until there is a position.
@@ -89,7 +89,6 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
         navPanel.addView(foot, Stage.at(TurnBox.AT, TurnBox.tripY(mapH), mapW - 2 * TurnBox.AT, footH));
         foot.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
 
-        Shapes.pressable(navPanel, Style.BUTTON_CORNER);
         navPanel.setOnClickListener(v -> TurnCard.open(getContext()));
     }
 

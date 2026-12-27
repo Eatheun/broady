@@ -2,17 +2,14 @@ package io.github.eatheun.broady.cards;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Rect;
-import android.view.Gravity;
+import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,15 +19,16 @@ import java.util.Map;
 
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
-import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Cell;
+import io.github.eatheun.kit.Style;
 
 /**
  * A 6x2 app grid per page, or 6x1 while there is room for one row only; swipe left or right, or go past the end of a
- * row with a key, to change page. A page's cells are built when it comes into view, and go again once it is more than
- * one page away or, but for the first page's, once the grid is hidden.
+ * row with a key, to change page. A page is as wide as the grid, with room at both sides of its apps. A page's cells are
+ * built when it comes into view, and go again once it is more than one page away or, but for the first page's, once the
+ * grid is hidden.
  */
 public final class AppGrid extends FrameLayout {
     public interface Host {
@@ -38,23 +36,19 @@ public final class AppGrid extends FrameLayout {
 
         public void menu(Apps.App a);
 
-        /** Draw the icon of a tile that is no app, which has none of its own. */
-        public void icon(Apps.App a, ImageView into);
+        /** The sign of a tile that is no app, which has no icon; null for an app whose icon could not be drawn. */
+        public Drawable sign(Apps.App a);
     }
 
     public interface PageListener {
         public void onPage(int page, int pages);
     }
 
-    public static final int COLS = GridRules.COLS;
-    /** The rows at full size: the margin above them, the step from one to the next, and a cell's height. */
-    private static final float TOP = 28, ROW_STEP = 168, CELL_H = 160;
-    /** The least margin above a single row. */
-    private static final float MIN_TOP = 4;
-    /** A page's width in six columns. */
-    private final float cellW;
-    /** A cell's height and its icon, and the rows, shrunk to fit a shorter page ({@link #setRows}). */
-    private float cellH, top, rowStep, iconSize;
+    public static final int COLS = GridRules.COLS, ROWS = GridRules.ROWS;
+    /** The room at each side of a page, and the width of one of its six columns. */
+    private final float side, cellW;
+    /** The height of a row of the page ({@link #setRows}). */
+    private float row;
     /** The apps on a page. */
     private int per = COLS;
     /** The app that has the focus while the cells are built again at another size, else null. */
@@ -84,25 +78,26 @@ public final class AppGrid extends FrameLayout {
     private Runnable waiting;
     private final Runnable released = this::released;
 
-    /** A grid whose pages are {@code pageWidth} by {@code pageHeight} units. */
-    public AppGrid(Context c, float pageWidth, float pageHeight, Host host) {
+    /** A grid whose pages are {@code pageWidth} units wide, with {@code side} units free at each side. */
+    public AppGrid(Context c, float pageWidth, float side, Host host) {
         super(c);
         pageDesign = pageWidth;
+        this.side = side;
         this.host = host;
-        cellW = pageWidth / COLS;
+        cellW = (pageWidth - 2 * side) / COLS;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         strip = new FrameLayout(c);
         // One finger at a time: a second one never presses another app.
         setMotionEventSplittingEnabled(false);
         strip.setMotionEventSplittingEnabled(false);
+        strip.setClipChildren(false);
         addView(strip, new LayoutParams(Env.px(pageWidth), LayoutParams.MATCH_PARENT));
-        setRows(GridRules.ROWS, pageHeight);
     }
 
     /**
-     * Pages of this many rows, one or two, in a height of {@code pageHeight} units. The cells there are have another
-     * size, so they go; {@link #setApps} must follow, and shows the page with the same apps, the focus on the one that
-     * had it. A single row keeps its size and gives up the margin above it first.
+     * Pages of this many rows, one or two, in a height of {@code pageHeight} units; the screen says so before it shows any
+     * apps. The cells there are have another size, so they go; {@link #setApps} must follow, and shows the page with the
+     * same apps, the focus on the one that had it.
      */
     public void setRows(int rows, float pageHeight) {
         strip.animate().cancel();
@@ -121,16 +116,7 @@ public final class AppGrid extends FrameLayout {
         built = new boolean[pages];
         per = COLS * rows;
         page = first / per;
-        if (rows == 1) {
-            top = Math.max(MIN_TOP, Math.min(TOP, pageHeight - CELL_H));
-            cellH = Math.min(CELL_H, pageHeight - top);
-        } else {
-            float fit = Math.min(1f, pageHeight / (TOP + ROW_STEP + CELL_H));
-            top = TOP * fit;
-            cellH = CELL_H * fit;
-            rowStep = ROW_STEP * fit;
-        }
-        iconSize = cellH - 48;
+        row = pageHeight / rows;
     }
 
     public void setOnPage(PageListener l) {
@@ -139,7 +125,7 @@ public final class AppGrid extends FrameLayout {
 
     /** The page in view, from 0, counted in pages of two rows. */
     public int page() {
-        return page * per / (COLS * GridRules.ROWS);
+        return page * per / (COLS * ROWS);
     }
 
     /** Show this page, or the last one there is, when apps next go on without going back to the first. */
@@ -222,12 +208,13 @@ public final class AppGrid extends FrameLayout {
         prepare(p);
         // The next page's icons too, so they are there when it slides in.
         prepare(p + 1);
+        float high = GridRules.high(row, Theme.style.line(Style.TEXT));
         for (int i = p * per; i < end(p); i++) {
             Apps.App a = apps.get(i);
             View v = had.get(a);
             if (v == null) v = cell(a);
             cells.put(a, v);
-            strip.addView(v, Stage.at(p * pageDesign + i % COLS * cellW, top + i % per / COLS * rowStep, cellW, cellH));
+            strip.addView(v, Stage.at(p * pageDesign + side + i % COLS * cellW, i % per / COLS * row, cellW, high));
         }
     }
 
@@ -238,23 +225,18 @@ public final class AppGrid extends FrameLayout {
     }
 
     private View cell(final Apps.App a) {
-        Context c = getContext();
-        FrameLayout f = new FrameLayout(c) {
+        int icon = GridRules.icon(row, Theme.style.line(Style.TEXT));
+        Cell f = new Cell(getContext(), Theme.style, icon, GridRules.air(row)) {
             /** Where the cell is drawn: Android's search for the next focus does not count the strip's translation. */
             @Override public void getFocusedRect(Rect r) {
                 super.getFocusedRect(r);
                 r.offset(Math.round(strip.getTranslationX()), 0);
             }
         };
-        f.setContentDescription(a.label);
-        ImageView iv = Stage.add(f, new ImageView(c), (cellW - iconSize) / 2f, 0, iconSize, iconSize);
-        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        if (a.icon != null) iv.setImageDrawable(a.icon.drawable(getResources()));
-        else host.icon(a, iv);
-        TextView t = Stage.add(f, Words.text(c, 24, Words.medium, Theme.INK), 4, cellH - 36, cellW - 8, 36);
-        t.setGravity(Gravity.CENTER_HORIZONTAL);
-        Words.textIn(t, a.label, 24, cellW - 8);
-        Shapes.pressable(f, 24);
+        f.setFocusable(true);
+        Drawable sign = a.icon == null ? host.sign(a) : null;
+        if (sign != null) f.sign(a.label, sign);
+        else f.show(a.label, a.icon == null ? null : a.icon.drawable(getResources()));
         f.setOnClickListener(x -> host.open(a));
         f.setOnLongClickListener(x -> {
             // The menu is up: the finger that is still down moves nothing behind it.
@@ -264,6 +246,11 @@ public final class AppGrid extends FrameLayout {
             return true;
         });
         return f;
+    }
+
+    @Override protected void dispatchDraw(Canvas c) {
+        c.clipRect(0, 0, getWidth(), getHeight());
+        super.dispatchDraw(c);
     }
 
     private int pageWidth() {
@@ -395,33 +382,5 @@ public final class AppGrid extends FrameLayout {
             }
         }
         return super.focusSearch(focused, direction);
-    }
-
-    /** Page indicator dots below the grid. */
-    public static final class Dots extends View {
-        private final Paint on = new Paint(Paint.ANTI_ALIAS_FLAG), off = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private int page, pages = 1;
-
-        public Dots(Context c) {
-            super(c);
-            // A decorative page indicator.
-            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            on.setColor(Theme.ACCENT);
-            off.setColor(Theme.OFF);
-        }
-
-        public void set(int p, int n) {
-            page = p;
-            pages = n;
-            invalidate();
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            if (pages <= 1) return;
-            float r = Env.pxf(5), gap = Env.pxf(12), w = pages * 2 * r + (pages - 1) * gap;
-            float x = (getWidth() - w) / 2f + r, cy = getHeight() / 2f;
-            int at = Stage.rtl ? pages - 1 - page : page;
-            for (int i = 0; i < pages; i++, x += 2 * r + gap) c.drawCircle(x, cy, r, i == at ? on : off);
-        }
     }
 }
