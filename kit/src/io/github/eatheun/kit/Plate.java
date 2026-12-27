@@ -4,8 +4,11 @@ import android.graphics.drawable.Drawable;
 
 /**
  * The surfaces of the parts, as the background of a view an app makes of other views. It looks like the parts do in every
- * style, and like them it sinks in while its view is pressed. A shadow falls outside the view, so its parent must not
- * clip its children.
+ * style, and like them it sinks in while its view is pressed.
+ *
+ * <p>A shadow falls outside the view, so its parent must not clip its children. When something changes in such a parent,
+ * Android draws all of the screen again, as it does not know how far the change reaches. So what changes often, like the
+ * time or a level, stays in a parent that clips.
  */
 public final class Plate {
     private Plate() { }
@@ -25,9 +28,10 @@ public final class Plate {
         return new Surface(style, style.raised, corner);
     }
 
-    /** A raised disc. */
-    public static Drawable disc(Style style) {
-        return raised(style, Surface.ROUND);
+    /** A raised disc this many units inside its view, which then has the room for its shadow. */
+    public static Drawable disc(Style style, float inside) {
+        int in = style.px(inside);
+        return new Surface(style, style.raised, Surface.ROUND, in, in);
     }
 
     /** Nothing until it is pressed, with a corner in units: for a key made of a picture and its name. */

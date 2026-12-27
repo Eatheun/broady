@@ -70,9 +70,9 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
     public MediaCard(Context c, float w, float h) {
         super(c);
         setBackground(Plate.card(Theme.style));
-        setClipChildren(false);
         at = new MediaBox(w, h, Words.scale);
-        cover = Stage.add(this, new Picture(c, Theme.style, c.getDrawable(R.drawable.ic_music)), MediaBox.EDGE, at.coverY,
+        FrameLayout raised = Stage.raised(this);
+        cover = Stage.add(raised, new Picture(c, Theme.style, c.getDrawable(R.drawable.ic_music)), MediaBox.EDGE, at.coverY,
                 at.cover, at.cover);
         appIcon = Stage.add(this, new ImageView(c), at.textX, at.textY + (at.line - MediaBox.ICON) / 2, MediaBox.ICON,
                 MediaBox.ICON);
@@ -87,7 +87,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         Stage.add(this, line, at.barX, at.barY - MediaBox.LINE / 2, at.barW, MediaBox.LINE);
         pos = at.full ? time(Gravity.LEFT) : null;
         dur = at.full ? time(Gravity.RIGHT) : null;
-        controls = Stage.add(this, new Controls(c), at.keysX(false), at.keysY, at.keysW(false), Controls.HEIGHT);
+        controls = Stage.add(raised, new Controls(c), at.keysX(false), at.keysY, at.keysW(false), Controls.HEIGHT);
         like = Button.icon(c, Theme.style, Button.Kind.BARE, c.getDrawable(R.drawable.ic_heart), c.getString(R.string.cd_like))
                 .quiet();
         Stage.add(this, like, at.likeX, at.likeY, Controls.HEIGHT, Controls.HEIGHT);

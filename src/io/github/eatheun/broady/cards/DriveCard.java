@@ -5,7 +5,6 @@ import android.location.Location;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -57,7 +56,6 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     public DriveCard(Context c, float w, float h) {
         super(c);
         setBackground(Plate.card(Theme.style));
-        setClipChildren(false);
         // Without the speedometer the map takes the whole width of the card.
         float mapX = LayoutFile.GAP, mapH = h - 2 * LayoutFile.GAP;
         if (Choices.showSpeed(c)) {
@@ -71,11 +69,13 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
 
         navPanel = Stage.add(this, new FrameLayout(c), mapX, LayoutFile.GAP, mapW, mapH);
         Shapes.clip(navPanel, Style.BUTTON_CORNER);
-        // The boxes on the map have shadows, which reach past them.
+        // The boxes on the map have shadows, which reach past them. The map has a parent that clips it.
         navPanel.setClipChildren(false);
         // The live map shows the theme's map colour until there is a position.
         map = new LiveMap(c);
-        navPanel.addView(map, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout under = new FrameLayout(c);
+        under.addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        navPanel.addView(under, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         turn = new TurnPanel(c, TurnBox.onMap(mapW, mapH), true);
         navPanel.addView(turn, Stage.at(TurnBox.AT, TurnBox.AT, 1, 1));
         car = TurnBox.car(mapW, mapH, false);

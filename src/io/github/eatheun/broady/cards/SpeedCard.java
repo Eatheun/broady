@@ -52,7 +52,6 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     public SpeedCard(Context c, float w, float h) {
         super(c);
         setBackground(Plate.card(Theme.style));
-        setClipChildren(false);
         float x = 24;
         if (Choices.showSpeed(c)) {
             float box = Dial.onSpeedCard(w, h, Words.scale);

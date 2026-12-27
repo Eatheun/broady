@@ -37,9 +37,8 @@ class TurnPanel extends FrameLayout {
         this.ways = ways;
         this.snug = snug;
         setBackground(snug ? Plate.small(Theme.style) : Plate.card(Theme.style));
-        setClipChildren(false);
         TurnBox at = ways[0];
-        arrow = Stage.add(this, new ImageView(c), at.side, 0, at.plate, at.plate);
+        arrow = Stage.add(Stage.raised(this), new ImageView(c), at.side, 0, at.plate, at.plate);
         arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);
         big = text();
         small = text();

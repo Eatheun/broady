@@ -33,11 +33,11 @@ public final class SpeedGauge extends FrameLayout {
     /** A speedometer {@code box} units wide and high. */
     public SpeedGauge(Context c, float box) {
         super(c);
-        setClipChildren(false);
         mph = !Choices.speedKmh(c);
         ring = Level.ring(c, Theme.style, Dial.line(box));
         addView(ring, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         face = new Face(c, box, c.getString(mph ? R.string.unit_mph : R.string.unit_kmh));
+        setBackground(Plate.disc(Theme.style, (box - face.dial.disc) / 2));
         int disc = Env.px(face.dial.disc);
         addView(face, new LayoutParams(disc, disc, Gravity.CENTER));
     }
@@ -51,7 +51,7 @@ public final class SpeedGauge extends FrameLayout {
         face.show(known ? String.valueOf(mph ? Math.round(kmh * KMH_TO_MPH) : kmh) : Face.NONE);
     }
 
-    /** The disc with the number and its unit. */
+    /** The number and its unit, on the disc. */
     private static final class Face extends View {
         static final String NONE = "\u2013";
         private final Paint num = paint(Theme.INK), unit = paint(Theme.INK_2);
@@ -64,7 +64,6 @@ public final class SpeedGauge extends FrameLayout {
             super(c);
             this.box = box;
             this.unitText = unitText;
-            setBackground(Plate.disc(Theme.style));
             num.setTypeface(Words.medium);
             unit.setTypeface(Words.regular);
             unitW = widthOf(unitText, unit);

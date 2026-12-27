@@ -89,7 +89,7 @@ public final class GreenhouseActivity extends Activity {
     /** What the sun does now, on a disc, a small card and a strong plate: the surfaces for views an app makes itself. */
     private View weather() {
         LinearLayout l = across(12);
-        Drawable[] plates = {Plate.disc(style), Plate.small(style), Plate.main(style), Plate.raised(style, Style.BUTTON_CORNER)};
+        Drawable[] plates = {Plate.disc(style, 0), Plate.small(style), Plate.main(style), Plate.raised(style, Style.BUTTON_CORNER)};
         for (Drawable plate : plates) {
             View v = new View(this);
             v.setBackground(plate);

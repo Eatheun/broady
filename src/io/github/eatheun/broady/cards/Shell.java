@@ -115,7 +115,6 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         wide = !LayoutFile.START.equals(edge);
         depth = wide ? h : w;
         setBackground(Plate.card(Theme.style));
-        setClipChildren(false);
 
         float[] places = LayoutFile.places(items, wide, wide ? w : h);
         int joined = Collections.indexOfSubList(items, JOINED);

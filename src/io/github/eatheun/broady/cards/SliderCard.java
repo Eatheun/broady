@@ -38,7 +38,6 @@ public final class SliderCard extends FrameLayout {
         super(c);
         src = source;
         setBackground(Plate.card(Theme.style));
-        setClipChildren(false);
         float[] size = LayoutFile.min("volume");
         float y = (size[1] - Style.TOUCH) / 2, x = 2 * EDGE + Style.TOUCH;
         reading = Stage.add(this, new Reading(c, Theme.style, c.getDrawable(icon), label, false), EDGE, y, Style.TOUCH,

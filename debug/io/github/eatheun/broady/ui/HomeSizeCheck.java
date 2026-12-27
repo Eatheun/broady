@@ -11,11 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.kit.Level;
 
 /**
  * The F13 lint for Home, in a debug build only: walk Home's view tree each time it is laid out and fail, in the log,
  * on any clickable view under {@link CarSizes#MIN_TARGET} units in either dimension, or any text under
- * {@link CarSizes#MIN_TEXT} units, each judged at the pixels Broady draws that many units with ({@link CarSizes}).
+ * {@link CarSizes#MIN_TEXT} units, each judged at the pixels Broady draws that many units with ({@link CarSizes}),
+ * or on a level that would draw all of the screen again each time it changes, as its parent does not clip it.
  * {@code ci/screenshots.sh} asserts the pass line on Home, so a regression stops the run. A release build has a class
  * of this name that does nothing, made by build.sh.
  *
@@ -96,6 +98,9 @@ public final class HomeSizeCheck {
                 bad.add("clickable " + v.getClass().getSimpleName() + " is " + v.getWidth() + "x" + v.getHeight()
                         + " px, under " + CarSizes.minTargetPx(Env.s) + " px (" + (int) CarSizes.MIN_TARGET + " units)");
             }
+        }
+        if (v instanceof Level && !((ViewGroup) v.getParent()).getClipChildren()) {
+            bad.add("a level is in a parent that does not clip it, so each change draws all of the screen again");
         }
         if (v instanceof TextView) {
             TextView t = (TextView) v;
