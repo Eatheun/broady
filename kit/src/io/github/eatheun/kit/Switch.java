@@ -35,6 +35,7 @@ public final class Switch extends Toggle {
     @Override protected void onDraw(Canvas c) {
         int gap = style.px(GAP), high = style.px(Style.LOW - 2 * GAP), wide = high + (isPressed() ? style.px(8) : 0);
         int left = isChecked() != reversed() ? getWidth() - gap - wide : gap, top = (getHeight() - high) / 2;
+        thumb.skin(isChecked() ? style.thumb : style.offThumb);
         thumb.setBounds(left, top, left + wide, top + high);
         thumb.draw(c);
     }

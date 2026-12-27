@@ -28,8 +28,8 @@ public final class Style {
     final int onAccent, off, well, onInk;
     /** What lies over the screen behind a popup. */
     final int behind;
-    /** Raised: a sheet, what opens over a screen, a button, a strong button, and a thumb. */
-    final Skin card, popup, raised, main, thumb;
+    /** Raised: a sheet, what opens over a screen, a button, a strong button, a thumb, and that of a switch that is off. */
+    final Skin card, popup, raised, main, thumb, offThumb;
     /** The colours of a {@link Swatch}. */
     final Skin[] swatch;
     /** Flat: the chosen one of several, a quiet button, a message, and what is only seen while it is pressed. */
@@ -72,11 +72,14 @@ public final class Style {
         raised = skin(colour.applyAsInt(Colours.RAISED), colour.applyAsInt(Colours.RAISED_2), press);
         main = skin(accent1, accent2, accent2);
         main.focusLine = onAccent;
-        thumb = skin(night ? onAccent : WHITE, night ? onAccent : WHITE_FOOT, 0);
-        thumb.unavailable = well2;
-        thumb.unavailableLine = off;
-        thumb.raise(0, BLACK, 1, 2, .25f, 4, 10, .25f);
-        thumb.line = 0;
+        offThumb = skin(WHITE, WHITE_FOOT, 0);
+        thumb = night ? skin(onAccent, onAccent, 0) : offThumb;
+        for (Skin s : new Skin[] {thumb, offThumb}) {
+            s.unavailable = well2;
+            s.unavailableLine = off;
+            s.raise(0, BLACK, 1, 2, .25f, 4, 10, .25f);
+            s.line = 0;
+        }
         swatch = new Skin[] {skin(ground, ground, 0), skin(card1, card1, 0), skin(accent, accent, 0)};
         // High contrast has a line in place of light and shadow.
         if (night && !contrast) {
