@@ -136,7 +136,9 @@
 # Last, a fresh install: first the languages must come up, at 1024x600 too, with nothing picked and an arrow that does
 # nothing yet (ci/check_look.py), and after English and the arrow the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated
-# layout must put it on Home, Done must end level with the layout tiles, the card must offer all three at 1024x600 too, Done must bring up Home, and a
+# layout must put it on Home, Done must end level with the layout tiles, the card must offer all three at 1024x600 too, a screen reader
+# must find the card alone, with no part of Home, also after a new layout, a turn of the theme, a new start and a new
+# language (ci/check_look.py), Done must bring up Home, and a
 # grant taken back must bring the card back. Before that, on the Permissions page of Settings, a tap on Allowed must open
 # Android's own page for the location, notification access and the brightness, and one on Active must ask before the home
 # screen is given back, where Cancel must change nothing. Advanced must start off. The run logs the taps it took in
@@ -334,6 +336,14 @@ keep_indonesian() {
 network() { # network <enable|disable>
     retry adb shell svc wifi "$1" >/dev/null || fail "could not $1 the WiFi"
     retry adb shell svc data "$1" >/dev/null || fail "could not $1 the mobile data"
+}
+
+# Broady as on a new unit. It is stopped first: a broadcast, such as the one that the network changed, that reaches it
+# while Android takes it off finds its permissions gone already, and Broady crashes on its way out.
+install_afresh() {
+    retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
+    retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
+    retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
 }
 
 open_app() {
@@ -582,6 +592,17 @@ close_first_run() {
     tap_key action_done --exact
     sleep 2
     ! on_screen firstrun_title || fail "Done did not close the first-run card"
+}
+
+# What a screen reader finds is what uiautomator writes down. With the first-run card up that must be the card alone.
+only_first_run() { # only_first_run <when>
+    local key texts=()
+    for key in firstrun_title settings_make_home_title settings_location_title settings_notif_title action_make_default \
+        action_allow status_active status_allowed settings_layout_title action_done; do
+        texts+=("$(label "$key")")
+    done
+    python3 "$HERE/check_look.py" setup "${texts[@]}" Solid Dock Column ||
+        fail "a screen reader finds more than the first-run card $1"
 }
 
 # The unit's night mode, which the Auto theme follows. With no fix Auto is dark in the evening too, by the unit's clock,

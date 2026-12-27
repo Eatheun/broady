@@ -157,7 +157,8 @@ location, and notification access. `FirstRunCard` covers the whole window, in wi
 takes every touch in it, after a fresh install, with
 one tap each for the three, the Home layouts to pick from with a preview of each (`LayoutPicker`), and Done; it is built
 only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
-as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
+as pure code: until Done is first tapped, and again when a grant Broady had is taken back. While it or `LanguageStep`
+is up, a screen reader reaches only that and not Home behind it (`HomeActivity.setupStep`). Broady has
 a grant once it has seen it while the card is down, or when Done is tapped, so a grant the driver
 never gave does not bring the card back; nor does the home screen, location or notification access given up
 through Broady's own Settings rows, which drop it from the grants Broady had. Making Broady the home
