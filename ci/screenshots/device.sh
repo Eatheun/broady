@@ -415,7 +415,7 @@ log "a new arrow is drawn when the words stay the same, and the trip text is sho
 signal turn-right
 shot nav-turn-right shortcuts_title
 shows "Turn at Example Street" "the turn is not shown"
-shows "Arrive 10:42 PM" "a trip text split by hyphens is not shortened by its parts"
+shows "Arrive 10:42 PM 1 hr 12 min" "a trip text split by hyphens is not shortened by its parts"
 signal turn-right
 shot nav-turn-right-again shortcuts_title
 python3 "$HERE/samepng.py" "$SHOTS/nav-turn-right.png" "$SHOTS/nav-turn-right-again.png" 100 ||
