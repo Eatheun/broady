@@ -42,7 +42,7 @@ final class GameList extends FrameLayout {
             FrameLayout card = Stage.add(this, card(e, scores, cardW, cardH), GAP + i * (cardW + GAP), TOP, cardW, cardH);
             card.setOnClickListener(v -> pick.accept(e));
         }
-        Stage.add(this, new MiniPlayer(c, w - 2 * GAP), GAP, player, w - 2 * GAP, PLAYER_H);
+        Stage.add(this, new MiniPlayer(c), GAP, player, w - 2 * GAP, PLAYER_H);
     }
 
     /** One game: its picture, its name, a few words, and its record or that a game waits to be carried on. */

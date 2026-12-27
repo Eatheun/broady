@@ -1,91 +1,75 @@
 package io.github.eatheun.broady;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.location.Location;
-import android.net.Uri;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.TextView;
 
-import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 import io.github.eatheun.broady.cards.AppGrid;
 import io.github.eatheun.broady.cards.MiniPlayer;
-import io.github.eatheun.broady.cards.Shortcuts;
 import io.github.eatheun.broady.core.AppOrder;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Messages;
-import io.github.eatheun.broady.ui.Dialogs;
-import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.ScreenRoom;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
-import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Button;
 import io.github.eatheun.kit.Choice;
-import io.github.eatheun.kit.Popup;
-import io.github.eatheun.kit.Row;
+import io.github.eatheun.kit.Field;
+import io.github.eatheun.kit.Label;
+import io.github.eatheun.kit.Pages;
 import io.github.eatheun.kit.Style;
-import io.github.eatheun.kit.TickBox;
 
-/** The All Apps screen: search, category tabs, a paged grid and the mini player, under the shell the layout places.
- *  The shell is the one navigation, so there is no button back to Home here: the shell carries it.
- *  Nothing is typed while the car moves: search works only while GPS says it stands still ({@link Loc#parked}).
- *  A search starts among all apps, and a tab tapped after that narrows it. While its keyboard is up, the tabs and the
- *  mini player make way: the card starts right under the search field and ends above the keyboard, with one row of apps
- *  to a page ({@link #place}). */
+/**
+ * The All Apps screen: search, a filter for the kind of app, a paged grid and the mini player, beside the shell the layout
+ * places. The shell is the one navigation, so there is no button back to Home here: the shell carries it. The filter stands
+ * in the row of the title, and gets a row of its own where that has no room for it.
+ *
+ * <p>Nothing is typed while the car moves: search works only while GPS says it stands still ({@link Loc#parked}). A search
+ * starts among all apps, and a filter tapped after that narrows it. While its keyboard is up, the mini player and a filter in
+ * a row of its own make way: the grid stands right under the search field and ends above the keyboard, with one row of apps
+ * to a page ({@link #place}).
+ */
 final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Host, Loc.Listener, Runnable,
         ViewTreeObserver.OnGlobalLayoutListener {
     private static final int[] TAB_CAT = {-1, Apps.NAV, Apps.MEDIA, Apps.SYSTEM};
-    private static final float TAB_W = 164;
-    /** The strip for the page dots at the bottom of the card. */
-    private static final float DOTS_H = 20;
     /** The keyboard covers more of the window than this, in units, and the navigation bar less. */
     private static final float KEYBOARD_H = 120;
-    /** The least height of the card over a tall keyboard: a row of apps no lower than a touch target, and the dots. */
-    private static final float CARD_MIN = 84 + DOTS_H;
+    /** How much wider the filter is in a row of its own than its words need, in units. */
+    private static final float FILTER_MORE = 64;
 
-    private final EditText search;
-    private final TextView[] tabs;
-    private final View[] seps;
+    private final Field search;
+    private final Choice filter;
     private final AppGrid grid;
-    private final AppGrid.Dots dots;
-    private final TextView empty;
-    private final View bar, card, mini;
-    /** Where the card is without the keyboard, and with it, and where the mini player is, in units. */
-    private final float cardY, cardH, typingY, miniY;
-    /** How far down the screen can be seen above the keyboard, in units, 0 without one; and what the card is placed for. */
-    private float room, placed;
-    /** The menu of an app, or its list of shortcuts, while it is up, and that app. */
-    private Dialog menu;
-    private Apps.App menuOf;
+    private final Pages marks;
+    private final Label empty;
+    private final MiniPlayer mini;
+    private final AppMenus menus;
+    /** Whether the filter has a row of its own, and where things are without the keyboard. */
+    private final boolean filterRow;
+    private final AppsRoom rest;
+    /** How far down the screen can be seen above the keyboard, in units, 0 without one; and what the grid is placed for. */
+    private float seen, placed = -1;
     /** The tile of the arcade, first among all apps, and what opens it; null when the shell has a button for it. */
     private final Apps.App arcade;
     private final Runnable openArcade;
@@ -100,54 +84,70 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     /** When a visit began, in uptime and before the screen was built if it is the first one; 0 once a frame is drawn. */
     long began;
 
-    /** The screen is {@code w} wide; the content runs from {@code edge} to {@code far} short of the far edge.
-     *  {@code topClear} and {@code bottomClear} are what a shell along the top or the bottom covers of the screen, else
-     *  0: the content is laid out below or above it, and the grid's rows fit the height that leaves. {@code openArcade} opens the arcade from a tile of its own,
-     *  or is null for none. */
-    AppsScreen(Context c, float w, float edge, float far, float topClear, float bottomClear, Runnable openArcade) {
+    /**
+     * The screen on {@code w} by {@code h} units beside the shell. {@code openArcade} opens the arcade from a tile of its
+     * own, or is null for none.
+     */
+    AppsScreen(Context c, float w, float h, Runnable openArcade) {
         super(c);
+        setClipChildren(false);
         this.openArcade = openArcade;
         arcade = openArcade == null ? null
                 : new Apps.App(new ComponentName(c, "arcade"), c.getString(R.string.nav_arcade), Apps.SYSTEM, null);
-        String[] tabNames = {c.getString(R.string.tab_all), c.getString(R.string.tab_nav),
-            c.getString(R.string.tab_media), c.getString(R.string.tab_system)};
-        tabs = new TextView[tabNames.length];
-        seps = new View[tabNames.length - 1];
-        TextView aturText = Words.text(c, 24, Words.medium, Theme.INK);
-        aturText.setText(c.getString(R.string.apps_manage));
-        // The Manage button is 108 wide, or wider for a longer label; the search field then moves towards the title.
-        float more = Math.max(0, Math.min(120, Words.width(aturText) + 10 - 54));
-        float wide = w - far - edge, end = w - far;
-        // The search and Manage row, 76 deep, then the tabs and the card; with a top or bottom shell the rows pack
-        // tighter so the card and the mini player still fit beside it.
-        float rowY = topClear > 0 ? topClear + 4 : 24, tabsY = rowY + 90;
-        cardY = tabsY + 98;
-        typingY = rowY + 76 + 4;
-        miniY = bottomClear > 0 ? Stage.H - bottomClear - 98 : topClear > 0 ? Stage.H - 98 : 606;
-        TextView title = Stage.add(this, Words.text(c, 52, Words.bold, Theme.INK), edge + 12, rowY + 6,
-                end - 548 - edge - more, 64);
-        title.setText(c.getString(R.string.apps_title));
+        menus = new AppMenus(c, this::refilter, this::say);
+        Style style = Theme.style;
+        ScreenRoom screen = new ScreenRoom(w, h);
+        Label title = new Label(c, style, Label.Kind.STRONG, Style.TITLE, c.getString(R.string.apps_title));
+        filter = new Choice(c, style, Style.MID, 0, this::setTab, c.getString(R.string.tab_all), c.getString(R.string.tab_nav),
+                c.getString(R.string.tab_media), c.getString(R.string.tab_system));
+        String parked = c.getString(R.string.apps_search_parked);
+        search = new Field(c, style, c.getDrawable(R.drawable.ic_search), parked)
+                .roomFor(parked, c.getString(R.string.apps_search_hint));
+        Button manage = Button.words(c, style, Button.Kind.PLAIN, c.getString(R.string.apps_manage))
+                .icon(c.getDrawable(R.drawable.ic_sort)).drawn(Style.MID);
+        manage.setOnClickListener(v -> menus.arrange());
 
-        FrameLayout box = Stage.add(this, new FrameLayout(c), end - 504 - more, rowY, 382, 76);
-        box.setBackground(Shapes.card(32));
-        Stage.add(box, Shapes.icon(c, R.drawable.ic_search, Theme.INK), 22, 22, 32, 32);
-        search = new EditText(c);
-        search.setBackground(null);
-        // The field fills its box, so a tap on the magnifier is one on the field.
-        search.setPaddingRelative(Env.px(64), 0, Env.px(18), 0);
-        search.setSingleLine(true);
-        search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Env.pxf(24) * Words.scale);
-        search.setTypeface(Words.regular);
-        search.setTextColor(Theme.INK);
-        search.setHintTextColor(Theme.INK_2);
-        search.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
+        // Manage and the search are at the end of the row, and the filter in the middle of what the title leaves.
+        float side = ScreenRoom.SIDE, manageW = wide(manage), manageX = w - side - manageW;
+        float searchW = wide(search), searchX = manageX - side - searchW;
+        float titleX = side + ScreenRoom.TITLE_IN, titleW = wide(title), filterW = wide(filter);
+        float middle = titleX + titleW + side, between = searchX - side - middle;
+        filterRow = filterW > between;
+        float titleRoom = filterRow ? searchX - side - titleX : titleW;
+        float bar = filterRow ? Math.min(filterW + FILTER_MORE, screen.wide) : filterW;
+        rest = AppsRoom.of(screen, filterRow);
+        addView(title, Stage.at(titleX, screen.title, titleRoom, ScreenRoom.TITLE_H));
+        addView(filter, Stage.at(filterRow ? (w - bar) / 2 : middle + (between - bar) / 2, rest.filter, bar, ScreenRoom.TITLE_H));
+        addView(search, Stage.at(searchX, screen.title, searchW, ScreenRoom.TITLE_H));
+        addView(manage, Stage.at(manageX, screen.title, manageW, ScreenRoom.TITLE_H));
+        listenToSearch();
+
+        grid = new AppGrid(c, w, side, this);
+        addView(grid, Stage.at(0, 0, w, 0));
+        marks = new Pages(c, style);
+        addView(marks, Stage.at(0, 0, w, AppsRoom.MARKS_H));
+        grid.setOnPage(marks::show);
+        empty = new Label(c, style, Label.Kind.QUIET, Style.TEXT, c.getString(R.string.apps_empty));
+        empty.setTextAlignment(TEXT_ALIGNMENT_CENTER);
+        addView(empty, Stage.at(side, 0, screen.wide, 0));
+        mini = new MiniPlayer(c);
+        addView(mini, Stage.at(side, screen.player, screen.wide, ScreenRoom.PLAYER_H));
+        place();
+        setTab(0);
+    }
+
+    /** How wide a part is with nothing to hold it back, in units. */
+    private static float wide(View part) {
+        part.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+        return part.getMeasuredWidth() / Env.s;
+    }
+
+    private void listenToSearch() {
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Without this the landscape keyboard covers the whole screen with its own text box.
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
-        Stage.add(box, search, 0, 0, 382, 76);
         // Until the first visit asks whether the car is parked.
         search.setEnabled(false);
-        search.setHint(c.getString(R.string.apps_search_parked));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
 
@@ -169,59 +169,11 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             hideKeyboard();
             return true;
         });
-
-        FrameLayout atur = Stage.add(this, new FrameLayout(c), end - 108 - more, rowY, 108 + more, 76);
-        atur.setBackground(Shapes.card(22));
-        Stage.add(atur, Shapes.icon(c, R.drawable.ic_sort, Theme.INK), 16, 24, 28, 28);
-        Stage.add(atur, aturText, 52, 0, 54 + more, 76);
-        aturText.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
-        atur.setContentDescription(c.getString(R.string.apps_manage));
-        Shapes.pressable(atur, 22);
-        atur.setOnClickListener(v -> arrange());
-
-        FrameLayout tabBar = Stage.add(this, new FrameLayout(c), edge + 12, tabsY, TAB_W * tabNames.length, 84);
-        bar = tabBar;
-        bar.setBackground(Shapes.card(28));
-        for (int i = 0; i < tabNames.length; i++) {
-            final int k = i;
-            TextView t = Stage.add(tabBar, Words.text(c, 24, Words.medium, Theme.INK_2), i * TAB_W + 4, 4, TAB_W - 8, 76);
-            t.setGravity(Gravity.CENTER);
-            t.setText(tabNames[i]);
-            t.setOnClickListener(v -> setTab(k));
-            tabs[i] = t;
-        }
-        for (int i = 0; i < seps.length; i++) {
-            seps[i] = Stage.add(tabBar, new View(c), (i + 1) * TAB_W, 25, 1.5f, 34);
-            seps[i].setBackgroundColor(Theme.EDGE);
-            seps[i].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-
-        cardH = miniY - 12 - cardY;
-        FrameLayout list = Stage.add(this, new FrameLayout(c), edge, cardY, wide, cardH);
-        card = list;
-        card.setBackground(Shapes.card());
-        grid = Stage.add(list, new AppGrid(c, wide, cardH - DOTS_H, this), 0, 0, wide, cardH - DOTS_H);
-        dots = Stage.add(list, new AppGrid.Dots(c), 0, cardH - DOTS_H, wide, DOTS_H);
-        empty = Words.text(c, 24, Words.medium, Theme.INK_2);
-        list.addView(empty, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        empty.setGravity(Gravity.CENTER);
-        empty.setText(c.getString(R.string.apps_empty));
-        grid.setOnPage(dots::set);
-
-        mini = Stage.add(this, new MiniPlayer(c, wide), edge, miniY, wide, 90);
-
-        setTab(0);
     }
 
     private void setTab(int i) {
         tab = i;
-        for (int k = 0; k < tabs.length; k++) {
-            boolean on = k == i;
-            tabs[k].setSelected(on);
-            tabs[k].setBackground(on ? Shapes.accent(24) : null);
-            tabs[k].setTextColor(on ? Theme.ON_ACCENT : Theme.INK_2);
-        }
-        for (int k = 0; k < seps.length; k++) seps[k].setVisibility(k == i || k + 1 == i ? View.INVISIBLE : View.VISIBLE);
+        filter.choose(i);
         refilter(true);
     }
 
@@ -250,7 +202,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     }
 
     private void fill() {
-        if (placed != room) place();
+        if (placed != seen) place();
         Apps apps = Apps.get(getContext());
         int cat = TAB_CAT[tab];
         final List<Apps.App> out = new ArrayList<>();
@@ -275,30 +227,29 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     @Override public void onGlobalLayout() {
         float free = 0;
         if (visible && search.hasFocus()) {
-            Rect seen = new Rect();
+            Rect screen = new Rect();
             int[] at = new int[2], window = new int[2];
-            getWindowVisibleDisplayFrame(seen);
+            getWindowVisibleDisplayFrame(screen);
             getLocationOnScreen(at);
             getRootView().getLocationOnScreen(window);
-            float unit = Env.pxf(Stage.scale());
-            if (window[1] + getRootView().getHeight() - seen.bottom > KEYBOARD_H * unit) free = (seen.bottom - at[1]) / unit;
+            if (window[1] + getRootView().getHeight() - screen.bottom > Env.px(KEYBOARD_H)) free = (screen.bottom - at[1]) / Env.s;
         }
-        if (free == room) return;
-        room = free;
+        if (free == seen) return;
+        seen = free;
         refilter(false);
     }
 
-    /** Put the card between the search field and the keyboard, or back in its place under the tabs without one. */
+    /** Put the grid between the search field and the keyboard, or back in its place without one. */
     private void place() {
-        placed = room;
-        boolean typing = room > 0;
-        bar.setVisibility(typing ? GONE : VISIBLE);
+        placed = seen;
+        boolean typing = seen > 0;
+        filter.setVisibility(typing && filterRow ? GONE : VISIBLE);
         mini.setVisibility(typing ? GONE : VISIBLE);
-        float y = typing ? typingY : cardY, h = typing ? Math.max(CARD_MIN, Math.min(cardH, room - 4 - y)) : cardH;
-        move(card, y, h);
-        move(grid, 0, h - DOTS_H);
-        move(dots, h - DOTS_H, DOTS_H);
-        grid.setRows(typing ? 1 : 2, h - DOTS_H);
+        AppsRoom room = typing ? rest.over(seen) : rest;
+        move(grid, room.grid, room.gridH);
+        move(empty, room.grid, room.gridH);
+        move(marks, room.marks, AppsRoom.MARKS_H);
+        grid.setRows(typing ? 1 : AppGrid.ROWS, room.gridH);
     }
 
     private static void move(View v, float y, float h) {
@@ -310,9 +261,9 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
     /** A short message above the mini player, whose buttons it must not cover. */
     private void say(String text) {
-        // The stage is in the middle of the window, scaled about it.
-        float up = Stage.H / 2 - miniY + 12;
-        Messages.sayAbove(getContext(), text, Env.px(Stage.screenH / 2 + up * Stage.scale()));
+        int[] at = new int[2];
+        mini.getLocationInWindow(at);
+        Messages.sayAbove(getContext(), text, getRootView().getHeight() - at[1] + Env.px(12));
     }
 
     /** Switch search on or off when that changes; switched off, the keyboard goes and the whole list is back. */
@@ -360,122 +311,17 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         else Apps.get(getContext()).launch(getContext(), a);
     }
 
-    @Override public void icon(Apps.App a, ImageView into) {
-        if (a != arcade) return;
-        into.setBackground(Shapes.accent(28));
-        into.setImageResource(R.drawable.ic_arcade);
-        into.setImageTintList(ColorStateList.valueOf(Theme.ON_ACCENT));
-        int pad = into.getLayoutParams().height / 5;
-        into.setPadding(pad, pad, pad, pad);
+    @Override public Drawable sign(Apps.App a) {
+        return a == arcade ? getContext().getDrawable(R.drawable.ic_arcade) : null;
     }
 
     /** A long press on an app; the arcade's tile is no app and has none of this. */
-    @Override public void menu(final Apps.App a) {
-        if (a == arcade) return;
-        final Context c = getContext();
-        Popup p = new Popup(c, Theme.style, a.label).wide(480)
-                .add(Row.title(c, Theme.style, a.label).picture(picture(a), 48));
-        menu(a, p.rows(Arrays.asList(
-                p.row(c.getString(R.string.menu_add_shortcut), ifInstalled(a, () -> addToShortcut(a))),
-                p.row(c.getString(R.string.menu_app_info), ifInstalled(a, () -> Env.start(c, new Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.pkg(), null))))),
-                p.row(c.getString(R.string.menu_hide), ifInstalled(a, () -> {
-                    Apps.get(c).setHidden(a, true);
-                    refilter(false);
-                    say(c.getString(R.string.toast_app_hidden, a.label));
-                })))));
-    }
-
-    private Drawable picture(Apps.App a) {
-        return a.icon == null ? null : a.icon.drawable(getResources());
-    }
-
-    private Runnable ifInstalled(Apps.App a, Runnable does) {
-        return () -> {
-            if (Apps.get(getContext()).installed(a)) does.run();
-        };
-    }
-
-    /** Show a dialog about {@code a}, which closes when that app is removed. */
-    private void menu(Apps.App a, Dialog d) {
-        menuOf = a;
-        menu = d;
-        d.setOnDismissListener(x -> {
-            if (menu == d) menu = null;
-        });
-        Dialogs.show(getContext(), d);
-    }
-
-    private void addToShortcut(final Apps.App a) {
-        final Context c = getContext();
-        String which = c.getString(R.string.replace_which);
-        Popup p = new Popup(c, Theme.style, which).add(Row.title(c, Theme.style, which));
-        List<Row> slots = new ArrayList<>();
-        int[] shown = Shortcuts.shown(c);
-        for (int i = 0; i < Shortcuts.N; i++) {
-            Apps.App cur = Shortcuts.get(c, i);
-            String name = cur != null ? cur.label : c.getString(R.string.shortcut_empty);
-            boolean onCard = Arrays.binarySearch(shown, i) >= 0;
-            int slot = i;
-            slots.add(p.row((i + 1) + ". " + (onCard ? name : c.getString(R.string.shortcut_not_on_card, name)),
-                    () -> putInSlot(a, slot)));
-        }
-        menu(a, p.rows(slots));
-    }
-
-    private void putInSlot(Apps.App a, int slot) {
-        Context c = getContext();
-        if (!Shortcuts.set(c, slot, a)) return;
-        boolean onCard = Arrays.binarySearch(Shortcuts.shown(c), slot) >= 0;
-        say(onCard ? c.getString(R.string.toast_added_shortcut, a.label)
-                : c.getString(R.string.toast_saved_shortcut, a.label, slot + 1));
-    }
-
-    /** The order of the apps, and the way to those that are hidden. */
-    private void arrange() {
-        final Context c = getContext();
-        final SharedPreferences prefs = Apps.get(c).prefs();
-        Popup p = new Popup(c, Theme.style, c.getString(R.string.apps_manage));
-        p.add(new Choice(c, Theme.style, Style.MID, prefs.getBoolean("byUse", false) ? 1 : 0, i -> p.closeAnd(() -> {
-            prefs.edit().putBoolean("byUse", i == 1).apply();
-            refilter(true);
-        }), c.getString(R.string.sort_az), c.getString(R.string.sort_most_used)), 24, 12, 0);
-        String hidden = NumberFormat.getInstance(Env.locale(c)).format(Apps.get(c).hiddenApps().size());
-        Dialogs.show(c, p.add(new Row(c, Theme.style, c.getString(R.string.hidden_apps), null)
-                .opens(hidden, () -> p.closeAnd(this::hiddenDialog))));
-    }
-
-    private void hiddenDialog() {
-        final Context c = getContext();
-        final List<Apps.App> hidden = Apps.get(c).hiddenApps();
-        if (hidden.isEmpty()) {
-            say(c.getString(R.string.toast_no_hidden));
-            return;
-        }
-        String untick = c.getString(R.string.untick_to_show);
-        List<Row> rows = new ArrayList<>();
-        List<Apps.App> show = new ArrayList<>();
-        for (Apps.App a : hidden) {
-            TickBox hide = new TickBox(c, Theme.style, a.label);
-            hide.setChecked(true);
-            hide.onChange(on -> {
-                if (on) show.remove(a);
-                else show.add(a);
-            });
-            rows.add(new Row(c, Theme.style, a.label, null).picture(picture(a), Style.LOW).toggles(hide));
-        }
-        Popup p = new Popup(c, Theme.style, untick).add(Row.title(c, Theme.style, untick)).rows(rows)
-                .answers(c.getString(R.string.action_cancel), c.getString(R.string.action_save), () -> {
-                    for (Apps.App a : show) Apps.get(c).setHidden(a, false);
-                    refilter(false);
-                });
-        // Only this list shows the icons of the hidden apps.
-        p.setOnDismissListener(d -> Apps.letGoUnused());
-        Dialogs.show(c, p);
+    @Override public void menu(Apps.App a) {
+        if (a != arcade) menus.open(a);
     }
 
     @Override public void onAppsChanged() {
-        if (menu != null && Apps.get(getContext()).byKey(menuOf.key()) == null) menu.dismiss();
+        menus.onAppsChanged();
         refilter(false);
     }
 
@@ -508,7 +354,7 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             visible = false;
             getViewTreeObserver().removeOnGlobalLayoutListener(this);
             keyboardMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
-            room = 0;
+            seen = 0;
             grid.letGo();
             removeCallbacks(this);
             Loc.get(getContext()).remove(this);

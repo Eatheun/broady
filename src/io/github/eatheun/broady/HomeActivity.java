@@ -9,6 +9,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.location.Location;
 import android.net.Uri;
@@ -579,7 +580,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         if (setup != null) root.removeView(setup);
         dropArcade();
         dropSideShell();
-        apps = null;
+        dropApps();
         settings = null;
         placeShell();
         stage = Stage.on(root, stageW);
@@ -679,16 +680,40 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         homeDirty = false;
     }
 
-    /**
-     * Build All Apps, if it is not built yet, on first visit: at the bottom of the stage, under a shell on the stage,
-     * and laid out to clear the side shell.
-     */
+    /** Build All Apps, if it is not built yet, on first visit, beside the shell or where the theme starts it further in. */
     private void ensureApps() {
         if (apps != null) return;
-        boolean tile = Choices.arcade(this) && !HomeScreen.shellItems(this, layoutUsed()).contains(LayoutFile.ARCADE);
-        apps = new AppsScreen(this, stageW, contentEdge, far, topClear, bottomClear, tile ? () -> go(Shell.ARCADE) : null);
+        LayoutFile f = layoutUsed();
+        boolean tile = Choices.arcade(this) && !HomeScreen.shellItems(this, f).contains(LayoutFile.ARCADE);
+        RectF at = beside(f);
+        if (f != null && f.format == LayoutFile.GRID && LayoutFile.START.equals(f.shell.id)) {
+            float in = Math.max(0, Look.theme(this).contentEdge - f.shell.w - LayoutFile.GAP);
+            if (right) at.right -= in;
+            else at.left += in;
+        }
+        apps = new AppsScreen(this, at.width(), at.height(), tile ? () -> go(Shell.ARCADE) : null);
         apps.setVisibility(View.GONE);
-        stage.addView(apps, 0, Stage.at(off, 0, stageW, Stage.H));
+        overStage(apps, at.left, at.top, at.width(), at.height());
+    }
+
+    private void dropApps() {
+        if (apps != null) root.removeView(apps);
+        apps = null;
+    }
+
+    /**
+     * Where a screen beside the shell stands, in window units and from the left in every language: what a format 2 shell
+     * leaves of the window, or the stage under a format 1 Home's shell.
+     */
+    private RectF beside(LayoutFile f) {
+        if (f != null && f.format == LayoutFile.GRID) {
+            LayoutFile.Card at = f.area;
+            float x = right ? Stage.screenW - at.x - at.w : at.x;
+            return new RectF(x, at.y, x + at.w, at.y + at.h);
+        }
+        float s = Stage.scale(), w = Stage.W * s, h = Stage.H * s;
+        float x = (Stage.screenW - w) / 2, y = (Stage.screenH - h) / 2;
+        return new RectF(x, y + LayoutFile.TOP_DEPTH * s, x + w, y + h);
     }
 
     /**
@@ -739,22 +764,14 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     }
 
     /**
-     * Build the arcade, if it is not up, with the game that was open when it was taken off to be built again. It fills
-     * what a format 2 shell leaves of the window, or the stage under a format 1 Home's shell. Never while Broady is
-     * hidden.
+     * Build the arcade, if it is not up, with the game that was open when it was taken off to be built again. Never while
+     * Broady is hidden.
      */
     private void ensureArcade() {
         if (arcade != null) return;
-        LayoutFile f = layoutUsed();
-        if (f != null && f.format == LayoutFile.GRID) {
-            LayoutFile.Card at = f.area;
-            arcade = new ArcadeHost(this, at.w, at.h, game);
-            overStage(arcade, right ? Stage.screenW - at.x - at.w : at.x, at.y, at.w, at.h);
-        } else {
-            float s = Stage.scale(), top = LayoutFile.TOP_DEPTH * s, w = Stage.W * s, h = Stage.H * s;
-            arcade = new ArcadeHost(this, w, h - top, game);
-            overStage(arcade, (Stage.screenW - w) / 2, (Stage.screenH - h) / 2 + top, w, h - top);
-        }
+        RectF at = beside(layoutUsed());
+        arcade = new ArcadeHost(this, at.width(), at.height(), game);
+        overStage(arcade, at.left, at.top, at.width(), at.height());
     }
 
     /** Take the arcade off, if it is up, which ends the game in it. */
@@ -784,8 +801,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * built again now, and All Apps on its next visit.
      */
     private void rebuildSideScreens() {
-        if (apps != null) stage.removeView(apps);
-        apps = null;
+        dropApps();
         dropSideShell();
         placeShell();
         rebuildSettings(settings.position());

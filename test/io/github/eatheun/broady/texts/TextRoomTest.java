@@ -48,7 +48,7 @@ public class TextRoomTest {
     private static final int[][] SCREENS = {{1280, 720}, {1024, 600}, {1280, 672}, {1920, 1080}, {1920, 720}};
     private static final String[] LAYOUTS = {"solid", "dock", "column"};
     /** The size of the text in every part of the kit but its titles. */
-    private static final float TEXT = 24;
+    private static final float TEXT = 24, TITLE = 40;
 
     private static final String[] CONDITIONS = {"weather_allow_location", "weather_clear", "weather_cloudy",
         "weather_drizzle", "weather_fog", "weather_none", "weather_partly", "weather_rain", "weather_rain_heavy",
@@ -169,7 +169,7 @@ public class TextRoomTest {
         home = home.with("far", home.value("; far = "));
         float stageW = home.name("stageW"), far = home.name("far"), edge = home.name("contentEdge");
         settings(LayoutCode.of("SettingsScreen").with("w", stageW).with("edge", edge).with("far", far));
-        apps(LayoutCode.of("AppsScreen").with("w", stageW).with("edge", edge).with("far", far));
+        apps(f.area.w);
         arcade(f.area.w, f.area.h, w);
         popups(w);
     }
@@ -215,12 +215,12 @@ public class TextRoomTest {
                 "Words.textIn(appName, name, ", "media_music");
     }
 
+    /** The mini player on a card {@code w} units wide. */
     private void miniPlayer(float w) {
-        LayoutCode c = LayoutCode.of("MiniPlayer").with("w", w);
-        String both = "Words.titled(title, m.has() ? MediaCard.track(c, m, app) : c.getString(R.string.media_nothing_playing), "
-                + "artist, a != null ? a : m.has() ? \"\" : c.getString(R.string.media_tap_to_open), ";
-        held(c, "title = Stage.add(this, ", both, "media_nothing_playing", "media_playing", "media_music");
-        held(c, "artist = Stage.add(this, ", both, "media_tap_to_open");
+        float room = LayoutCode.of("MiniPlayer").with("w", w)
+                .eval("w - BEFORE - COVER - 2 * GAP - Controls.width(PLAY, ICON, APART) - AFTER");
+        line(room, "media_nothing_playing", "media_playing", "media_music");
+        fit("media_tap_to_open", REGULAR, TEXT, room, 0, true);
     }
 
     private void firstRun() {
@@ -303,44 +303,40 @@ public class TextRoomTest {
         held(c.with("w", c.eval(w)), "TextView b = Stage.add(row, ", "Words.textIn(b, label, ", keys);
     }
 
-    private void apps(LayoutCode c) {
-        // The Manage button is as wide as its label needs, up to a limit; the title and the search field make way.
-        List<String> manage = c.args("TextView aturText = Words.text(");
-        int weight = weight(manage.get(2));
-        float size = c.eval(manage.get(1));
-        c = c.with("Words.width(aturText)", Letters.width(texts.get("apps_manage"), weight, size * scale));
-        c.has("aturText.setText(c.getString(R.string.apps_manage))");
-        fit("apps_manage", weight, size, c.eval(c.args("Stage.add(atur, aturText, ").get(2)), 0, false);
-        put(c, "TextView title = Stage.add(this, ", "title.setText(c.getString(R.string.apps_title))", "apps_title");
-        put(c, "TextView t = Stage.add(tabBar, ", "t.setText(tabNames[i])", "tab_all", "tab_nav", "tab_media", "tab_system");
+    /** All Apps on a screen with {@code w} units beside its shell. */
+    private void apps(float w) {
+        LayoutCode c = LayoutCode.of("AppsScreen").with("w", w).with("screen.wide", w - 2 * LayoutCode.of("ScreenRoom").name("SIDE"));
+        // The button and the search field are as wide as their words need, and the title and the filter make way.
+        LayoutCode button = LayoutCode.of("Button").with("kind", 1).with("Kind.ROUND", 0).with("Kind.FAINT", 0);
+        float icon = button.value("private int iconSize() { return style.px(") + button.value("iconSize() + style.px(");
+        c = c.with("wide(manage)", icon + text(texts.get("apps_manage"), scale) + sides(false));
+        LayoutCode field = LayoutCode.of("Field");
+        String[] hints = {"apps_search_parked", "apps_search_hint"};
+        float hint = 0;
+        for (String key : hints) hint = Math.max(hint, Letters.width(texts.get(key), REGULAR, TEXT * scale));
+        c = c.with("wide(search)", hint + field.eval("BEFORE + ICON + GAP + AFTER"));
+        checked.addAll(Arrays.asList("apps_manage", "apps_search_parked", "apps_search_hint"));
 
-        List<String> edges = c.args("search.setPaddingRelative(");
-        float hint = c.eval(c.args("Stage.add(box, search, ").get(2)) - units(c, edges.get(0)) - units(c, edges.get(2));
-        for (String key : new String[] {"apps_search_hint", "apps_search_parked"}) {
-            fit(key, weight(c.args("search.setTypeface(").get(0)),
-                    c.value("search.setTextSize(TypedValue.COMPLEX_UNIT_PX, Env.pxf("), hint, 0, false);
-        }
-        // It is as wide as the list it stands in.
-        List<String> empty = c.args("empty = Words.text(");
-        c.has("empty.setText(c.getString(R.string.apps_empty))");
-        fit("apps_empty", weight(empty.get(2)), c.eval(empty.get(1)),
-                c.eval(c.args("FrameLayout list = Stage.add(this, new FrameLayout(c), ").get(2)), 0, false);
-        held(LayoutCode.of("AppGrid").with("pageWidth", c.eval(c.args("new AppGrid(c, ").get(0))), "TextView t = Stage.add(f, ",
-                "Words.textIn(t, a.label, ", "nav_arcade");
-        miniPlayer(c.eval(c.args("new MiniPlayer(c, ").get(0)));
-    }
+        String[] tabs = {"tab_all", "tab_nav", "tab_media", "tab_system"};
+        float bar = 2 * LayoutCode.of("Choice").name("INSIDE");
+        for (String key : tabs) bar += Math.max(LayoutCode.of("Style").name("TOUCH"), text(texts.get(key), scale) + sides(true));
+        float title = Letters.width(texts.get("apps_title"), MEDIUM, TITLE * scale);
+        c = c.with("wide(title)", title).with("wide(filter)", bar);
+        c = c.with("filterRow", c.name("filterW") > c.name("between"));
+        fit("apps_title", MEDIUM, TITLE, c.name("titleRoom"), 0, true);
+        choice(c.name("bar"), tabs);
+        fit("apps_empty", REGULAR, TEXT, c.name("screen.wide"), 0, false);
 
-    /** The units in a length the code turns into pixels. */
-    private static float units(LayoutCode c, String pixels) {
-        assertTrue("not in units: " + pixels, pixels.startsWith("Env.px(") && pixels.endsWith(")"));
-        return c.eval(pixels.substring("Env.px(".length(), pixels.length() - 1));
+        LayoutCode grid = LayoutCode.of("AppGrid").with("pageWidth", w).with("side", c.name("side"));
+        line(grid.name("cellW") - 2 * LayoutCode.of("Cell").name("SIDE"), "nav_arcade");
+        miniPlayer(c.name("screen.wide"));
     }
 
     /** The arcade on {@code w} by {@code h} units beside the shell of a screen {@code screenW} wide. */
     private void arcade(float w, float h, float screenW) {
         LayoutCode list = LayoutCode.of("GameList").with("w", w);
         put(list, "TextView title = Stage.add(this, ", "title.setText(c.getString(R.string.nav_arcade))", "nav_arcade");
-        miniPlayer(list.eval(list.args("Stage.add(this, new MiniPlayer(c, ").get(0)));
+        miniPlayer(list.eval(list.args("Stage.add(this, new MiniPlayer(c), ").get(2)));
         list = list.with("w", list.name("cardW"));
         held(list, "Words.textIn(Stage.add(card, ", "24, y + 48, room, 32), c.getString(e.line), ", of(GAMES, "_line"));
         held(list, "TextView last = Stage.add(card, ", "Words.textIn(last, said, ", "arcade_best", "arcade_solved", "arcade_carry");
@@ -408,7 +404,7 @@ public class TextRoomTest {
 
     /** What opens over a screen {@code w} wide. */
     private void popups(float w) {
-        LayoutCode apps = LayoutCode.of("AppsScreen");
+        LayoutCode apps = LayoutCode.of("AppMenus");
         float list = popup("Popup", w), question = popup("Question", w), row = 2 * LayoutCode.of("Row").name("SIDE");
         float menu = apps.value("new Popup(c, Theme.style, a.label).wide(");
         line(menu - row, "menu_add_shortcut", "menu_app_info", "menu_hide");
@@ -470,12 +466,12 @@ public class TextRoomTest {
         return 2 * LayoutCode.of("Button").value("getWidth() - lead() - 2 * style.px(");
     }
 
-    /** The two options of a joined bar, which share what is left, or what is lacking, evenly. */
+    /** The options of a joined bar, which share what is left, or what is lacking, evenly. */
     private void choice(float bar, String... keys) {
         float sides = sides(true);
         float share = bar - 2 * LayoutCode.of("Choice").name("INSIDE");
         for (String key : keys) share -= text(texts.get(key), scale) + sides;
-        for (String key : keys) line(text(texts.get(key), scale) + sides + share / 2 - least(), key);
+        for (String key : keys) line(text(texts.get(key), scale) + sides + share / keys.length - least(), key);
     }
 
     // ---------- one text ----------

@@ -1,12 +1,34 @@
 package io.github.eatheun.broady.cards;
 
-/** When the app grid turns its page, and where a key goes from an app on it. Pure rules, unit-tested without Android. */
+/** How large the apps on the grid are, when it turns its page, and where a key goes. Pure rules, unit-tested without Android. */
 final class GridRules {
     static final int COLS = 6, ROWS = 2;
     /** Faster than this at the end of a drag, in pixels a second, is a fling. */
     private static final float FLING = 800;
 
+    /** What is free over an app, between its icon and its name and under that, in a row high enough and in a lower one. */
+    private static final int AIR = 14, LESS_AIR = 4;
+    private static final float HIGH_ROW = 120;
+    /** The largest icon and the smallest, the step between two sizes, and the least that is free between two rows. */
+    private static final int LARGEST = 92, SMALLEST = 36, STEP = 4, BETWEEN = 5;
+
     private GridRules() { }
+
+    /** How far apart the parts of an app are in a row {@code row} high, in units. */
+    static int air(float row) {
+        return row < HIGH_ROW ? LESS_AIR : AIR;
+    }
+
+    /** The size of the icons in a row {@code row} high over a name whose line is {@code line} high, in units. */
+    static int icon(float row, float line) {
+        int fits = (int) ((row - line - 2 * air(row) - BETWEEN) / STEP) * STEP;
+        return Math.max(SMALLEST, Math.min(LARGEST, fits));
+    }
+
+    /** The height of an app in such a row: it has the same air over its icon and under its name as between them. */
+    static float high(float row, float line) {
+        return Math.min(row, icon(row, line) + line + 3 * air(row));
+    }
 
     /**
      * The page a drag ends on: 1 for the next, -1 for the one before, 0 to stay. {@code dx} is how far the finger is

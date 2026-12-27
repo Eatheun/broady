@@ -2,46 +2,60 @@ package io.github.eatheun.broady.cards;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.widget.FrameLayout;
+import android.view.Gravity;
 import android.widget.ImageView;
-import android.widget.TextView;
+import android.widget.LinearLayout;
 
 import java.util.Arrays;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
-import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Shapes;
-import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Label;
+import io.github.eatheun.kit.Plate;
+import io.github.eatheun.kit.Style;
 
-/** The mini player at the bottom of All Apps and of the arcade's list of games. */
-public final class MiniPlayer extends FrameLayout implements Media.Listener {
-    /** The card's width on the 1280x720 stage. A wider one keeps the share of it that the controls have. */
-    private static final float STAGE_W = Stage.W - 2 * LayoutFile.GAP;
-    private static final float TEXT_X = 102;
-    /** The room for the title and the artist: up to the controls. */
-    private final float textW;
+/** The mini player at the bottom of All Apps and of the arcade's list of games: a card, and all of it opens the player. */
+public final class MiniPlayer extends LinearLayout implements Media.Listener {
+    /** The cover, what is free before it and around its icon without one, and what is free after the keys. */
+    private static final float COVER = 64, BEFORE = 12, AROUND_ICON = 18, AFTER = 16;
+    /** What is free on both sides of the words. */
+    private static final float GAP = 16;
+    /** The keys as {@link Controls} takes them: the round one, the icons beside it, and how far those are from it. */
+    private static final float PLAY = 76, ICON = 32, APART = 34;
     private final ImageView art;
-    private final TextView title, artist;
+    private final Label title, artist;
     private final Controls controls;
     private boolean visible;
     /** What it shows now ({@link MediaCard#now}). */
     private Object[] shown;
 
-    /** The mini player on a card {@code w} units wide. */
-    public MiniPlayer(Context c, float w) {
+    public MiniPlayer(Context c) {
         super(c);
-        setBackground(Shapes.card());
-        art = Stage.add(this, new ImageView(c), 14, 10, 70, 70);
-        Shapes.clip(art, 12);
-        float k = Math.max(1, w / STAGE_W), cw = Controls.width(76, 38, 50), controlsX = 719 * k - cw / 2;
-        textW = controlsX - 2 - TEXT_X;
-        title = Stage.add(this, Words.text(c, 24, Words.bold, Theme.INK), TEXT_X, 16, textW, 32);
-        artist = Stage.add(this, Words.text(c, 24, Words.regular, Theme.INK_2), TEXT_X, 52, textW, 32);
-        controls = Stage.add(this, new Controls(c, 76, 38, 50), controlsX, 7, cw, 76);
+        Style style = Theme.style;
+        setGravity(Gravity.CENTER_VERTICAL);
+        setClipChildren(false);
+        setBackground(Plate.card(style));
+        setPaddingRelative(Env.px(BEFORE), 0, Env.px(AFTER), 0);
+        art = new ImageView(c);
+        Shapes.clip(art, Style.SMALL_CORNER);
+        addView(art, new LayoutParams(Env.px(COVER), Env.px(COVER)));
+        LinearLayout words = new LinearLayout(c);
+        words.setOrientation(VERTICAL);
+        title = new Label(c, style, Label.Kind.STRONG, Style.TEXT, "");
+        artist = new Label(c, style, Label.Kind.QUIET, Style.TEXT, "");
+        words.addView(title);
+        words.addView(artist);
+        LayoutParams p = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
+        p.setMarginStart(Env.px(GAP));
+        p.setMarginEnd(Env.px(GAP));
+        addView(words, p);
+        controls = new Controls(c, PLAY, ICON, APART);
+        addView(controls, new LayoutParams(Env.px(Controls.width(PLAY, ICON, APART)), Env.px(PLAY)));
         setOnClickListener(v -> {
             Media m = Media.get(c);
             Apps.App a = m.has() ? Apps.get(c).find(m.pkg()) : null;
@@ -67,11 +81,12 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
             art.setBackground(null);
             art.setImageBitmap(b);
         } else {
-            MediaCard.placeholderArt(art, 18);
+            MediaCard.placeholderArt(art, AROUND_ICON);
         }
-        String a = m.has() ? m.artist() : null;
-        Words.titled(title, m.has() ? MediaCard.track(c, m, app) : c.getString(R.string.media_nothing_playing),
-                artist, a != null ? a : m.has() ? "" : c.getString(R.string.media_tap_to_open), 24, textW);
+        String by = m.has() ? m.artist() : null;
+        title.setText(m.has() ? MediaCard.track(c, m, app) : c.getString(R.string.media_nothing_playing));
+        artist.setText(by != null ? by : m.has() ? "" : c.getString(R.string.media_tap_to_open));
+        artist.setVisibility(artist.length() == 0 ? GONE : VISIBLE);
         setContentDescription(Words.spoken(title.getText(), artist.getText(), c.getString(R.string.cd_open_player)));
         controls.setPlaying(m.playing());
     }
