@@ -51,12 +51,18 @@ public final class Label extends TextView {
         setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels);
     }
 
+    @Override protected void onTextChanged(CharSequence text, int start, int before, int after) {
+        super.onTextChanged(text, start, before, after);
+        if (!whole) requestLayout();
+    }
+
     @Override protected void onMeasure(int w, int h) {
         if (!whole && MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) {
             float large = style.text(units), room = MeasureSpec.getSize(w) - getCompoundPaddingLeft() - getCompoundPaddingRight();
+            float now = getTextSize();
             getPaint().setTextSize(large);
             float held = TextFit.size(style.exact(units), large, getPaint().measureText(getText().toString()), room);
-            getPaint().setTextSize(getTextSize());
+            getPaint().setTextSize(now);
             size(held);
         }
         super.onMeasure(w, h);

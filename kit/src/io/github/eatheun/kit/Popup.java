@@ -84,12 +84,6 @@ public class Popup extends Dialog {
         return Math.min(style.px(wide), room);
     }
 
-    /** Stand at the end of the window and over its whole height, as a sheet, in place of the middle. */
-    public Popup atSide() {
-        frame.place(Gravity.END, LinearLayout.LayoutParams.MATCH_PARENT);
-        return this;
-    }
-
     /** Add something that is always in sight, such as a title or a {@link Choice}, with this much air, in units. */
     public Popup add(View v, int side, int top, int foot) {
         LinearLayout.LayoutParams p = asWideAsTheCard();
@@ -193,12 +187,7 @@ public class Popup extends Dialog {
             space.setContentDescription(c.getText(android.R.string.cancel));
             space.setAccessibilityTraversalAfter(card.getId());
             addView(space);
-            addView(card);
-            place(Gravity.CENTER, LayoutParams.WRAP_CONTENT);
-        }
-
-        void place(int gravity, int height) {
-            card.setLayoutParams(new LayoutParams(LayoutParams.WRAP_CONTENT, height, gravity));
+            addView(card, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         }
 
         @Override protected void onMeasure(int w, int h) {
