@@ -7,6 +7,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.kit.Label;
 import io.github.eatheun.kit.Scroll;
@@ -34,7 +35,6 @@ final class SettingsScreen extends FrameLayout {
      */
     SettingsScreen(HomeActivity act, float w, float h, float start, float end, float startAt) {
         super(act);
-        setClipChildren(false);
         SettingsRoom room = new SettingsRoom(w - start - end, h);
         page = page(act, room);
         page.setPaddingRelative(Env.px(start), Env.px(OVER), Env.px(end), Env.px(SettingsRoom.GAP));
@@ -47,7 +47,9 @@ final class SettingsScreen extends FrameLayout {
         top.topMargin = Env.px(room.air);
         top.setMarginStart(Env.px(start));
         top.setMarginEnd(Env.px(end));
-        addView(titleRow(act), top);
+        // The shadow of its button goes past it, so it has a layer of its own: what scrolls is clipped, and then only that
+        // part of the screen is drawn again when it moves, not the bar too.
+        Stage.raised(this).addView(titleRow(act), top);
     }
 
     private static SettingsPage page(HomeActivity act, SettingsRoom room) {
