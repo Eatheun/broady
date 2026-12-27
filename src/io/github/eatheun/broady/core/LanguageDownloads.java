@@ -12,7 +12,7 @@ import java.security.GeneralSecurityException;
  * list, never one that only a fetched list names.
  *
  * <p>Everything here reads or writes files or uses the network, so none of it may run on the main thread. Each download
- * is tried once. Pure, with no Android, so it is tested without a device. Nothing uses it yet.
+ * is tried once; {@link LanguageShelf} says when. Pure, with no Android, so it is tested without a device.
  */
 final class LanguageDownloads {
     /** The public half of the key the lists are signed with (X.509, in hex). ci/language_list.py reads it here too. */
@@ -83,6 +83,16 @@ final class LanguageDownloads {
         if (from == null) return null;
         return LanguageStore.get(dir, from.languages.get(tag), from.number,
                 project + from.commit + "/languages/" + tag + ".properties");
+    }
+
+    /** Keep the file of a language that this version of Broady brings along, checked as one that is downloaded. */
+    String bring(String tag, byte[] file) {
+        try {
+            LanguageStore.save(dir, own.languages.get(tag), own.number, file);
+            return null;
+        } catch (Exception e) {
+            return LanguageStore.why(e);
+        }
     }
 
     /**

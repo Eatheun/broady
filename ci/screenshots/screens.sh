@@ -64,17 +64,26 @@ for key in unit_kmh unit_mph toggle_off unit_kmh; do
 done
 
 log "choosing the language"
+keep_indonesian
+STRINGS=$ID
+indonesian=$(label language_name)
+open_settings
 tap_key settings_lang_title --exact
 sleep 2
-tap_text "$(python3 "$HERE/strkey.py" "$ID" language_name), $(label action_use)" --exact
-STRINGS=$ID
-check_pref lang in
-sleep 4
-on_screen lang_in_use || fail "a tap on a language did not change the language"
-check_alive
+change_language() { # change_language <its name> <tag> <strings file>
+    tap_text "$1, $(label action_use)" --exact
+    STRINGS=$3
+    check_pref lang "$2"
+    sleep 4
+    on_screen settings_lang_title || fail "a tap on $1 did not change the language"
+    on_screen lang_in_use || fail "the Language page does not say which language is in use"
+    check_alive
+}
+change_language English en "$EN"
+change_language "$indonesian" in "$ID"
 
 # ---------- passes ----------
-# English is the default language; Indonesian is the first translation. ar-XB is the
+# English is the language of the app itself, and Indonesian one that is kept on the unit. ar-XB is the
 # right-to-left check only. The largest text size and the high-contrast theme run in
 # English, on top of the default settings.
 take_pass en "$EN" lang=en

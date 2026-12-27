@@ -36,6 +36,7 @@ import io.github.eatheun.broady.cards.Clock;
 import io.github.eatheun.broady.cards.Shell;
 import io.github.eatheun.broady.cards.custom.CardStore;
 import io.github.eatheun.broady.cards.custom.CustomCards;
+import io.github.eatheun.broady.core.AppLanguages;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.DayNight;
@@ -145,6 +146,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private boolean ready;
     /** Which check of its custom cards the next Home is built from, and whether it waits for one. */
     private final HomeCards homeCards = new HomeCards();
+    private final LanguageSwitch languages = new LanguageSwitch(this);
 
     /** At boot Android starts Home before the user is unlocked: the plain backdrop stays up, and Home waits. */
     private final UnlockWait unlock = new UnlockWait() {
@@ -179,6 +181,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             applyThemeIfAuto();
+            if (Intent.ACTION_TIME_CHANGED.equals(i.getAction())) AppLanguages.get(c).again();
         }
     };
 
@@ -258,7 +261,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     }
 
     /**
-     * Off the main thread, what building and showing Home reads from disk: the preference files, the crash marks - so
+     * Off the main thread, what building and showing Home reads from disk: the preference files, the texts of the language
+     * in use, the crash marks - so
      * repeated crashes turn every custom file off before any card is built, and crashes are marked from here on - the
      * user's theme, layout and tile source files, and the custom cards the layout names on a {@code w} by {@code h}
      * pixel window at {@code s} pixels to the unit, which are returned. Last, the unit is picked, so the main thread
@@ -266,6 +270,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      */
     private static Map<String, CardStore.Loaded> load(Context app, int w, int h, float s) {
         for (String name : START_PREFS) Prefs.get(app, name).getAll();
+        AppLanguages.load(app);
         CustomCards.startup(app);
         Look.preload(app);
         Map<String, CardStore.Loaded> cards = HomeScreen.check(app, Look.layout(app, w, h, s));
@@ -290,12 +295,14 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         Tiles.dropOld(this);
         if (started) Loc.get(this).start(this);
         if (resumed) resume();
+        languages.begin();
     }
 
     @Override protected void onDestroy() {
         unlock.end();
         if (storage != null) storage.end();
         if (ready) {
+            languages.end();
             unregisterReceiver(tick);
             Loc.get(this).remove(firstFix);
         }
@@ -366,25 +373,34 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private void syncLocale() {
         Locale shownBefore = shown, unitBefore = unit;
         applyLocale();
-        if (shown.equals(shownBefore) && unit.equals(unitBefore)) return;
+        if (!shown.equals(shownBefore) || !unit.equals(unitBefore)) languageChanged();
+    }
+
+    /** The language Broady is in is another one: sort the apps again and rebuild what is shown. */
+    void languageChanged() {
+        applyLocale();
         Apps.get(this).reload();
         rebuild();
+    }
+
+    /** This language is doing something else now. */
+    void languageRow(String tag) {
+        if (settings != null) settings.changed(tag);
+    }
+
+    /** Whether a screen to choose a language on is up. */
+    boolean choosesLanguage() {
+        return page == SettingsScreen.LANGUAGE;
     }
 
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         if (!ready) return;
         syncLocale();
+        AppLanguages.get(this).unitChanged();
         // The density can change with no change of size, or after it.
         refit();
         applyThemeIfAuto();
-    }
-
-    /** The language choice from Settings. */
-    void changeLanguage(String lang) {
-        Env.setLangPref(this, lang);
-        syncLocale();
-        if (settings != null) settings.refresh();
     }
 
     /** The periodic theme check: only Auto has a theme that can change with the time of day or the sun. */
@@ -853,6 +869,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         if (page == SettingsScreen.ROWS) rowsAt = settings.position();
         page = p;
         rebuildSettings(p == SettingsScreen.ROWS ? rowsAt : 0);
+        if (p == SettingsScreen.LANGUAGE) languages.look();
     }
 
     /** The layout Home uses in the window as it is now, or null when none loads. */

@@ -294,7 +294,7 @@ no_arcade_views || fail "the window holds a view of the arcade before it was ope
 # ---------- the passes ----------
 take_pass day "$EN" lang=en
 take_pass night "$EN" lang=en theme=dark
-take_pass in "$ROOT/res/values-in/strings.xml" lang=in
+take_pass in "$ROOT/res/raw/carried_in.properties" lang=in
 take_pass arxb "$EN" lang=ar-XB
 take_pass largetext "$EN" lang=en textSize=large
 take_pass contrast "$EN" lang=en highContrast=true

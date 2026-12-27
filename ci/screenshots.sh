@@ -17,7 +17,7 @@
 # resume. Then use the Settings buttons the way a user does: choose Light and Dark, save
 # the three screens in the dark theme, pick every palette on the Colours page, which must colour the screen at once,
 # mark the tile tapped alone and hold after a restart, tap each Speedometer button, which alone must then be
-# selected (ci/check_choice.py), and change the language on the Language page.
+# selected (ci/check_choice.py), and change to English and back on the Language page.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
 # Apps and Settings: its first page, with 9 rows or fewer before Advanced, the last one (ci/check_settings.py), its
 # Layout page, which must offer no menu position under Solid, its Colours page, which must have a tile for every
@@ -95,6 +95,12 @@
 # must come up again with the turn and the track. In Solid and Dock a turn with no distance or with one in words must show
 # whole, and one in Arabic and Chinese must have no line cut through; in Dock at 1024x600 one in Chinese, with its
 # distance, must show whole.
+# Then the languages (ci/screenshots/languages.sh). Without a network, whoever was in Indonesian must keep it after a
+# fresh install, and a language to download must say that it failed and stay the chosen one, after a restart too. Once
+# the network is back it must come by itself, as the very file the signed list names, and Broady must be in it. With a
+# wrong date a download must fail too, and once the date is right the language must come by itself. A language from an
+# older list must be offered an update, and get it. One taken off the unit must be gone, with Broady in the unit's own
+# language if it was in it. These downloads are real ones, from the project.
 #
 # device: first, Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
@@ -178,7 +184,9 @@ CARD_PREFS="/data/data/$PKG/shared_prefs/cards.xml"
 CARD_MARK="/data/data/$PKG/files/card-loading"
 APK="$ROOT/build/broady.apk"
 EN="$ROOT/res/values/strings.xml"
-ID="$ROOT/res/values-in/strings.xml"
+# The Indonesian this version brings along for whoever was in it.
+ID="$ROOT/res/raw/carried_in.properties"
+LANGUAGES="/data/data/$PKG/files/languages"
 mkdir -p "$SHOTS"
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
@@ -309,6 +317,18 @@ check_pref() { # check_pref <name> <value>
         sleep 1
     done
     fail "the stored $1 is '$got', it must be '$2'"
+}
+
+# Have Indonesian on the unit, as one has it that was in it before: Broady puts the file it brings along there.
+keep_indonesian() {
+    apply_prefs lang=in
+    open_app
+    adb shell "[ -s $LANGUAGES/in ]" || fail "Broady did not put Indonesian on the unit"
+}
+
+network() { # network <enable|disable>
+    retry adb shell svc wifi "$1" >/dev/null || fail "could not $1 the WiFi"
+    retry adb shell svc data "$1" >/dev/null || fail "could not $1 the mobile data"
 }
 
 open_app() {
@@ -550,6 +570,14 @@ home_key() {
     sleep 3
 }
 
+# The first start is up, in English.
+close_first_run() {
+    on_screen firstrun_title || fail "the first-run card is not up at the first start"
+    tap_key action_done --exact
+    sleep 2
+    ! on_screen firstrun_title || fail "Done did not close the first-run card"
+}
+
 # The unit's night mode, which the Auto theme follows. With no fix Auto is dark in the evening too, by the unit's clock,
 # so between midday and any_time the unit is in a time zone where it is past noon now.
 night() { # night <yes|no>
@@ -696,10 +724,7 @@ fi
 # itself, from a fresh install, is checked last in the device part.
 log "closing the first-run card"
 open_app
-python3 "$HERE/expecttext.py" "$(label firstrun_title)" || fail "the first-run card is not up at the first start"
-tap_key action_done --exact
-sleep 2
-! python3 "$HERE/expecttext.py" "$(label firstrun_title)" 2>/dev/null || fail "Done did not close the first-run card"
+close_first_run
 
 . "$HERE/screenshots/$PART.sh"
 

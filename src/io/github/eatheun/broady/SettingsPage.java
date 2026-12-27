@@ -68,6 +68,9 @@ abstract class SettingsPage extends LinearLayout {
         return null;
     }
 
+    /** One of the things it shows is another one now, such as the state of a language. */
+    void changed(String what) { }
+
     /** What stands right after the title, or null. */
     View beside() {
         return null;

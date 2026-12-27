@@ -20,6 +20,7 @@ import io.github.eatheun.kit.Fold;
 import io.github.eatheun.kit.Label;
 import io.github.eatheun.kit.Level;
 import io.github.eatheun.kit.Message;
+import io.github.eatheun.kit.NameTile;
 import io.github.eatheun.kit.Picture;
 import io.github.eatheun.kit.Plate;
 import io.github.eatheun.kit.Question;
@@ -173,7 +174,20 @@ public final class GreenhouseActivity extends Activity {
         Fold roof = new Fold(this, style, "Roof", down(0, sun, keys));
         roof.open(true);
 
-        return down(16, tiles, new Card(this, style).with(soil), roof);
+        return down(16, tiles, new Card(this, style).with(soil), roof, seeds());
+    }
+
+    /** What to sow next, one of several names: the chosen one, one that has to be ordered first, and the way on. */
+    private View seeds() {
+        LinearLayout l = across(12);
+        String[] names = {"Tomato", "Pepper"};
+        for (int i = 0; i < names.length; i++) {
+            NameTile t = new NameTile(this, style, names[i]).sign(new Icon(Icon.DROP));
+            t.setSelected(i == 0);
+            l.addView(t, share(1));
+        }
+        l.addView(Button.next(this, style, "Next"), new LinearLayout.LayoutParams(style.px(120), style.px(Style.TOUCH)));
+        return l;
     }
 
     private Drawable tinted(float[][] icon) {

@@ -7,7 +7,6 @@ import java.util.Arrays;
 
 import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.DayNight;
-import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.kit.Label;
@@ -58,7 +57,7 @@ final class EverydayPage extends SettingsPage {
         }, new Row[] {
             row(R.string.settings_speedo_title).end(choice(!Choices.showSpeed(act) ? 2 : Choices.speedKmh(act) ? 0 : 1,
                     k -> act.changeSpeed(k < 2, k == 0), R.string.unit_kmh, R.string.unit_mph, R.string.toggle_off)),
-            opens(R.string.settings_lang_title, LanguagePage.name(act, Env.langPref(act)), SettingsScreen.LANGUAGE),
+            opens(R.string.settings_lang_title, LanguagePage.inUse(act), SettingsScreen.LANGUAGE),
             turns(row(R.string.settings_motion_title), R.string.settings_motion_title, Choices.reducedMotion(act),
                     act::changeMotion),
             opens(R.string.settings_permissions_title,

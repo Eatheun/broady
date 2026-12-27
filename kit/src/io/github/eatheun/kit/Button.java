@@ -3,6 +3,7 @@ package io.github.eatheun.kit;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.RadioButton;
@@ -29,7 +30,7 @@ public final class Button extends Part {
     private Surface surface;
     private boolean quiet;
     private int drawn = Style.TOUCH;
-    private boolean tight;
+    private boolean tight, goesOn;
 
     private Button(Context c, Style style, Kind kind, CharSequence text) {
         super(c, style);
@@ -50,6 +51,13 @@ public final class Button extends Part {
     public static Button icon(Context c, Style style, Kind kind, Drawable icon, CharSequence spoken) {
         Button b = new Button(c, style, kind, "").icon(icon);
         b.setContentDescription(spoken);
+        return b;
+    }
+
+    /** The strong button that goes on to what comes next: an arrow that points the way the text reads. */
+    public static Button next(Context c, Style style, CharSequence spoken) {
+        Button b = icon(c, style, Kind.MAIN, new Mark(Mark.NEXT, style.onAccent), spoken);
+        b.goesOn = true;
         return b;
     }
 
@@ -85,7 +93,7 @@ public final class Button extends Part {
 
     /** Say first what it belongs to, such as the name of its row. */
     void of(CharSequence name) {
-        setContentDescription(name + ", " + text);
+        setContentDescription(TextUtils.concat(name, ", ", text.length() > 0 ? text : getContentDescription()));
     }
 
     private void surround() {
@@ -129,7 +137,7 @@ public final class Button extends Part {
     }
 
     private int iconSize() {
-        return style.px(kind == Kind.ROUND ? 40 : kind != Kind.FAINT ? 32 : tight ? 22 : 26);
+        return style.px(kind == Kind.ROUND ? 40 : kind != Kind.FAINT ? goesOn ? 44 : 32 : tight ? 22 : 26);
     }
 
     /** What the icon takes of the width before the words. */
@@ -174,6 +182,7 @@ public final class Button extends Part {
     private void drawIcon(Canvas c, float x, float y) {
         float half = iconSize() / 2f;
         icon.setTint(kind == Kind.FAINT && isEnabled() ? style.accent : ink());
+        icon.setLayoutDirection(getLayoutDirection());
         icon.setBounds(Math.round(x - half), Math.round(y - half), Math.round(x + half), Math.round(y + half));
         icon.draw(c);
     }

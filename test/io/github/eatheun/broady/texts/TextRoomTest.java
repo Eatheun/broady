@@ -67,10 +67,10 @@ public class TextRoomTest {
     private static final Map<String, String> ELSEWHERE = new LinkedHashMap<String, String>();
     static {
         ELSEWHERE.put("only read aloud", "nav_home nav_maps nav_music nav_apps nav_settings cd_* media_allow_notif "
-                + "media_tap_to_show nav_active_footer nav_off_footer nav_need_notif shortcut_n volume brightness");
+                + "media_tap_to_show nav_active_footer nav_off_footer nav_need_notif shortcut_n volume brightness action_next");
         ELSEWHERE.put("in a question or a message, which breaks onto more lines", "toast_* homeswitch_* card_approve_title "
                 + "card_approve_needs card_approve_internet card_approve_data_warning card_sys_warn_* card_perm_* "
-                + "card_broken card_broken_hidden card_too_big card_too_big_hidden card_stopped");
+                + "card_broken card_broken_hidden card_too_big card_too_big_hidden card_stopped lang_remove_ask");
         ELSEWHERE.put("in the unit report, which is copied and not shown", "report_* value_*");
         ELSEWHERE.put("arcade_carry stands in for one that is too long", "arcade_carry_score arcade_carry_pours");
         ELSEWHERE.put("the same in every language", "app_name");
@@ -84,6 +84,8 @@ public class TextRoomTest {
     /** What is being checked: the file, its texts beside the English ones, the text size and the screen. */
     private String file, where;
     private Map<String, String> texts, english;
+    /** What the languages call themselves. */
+    private final Set<String> names = new TreeSet<String>();
     private float scale;
 
     /** A new text is checked too, or named here with the reason it cannot be. */
@@ -122,6 +124,7 @@ public class TextRoomTest {
     private void everywhere() throws Exception {
         Map<String, Map<String, String>> all = Texts.all();
         english = all.get(Texts.ENGLISH);
+        for (Map<String, String> one : all.values()) names.add(one.get("language_name"));
         for (String f : all.keySet()) {
             file = f;
             texts = all.get(f);
@@ -171,6 +174,7 @@ public class TextRoomTest {
                 .with("Look.theme(this).contentEdge", 0);
         home = home.with("far", home.value("; far = "));
         float stageW = home.name("stageW"), far = home.name("far"), edge = home.name("contentEdge");
+        languageStep(w, h);
         settings(f.area.w - 2 * LayoutFile.GAP);
         apps(LayoutCode.of("AppsScreen").with("w", stageW).with("edge", edge).with("far", far));
         arcade(f.area.w, f.area.h, w);
@@ -274,17 +278,50 @@ public class TextRoomTest {
         row(w, plain("action_copy"), "settings_report_title", "settings_report_desc");
         choices(w, "settings_menu_pos_title", LayoutCode.of("LayoutPage").args("row(R.string.settings_menu_pos_title).end(choice("));
 
-        float list = card(w, LayoutCode.of("LanguagePage"));
-        for (String name : new String[] {"lang_follow", "language_name"}) {
-            row(list, plain("action_use"), name, "language_name");
-            row(list, 26 + 8 + Letters.width(texts.get("lang_in_use"), REGULAR, TEXT * scale), name, null);
-        }
-        checked.add("lang_in_use");
+        languages(card(w, LayoutCode.of("LanguagePage")));
 
         title(w, 16 + Letters.width("Broady 10.10.10", REGULAR, TEXT * scale), "settings_title");
         title(w, plain("action_go_back"), "settings_permissions_title", "settings_layout_title", "settings_colours_title",
                 "settings_lang_title");
         title(w, plain("action_go_back") + SWITCH, "settings_advanced_title");
+    }
+
+    /** The rows of the languages, each by its own name, with all that can stand under the names and at the ends. */
+    private void languages(float card) {
+        float remove = TOUCH + LayoutCode.of("Row").name("GAP"), used = 26 + 8 + quiet("lang_in_use");
+        row(card, plain("action_use"), "lang_follow", "language_name");
+        row(card, used, "lang_follow", "language_name");
+        for (float end : new float[] {plain("action_download"), remove + plain("action_use"), remove + used, quiet("lang_chosen")}) {
+            names(card - air() - end);
+        }
+        for (float end : new float[] {plain("action_try_again"), remove + plain("action_update"), quiet("lang_chosen")}) {
+            names(card - air() - end);
+            for (String under : new String[] {"lang_failed", "lang_update", "lang_loading"}) {
+                fit(under, REGULAR, TEXT, card - air() - end, 1000, true);
+            }
+        }
+    }
+
+    /** The names of all languages in one line, whichever this one is. */
+    private void names(float room) {
+        for (String name : names) fit("language_name", name, MEDIUM, TEXT, room, 0, true);
+    }
+
+    /** How wide a quiet word at the end of a row is. */
+    private float quiet(String key) {
+        checked.add(key);
+        return Letters.width(texts.get(key), REGULAR, TEXT * scale);
+    }
+
+    /** The first start's language step on a screen {@code w} by {@code h} units large. */
+    private void languageStep(float w, float h) {
+        LayoutCode room = LayoutCode.of("LanguageStepRoom").with("w", w).with("h", h).with("languages", 12)
+                .with("NEXT_H", TOUCH).with("NEXT_W", 120);
+        LayoutCode tile = LayoutCode.of("NameTile");
+        names(room.name("tileW") - 2 * tile.name("SIDE") - tile.name("GAP") - LayoutCode.of("TickMark").name("SIZE"));
+        float words = room.value("float words(float w) { return ");
+        float high = TOUCH + 2 * room.name("WORDS_OVER");
+        for (String key : new String[] {"lang_loading", "lang_later"}) fit(key, REGULAR, TEXT, words, high, false);
     }
 
     /** How wide a switch is in the kit. */
@@ -466,6 +503,7 @@ public class TextRoomTest {
 
         answers(list, "action_cancel", "action_save");
         answers(question, "action_cancel", "action_go_back");
+        answers(question, "action_cancel", "action_remove");
         answers(question, "action_close", "action_dev_options");
         answers(question, "card_deny_button", "card_approve_button");
         answers(question, "card_deny_button", "card_sys_allow");
@@ -570,7 +608,10 @@ public class TextRoomTest {
 
     /** Check one text, of one line in a room {@code w} wide, or of as many as are in a height {@code h} that is not 0. */
     private void fit(String key, int weight, float size, float w, float h, boolean held) {
-        String text = shown(texts, key);
+        fit(key, shown(texts, key), weight, size, w, h, held);
+    }
+
+    private void fit(String key, String text, int weight, float size, float w, float h, boolean held) {
         Predicate<Float> fits = fits(text, weight, w, h);
         float at = held ? TextFit.size(size, scale, fits) : size * scale;
         checked.add(key);

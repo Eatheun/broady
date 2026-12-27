@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /**
  * The downloaded languages, a file for each in Broady's private storage. Only the very file the list names by its SHA-256
  * is kept. Each file here has a hash in front, so one that is damaged later is found out when it is read. Pure, with no
- * Android, so it is tested without a device. Nothing downloads a file yet.
+ * Android, so it is tested without a device.
  *
  * <p>A language file, {@code languages/<language>.properties} in the repository, has a line for each text: its name, an
  * equals sign and the text, with \n for a line break in it. {@link Texts} shows what is read here.
@@ -111,6 +111,19 @@ final class LanguageStore {
         } catch (GeneralSecurityException e) {
             return null;
         }
+    }
+
+    /** The languages that are kept, damaged ones too. Off the main thread. */
+    static List<String> all(File dir) {
+        List<String> tags = new ArrayList<>();
+        String[] names = dir.list();
+        if (names != null) for (String name : names) if (name.matches(LanguageList.TAG)) tags.add(name);
+        Collections.sort(tags);
+        return tags;
+    }
+
+    static synchronized void remove(File dir, String language) {
+        new File(dir, language).delete();
     }
 
     private static String hex(byte[] hash) {

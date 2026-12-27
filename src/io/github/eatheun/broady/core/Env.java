@@ -7,10 +7,8 @@ import android.content.res.Resources;
 import android.text.TextUtils;
 import android.view.View;
 
-import java.util.Arrays;
 import java.util.Locale;
 
-import io.github.eatheun.broady.Languages;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.ui.Stage;
 
@@ -22,7 +20,7 @@ public final class Env {
     /** Pixels per design unit; {@code Stage.init} sets it for the size of the screen. */
     public static float s = 1f;
 
-    /** The language choice: "" follows the unit's own locale, or one of the tags in {@link Languages#TAGS}. */
+    /** The language choice: "" follows the unit's own locale, or the tag of a language that is there. */
     public static final String LANG_FOLLOW = "";
 
     private Env() { }
@@ -59,14 +57,9 @@ public final class Env {
         return TextUtils.getLayoutDirectionFromLocale(locale(c)) == View.LAYOUT_DIRECTION_RTL;
     }
 
-    public static void setLangPref(Context c, String lang) {
-        Prefs.get(c, "ui").edit().putString("lang", lang).apply();
-    }
-
-    /** The language choice. One the app does not have follows the unit. */
+    /** The language Broady is in. {@link LanguageShelf} saves it, and one waited for only once it is there. */
     public static String langPref(Context c) {
-        String lang = saved(c, "lang", LANG_FOLLOW);
-        return Arrays.asList(Languages.TAGS).contains(lang) ? lang : LANG_FOLLOW;
+        return saved(c, "lang", LANG_FOLLOW);
     }
 
     /** Open the first of these that this unit has and lets Broady open, or say that none can be opened. */

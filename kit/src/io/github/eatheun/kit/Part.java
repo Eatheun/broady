@@ -9,6 +9,8 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.View;
 
+import java.util.Locale;
+
 /**
  * A part that is one view: it draws its own surface, words and icon, so a screen made of parts has few views. The view is
  * what takes the touch; what is drawn in it can be lower.
@@ -41,6 +43,11 @@ abstract class Part extends View {
 
     final boolean reversed() {
         return getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+    }
+
+    /** Write its words with the letters of this language, as a Han letter is not the same in each that has it. */
+    final void lettersOf(Locale language) {
+        words.setTextLocale(language);
     }
 
     /** How wide words of this size are when nothing holds them back, in pixels. */

@@ -7,7 +7,7 @@ import io.github.eatheun.broady.Languages;
 /**
  * Broady's resources with the texts of a language file in front. Every text on screen, in a dialog, a message or a spoken
  * label is asked for by its number, and all those ways end in {@link #getText(int)}. A text the file does not have, or
- * has with other placeholders, comes from the app itself. No language file is loaded yet, so all of them do.
+ * has with other placeholders, comes from the app itself.
  */
 public final class Texts extends Resources {
     /** The loaded file's texts, by number from {@link Languages#FIRST_TEXT} on; null while no file is loaded. */

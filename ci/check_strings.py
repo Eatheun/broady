@@ -7,7 +7,6 @@ a different placeholder set is a failure.
 
 A language file is UTF-8 and under 128 KB, and each of its lines is <key>=<text>. In a text \\n is a line break; there is
 no other backslash, so this check and the app's reader (core/LanguageStore.java) read the same texts.
-Indonesian is in both places for now: res/values-in is what the app shows, and languages/in.properties must say the same.
 
 Use: python3 ci/check_strings.py
 """
@@ -85,24 +84,13 @@ def compare(lang, default, other):
 
 def main():
     default = read_folder(os.path.join(ROOT, "res", "values", "strings.xml"))
-    read = {}
     for path in sorted(glob.glob(os.path.join(ROOT, "res", "values-*", "strings.xml"))):
-        lang = os.path.basename(os.path.dirname(path))
-        read[lang] = read_folder(path)
-        compare(lang, default, read[lang])
+        compare(os.path.basename(os.path.dirname(path)), default, read_folder(path))
     for path in sorted(glob.glob(os.path.join(ROOT, "languages", "*"))):
         lang = os.path.relpath(path, ROOT)
-        read[lang] = read_language(path, lang)
-        if read[lang] is not None:
-            compare(lang, default, read[lang])
-
-    folder, file = read.get("values-in"), read.get("languages/in.properties")
-    if folder is None or file is None:
-        fail("Indonesian is not in both res/values-in/strings.xml and languages/in.properties")
-    else:
-        for key in sorted(folder.keys() & file.keys()):
-            if folder[key] != file[key]:
-                fail("'%s' is not the same in values-in and languages/in.properties" % key)
+        texts = read_language(path, lang)
+        if texts is not None:
+            compare(lang, default, texts)
 
     if not ok:
         sys.exit(1)

@@ -35,7 +35,7 @@ public final class Texts {
         for (File f : files("languages")) {
             if (f.getName().endsWith(".properties")) out.put(f.getPath(), properties(f));
         }
-        assertTrue("the language files are read too", shipped >= 2 && out.size() > shipped);
+        assertTrue("the language files are read too", out.size() > shipped);
         for (String file : out.keySet()) {
             for (String key : out.get(ENGLISH).keySet()) {
                 // A name that is the same in every language is only in the English file.

@@ -89,4 +89,8 @@ final class SettingsScreen extends FrameLayout {
     void refresh() {
         page.refresh();
     }
+
+    void changed(String what) {
+        page.changed(what);
+    }
 }

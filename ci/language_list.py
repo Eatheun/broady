@@ -7,10 +7,12 @@ and the SHA-256 of its file, with a tab between. core/LanguageList.java reads it
 
 make    Write the list of the files languages/*.properties on origin/main, with the next number, and sign it with the
         key in <key file>, which lies outside any repository. openssl reads the key and asks for its passphrase; this
-        script never does. Nothing is written unless the signature is good for the public key in the app.
+        script never does. Nothing is written unless the signature is good for the public key in the app. The file of a
+        language the app brings along (res/raw/carried_<language>.properties) becomes the one the list names.
 check   Fail unless the list is signed for the public key in the app, names exactly the files at its commit, that commit
-        is on main, and its number is higher than the one on main when it is another list. <main> is main without the
-        change that is checked, origin/main when it is not named.
+        is on main, and its number is higher than the one on main when it is another list. Fail too when a language the
+        app brings along is another file than the one the list names, as the app would refuse it. <main> is main without
+        the change that is checked, origin/main when it is not named.
 
 Use: python3 ci/language_list.py make <key file>
      python3 ci/language_list.py check [<main>]
@@ -27,6 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 NAME = "languages.list"
 LIST = ROOT / NAME
 MAIN = "origin/main"
+CARRIED = "carried_"
 # As in core/LanguageList.java.
 MAX_BYTES = 32 * 1024
 LIST_RE = re.compile(rb"([0-9a-f]+)\n(([1-9][0-9]{0,8})\n([0-9a-f]{40})\n.*)", re.DOTALL)
@@ -56,6 +59,12 @@ def content(number, commit):
             sys.exit("FAIL: %s at %s has a tag or a language_name the app would refuse" % (path, commit))
         lines.append("%s\t%s\t%s" % (tag, name[1], hashlib.sha256(file).hexdigest()))
     return ("\n".join(lines) + "\n").encode()
+
+
+def carried():
+    """The files of the languages the app brings along, each with its place in the repository at a commit."""
+    for path in sorted((ROOT / "res/raw").glob(CARRIED + "*.properties")):
+        yield path, "languages/" + path.name.removeprefix(CARRIED)
 
 
 def read(data):
@@ -101,6 +110,8 @@ def make(key):
     if len(data) > MAX_BYTES:
         sys.exit("FAIL: the list is larger than the %d bytes the app reads" % MAX_BYTES)
     LIST.write_bytes(data)
+    for path, listed_as in carried():
+        path.write_bytes(git("show", "%s:%s" % (commit, listed_as)))
     print("OK: %s number %d has %d languages, at %s" % (NAME, number, text.count(b"\n") - 2, commit))
 
 
@@ -117,6 +128,9 @@ def check(main=MAIN):
         sys.exit("FAIL: %s is not a commit of %s" % (commit, main))
     if content(number, commit) != signs:
         sys.exit("FAIL: %s does not name exactly the files at %s" % (NAME, commit))
+    for path, listed_as in carried():
+        if path.read_bytes() != git("show", "%s:%s" % (commit, listed_as)):
+            sys.exit("FAIL: %s is not the file at %s, so the app would refuse it" % (path.relative_to(ROOT), commit))
     before = listed(main)
     if before and before != data and number <= read(before)[2]:
         sys.exit("FAIL: %s is another list than the one on main, so its number must be over %d" % (NAME, read(before)[2]))

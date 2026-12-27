@@ -58,10 +58,6 @@ no_weather_saved() {
     retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
     retry adb shell rm -f "$WEATHER_PREFS" || fail "could not remove the saved weather"
 }
-network() { # network <enable|disable>
-    retry adb shell svc wifi "$1" >/dev/null || fail "could not $1 the WiFi"
-    retry adb shell svc data "$1" >/dev/null || fail "could not $1 the mobile data"
-}
 weather_fix() {
     retry adb emu geo fix 10.0 1.0 40 8 0 >/dev/null || fail "adb emu geo fix 10.0 1.0 failed"
 }
