@@ -163,7 +163,6 @@ This makes $NAME $V public on https://github.com/$REPO/releases, where everyone 
   Tag      v$V, new, on commit $commit
   Files    $FILE.apk (version code $CODE)
            $FILE.apk.sha256
-           $FILE-mapping.txt
   SHA-256  $(cut -d ' ' -f 1 "$OUT/$FILE.apk.sha256")
 
 $(sed 's/^/  | /' "$OUT/notes.md")
@@ -173,7 +172,7 @@ END
     read -r -p "Type the version to publish it, or anything else to stop: " typed || true
     [ "$typed" = "$V" ] || die "that is not $V."
     gh release create "v$V" -R "$REPO" --target "$commit" --title "$NAME $V" --notes-file "$OUT/notes.md" \
-        "$OUT/$FILE.apk" "$OUT/$FILE.apk.sha256" "$OUT/$FILE-mapping.txt"
+        "$OUT/$FILE.apk" "$OUT/$FILE.apk.sha256"
 }
 
 case $1 in

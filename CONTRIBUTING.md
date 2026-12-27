@@ -38,8 +38,9 @@ in a text (reflection, a method a web page calls), so that needs a rule in [`shr
 
 R8 also puts small methods into the ones that call them. A stack trace names Broady's own classes and methods, but some
 may be missing and the lines are not those of the source. `build/mapping.txt` puts both right. The same source gives the
-same file, so for a crash report check out its version and run `./build.sh` with the build-tools and platform CI pins, or
-take the mapping file that a release has beside its APK ([docs/RELEASING.md](docs/RELEASING.md)), and then:
+same file, so for a crash report check out the tag of its version and run `./build.sh` with the build-tools and platform
+CI pins. The owner also has the file in the release folder ([docs/RELEASING.md](docs/RELEASING.md)); it is not on GitHub.
+Then:
 
 ```bash
 java -cp $ANDROID_HOME/build-tools/35.0.0/lib/d8.jar com.android.tools.r8.retrace.Retrace \

@@ -168,13 +168,14 @@ Broady 0.4.0
 release/0.4.0/notes.md
 release/0.4.0/broady-0.4.0.apk
 release/0.4.0/broady-0.4.0.apk.sha256
-release/0.4.0/broady-0.4.0-mapping.txt
 --end--
 END
 [ "$(sed -n '/^release$/,$p' "$T/calls")" = "$(cat "$T/wanted")" ] || { cp "$T/calls" "$T/said"; fail "gh got another call"; }
-for words in "Tag      v0.4.0, new, on commit $good" "version code 5" "| A few plain words." "passed the test in the car"; do
+for words in "Tag      v0.4.0, new, on commit $good" "broady-0.4.0.apk (version code 5)" \
+    "           broady-0.4.0.apk.sha256" "| A few plain words." "passed the test in the car"; do
     grep -qF -- "$words" "$T/said" || fail "publish does not show: $words"
 done
+if grep -qF mapping "$T/said" "$T/calls"; then fail "publish names the mapping"; fi
 echo "ok: publishes after the version is typed"
 
 # The checks of the finished APK. Here a build.sh that only copies one stands in for the build.

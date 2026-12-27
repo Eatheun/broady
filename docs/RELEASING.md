@@ -68,7 +68,7 @@ The result is in `release/0.4.0/`, which git ignores:
 |---|---|
 | `broady-0.4.0.apk` | The signed APK |
 | `broady-0.4.0.apk.sha256` | Its checksum, for `sha256sum -c` |
-| `broady-0.4.0-mapping.txt` | Turns the stack trace of a crash report back into the lines of the source ([how](../CONTRIBUTING.md#build)) |
+| `broady-0.4.0-mapping.txt` | Turns the stack trace of a crash report back into the lines of the source ([how](../CONTRIBUTING.md#build)); it is not published |
 | `notes.md` | The draft of the release notes |
 | `commit` | The commit it was built from, which gets the tag |
 
@@ -102,7 +102,7 @@ version. Then it makes the tag and the release on GitHub. This cannot be taken b
 Afterwards:
 
 - Download the APK from the release page and check it with `sha256sum -c`.
-- Keep a copy of `release/0.4.0/` with your backups.
+- Keep `release/0.4.0/` with your backups: its mapping reads crash reports, and the same tag builds it again.
 
 ## When a release is bad
 
