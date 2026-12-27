@@ -124,7 +124,25 @@ final class Surface extends Drawn {
         if (shadow != null) shadow.draw(c, shape);
         c.drawRoundRect(shape, r, r, fill);
         for (Path p : edges) c.drawPath(p, edge);
-        line(c, 0, enabled ? skin.line : skin.unavailableLine);
+        lines(c);
+    }
+
+    /** Show this part of it again, over what has been drawn on it. */
+    void restore(Canvas c, Path part) {
+        c.drawPath(part, fill);
+        if (lineColour() == 0 && !focused) return;
+        c.save();
+        c.clipPath(part);
+        lines(c);
+        c.restore();
+    }
+
+    private int lineColour() {
+        return enabled ? skin.line : skin.unavailableLine;
+    }
+
+    private void lines(Canvas c) {
+        line(c, 0, lineColour());
         if (focused) line(c, FOCUS_INSIDE, skin.focusLine);
     }
 

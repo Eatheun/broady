@@ -14,8 +14,12 @@ public final class Tile extends Part {
     private final Surface surface;
     private final Drawable picture, tick;
     private final CharSequence name;
-    /** What is seen of the picture: all but its corners. */
-    private final Path seen = new Path();
+    /**
+     * The four corners of the picture, where the tile itself is shown again. A round clip around the picture looks the
+     * same, but then every kind of shape in it needs a program of its own on the graphics chip, and the first frame with
+     * tiles takes twice as long.
+     */
+    private final Path corners = new Path();
 
     /** @param picture fills the tile above the name, and gets round corners there */
     public Tile(Context c, Style style, Drawable picture, CharSequence name) {
@@ -62,16 +66,17 @@ public final class Tile extends Part {
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         int inside = style.px(INSIDE), foot = h - style.px(NAME_ROW), corner = style.px(Style.BUTTON_CORNER);
         picture.setBounds(inside, inside, w - inside, foot);
-        seen.rewind();
+        Path seen = new Path();
         seen.addRoundRect(inside, inside, w - inside, foot, corner, corner, Path.Direction.CW);
+        corners.rewind();
+        corners.addRect(inside, inside, w - inside, foot, Path.Direction.CW);
+        corners.op(seen, Path.Op.DIFFERENCE);
     }
 
     @Override protected void onDraw(Canvas c) {
         int side = style.px(SIDE), w = getWidth(), foot = getHeight() - style.px(NAME_ROW);
-        c.save();
-        c.clipPath(seen);
         picture.draw(c);
-        c.restore();
+        surface.restore(c, corners);
         int middle = (foot + getHeight()) / 2, mark = style.px(TickMark.SIZE);
         CharSequence shown = fit(name, Style.TEXT, w - 2 * side - (isSelected() ? mark + side : 0));
         write(c, shown, reversed() ? w - side - wideNow(shown) : side, middle, style.ink);

@@ -6,7 +6,8 @@ outermost view around the text that does not fill the whole width.
 
 Then, on another screen, the widest line of it that does not fill the whole width, such as the card of
 All Apps or two rows of Settings side by side, must start and end at the pixels measured on Home, but for
-one of rounding. Parts are on one line when they share their top and their bottom.
+one of rounding. Parts are on one line when they share their top and their bottom and only a gap is
+between them; the buttons of the shell, which are further apart, are not.
 
 Use: python3 ci/check_edges.py <screen width> --card <text>
      python3 ci/check_edges.py <screen width> <start> <end>
@@ -45,15 +46,19 @@ def main():
         print(card[0], card[2])
         return
     start, end = int(sys.argv[2]), int(sys.argv[3])
-    lines = {}
-    for left, top, right, bottom in (v["bounds"] for v in nodes(dump()) if v.get("package") == PKG):
-        if narrower(left, right):
-            first, last = lines.get((top, bottom), (left, right))
-            lines[top, bottom] = min(first, left), max(last, right)
-    spans = [line for line in lines.values() if narrower(*line)]
+    parts = [v["bounds"] for v in nodes(dump()) if v.get("package") == PKG]
+    spans = []
+    line = None
+    for top, bottom, left, right in sorted((t, b, l, r) for l, t, r, b in parts if narrower(l, r)):
+        if line == (top, bottom) and left - spans[-1][1] <= 0.02 * width:
+            spans[-1][1] = max(spans[-1][1], right)
+        else:
+            spans.append([left, right])
+        line = top, bottom
+    spans = [span for span in spans if narrower(*span)]
     if not spans:
         sys.exit("FAIL: nothing of Broady's is on screen")
-    left, right = max(spans, key=lambda line: line[1] - line[0])
+    left, right = max(spans, key=lambda span: span[1] - span[0])
     said = "the content spans x=%d..%d, Home's cards x=%d..%d" % (left, right, start, end)
     if abs(left - start) > 1 or abs(right - end) > 1:
         sys.exit("FAIL: " + said)
