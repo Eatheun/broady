@@ -21,8 +21,6 @@ import io.github.eatheun.kit.Style;
 final class SettingsScreen extends FrameLayout {
     /** What the screen shows ({@code HomeActivity.page}): its first page, or one of the others. */
     static final int ROWS = 0, PERMISSIONS = 1, LAYOUT = 2, COLOURS = 3, ADVANCED = 4, LANGUAGE = 5;
-    /** What scrolls under the title row ends this far over where the cards start, in units. */
-    private static final int OVER = 8;
 
     private final SettingsPage page;
     private final Scroll body;
@@ -37,11 +35,11 @@ final class SettingsScreen extends FrameLayout {
         super(act);
         SettingsRoom room = new SettingsRoom(w - start - end, h);
         page = page(act, room);
-        page.setPaddingRelative(Env.px(start), Env.px(OVER), Env.px(end), Env.px(SettingsRoom.GAP));
+        page.setPaddingRelative(Env.px(start), Env.px(SettingsRoom.OVER), Env.px(end), 0);
         page.refresh();
         body = new Scroll(act, Theme.style, page, () -> Env.px(startAt));
         LayoutParams under = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        under.topMargin = Env.px(page.top() - OVER);
+        under.topMargin = Env.px(page.top() - SettingsRoom.OVER);
         addView(body, under);
         LayoutParams top = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(SettingsRoom.ROW));
         top.topMargin = Env.px(room.air);

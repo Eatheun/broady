@@ -21,8 +21,6 @@ final class PermissionsPage extends SettingsPage {
         R.string.settings_notif_title, R.string.settings_brightness_title};
     private static final int[] LINES = {R.string.settings_make_home_desc, R.string.settings_location_desc,
         R.string.settings_notif_desc, R.string.settings_brightness_desc};
-    /** In a card less wide than this the faint buttons have less air, so that the lines beside them need no second one. */
-    private static final int NARROW = 1134;
 
     PermissionsPage(HomeActivity act, SettingsRoom room) {
         super(act, room, R.string.settings_permissions_title, room.row(GRANTS.length + 1));
@@ -49,7 +47,7 @@ final class PermissionsPage extends SettingsPage {
             return button(Button.Kind.MAIN, home ? R.string.action_make_default : R.string.action_allow, () -> ask(grant));
         }
         Button b = button(Button.Kind.FAINT, home ? R.string.status_active : R.string.status_allowed, () -> takeBack(grant));
-        return room.w < NARROW ? b.tight() : b;
+        return room.tight() ? b.tight() : b;
     }
 
     private void ask(int grant) {

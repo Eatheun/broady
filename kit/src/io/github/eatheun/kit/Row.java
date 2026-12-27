@@ -55,7 +55,7 @@ public final class Row extends LinearLayout {
 
     /** Make the quiet line under the name as strong to read as other text: it says something to act on. */
     public Row warns() {
-        ((Label) ((LinearLayout) getChildAt(0)).getChildAt(1)).setTextColor(style.ink);
+        ((Label) ((LinearLayout) getChildAt(0)).getChildAt(1)).strong();
         return this;
     }
 

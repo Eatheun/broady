@@ -48,6 +48,18 @@ abstract class SettingsPage extends LinearLayout {
         return room.pageTop();
     }
 
+    /** How much of it is in sight under the title row, in pixels. */
+    final int seen() {
+        return Env.px(room.h) - Env.px(top() - SettingsRoom.OVER);
+    }
+
+    /** The air under its cards comes on top of what they need. */
+    @Override protected void onMeasure(int w, int h) {
+        super.onMeasure(w, h);
+        int high = getMeasuredHeight();
+        setMeasuredDimension(getMeasuredWidth(), high + SettingsRoom.foot(high, seen(), Env.px(SettingsRoom.GAP)));
+    }
+
     /** Add its cards, with everything as it is now. */
     abstract void build();
 

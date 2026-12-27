@@ -24,6 +24,7 @@ import java.util.function.Predicate;
 
 import org.junit.Test;
 
+import io.github.eatheun.broady.SettingsRoom;
 import io.github.eatheun.broady.cards.PlayerRoom;
 import io.github.eatheun.broady.cards.RouteRoom;
 import io.github.eatheun.broady.ui.LayoutFile;
@@ -258,8 +259,7 @@ public class TextRoomTest {
 
         LayoutCode grants = LayoutCode.of("PermissionsPage");
         String[] titles = keys(grants, "TITLES = {"), lines = keys(grants, "LINES = {");
-        grants.has("return room.w < NARROW ? b.tight() : b;");
-        boolean tight = w < grants.name("NARROW");
+        boolean tight = new SettingsRoom(w, 0).tight();
         for (int i = 0; i < titles.length; i++) {
             row(w, faint(i == 0 ? "status_active" : "status_allowed", tight), titles[i], lines[i]);
             row(w, plain(i == 0 ? "action_make_default" : "action_allow"), titles[i], lines[i]);
@@ -292,8 +292,7 @@ public class TextRoomTest {
 
     /** How wide a card of a page {@code w} units wide is, where two stand side by side if there is room for them. */
     private static float card(float w, LayoutCode page) {
-        LayoutCode room = LayoutCode.of("SettingsRoom").with("w", w).with("wide", page.name("CARD"));
-        return room.value("boolean two(int wide) { return ") != 0 ? (w - room.name("GAP")) / 2 : w;
+        return new SettingsRoom(w, 0).two((int) page.name("CARD")) ? (w - SettingsRoom.GAP) / 2 : w;
     }
 
     /** Titles before something {@code end} units wide at the end of the title row. */

@@ -137,8 +137,8 @@ views, and it keeps the code free of incremental-update bugs.
 room. Each page is a small class of its own (`EverydayPage`, `PermissionsPage`, `LayoutPage`, `ColoursPage`,
 `AdvancedPage`, `LanguagePage`) that only says which cards, rows and controls it has. `SettingsPage` makes them for all of
 them from the kit, and builds a page again when what it says in `state()` is another one. `SettingsRoom` has the rules for
-the room as plain numbers: where the title and the cards stand, how high the rows are, and when two cards stand side by
-side.
+the room as plain numbers: where the title and the cards stand, how high the rows are, when two cards stand side by
+side, and that the air under a page gives way where the page would scroll only for that air.
 
 The arcade is the one screen that is never kept. It is built each time it is opened, in window units over what the
 shell leaves of the window (`HomeActivity.ensureArcade`), and taken off when another screen is shown and when Broady is
@@ -671,7 +671,8 @@ break and needs no device:
 - `GrantPages` - which of Android's pages is opened for each grant, on every Android from 7 on, and that the page about
   Broady is always the last one to try.
 - `SettingsRoom` - that the first page of Settings, and a page of five rows, are whole on the screens Broady is made for,
-  that a row is never lower than a finger needs, and where two cards stand side by side.
+  the second with less air under it over the Dock at 1024x600, that a row is never lower than a finger needs, and where
+  two cards stand side by side.
 - `TextFile` - that no more of a user's file is read than its limit, and that a byte-order mark is left out.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read and what they refuse; that a `theme.css` goes over the
   palette, and one from before the palettes (`test/old-theme.css`) colours everything as it did; and that a format 1

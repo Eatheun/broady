@@ -416,10 +416,17 @@ turn() { # turn <description> <on|off>
 }
 
 # Switch Advanced on its page, which is up, and check which of its rows can be used then. The emulator has USB debugging
-# on, so that row can be used with Advanced off too.
+# on, so that row can be used with Advanced off too, and its warning must be as strong as its title (ci/check_warning.py).
 set_advanced() { # set_advanced <on|off>
     turn "$(label settings_advanced_title)" "$1"
-    if [ "$1" = on ]; then check_settings advanced on; else check_settings advanced off "$(label settings_usb_title)"; fi
+    if [ "$1" = on ]; then
+        check_settings advanced on
+        return
+    fi
+    check_settings advanced off "$(label settings_usb_title)"
+    screencap "$TMP/advanced-off.png"
+    python3 "$HERE/check_warning.py" "$TMP/advanced-off.png" "$(label settings_usb_title)" "$(label settings_usb_warning)" ||
+        fail "the warning about USB debugging is too faint with Advanced off"
 }
 
 check_settings() { # check_settings <what ci/check_settings.py takes>

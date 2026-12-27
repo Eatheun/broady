@@ -9,6 +9,7 @@ final class ColoursPage extends SettingsPage {
     }
 
     @Override void build() {
-        under(new PalettePicker(act, room.w, room.rest())).getLayoutParams().height = Env.px(room.rest());
+        under(new PalettePicker(act, room.w, room.rest())).getLayoutParams().height =
+                seen() - Env.px(SettingsRoom.OVER) - Env.px(SettingsRoom.GAP);
     }
 }

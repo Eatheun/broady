@@ -19,18 +19,19 @@ public final class Label extends TextView {
     }
 
     private final Style style;
-    private final Kind kind;
     private final float units;
     private boolean whole, breaks;
+    /** What it is written in while it is available. */
+    private int colour;
 
     /** @param units {@link Style#TEXT}, {@link Style#LARGE} or {@link Style#TITLE} */
     public Label(Context c, Style style, Kind kind, float units, CharSequence text) {
         super(c);
         this.style = style;
-        this.kind = kind;
         this.units = units;
         setTypeface(kind == Kind.STRONG ? style.medium : style.regular);
-        setTextColor(kind == Kind.QUIET ? style.quiet : style.ink);
+        colour = kind == Kind.QUIET ? style.quiet : style.ink;
+        setTextColor(colour);
         size(style.text(units));
         setIncludeFontPadding(false);
         setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -59,6 +60,13 @@ public final class Label extends TextView {
         return this;
     }
 
+    /** Write it as strongly as a name, whatever kind it is. */
+    Label strong() {
+        colour = style.ink;
+        setEnabled(isEnabled());
+        return this;
+    }
+
     /** Put a tick before it: this is the one in use. */
     public Label ticked() {
         setCompoundDrawablesRelative(new Mark(Mark.TICK, style.accent).sized(style.px(26)), null, null, null);
@@ -83,7 +91,7 @@ public final class Label extends TextView {
     /** What is not available is written in the one colour for that. */
     @Override public void setEnabled(boolean on) {
         super.setEnabled(on);
-        setTextColor(!on ? style.off : kind == Kind.QUIET ? style.quiet : style.ink);
+        setTextColor(on ? colour : style.off);
     }
 
     private void size(float pixels) {
