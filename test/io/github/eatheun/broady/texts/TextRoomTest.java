@@ -25,6 +25,7 @@ import java.util.function.Predicate;
 import org.junit.Test;
 
 import io.github.eatheun.broady.ui.LayoutFile;
+import io.github.eatheun.broady.ui.ScreenRoom;
 import io.github.eatheun.broady.ui.TextFit;
 
 /**
@@ -134,7 +135,6 @@ public class TextRoomTest {
     /** What has the same room on every screen. */
     private void onAnyScreen() {
         where = "any screen";
-        firstRun();
         LayoutCode clock = LayoutCode.of("ClockCard");
         put(LayoutCode.of("SliderCard"), "TextView l = Stage.add(this, ", "l.setText(label)", "volume", "brightness");
         held(clock, "city = Stage.add(this, ", "w.city : getContext().getString(R.string.weather_city), ", "weather_city");
@@ -170,6 +170,7 @@ public class TextRoomTest {
         float stageW = home.name("stageW"), far = home.name("far"), edge = home.name("contentEdge");
         settings(LayoutCode.of("SettingsScreen").with("w", stageW).with("edge", edge).with("far", far));
         apps(f.area.w);
+        firstRun(w, h);
         arcade(f.area.w, f.area.h, w);
         popups(w);
     }
@@ -223,14 +224,20 @@ public class TextRoomTest {
         fit("media_tap_to_open", REGULAR, TEXT, room, 0, true);
     }
 
-    private void firstRun() {
-        LayoutCode c = LayoutCode.of("FirstRunCard");
-        String button = "TextView b = Stage.add(parent, ";
-        held(c, "TextView title = Stage.add(card, ", "Words.textIn(title, a.getString(R.string.firstrun_title), ", "firstrun_title");
-        held(c, "TextView t = Stage.add(row, ", "Words.textIn(t, a.getString(TITLES[i]), ", keys(c, "TITLES = {"));
-        held(c, button, "Words.textIn(b, getContext().getString(given ? GIVEN[i] : ASK[i]), ", keys(c, "ASK = {"));
-        held(c, button, "Words.textIn(b, getContext().getString(given ? GIVEN[i] : ASK[i]), ", keys(c, "GIVEN = {"));
-        held(c, button, "Words.textIn(done, a.getString(R.string.action_done), ", "action_done");
+    /** The first start on a window of {@code w} by {@code h} units. */
+    private void firstRun(float w, float h) {
+        LayoutCode c = LayoutCode.of("FirstRunCard"), row = LayoutCode.of("Row");
+        LayoutCode room = LayoutCode.of("SetupRoom").with("w", w).with("tight", new ScreenRoom(w, h).tight);
+        fit("firstrun_title", MEDIUM, TITLE, room.name("wide"), 0, true);
+        String[] titles = keys(c, "TITLES = {"), ask = keys(c, "ASK = {"), given = keys(c, "GIVEN = {");
+        for (int i = 0; i < titles.length; i++) {
+            // A faint button has a tick before its words.
+            float button = Math.max(text(texts.get(ask[i]), scale) + sides(false), text(texts.get(given[i]), scale) + 68);
+            line(room.name("wide") - row.eval("2 * SIDE + GAP") - button, titles[i]);
+        }
+        checked.addAll(Arrays.asList(ask));
+        checked.addAll(Arrays.asList(given));
+        line(room.name("done") - least(), "action_done");
     }
 
     /** The names of the texts in a list of the source. */

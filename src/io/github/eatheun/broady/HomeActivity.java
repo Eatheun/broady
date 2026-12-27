@@ -50,6 +50,7 @@ import io.github.eatheun.broady.core.Tiles;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
+import io.github.eatheun.broady.ui.Sample;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.units.HomeSwitch;
@@ -493,8 +494,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     }
 
     /**
-     * Put the first-run card over the whole window, over the stage and a Home that fills the window and reaches past
-     * it; a rebuilt stage gets a new one.
+     * Put the first start over the whole window, over the stage and a Home that fills the window and reaches past it; a
+     * rebuilt stage gets a new one.
      */
     private void showSetup() {
         if (stage == null) return;
@@ -685,7 +686,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         if (apps != null) return;
         LayoutFile f = layoutUsed();
         boolean tile = Choices.arcade(this) && !HomeScreen.shellItems(this, f).contains(LayoutFile.ARCADE);
-        RectF at = beside(f);
+        RectF at = besideShell(f);
         if (f != null && f.format == LayoutFile.GRID && LayoutFile.START.equals(f.shell.id)) {
             float in = Math.max(0, Look.theme(this).contentEdge - f.shell.w - LayoutFile.GAP);
             if (right) at.right -= in;
@@ -702,18 +703,17 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     }
 
     /**
-     * Where a screen beside the shell stands, in window units and from the left in every language: what a format 2 shell
-     * leaves of the window, or the stage under a format 1 Home's shell.
+     * What the shell leaves of the window, in its units, with x from the left in every language: beside a format 2
+     * shell, or the stage under a format 1 Home's shell.
      */
-    private RectF beside(LayoutFile f) {
+    private RectF besideShell(LayoutFile f) {
         if (f != null && f.format == LayoutFile.GRID) {
-            LayoutFile.Card at = f.area;
-            float x = right ? Stage.screenW - at.x - at.w : at.x;
-            return new RectF(x, at.y, x + at.w, at.y + at.h);
+            LayoutFile.Card a = f.area;
+            float x = right ? Stage.screenW - a.x - a.w : a.x;
+            return new RectF(x, a.y, x + a.w, a.y + a.h);
         }
-        float s = Stage.scale(), w = Stage.W * s, h = Stage.H * s;
-        float x = (Stage.screenW - w) / 2, y = (Stage.screenH - h) / 2;
-        return new RectF(x, y + LayoutFile.TOP_DEPTH * s, x + w, y + h);
+        float s = Stage.scale(), x = (Stage.screenW - Stage.W * s) / 2, y = (Stage.screenH - Stage.H * s) / 2;
+        return new RectF(x, y + LayoutFile.TOP_DEPTH * s, Stage.screenW - x, Stage.screenH - y);
     }
 
     /**
@@ -769,7 +769,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      */
     private void ensureArcade() {
         if (arcade != null) return;
-        RectF at = beside(layoutUsed());
+        RectF at = besideShell(layoutUsed());
         arcade = new ArcadeHost(this, at.width(), at.height(), game);
         overStage(arcade, at.left, at.top, at.width(), at.height());
     }
@@ -879,7 +879,12 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /** The picker for a Home layout, for the window as it is now, with tiles {@code tileW} units wide. */
     LayoutPicker layoutPicker(float tileW) {
-        return new LayoutPicker(this, builtW, builtH, tileW);
+        return layoutPicker(tileW, Sample.tileHeight(tileW));
+    }
+
+    /** The same with tiles of any height: their pictures fill them. */
+    LayoutPicker layoutPicker(float tileW, float tileH) {
+        return new LayoutPicker(this, builtW, builtH, tileW, tileH);
     }
 
     /**
