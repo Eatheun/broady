@@ -2,7 +2,7 @@
 # Check release.sh: each reason to refuse, one real prepare, and publish. Nothing leaves this computer: a copy of this
 # tree in a temporary folder is the repository, with another folder as its origin, and gh is a stand-in that only writes
 # down how it was called. The keys are made here for one run and go with the folder.
-# Use: ANDROID_HOME=/path/to/sdk bash ci/check_release.sh [<folder for the finished release, to look at>]
+# Use: ANDROID_HOME=/path/to/sdk bash ci/check_release.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -52,7 +52,6 @@ merge "feat(ui): show a first thing (#1)"
 merge "fix(cards): mend a second thing (#2)"
 merge "ci: change a third thing (#3)"
 merge "chore(languages): add the fourth texts (#4)"
-not_filled_in=$(in_repo rev-parse HEAD)
 version() { printf 'VERSION_NAME=%s\nVERSION_CODE=%s\n' "$1" "$2" > "$REPO/version"; }
 certificate() { cp "$T/keys/$1.sha256" "$REPO/release-certificate"; }
 version 0.4.0 5
@@ -101,7 +100,7 @@ refuses "a version code that was used" "4 is not higher than 4" "${PREPARE[@]}"
 back; grep -rlE 'Broady/0' "$REPO/src" | xargs sed -i.old -E 's#Broady/0.4.0#Broady/0.3.0#'
 find "$REPO/src" -name '*.old' -delete; main_is
 refuses "when the code names another version" "still names the version above" "${PREPARE[@]}"
-back; in_repo checkout --quiet "$not_filled_in" -- release-certificate; main_is
+back; printf '# The fingerprint goes below.\nNOT-FILLED-IN-YET\n' > "$REPO/release-certificate"; main_is
 refuses "without the certificate of the release key" "not filled in yet" "${PREPARE[@]}"
 back
 refuses "without a key" "no release key is set" ./release.sh prepare 0.4.0
@@ -137,7 +136,6 @@ for words in "<!-- DRAFT" "- ci: change a third thing (#3)" "## New  - Show a fi
     grep -qF -- "$words" "$T/said" || fail "the notes lack: $words"
 done
 echo "ok: prepares a release"
-if [ $# -gt 0 ]; then cp -R "$OUT" "$1"; fi
 KEEP=1
 refuses "to prepare it again over the notes" "is there already" "${PREPARE[@]}"
 

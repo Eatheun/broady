@@ -38,6 +38,10 @@ request of its own:
 In the same pull request change the version that the app tells a tile server (`Broady/0.3.0` in `core/Tiles.java`;
 `prepare` refuses when it differs) and the one under "State today" in every README.
 
+For the first release the same pull request also changes the READMEs: they no longer say that there is no published release,
+and their Install section tells how to install the downloaded APK. It cannot wait until after the release, because the notes
+link to the README of the tagged commit.
+
 ## 2. Prepare
 
 Merge that pull request and wait until CI is green on `main`. You need what the [README](../README.md#build) lists for a
@@ -96,7 +100,6 @@ Afterwards:
 
 - Download the APK from the release page and check it with `sha256sum -c`.
 - Keep a copy of `release/0.4.0/` with your backups.
-- After the first release: the READMEs say that there is none, and how to install a build of your own. Change both.
 
 ## When a release is bad
 
