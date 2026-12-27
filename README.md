@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 190 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 207 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
   Settings are designed for a 1280x720 screen, scale, and take the whole width of a wider one.
 - No account, no ads, no analytics, and no server of its own.
@@ -26,7 +26,7 @@ screenshots taken on an Android 10 emulator in CI. The interface is English by d
 Indonesia is the first translation; see [Languages and accessibility](#languages-and-accessibility)
 below. There is no published release yet, so build the APK from source.
 
-The code is split into `core`, `ui`, `cards`, `units` and `arcade`, and unit-specific code has one home in
+The code is split into `core`, `ui`, `cards`, `units` and `arcade`, beside the parts kit in `kit/`, and unit-specific code has one home in
 `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Themes and
 custom cards are built: the theme and Home layout come from files, and a custom card is HTML, CSS and
 JavaScript in one folder, with the format in [docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). The vision,
@@ -40,7 +40,7 @@ described under [Languages and accessibility](#languages-and-accessibility).
 | Card | What it does |
 |---|---|
 | Shell | Home's one bar, on the edge its layout names, across the top in the built-in layout: Home, Maps, music, All Apps and Settings as icons, the clock and date, the current weather, a Volume and a Brightness button, and the WiFi and Bluetooth status. A layout may also give it favourites, the same apps in the same order as the Shortcuts card, and a minus and a plus for the volume, as Dock does. Weather comes from [Open-Meteo](https://open-meteo.com) (free, no API key), refreshed at most every 30 minutes or when you move more than 10 km, and no longer shown once it is 3 hours old. |
-| Volume and brightness | The shell's Volume and Brightness buttons each show their level and open a dialog with a vertical track to drag. A tap on the track moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. A minus and a plus in the shell move the volume by the same step for each tap. On an NWD head unit Broady asks the firmware for its real volume, as the unit's own slider does, one level at a time, and leaves it alone during a call. This is not tested on the unit yet. |
+| Volume and brightness | The shell's Volume and Brightness buttons each show their level and open a tall slider to drag. A tap beside it closes it. A tap on the slider moves the level one step toward the tap, and a drag starts from the current level, so the level never jumps. Both follow changes made elsewhere, from a knob, the steering wheel or the system. A minus and a plus in the shell move the volume by the same step for each tap. On an NWD head unit Broady asks the firmware for its real volume, as the unit's own slider does, one level at a time, and leaves it alone during a call. This is not tested on the unit yet. |
 | Map | The map fills the screen, with no card border; the panels below float over it. It is centred on your position, with a car marker, and the last position is kept, so the map shows it as soon as the unit starts, even with GPS off. Broady ships no map tiles: with no tile source set, the map is a plain backdrop in the theme's map colour with the car marker. With a source you set in `tiles.json` (below), it shows those tiles, muted in the theme's colours. It draws again only when the picture changes, so a parked car costs no map frames. |
 | Turn | The turn instruction from Google Maps, Waze, Sygic or OsmAnd notifications, shown while navigation runs. Tap it to open the navigation app. A Google Maps route line cannot be drawn: Android does not let a launcher show another app's screen. |
 | Speed | Speed from GPS on a 0-140 km/h ring, with the number in km/h or mph as chosen in Settings. It shows a dash in an empty ring when the GPS signal is lost (a tunnel, a basement) instead of 0 or a stale number. Beside it is what the navigation app says about the trip. Tap it to open the navigation app. |
@@ -118,8 +118,8 @@ Settings also holds the accessibility choices: text size (normal or larger), a h
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
 spoken description, the volume and brightness level tracks are exposed as proper adjustable
 controls with their value, and Broady lays its own screens out with text of at least 24 units and
-touch targets of at least 76 units (the titles, messages and buttons of Android's dialogs keep the
-system's sizes, and the map's credit line for its tile provider stays small fine print), a unit being a pixel on a 1280x720 screen at
+touch targets of at least 76 units, its dialogs and messages too (a question too long for the screen gets
+smaller text, of at least 16 units, and the map's credit line for its tile provider stays small fine print), a unit being a pixel on a 1280x720 screen at
 160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
 its shell keep those sizes on any screen. All Apps, Settings and a format 1 Home are laid out for
 1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.

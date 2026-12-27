@@ -7,6 +7,7 @@
 # Classes stay apart, or R8 puts the methods of one class in another and a stack trace names the wrong one. A class that
 # nothing uses still goes.
 -keep,allowshrinking class io.github.eatheun.broady.**
+-keep,allowshrinking class io.github.eatheun.kit.**
 
 # The page of a custom card calls the bridge by name from JavaScript (BroadyBridge, and the one in CustomCard).
 -keepclassmembers class * { @android.webkit.JavascriptInterface public *; }

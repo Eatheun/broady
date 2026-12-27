@@ -1,6 +1,5 @@
 package io.github.eatheun.broady.units;
 
-import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -13,15 +12,16 @@ import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.widget.Toast;
 
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
-import io.github.eatheun.broady.cards.LevelSteps;
 import io.github.eatheun.broady.cards.SliderCard;
+import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.kit.Question;
+import io.github.eatheun.kit.Steps;
 
 /**
  * Everything specific to the NWD K2401 firmware. It picks the home screen from the {@link #NWD_PROP} property, which
@@ -115,7 +115,7 @@ public final class NwdUnit extends GenericUnit {
             }
 
             @Override public float stepSize() {
-                return mcu() < 0 ? android.stepSize() : LevelSteps.step(mcuMax());
+                return mcu() < 0 ? android.stepSize() : Steps.step(mcuMax());
             }
 
             /** One step: check the result of the previous step, then send the next step towards the target. */
@@ -144,8 +144,7 @@ public final class NwdUnit extends GenericUnit {
             private void warn() {
                 if (warned) return;
                 warned = true;
-                Toast.makeText(c, c.getString(R.string.toast_volume_mcu),
-                        Toast.LENGTH_LONG).show();
+                Messages.sayLonger(c, c.getString(R.string.toast_volume_mcu));
             }
 
             /** A bar follows no outside change while it is dragged: show it the real level if the target ended then. */
@@ -204,12 +203,12 @@ public final class NwdUnit extends GenericUnit {
         }
         String cmd = "setprop " + NWD_PROP + " " + me
                 + "; cmd package set-home-activity " + me + "/.HomeActivity";
-        systemCommand(a, cmd, () -> a.runOnUiThread(() -> HomeSwitch.toast(a,
+        systemCommand(a, cmd, () -> a.runOnUiThread(() -> Messages.sayLonger(a,
                         a.getString(R.string.homeswitch_usb_prompt))),
                 (r, out) -> HomeSwitch.refresh(NWD_PROP, () -> a.runOnUiThread(() -> {
                     done.run();
                     if (isDefaultHome(a)) {
-                        HomeSwitch.toast(a, a.getString(R.string.homeswitch_is_default));
+                        Messages.sayLonger(a, a.getString(R.string.homeswitch_is_default));
                     } else {
                         HomeSwitch.fail(a, HomeSwitch.failure(a, r));
                     }
@@ -222,10 +221,8 @@ public final class NwdUnit extends GenericUnit {
             super.restoreHome(a, done);
             return;
         }
-        Dialogs.show(a, new AlertDialog.Builder(a, Ui.DIALOG)
-                .setMessage(a.getString(R.string.homeswitch_restore_message))
-                .setNegativeButton(a.getString(R.string.action_cancel), null)
-                .setPositiveButton(a.getString(R.string.action_go_back), (d, w) -> {
+        Dialogs.show(a, new Question(a, Ui.style, null, a.getString(R.string.homeswitch_restore_message))
+                .answers(a.getString(R.string.action_cancel), a.getString(R.string.action_go_back), () -> {
                     String prev = prefs(a).getString("nwdPrev", STOCK_HOME);
                     if (prev.equals(GOLDENDASH)) prev = STOCK_HOME;
                     ComponentName stock = stockHome(a, prev);
@@ -236,8 +233,7 @@ public final class NwdUnit extends GenericUnit {
                         done.run();
                         if (r != LocalAdb.DONE) HomeSwitch.fail(a, HomeSwitch.failure(a, r));
                     })));
-                })
-                .create());
+                }));
     }
 
     private static SharedPreferences prefs(Context c) {

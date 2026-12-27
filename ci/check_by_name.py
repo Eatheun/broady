@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BY_NAME = re.compile(
     r"\bClass\.forName\b|\bloadClass\(|\bnewInstance\(|\bgetIdentifier\(|\bEnum\.valueOf\(|\bServiceLoader\b"
-    r"|\.get(Declared)?(Method|Field|Constructor)s?\(|\bObjectAnimator\b|\bPropertyValuesHolder\b|\bAnimatorInflater\b"
+    r"|\.get(Declared)?(Method|Field|Constructor)s?\(|\b(ObjectAnimator|PropertyValuesHolder)\.of\w+\([^;]*\"|\bAnimatorInflater\b"
     r"|\bLayoutInflater\b|\bParcelable\b|\bSerializable\b|\bObjectInputStream\b|\bnative\s+\w")
 TEXT_OR_COMMENT = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', re.S)
 
@@ -25,7 +25,7 @@ def without_comments(java):
     return TEXT_OR_COMMENT.sub(lambda m: " " + "\n" * m[0].count("\n") if m[0][0] == "/" else m[0], java)
 
 
-files = [f for d in ("src", "debug") for f in sorted((ROOT / d).rglob("*.java"))]
+files = [f for d in ("src", "kit/src", "debug") for f in sorted((ROOT / d).rglob("*.java"))]
 if not files:
     sys.exit("FAIL: no source files under %s" % ROOT)
 bad = ["%s:%d: %s" % (f.relative_to(ROOT), n, line.strip())

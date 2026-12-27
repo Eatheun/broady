@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.eatheun.broady.cards.LevelSteps;
+import io.github.eatheun.kit.Steps;
 
 /**
  * The volume steps. NwdUnit only runs their effects; the order and the decisions are tested here without Android.
@@ -204,7 +204,7 @@ public class VolumeStepsTest {
 
         void tap(boolean up) {
             float level = steps.level(mcu) / (float) max;
-            steps.setTarget(Math.round(LevelSteps.tap(level, up ? 1 : 0, LevelSteps.step(max)) * max));
+            steps.setTarget(Math.round(Steps.tap(level, up ? 1 : 0, Steps.step(max)) * max));
         }
 
         /** One pass of the loop; false once there is nothing left to send. */

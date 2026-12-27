@@ -41,12 +41,13 @@ fi
 [ -f "${JAR:-}" ] || { echo "Android platform not found in $SDK/platforms." >&2; exit 1; }
 
 rm -rf build
-mkdir -p build/classes build/dex build/gen
+mkdir -p build/kit build/sample build/classes build/dex build/gen
 
-# The theme goes in without its comments and the layouts without their descriptions, which are for whoever reads the
-# source, the theme without its indentation and the layouts without theirs and their line breaks: about 1 KB smaller.
+# The theme and the colours of the kit go in without their comments and the layouts without their descriptions, which are
+# for whoever reads the source, the first two without their indentation and the layouts without theirs and their line
+# breaks: about 1 KB smaller.
 cp -R res build/res
-sed -e '/^ *\/\*.*\*\/ *$/d' -e '/^ *\/\*/,/\*\/ *$/d' -e 's/^ *//' res/raw/theme.css > build/res/raw/theme.css
+for f in res/raw/*.css; do sed -e '/^ *\/\*.*\*\/ *$/d' -e '/^ *\/\*/,/\*\/ *$/d' -e 's/^ *//' "$f" > "build/$f"; done
 for f in res/raw/*.json; do sed -e '/^ *"description":/d' -e 's/^ *//' "$f" | tr -d '\n' > "build/$f"; done
 "$BT/aapt2" compile --dir build/res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
@@ -146,8 +147,15 @@ public final class HomeSizeCheck {
 EOF
 fi
 
-javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
-    -d build/classes $(find "${SOURCES[@]}" -name '*.java')
+# compile <out> <class path> <folder>...
+compile() {
+    javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$2" -d "$1" $(find "${@:3}" -name '*.java')
+}
+# The kit first, with only Android beside it: a use of anything of Broady's in it stops the build here. Then a screen
+# made of it that is not Broady's, which shows that it can be used elsewhere and does not go into the APK.
+compile build/kit "$JAR" kit/src
+compile build/sample "$JAR:build/kit" kit/sample
+compile build/classes "$JAR:build/kit" "${SOURCES[@]}"
 # R8, which comes with the build-tools, makes the dex: it leaves out what nothing uses, the R classes too, as javac has
 # already written each resource's ID where the code names it, and simplifies the rest. shrink.pro has what it must keep.
 # Any warning stops the build, and so does a rule that fits nothing. mapping.txt turns the lines of a stack trace back
@@ -155,7 +163,7 @@ javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
 java -cp "$BT/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 24 --lib "$JAR" --output build/dex \
     --map-diagnostics warning error --map-diagnostics:UnusedProguardKeepRuleDiagnostic info error \
     --pg-conf shrink.pro --pg-conf build/manifest.pro --pg-map-output build/mapping.txt \
-    $(find build/classes -name '*.class')
+    $(find build/kit build/classes -name '*.class')
 
 cp build/base.apk build/unaligned.apk
 # The date aapt2 gives the other files, so the same source gives the same APK at any time.

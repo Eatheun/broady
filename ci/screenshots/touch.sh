@@ -118,7 +118,13 @@ dialog_agrees() { # dialog_agrees <volume|brightness> <pixels to drag up, or dow
     echo "$1, dragged by $2: $said in the dialog, $bar in the bar"
     [ -n "$said" ] && [ "$said" = "$bar" ] || fail "the $1 dialog says '$said' and the bar '$bar'"
 }
-for by in 37 -61 83; do dialog_agrees volume "$by"; done
+dialog_agrees volume 37
+tap_key volume --exact
+sleep 2
+! sees "$HINT" || fail "the level dialog still says how it works after a drag"
+retry adb shell input keyevent BACK
+sleep 2
+for by in -61 83; do dialog_agrees volume "$by"; done
 dialog_agrees brightness -400
 dialog_agrees brightness 130
 
@@ -167,9 +173,13 @@ clear_look
 retry adb shell rm -rf "$LOOK/cards" || fail "could not remove the cards"
 
 # ---------- the Home key ----------
-log "the Home key closes an open dialog"
+log "the Home key closes an open dialog, and a screen reader finds its controls"
 closes() { # closes <name> <a text of the dialog>
     sees "$2" || fail "the dialog did not open: $1"
+    pic "open-$1"
+    python3 "$HERE/check_a11y.py" || fail "a control in a dialog has no name: $1"
+    python3 "$HERE/expecttext.py" "$(label action_cancel)" --desc ||
+        fail "a screen reader finds nothing to close the dialog with: $1"
     home_key
     pic "home-key-$1"
     on_screen shortcuts_title || fail "the Home key left a dialog on top of Home: $1"

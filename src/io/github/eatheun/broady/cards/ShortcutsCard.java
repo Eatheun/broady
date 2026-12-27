@@ -108,7 +108,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, V
 
     private void pick(final int slot) {
         final Context c = getContext();
-        AppPicker.show(c, c.getString(R.string.shortcut_n, slot + 1), true, a -> Shortcuts.set(c, slot, a));
+        AppPicker.show(c, c.getString(R.string.shortcut_n, slot + 1), Shortcuts.get(c, slot), a -> Shortcuts.set(c, slot, a));
     }
 
     private void setFolded(boolean on) {

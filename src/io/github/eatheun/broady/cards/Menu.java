@@ -7,11 +7,11 @@ import android.content.res.ColorStateList;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.widget.ImageView;
-import android.widget.Toast;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Media;
+import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.ui.Ui;
 
 /**
@@ -24,12 +24,12 @@ public final class Menu {
 
     /** Opens a maps app, or says none is installed. */
     public static void maps(Context c) {
-        if (!Apps.get(c).launchAny(c, Apps.MAPS)) toast(c, R.string.toast_app_not_installed);
+        if (!Apps.get(c).launchAny(c, Apps.MAPS)) Messages.say(c, c.getString(R.string.toast_app_not_installed));
     }
 
     /** Opens the music player, or says there is none. */
     public static void music(Context c) {
-        if (!Media.openPlayer(c)) toast(c, R.string.toast_no_music_player);
+        if (!Media.openPlayer(c)) Messages.say(c, c.getString(R.string.toast_no_music_player));
     }
 
     /** The clock's broadcasts, and the ones that turn WiFi or Bluetooth on or off. */
@@ -54,9 +54,5 @@ public final class Menu {
             btOn = ba != null && ba.isEnabled();
         } catch (RuntimeException ignored) { }
         bt.setImageTintList(ColorStateList.valueOf(btOn ? Ui.TEXT : Ui.OFF));
-    }
-
-    private static void toast(Context c, int text) {
-        Toast.makeText(c, c.getString(text), Toast.LENGTH_SHORT).show();
     }
 }

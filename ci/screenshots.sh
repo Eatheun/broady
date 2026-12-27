@@ -29,8 +29,10 @@
 # touch: touches and rebuilds. A double tap on Permissions, Layout, Manage or Language must
 # leave what its first tap opened, and nothing else, one on a layout must pick that one, and one on Allow must answer the
 # card's prompt and not reach the card under it, or the system command warning it brings up. The Home key must close the Manage list, an app's menu, the
-# language list, the shortcut picker and the volume dialog. A double tap on Volume must leave its dialog open, a later
-# tap beside it must close it, and the dialog must show the level the unit took, as the bar does. Settings must come back from a page scrolled as it was, a
+# language list, the shortcut picker and the volume dialog; each must first
+# have a name on every control and one that closes it. A double tap on Volume must leave its dialog open, a later
+# tap beside it must close it, the dialog must show the level the unit took, as the bar does, and say how it works only
+# until the first drag. Settings must come back from a page scrolled as it was, a
 # tap on the choice already made must keep every view, and Home must follow another density in a window of the same size
 # at once.
 #

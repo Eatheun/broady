@@ -5,7 +5,7 @@ import android.content.res.Resources;
 import io.github.eatheun.broady.Languages;
 
 /**
- * Broady's resources with the texts of a language file in front. Every text on screen, in a dialog, a toast or a spoken
+ * Broady's resources with the texts of a language file in front. Every text on screen, in a dialog, a message or a spoken
  * label is asked for by its number, and all those ways end in {@link #getText(int)}. A text the file does not have, or
  * has with other placeholders, comes from the app itself. No language file is loaded yet, so all of them do.
  */

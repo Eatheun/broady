@@ -1,7 +1,6 @@
 package io.github.eatheun.broady;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
@@ -10,6 +9,7 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.location.Location;
 import android.net.Uri;
 import android.os.SystemClock;
@@ -29,8 +29,8 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -43,8 +43,14 @@ import io.github.eatheun.broady.core.AppOrder;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
+import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.kit.Choice;
+import io.github.eatheun.kit.Popup;
+import io.github.eatheun.kit.Row;
+import io.github.eatheun.kit.Style;
+import io.github.eatheun.kit.TickBox;
 
 /** The All Apps screen: search, category tabs, a paged grid and the mini player, under the shell the layout places.
  *  The shell is the one navigation, so there is no button back to Home here: the shell carries it.
@@ -300,11 +306,9 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
     /** A short message above the mini player, whose buttons it must not cover. */
     private void say(String text) {
-        Toast t = Toast.makeText(getContext(), text, Toast.LENGTH_SHORT);
         // The stage is in the middle of the window, scaled about it.
         float up = Ui.H / 2 - miniY + 12;
-        t.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, Env.px(Ui.screenH / 2 + up * Ui.stageScale()));
-        t.show();
+        Messages.sayAbove(getContext(), text, Env.px(Ui.screenH / 2 + up * Ui.stageScale()));
     }
 
     /** Switch search on or off when that changes; switched off, the keyboard goes and the whole list is back. */
@@ -365,20 +369,26 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     @Override public void menu(final Apps.App a) {
         if (a == arcade) return;
         final Context c = getContext();
-        String[] items = {c.getString(R.string.menu_add_shortcut), c.getString(R.string.menu_app_info),
-            c.getString(R.string.menu_hide)};
-        menu(a, new AlertDialog.Builder(c, Ui.DIALOG).setTitle(a.label).setItems(items, (d, w) -> {
-            if (!Apps.get(c).installed(a)) return;
-            if (w == 0) {
-                addToShortcut(a);
-            } else if (w == 1) {
-                Env.start(c, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.pkg(), null)));
-            } else {
-                Apps.get(c).setHidden(a, true);
-                refilter(false);
-                say(c.getString(R.string.toast_app_hidden, a.label));
-            }
-        }).create());
+        Popup p = new Popup(c, Ui.style, a.label).wide(480).add(Row.title(c, Ui.style, a.label).picture(picture(a), 48));
+        menu(a, p.rows(Arrays.asList(
+                p.row(c.getString(R.string.menu_add_shortcut), ifInstalled(a, () -> addToShortcut(a))),
+                p.row(c.getString(R.string.menu_app_info), ifInstalled(a, () -> Env.start(c, new Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.pkg(), null))))),
+                p.row(c.getString(R.string.menu_hide), ifInstalled(a, () -> {
+                    Apps.get(c).setHidden(a, true);
+                    refilter(false);
+                    say(c.getString(R.string.toast_app_hidden, a.label));
+                })))));
+    }
+
+    private Drawable picture(Apps.App a) {
+        return a.icon == null ? null : a.icon.drawable(getResources());
+    }
+
+    private Runnable ifInstalled(Apps.App a, Runnable does) {
+        return () -> {
+            if (Apps.get(getContext()).installed(a)) does.run();
+        };
     }
 
     /** Show a dialog about {@code a}, which closes when that app is removed. */
@@ -393,39 +403,41 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
 
     private void addToShortcut(final Apps.App a) {
         final Context c = getContext();
-        String[] slots = new String[Shortcuts.N];
+        String which = c.getString(R.string.replace_which);
+        Popup p = new Popup(c, Ui.style, which).add(Row.title(c, Ui.style, which));
+        List<Row> slots = new ArrayList<>();
         int[] shown = Shortcuts.shown(c);
-        for (int i = 0; i < slots.length; i++) {
+        for (int i = 0; i < Shortcuts.N; i++) {
             Apps.App cur = Shortcuts.get(c, i);
             String name = cur != null ? cur.label : c.getString(R.string.shortcut_empty);
             boolean onCard = Arrays.binarySearch(shown, i) >= 0;
-            slots[i] = (i + 1) + ". " + (onCard ? name : c.getString(R.string.shortcut_not_on_card, name));
+            int slot = i;
+            slots.add(p.row((i + 1) + ". " + (onCard ? name : c.getString(R.string.shortcut_not_on_card, name)),
+                    () -> putInSlot(a, slot)));
         }
-        menu(a, new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.replace_which)).setItems(slots, (d, w) -> {
-            if (!Shortcuts.set(c, w, a)) return;
-            boolean onCard = Arrays.binarySearch(Shortcuts.shown(c), w) >= 0;
-            say(onCard ? c.getString(R.string.toast_added_shortcut, a.label)
-                    : c.getString(R.string.toast_saved_shortcut, a.label, w + 1));
-        }).setNegativeButton(c.getString(R.string.action_cancel), null).create());
+        menu(a, p.rows(slots));
     }
 
+    private void putInSlot(Apps.App a, int slot) {
+        Context c = getContext();
+        if (!Shortcuts.set(c, slot, a)) return;
+        boolean onCard = Arrays.binarySearch(Shortcuts.shown(c), slot) >= 0;
+        say(onCard ? c.getString(R.string.toast_added_shortcut, a.label)
+                : c.getString(R.string.toast_saved_shortcut, a.label, slot + 1));
+    }
+
+    /** The order of the apps, and the way to those that are hidden. */
     private void arrange() {
         final Context c = getContext();
-        final SharedPreferences p = Apps.get(c).prefs();
-        boolean byUse = p.getBoolean("byUse", false);
-        String[] items = {
-            (byUse ? "" : "✓ ") + c.getString(R.string.sort_az),
-            (byUse ? "✓ " : "") + c.getString(R.string.sort_most_used),
-            c.getString(R.string.hidden_apps_count, Apps.get(c).hiddenApps().size()),
-        };
-        Dialogs.show(c, new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.apps_manage)).setItems(items, (d, w) -> {
-            if (w < 2) {
-                p.edit().putBoolean("byUse", w == 1).apply();
-                refilter(true);
-            } else {
-                hiddenDialog();
-            }
-        }).create());
+        final SharedPreferences prefs = Apps.get(c).prefs();
+        Popup p = new Popup(c, Ui.style, c.getString(R.string.apps_manage));
+        p.add(new Choice(c, Ui.style, Style.MID, prefs.getBoolean("byUse", false) ? 1 : 0, i -> p.closeAnd(() -> {
+            prefs.edit().putBoolean("byUse", i == 1).apply();
+            refilter(true);
+        }), c.getString(R.string.sort_az), c.getString(R.string.sort_most_used)), 24, 12, 0);
+        String hidden = NumberFormat.getInstance(Env.locale(c)).format(Apps.get(c).hiddenApps().size());
+        Dialogs.show(c, p.add(new Row(c, Ui.style, c.getString(R.string.hidden_apps), null)
+                .opens(hidden, () -> p.closeAnd(this::hiddenDialog))));
     }
 
     private void hiddenDialog() {
@@ -435,20 +447,26 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
             say(c.getString(R.string.toast_no_hidden));
             return;
         }
-        String[] names = new String[hidden.size()];
-        final boolean[] keep = new boolean[hidden.size()];
-        for (int i = 0; i < names.length; i++) {
-            names[i] = hidden.get(i).label;
-            keep[i] = true;
+        String untick = c.getString(R.string.untick_to_show);
+        List<Row> rows = new ArrayList<>();
+        List<Apps.App> show = new ArrayList<>();
+        for (Apps.App a : hidden) {
+            TickBox hide = new TickBox(c, Ui.style, a.label);
+            hide.setChecked(true);
+            hide.onChange(on -> {
+                if (on) show.remove(a);
+                else show.add(a);
+            });
+            rows.add(new Row(c, Ui.style, a.label, null).picture(picture(a), Style.LOW).toggles(hide));
         }
-        Dialogs.show(c, new AlertDialog.Builder(c, Ui.DIALOG).setTitle(c.getString(R.string.untick_to_show))
-                .setMultiChoiceItems(names, keep, (d, w, on) -> keep[w] = on)
-                .setPositiveButton(c.getString(R.string.action_save), (d, w) -> {
-                    for (int i = 0; i < keep.length; i++) if (!keep[i]) Apps.get(c).setHidden(hidden.get(i), false);
+        Popup p = new Popup(c, Ui.style, untick).add(Row.title(c, Ui.style, untick)).rows(rows)
+                .answers(c.getString(R.string.action_cancel), c.getString(R.string.action_save), () -> {
+                    for (Apps.App a : show) Apps.get(c).setHidden(a, false);
                     refilter(false);
-                })
-                .setNegativeButton(c.getString(R.string.action_cancel), null)
-                .create());
+                });
+        // Only this list shows the icons of the hidden apps.
+        p.setOnDismissListener(d -> Apps.letGoUnused());
+        Dialogs.show(c, p);
     }
 
     @Override public void onAppsChanged() {

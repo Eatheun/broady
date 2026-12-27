@@ -736,7 +736,7 @@ at=$(python3 "$HERE/tapbytext.py" Calendar --exact --where) || fail "Calendar is
 retry adb shell pm disable-user "$HELD" >/dev/null || fail "could not disable Calendar"
 # shellcheck disable=SC2086
 once "tap Calendar in the picker" adb shell input tap $at
-wait_for python3 "$HERE/expecttext.py" "$(label action_cancel)" --gone || fail "a tap on Calendar did not close the app picker"
+wait_for python3 "$HERE/expecttext.py" "$(label action_cancel)" --desc --gone || fail "a tap on Calendar did not close the app picker"
 sleep 2
 slots=$(retry adb shell "cat /data/data/$PKG/shared_prefs/shortcuts.xml 2>/dev/null; true") || fail "could not read the saved shortcuts"
 if grep -qF "$HELD" <<<"$slots"; then wrong "an app removed while the shortcut picker was open was saved as a shortcut"; else

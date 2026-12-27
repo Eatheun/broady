@@ -3,7 +3,6 @@ package io.github.eatheun.broady.core;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.widget.Toast;
 
 import java.util.Arrays;
 import java.util.Locale;
@@ -57,7 +56,7 @@ public final class Env {
             c.startActivity(i);
             return true;
         } catch (RuntimeException e) {
-            Toast.makeText(c, c.getString(R.string.toast_cannot_open), Toast.LENGTH_SHORT).show();
+            Messages.say(c, c.getString(R.string.toast_cannot_open));
             return false;
         }
     }

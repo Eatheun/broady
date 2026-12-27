@@ -8,7 +8,8 @@ the vision, the principles and the scope are in [VISION.md](VISION.md).
 One Android package root, `io.github.eatheun.broady`, with five sub-packages and no libraries: `core`
 (media, location, weather, apps), `ui` (the design units, the theme and the view builders), `cards`
 (the built-in cards), `units` (one `Unit` per real head unit) and `arcade` (small games, each in a folder
-of its own; see [ARCADE.md](ARCADE.md)). The activity and the notification
+of its own; see [ARCADE.md](ARCADE.md)). Beside it is the kit, `io.github.eatheun.kit`: the parts screens are made of, which
+know nothing of Broady (see [The kit](#the-kit)). The activity and the notification
 listener stay in the root package, because the manifest names them and a firmware's default launcher
 setting follows the activity's name; the screens stay next to them. There is no
 Gradle: `build.sh` calls `aapt2`, `javac`, R8 from the build-tools, `zip`, `zipalign` and `apksigner` directly, and
@@ -22,8 +23,10 @@ shrink.pro                 what R8 must keep when it leaves out what nothing use
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
 ci/, .github/workflows/    build, unit tests, source checks, emulator screenshots, performance and boot checks on GitHub Actions
-res/                       vector icons, the strings, the theme, the network security config, ISRG roots
+res/                       vector icons, the strings, the theme, the kit's colours, the network security config, ISRG roots
 languages/                 the texts of a language to download, a file for each; not in the APK
+kit/src/                   the kit: buttons, rows, sliders, dialogs, messages and the style they take
+kit/sample/, kit/test/     a screen made of the kit that is not Broady's, and the kit's unit tests; neither is in the APK
 src/io/github/eatheun/broady/
                            HomeActivity, Home, All Apps, Settings, NotifListener
 src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env: no views
@@ -37,6 +40,32 @@ Views and view builders never go in `core`, and `core` imports nothing from `ui`
 Apart from the generated `R` and `Languages`, the one class it names in the root package is
 `NotifListener`, in `Media`: the listener must keep its class name there, because the user's
 notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how to add a head unit.
+
+## The kit
+
+`kit/src` holds the parts that screens are made of, each made once: `Button`, `Switch`, `TickBox`, `Choice` (a joined bar),
+`Slider`, `Level`, `Label`, `Row`, `Card`, `Fold` (a card that folds), `Field` (a search), `Tile` (a picture with a name),
+`Popup` with its kinds `Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
+colour, size and font. The kit imports nothing of Broady's, reads no file and saves nothing. `build.sh` compiles it first,
+with only Android beside it, so a use of the app in it stops the build, and then compiles `kit/sample`, a screen of
+another app. R8 leaves a part that Broady does not use yet out of the APK.
+
+- `Style` is made with a builder from a function that gives the colour of a name, the pixels of one unit, day or night,
+  high contrast, the text scale, motion and the fonts. It never changes: `Ui.kit` makes a new one each time the screen is
+  built again. Broady's colours for it are in `res/raw/stone.css`, by day, by night and in high contrast, which `Palette`
+  reads; `theme.css` does not change them yet.
+- `Surface` is the one drawing behind every part, and a `Skin` says how a kind of it looks: its colours, the light along its
+  top edge or the shade under it, its line and its `Shadow`. A shadow is drawn once for a corner, as a small picture whose
+  edges stretch; in high contrast there is none, and a line around the part instead.
+- `Popup` is everything that opens over a screen: a dialog as large as the window, with one card in it. No button floats
+  outside the card. A tap beside it and the back key cancel it, which for a question is the safe answer, and a screen
+  reader finds that space as a control named Cancel. `dismiss` closes it without an answer.
+- `Steps`, `TextFit` and `GridFit` are its rules without Android: how a tap and a drag move a level, how a larger text size
+  is held back to fit a line, and the rows of a picker.
+
+Every dialog of Broady's is a `Popup` that goes up through `Dialogs`, and every short message goes through `Messages`. The
+screens themselves move to the kit one after another. Until they have, `ci/check_kit.py` counts what is still made by hand
+in `src`, such as a button or a rounded surface, and the counts may only go down.
 
 ## The one activity
 
@@ -177,16 +206,16 @@ the `res/values-*` folders that hold a `strings.xml`; there is no list to keep b
 
 The parts for languages that are downloaded are there but not switched on: no language file is loaded and nothing
 downloads one. `languages/<language>.properties` has a language's texts by name. `Texts` puts a loaded file in front of
-the app's own texts, in `HomeActivity.getResources` and in the toasts of `CustomCards`, which go through the app's
+the app's own texts, in `HomeActivity.getResources` and in the messages of `CustomCards`, which go through the app's
 context; a text the file lacks, or has with other placeholders, stays the app's own. The APK keeps no names of texts,
 so `build.sh` writes them into `Languages.java`, in the order of their numbers. `LanguageStore` downloads a file, keeps
 only the one with the SHA-256 the caller names, and gives no file when the kept one is damaged.
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
-and the speed are 32 or more in every curated layout. Android's own lists, such as the app menus All Apps opens, have
-rows of these sizes too (`Dialogs`); the titles, messages and buttons of its dialogs keep the system's. The one smaller text Broady draws is
-the map's attribution, the tile provider's credit line: it stays small fine print, a legal line
-rather than text to read while driving. The sizes hold on screen on a format 2
+and the speed are 32 or more in every curated layout. The dialogs and the short messages have these sizes on
+every screen, as they are drawn in window units, but for a `Question` too long for the window, whose text goes down to
+16 units at the least. The one other smaller text Broady draws is the map's attribution, the tile provider's credit
+line: it stays small fine print, a legal line rather than text to read while driving. The sizes hold on screen on a format 2
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
@@ -203,6 +232,7 @@ The built-in look ships as files rather than as numbers scattered through the co
 can be changed without rebuilding, and so a head unit can be given its own without a new build:
 
 - `res/raw/theme.css` - colours for the day and night themes, and the few shared numbers and fonts.
+- `res/raw/stone.css` - the colours of the kit's parts, for the dialogs and the short messages. A unit cannot override it.
 - `res/raw/solid.json`, `res/raw/dock.json` and `res/raw/column.json` - the three curated Home layouts: each
   one's shell, backdrop, panels and cards. Solid is the default, and Column is the built-in fallback, which
   Home uses when the active layout cannot be used on the screen.
@@ -232,7 +262,8 @@ Every file of the user's has a size limit, and `ui/TextFile.java` reads no more 
 A user's file that is unreadable, too big or damaged is not an error: `Look` falls back to the built-in theme, or for a
 layout to the built-in fallback, Column, which is also used when the active layout does not fit the screen,
 and writes a line to the log each time it does. Broady still starts. The built-in `theme.css` is
-the only definition of the look, so it has to read; `ThemeFileTest` checks that it does.
+the only definition of the look, so it has to read; `ThemeFileTest` checks that it does, and `PaletteTest` the same of
+`stone.css`. `ui/RuleFile.java` reads the shape both have.
 
 `ui/ThemeFile.java` reads `theme.css`, which is not CSS but a small grammar of its own: blocks named `both`, `day`,
 `night`, `day-contrast` and `night-contrast`, with `name: value;` rules in them. Unknown rule names, a rule in the
@@ -300,9 +331,9 @@ bar, on the edge the layout names, and the other screens carry the same shell.
   and date, the weather, the level buttons, the volume's minus and plus, the link status and the favourites.
 - `Menu` - what the shell's items do and show: the Maps and Music buttons, and the WiFi and
   Bluetooth icons with the broadcasts that change them.
-- `LevelDialog` - the volume or brightness dialog the shell opens, with a vertical track. Once let go, it shows the level
-  the unit took.
-- `LevelSteps` - how a tap or a drag moves a level bar, in the level dialog and on `SliderCard`, and the step of the
+- `LevelPopup` - the volume or brightness the shell opens, on one tall slider. Once let go, it shows the level
+  the unit took. A line says how it works, until a driver has dragged it once.
+- The kit's `Steps` - how a tap or a drag moves a level, on that slider and on `SliderCard`, and the step of the
   shell's minus and plus. A step is whole levels of the unit, at least one, taken from the level last asked for
   while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
 - `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch`, `Pause` - the map that fills
@@ -316,7 +347,7 @@ bar, on the edge the layout names, and the other screens carry the same shell.
 - `MediaCard`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player.
 - `ClockCard`, `DriveCard`, `SliderCard` - the clock card, the drive card (the gauge, the map and the
   navigation, laid out for whatever area it is given) and the sliders. A layout names them as `clock`,
-  `drive`, `volume` and `brightness`; `SliderCard.Source` is also what the level dialog moves.
+  `drive`, `volume` and `brightness`; `SliderCard.Source` is also what `LevelPopup` moves.
 
 ### Custom cards
 
@@ -551,7 +582,7 @@ break and needs no device:
   of the knob or a request without an answer ends the target and the next one tries again, which Bluetooth
   states are a call, and that quick taps on the shell's minus and plus add up while the level the unit
   reports lags behind them.
-- `LevelSteps` - that a tap anywhere on a level bar moves the level by at most one step, that a step
+- `Steps` - that a tap anywhere on a level bar moves the level by at most one step, that a step
   is whole levels of the unit and at least one, that a press is a tap until it moves past the touch slop, and
   that a drag starts from the current level.
 - `ClockFormats` - the time in 12 and 24 hours, that the time formatter and the one date formatter for
@@ -572,6 +603,10 @@ break and needs no device:
   `theme.css` shipped in `res/raw` reads cleanly, is flat and solid, and can be read, by day, by night and in
   high contrast; and that a format 1 layout keeps the size it gives a card, but for the turn, speed and drive cards,
   which are drawn at their least size in a smaller place.
+- `Palette` - that `stone.css` has every colour the kit asks for, by day, by night and in high contrast, and that what is
+  written on each can be read.
+- `TextFit` and `GridFit` of the kit - that a line gets the larger text size only as far as it fits and never one under the
+  normal size, and that a picker shows a part of its next row.
 - `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
   card with its size, that their worked examples read, and that the window's first colour is the day `window`.
 - `Blueprint` - the format 2 layout checker: the grid, the shell, where its items stand and when it has the arcade's
@@ -588,13 +623,14 @@ break and needs no device:
   76-unit target passes on a scale where 76 units rounds down to fewer pixels.
 - `TextRoomTest` - that every text of the app's own with a room of a fixed size fits it whole, in every language of
   `res` and of `languages`, on five screens, in the three curated layouts and at both text sizes. The rooms, sizes and
-  fonts are read from the layout code: `LayoutCode` finds the expressions in `src` and works them out, so more words, a
+  fonts are read from the layout code: `LayoutCode` finds the expressions in `src` and `kit/src` and works them out, so more words, a
   smaller room or a larger text fails this test. It reads the source and draws nothing, so a layout that is only
   written in another way can fail it too: look at the test beside the layout then, and correct the words it searches
   for. The widths are those of Android's own fonts (`Letters`): Roboto for Latin, Cyrillic and Vietnamese, in
   `roboto.txt`, one em for a Chinese or Japanese letter, and Noto Sans Tamil UI for whole syllables of Tamil, in
   `tamil.txt`. A letter or syllable without a width fails the test. A new text must be checked there too, or named with
-  the reason it cannot be: it is only read aloud, or is in a dialog, a list or a message of Android's own.
+  the reason it cannot be: it is only read aloud, or is in a question or a message, which breaks onto more lines. The
+  rows, the answers and the joined bar of the dialogs are rooms like any other, read from the code of the kit.
 - `SpeedPanelTextTest` - that the next turn and the trip are 32 units and whole in every curated layout, and the
   trip always has the arrival time; that the least cards a layout can ask for show the whole instruction
   (`TurnBox`); that a distance, an instruction and a trip in a script with tall letters have the height for their

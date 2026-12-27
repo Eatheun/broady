@@ -8,7 +8,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
-import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -24,6 +23,7 @@ import java.util.concurrent.Executors;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Advanced;
+import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.core.Texts;
 import io.github.eatheun.broady.ui.Look;
@@ -53,7 +53,7 @@ public final class CustomCards {
     /** Unknown {@code card.json} keys already logged, so a file is reported once per process. */
     private static final Set<String> loggedUnknown = new HashSet<String>();
     /** The broken file and line, or the file or folder over its limit, last shown for each card, so a hot reload does
-     *  not toast on every pass. Cleared when the card loads clean, so the same break made again is told again. */
+     *  not tell it on every pass. Cleared when the card loads clean, so the same break made again is told again. */
     private static final Map<String, String> shownBroken = new HashMap<String, String>();
     /** What a file change should do: HomeActivity rebuilds Home. Null when there is no activity. */
     public static Runnable hotReload;
@@ -348,7 +348,7 @@ public final class CustomCards {
                 store(app).markHung(loaded);
             }
         });
-        Toast.makeText(app, text(app, R.string.card_stopped, loaded.card.title), Toast.LENGTH_LONG).show();
+        Messages.sayLonger(app, text(app, R.string.card_stopped, loaded.card.title));
     }
 
     /** Log each unknown {@code card.json} key once per card and per process. */
@@ -376,7 +376,7 @@ public final class CustomCards {
                 file, limit));
     }
 
-    /** A text for a toast: it is shown through the app's own context, which does not have {@link Texts} by itself. */
+    /** A text for a message: it is shown through the app's own context, which does not have {@link Texts} by itself. */
     private static String text(Context c, int id, Object... values) {
         return Texts.over(c.getResources()).getString(id, values);
     }
@@ -384,7 +384,7 @@ public final class CustomCards {
     private static void tell(Context c, String id, String where, String text) {
         if (where.equals(shownBroken.put(id, where))) return;
         Context app = c.getApplicationContext();
-        main.post(() -> Toast.makeText(app, text, Toast.LENGTH_LONG).show());
+        main.post(() -> Messages.sayLonger(app, text));
     }
 
     // ---------- hot loading ----------

@@ -3,10 +3,10 @@ package io.github.eatheun.broady.cards;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.view.View;
-import android.widget.Toast;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Ui;
 
@@ -43,7 +43,7 @@ public final class TurnCard extends TurnPanel implements Nav.Listener {
             } catch (PendingIntent.CanceledException ignored) { }
         }
         if (!Apps.get(c).launchAny(c, Apps.MAPS))
-            Toast.makeText(c, c.getString(R.string.toast_no_nav_app), Toast.LENGTH_SHORT).show();
+            Messages.say(c, c.getString(R.string.toast_no_nav_app));
     }
 
     @Override public void onNavChanged() {

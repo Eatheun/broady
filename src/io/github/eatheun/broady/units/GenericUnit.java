@@ -15,16 +15,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 import java.util.Collections;
 import java.util.List;
 
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
-import io.github.eatheun.broady.cards.LevelSteps;
 import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.core.Messages;
+import io.github.eatheun.kit.Steps;
 
 /**
  * What any Android head unit does: the media volume, the system brightness and Android's own "Home app" choice.
@@ -61,7 +61,7 @@ public class GenericUnit implements Unit {
             }
 
             @Override public float stepSize() {
-                return LevelSteps.step(am.getStreamMaxVolume(st));
+                return Steps.step(am.getStreamMaxVolume(st));
             }
 
             @Override public void release() { }
@@ -116,7 +116,7 @@ public class GenericUnit implements Unit {
             }
 
             @Override public float stepSize() {
-                return LevelSteps.step(255);
+                return Steps.step(255);
             }
 
             private void window(float b) {
@@ -129,8 +129,7 @@ public class GenericUnit implements Unit {
             @Override public void release() {
                 if (Settings.System.canWrite(a) || asked) return;
                 asked = true;
-                Toast.makeText(a, a.getString(R.string.toast_brightness_perm),
-                        Toast.LENGTH_LONG).show();
+                Messages.sayLonger(a, a.getString(R.string.toast_brightness_perm));
                 Env.start(a, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + a.getPackageName())));
             }
 
@@ -166,11 +165,11 @@ public class GenericUnit implements Unit {
     @Override public void makeDefaultHome(final HomeActivity a, Runnable done) {
         if (HomeSwitch.askRole(a)) return;
         systemCommand(a, "cmd package set-home-activity " + a.getPackageName() + "/" + HOME_ACTIVITY,
-                () -> a.runOnUiThread(() -> HomeSwitch.toast(a, a.getString(R.string.homeswitch_usb_prompt))),
+                () -> a.runOnUiThread(() -> Messages.sayLonger(a, a.getString(R.string.homeswitch_usb_prompt))),
                 (r, out) -> a.runOnUiThread(() -> {
                     done.run();
                     if (isDefaultHome(a)) {
-                        HomeSwitch.toast(a, a.getString(R.string.homeswitch_is_default));
+                        Messages.sayLonger(a, a.getString(R.string.homeswitch_is_default));
                     } else if (r != LocalAdb.DONE) {
                         // An ordinary head unit without ADB: the Android home choice is enough.
                         HomeSwitch.openHomeSettings(a);

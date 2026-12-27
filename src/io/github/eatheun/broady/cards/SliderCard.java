@@ -20,21 +20,12 @@ import android.widget.TextView;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.Units;
+import io.github.eatheun.kit.Steps;
 
 /** The Volume and Brightness slider card. Its value follows changes made elsewhere (physical buttons, the system). */
 public final class SliderCard extends FrameLayout {
-    /** The 0..1 value source the slider controls. */
-    public interface Source {
-        /** The level the unit is at, or the one asked for while it is still on its way there. */
-        public float get();
-
-        public void set(float v);
-
-        /** One step of this unit ({@link LevelSteps#step}). */
-        public float stepSize();
-
-        public void release();
-
+    /** The 0..1 value source the slider controls, which also tells of changes made elsewhere. */
+    public interface Source extends io.github.eatheun.kit.Slider.Source {
         public void watch(Runnable changed);
 
         public void unwatch();
@@ -88,7 +79,7 @@ public final class SliderCard extends FrameLayout {
 
     private void pull() {
         if (slider.dragging) return;
-        float v = LevelSteps.clamp(src.get());
+        float v = Steps.clamp(src.get());
         slider.set(v);
         showPct(v);
     }
@@ -123,7 +114,7 @@ public final class SliderCard extends FrameLayout {
     }
 
     /** A level control's adjustable role for a screen reader: its 0..100 range and the actions that move it. */
-    static void levelInfo(AccessibilityNodeInfo info, float value) {
+    private static void levelInfo(AccessibilityNodeInfo info, float value) {
         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
                 AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 100f, Math.round(value * 100)));
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
@@ -132,13 +123,13 @@ public final class SliderCard extends FrameLayout {
     }
 
     /** The level as a position out of 100, like the visible percent. */
-    static void levelEvent(AccessibilityEvent e, float value) {
+    private static void levelEvent(AccessibilityEvent e, float value) {
         e.setItemCount(100);
         e.setCurrentItemIndex(Math.round(value * 100));
     }
 
     /** The level a screen reader action asks for, or NaN when the action does not move the level. */
-    static float levelFor(int action, Bundle args, float value, float step) {
+    private static float levelFor(int action, Bundle args, float value, float step) {
         if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + step;
         if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - step;
         if (action == android.R.id.accessibilityActionSetProgress && args != null) {
@@ -205,7 +196,7 @@ public final class SliderCard extends FrameLayout {
 
         /** A value chosen on the slider itself, by touch or through a screen reader. */
         private boolean choose(float v) {
-            v = LevelSteps.clamp(v);
+            v = Steps.clamp(v);
             if (v == value) return false;
             show(v);
             if (listener != null) listener.onChange(v);
@@ -271,15 +262,15 @@ public final class SliderCard extends FrameLayout {
                     if (i < 0) return true;
                     float x = e.getX(i);
                     if (!dragging) {
-                        if (!LevelSteps.isDrag(downX, x, slop)) return true;
+                        if (!Steps.isDrag(downX, x, slop)) return true;
                         dragging = true;
                         dragStartValue = value;
                     }
-                    choose(LevelSteps.drag(dragStartValue, dragStartFraction, fraction(x)));
+                    choose(Steps.drag(dragStartValue, dragStartFraction, fraction(x)));
                     return true;
                 }
                 case MotionEvent.ACTION_UP:
-                    if (!dragging) choose(LevelSteps.tap(value, dragStartFraction, listener.stepSize()));
+                    if (!dragging) choose(Steps.tap(value, dragStartFraction, listener.stepSize()));
                     dragging = false;
                     if (listener != null) listener.onRelease();
                     return true;

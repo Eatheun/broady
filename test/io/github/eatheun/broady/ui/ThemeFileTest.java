@@ -42,15 +42,15 @@ public class ThemeFileTest {
     }
 
     @Test public void readsColoursAsAndroidIntegers() {
-        assertEquals(Integer.valueOf(0xFF16161A), ThemeFile.colour("#16161A"));
-        assertEquals(Integer.valueOf(0xFF16161A), ThemeFile.colour("#16161a"));
-        assertEquals(Integer.valueOf(0xFF112233), ThemeFile.colour("#123"));
-        assertEquals(Integer.valueOf(0x8A16161A), ThemeFile.colour("#16161A8A"));
-        assertNull(ThemeFile.colour("#16161"));
-        assertNull(ThemeFile.colour("16161A"));
-        assertNull(ThemeFile.colour("#16161G"));
-        assertNull(ThemeFile.colour(""));
-        assertNull(ThemeFile.colour(null));
+        assertEquals(Integer.valueOf(0xFF16161A), RuleFile.colour("#16161A"));
+        assertEquals(Integer.valueOf(0xFF16161A), RuleFile.colour("#16161a"));
+        assertEquals(Integer.valueOf(0xFF112233), RuleFile.colour("#123"));
+        assertEquals(Integer.valueOf(0x8A16161A), RuleFile.colour("#16161A8A"));
+        assertNull(RuleFile.colour("#16161"));
+        assertNull(RuleFile.colour("16161A"));
+        assertNull(RuleFile.colour("#16161G"));
+        assertNull(RuleFile.colour(""));
+        assertNull(RuleFile.colour(null));
     }
 
     @Test public void laterRulesWinSoBothCanBeChanged() {

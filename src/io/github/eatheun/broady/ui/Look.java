@@ -89,6 +89,11 @@ public final class Look {
         return theme;
     }
 
+    /** The colours of the kit's parts, for normal or for high contrast. They ship in the app, and a test reads them. */
+    public static Palette palette(Context c, boolean contrast) {
+        return Palette.parse(builtIn(c, R.raw.stone), contrast);
+    }
+
     /** The Home layout for a screen of this size in pixels, at the units {@link Ui#init} set, read once for that size. */
     public static LayoutFile layout(Context c, int width, int height) {
         return layout(c, width, height, Env.s);

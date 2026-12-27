@@ -40,8 +40,11 @@ public final class LayoutCode {
 
     /** The source of the class with this name. */
     public static LayoutCode of(String name) {
-        if (SOURCES.isEmpty()) read(new File("src"));
-        assertTrue("there is no " + name + ".java under src", SOURCES.containsKey(name));
+        if (SOURCES.isEmpty()) {
+            read(new File("src"));
+            read(new File("kit/src"));
+        }
+        assertTrue("there is no " + name + ".java under src or kit/src", SOURCES.containsKey(name));
         return in(name, SOURCES.get(name));
     }
 
