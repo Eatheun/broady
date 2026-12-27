@@ -117,3 +117,39 @@ comes 20 on_screen lang_follow || fail "Broady does not follow the unit once its
 comes 10 offers in action_download || fail "a removed language is not offered again"
 [ -z "$(adb shell ls "$LANGUAGES" | grep -x in)" ] || fail "the file of a removed language is still there"
 shot languages-removed settings_lang_title
+
+log "languages: the first start, with one that is downloaded"
+fresh_start() { # fresh_start: Broady as on a new unit, at its languages, with German picked
+    retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
+    retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
+    STRINGS=$EN
+    open_app
+    tap_text "$(name_of de)" --exact
+    sleep 1
+    shot "$1" language_name
+    tap_key action_next --exact --desc
+}
+fresh_start languages-first-picked
+comes 60 is_listed de || { pic languages-not-come; fail "the language picked at the first start did not come"; }
+saved_choice de ""
+STRINGS=$(file_of de)
+comes 20 on_screen firstrun_title || { pic languages-not-changed; fail "the first-run card is not in the language that was picked"; }
+shot languages-first-german firstrun_title
+
+log "languages: the first start, without a network"
+network disable
+fresh_start languages-first-offline
+comes 60 on_screen lang_later || fail "the first start does not say that the language did not come"
+shot languages-first-later lang_later
+tap_key action_next --exact --desc
+sleep 3
+on_screen firstrun_title || fail "the first start does not go on without the language"
+saved_choice "" de
+network enable
+comes 120 is_listed de || { pic languages-not-come; fail "the language picked at the first start did not come later"; }
+STRINGS=$(file_of de)
+comes 20 on_screen firstrun_title || { pic languages-not-changed; fail "the first-run card is not in the language that came"; }
+saved_choice de ""
+tap_key action_done --exact
+sleep 2
+! on_screen firstrun_title || fail "Done did not close the first-run card"

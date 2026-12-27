@@ -4,7 +4,7 @@
 # debug build with the right-to-left test language in it.
 #
 # Use: bash ci/arcade.sh
-#   Builds the APK first when build/broady.apk is missing, installs it, closes the first-run card,
+#   Builds the APK first when build/broady.apk is missing, installs it, picks English, closes the first-run card,
 #   then checks, in order:
 #     off by default  Home has no Arcade button, and nothing of the arcade is in the window
 #     the switch      Settings, Advanced has an Arcade row; On puts the button on Home
@@ -61,6 +61,7 @@ label() { python3 "$HERE/strkey.py" "$STRINGS" "$1"; }
 
 # mark_log and since_mark: each step puts a mark in the log, and reads only what comes after the last one.
 . "$HERE/applog.sh"
+. "$HERE/firstlanguage.sh"
 trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 
 # Try a command up to 20 times, half a second apart.
@@ -269,6 +270,7 @@ take_pass() { # take_pass <name> <strings file> [name=value ...]
 # ---------- off by default, and the switch ----------
 log "off by default"
 open_app
+first_language || fail "the language step is not up at the first start"
 if on_screen "$(label firstrun_title)"; then tap "$(label action_done)"; sleep 2; fi
 off_screen "$(label nav_arcade)" --desc || fail "Home has an Arcade button before the arcade was switched on"
 no_arcade_views || fail "the window holds a view of the arcade before it was opened"

@@ -495,6 +495,15 @@ retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
 retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
 mark_log
 open_app
+languages_up() { # languages_up <name of the screenshot>: every language, nothing picked, and no way on yet
+    python3 "$HERE/check_look.py" languages "$(label action_next)" "$(($(cat "$ROOT/languages.list" "$ROOT"/res/values*/strings.xml | grep -c -e $'\t' -e 'name="language_name"')))" ||
+        fail "the first start does not ask for the language as it should"
+    shot "$1" language_name
+}
+languages_up first-language
+first_language || fail "English cannot be picked at the first start"
+BROADY_TAPS=2
+check_pref lang en
 shot first-run firstrun_title
 lines_up() { # Done and the layout tiles end level
     python3 "$HERE/check_look.py" firstrun "$(label action_done)" "$(label settings_layout_title)" ||
@@ -520,21 +529,24 @@ done
 
 # The card by night, for the layout previews on it, then by day again. Broady is not the home screen yet,
 # so Android does not start it again before the preferences are written.
-apply_prefs theme=dark
+apply_prefs lang=en theme=dark
 open_app
 shot first-run-dark firstrun_title
 # And at 1024x600, where the card must offer all three layouts too.
 screen_size 1024 600 nobar
-apply_prefs
+apply_prefs lang=en
 open_app
 offers_all
 WANT_W=1024 WANT_H=600 shot first-run-1024x600 firstrun_title
 lines_up
-screen_size "$WANT_W" "$WANT_H" bar
+# The languages have to fit there as well. Nothing is chosen any more, so they come up again.
 apply_prefs
 open_app
+WANT_W=1024 WANT_H=600 languages_up first-language-1024x600
+screen_size "$WANT_W" "$WANT_H" bar
+apply_prefs lang=en
+open_app
 
-BROADY_TAPS=0
 ANDROID_TAPS=0
 in_broady() { # in_broady <spoken description of a button on the first-run card>
     BROADY_TAPS=$((BROADY_TAPS + 1))

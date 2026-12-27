@@ -27,6 +27,7 @@ import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Map;
 
@@ -123,6 +124,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private Locale shown, unit;
     /** The first-run card while it is over the window, and whether it is up. */
     private FirstRunCard setup;
+    private LanguageStep languageStep;
     private boolean setupUp;
     /** The grants last read for the first-run card, as {@link FirstRun} bits. */
     private int grants;
@@ -201,6 +203,12 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
                 // Fallback only: Home is normally built at the window's size once the start files are loaded. This
                 // catches a window that had no size yet then, and a later size change.
                 if (w > 0 && h > 0) post(() -> refit());
+            }
+
+            /** The screen reader does not reach Home behind the language step, which is all there is to do then. */
+            @Override public void addChildrenForAccessibility(ArrayList<View> out) {
+                if (languageStep == null) super.addChildrenForAccessibility(out);
+                else languageStep.addChildrenForAccessibility(out);
             }
         };
         // The shell on the other screens has a shadow, which reaches past it.
@@ -374,14 +382,21 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         rebuild();
     }
 
+    /** Which languages there are was read again. */
+    void languagesListed() {
+        refreshSettings();
+        if (languageStep != null) languageStep.listed();
+    }
+
     /** This language is doing something else now. */
     void languageRow(String tag) {
         if (settings != null) settings.changed(tag);
+        if (languageStep != null) languageStep.changed(tag);
     }
 
     /** Whether a screen to choose a language on is up. */
     boolean choosesLanguage() {
-        return page == SettingsScreen.LANGUAGE;
+        return page == SettingsScreen.LANGUAGE || setupUp && !setupClosedOnce();
     }
 
     @Override public void onConfigurationChanged(Configuration c) {
@@ -491,7 +506,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
             return;
         }
         SharedPreferences p = FirstRunCard.prefs(this);
-        boolean done = p.getBoolean("done", false);
+        boolean done = setupClosedOnce();
         int had = p.getInt("had", 0);
         if (FirstRun.show(done, had, now)) {
             setupUp = true;
@@ -503,13 +518,30 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /**
      * Put the first start over the whole window, over the stage and a Home that fills the window and reaches past it; a
-     * rebuilt stage gets a new one.
+     * rebuilt stage gets a new one. At the first start of all the language comes before the first-run card.
      */
     private void showSetup() {
         if (stage == null) return;
+        dropSetup();
+        if (FirstRun.asksLanguage(setupClosedOnce(), AppLanguages.get(this).chosen())) {
+            languageStep = new LanguageStep(this, this::showSetup);
+            root.addView(languageStep);
+            return;
+        }
         setup = new FirstRunCard(this);
         root.addView(setup);
         setup.refresh(grants);
+    }
+
+    private void dropSetup() {
+        if (setup != null) root.removeView(setup);
+        if (languageStep != null) root.removeView(languageStep);
+        setup = null;
+        languageStep = null;
+    }
+
+    private boolean setupClosedOnce() {
+        return FirstRunCard.prefs(this).getBoolean("done", false);
     }
 
     /** Make home screen on the first-run card. */
@@ -524,8 +556,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     void setupDone() {
         FirstRunCard.prefs(this).edit().putBoolean("done", true).putInt("had", grants).apply();
         setupUp = false;
-        if (setup != null) root.removeView(setup);
-        setup = null;
+        dropSetup();
         dialogs.pause();
     }
 
@@ -586,7 +617,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         Stage.rtl = Env.rtl(this);
         dropHome();
         if (stage != null) root.removeView(stage);
-        if (setup != null) root.removeView(setup);
+        dropSetup();
         dropArcade();
         dropSideShell();
         dropApps();

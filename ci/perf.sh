@@ -4,8 +4,8 @@
 #
 # Use: bash ci/perf.sh
 #   Builds the APK first when build/broady.apk is missing, installs it,
-#   clears its data, puts made-up map tiles in Broady's folder, closes
-#   the first-run card that the first start shows, primes Home once with
+#   clears its data, puts made-up map tiles in Broady's folder, picks
+#   English and closes the first-run card at the first start, primes Home once with
 #   a GPS fix, then measures, in order:
 #     cold start      median of 8 times to Home after force-stop and a
 #                     cache drop, each one a COLD launch: from the launch
@@ -237,6 +237,7 @@ duration_ms() { # duration_ms <duration>
 
 # mark_log and since_mark: each phase reads only what was logged since its own start.
 . "$HERE/applog.sh"
+. "$HERE/firstlanguage.sh"
 trap 'keep_on_exit $?' EXIT
 
 # A dumpsys meminfo dump of Broady, collected and settled: SIGUSR1 makes Android's runtime collect garbage, and the
@@ -454,13 +455,14 @@ retry adb push "$TMP/tiles" "$LOOK/" >/dev/null || fail "could not put the test 
 retry adb push "$TMP/tiles.json" "$LOOK/tiles.json" >/dev/null || fail "could not put tiles.json in Broady's folder"
 
 # ---------- the same starting state on every run ----------
-# With its data cleared, Broady starts on the first-run card over Home. Done closes it, as
+# With its data cleared, Broady starts with its languages and then the first-run card over Home. Done closes it, as
 # a driver who leaves the rest for later would; it stays closed while nothing Broady had is
 # taken back. That is why notification access waits: allowed now, it would be a grant the
 # cold starts take back.
-log "closing the first-run card"
+log "picking English, and closing the first-run card"
 fresh_start
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
+first_language || fail "the language step is not up at the first start"
 for try in 1 2 3 4 5; do
     sleep 2
     if python3 "$HERE/tapbytext.py" "$(label action_done)" --exact >/dev/null 2>&1; then break; fi

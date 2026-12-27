@@ -10,8 +10,8 @@
 # sets the emulator up and has what the parts share; ci/screenshots/<part>.sh has the part's own checks. A part
 # relies on nothing another part did. Keep each shorter than the slowest of the other jobs.
 #
-# Every part: install the APK (a debug build, so StrictMode is on), grant permissions, and close the first-run
-# card that the first start shows.
+# Every part: install the APK (a debug build, so StrictMode is on), grant permissions, pick English
+# at the first start (ci/firstlanguage.sh) and close the first-run card that comes after it.
 #
 # screens: before that card is closed, check that StrictMode reports no disk or exec violation at start or
 # resume. Then use the Settings buttons the way a user does: choose Light and Dark, save
@@ -101,7 +101,9 @@
 # the network is back it must come by itself, as the very file the signed list names, and Broady must be in it. With a
 # wrong date a download must fail too, and once the date is right the language must come by itself. A language from an
 # older list must be offered an update, and get it. One taken off the unit must be gone, with Broady in the unit's own
-# language if it was in it. These downloads are real ones, from the project.
+# language if it was in it. Last, the first start with German picked: with a network the first-run card must come up in
+# German; without one the step must say so and go on in English, and the card must change to German once it came. These
+# downloads are real ones, from the project.
 #
 # device: first, Home is hidden behind another app and shown again: Broady must say it let go of its app
 # icons, and Home must come back the same below the clock and date, every pixel to within a few
@@ -131,7 +133,8 @@
 # trip text split by hyphens must lose whole parts. The mini player must hold no line (ci/check_look.py). With no player
 # open, play, next and previous must each open one.
 #
-# Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
+# Last, a fresh install: first the languages must come up, at 1024x600 too, with nothing picked and an arrow that does
+# nothing yet (ci/check_look.py), and after English and the arrow the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated
 # layout must put it on Home, Done must end level with the layout tiles, the card must offer all three at 1024x600 too, Done must bring up Home, and a
 # grant taken back must bring the card back. Before that, on the Permissions page of Settings, a tap on Allowed must open
@@ -195,6 +198,7 @@ log() { echo "== $*"; }
 
 # With mark_log and since_mark each check reads only what was logged since its own start.
 . "$HERE/applog.sh"
+. "$HERE/firstlanguage.sh"
 trap 'keep_on_exit $?' EXIT
 
 # ---------- emulator ready ----------
@@ -573,6 +577,7 @@ home_key() {
 
 # The first start is up, in English.
 close_first_run() {
+    first_language || fail "the language step is not up at the first start"
     on_screen firstrun_title || fail "the first-run card is not up at the first start"
     tap_key action_done --exact
     sleep 2

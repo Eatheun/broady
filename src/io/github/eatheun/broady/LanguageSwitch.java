@@ -35,7 +35,7 @@ final class LanguageSwitch implements LanguageShelf.Listener, Loc.Listener {
     }
 
     @Override public void listed() {
-        act.refreshSettings();
+        act.languagesListed();
     }
 
     @Override public void changed(String tag) {

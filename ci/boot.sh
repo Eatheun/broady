@@ -109,6 +109,7 @@ hung() {
 trap hung TERM
 # No mark is ever put in the log here, so since_mark reads all of this boot's log.
 . "$HERE/applog.sh"
+. "$HERE/firstlanguage.sh"
 trap 'keep_on_exit $?; rm -rf "$TMP"' EXIT
 label() { python3 "$HERE/strkey.py" "$ROOT/res/values/strings.xml" "$1"; }
 shot() { screencap "$OUT/$1.png"; }
@@ -331,6 +332,7 @@ retry adb shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow 
 retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not allow the notification listener"
 start_app true
 wait_for 60 says "Home drawn" || fail "Home was not drawn"
+first_language helper || fail "the language step is not up after a fresh install"
 wait_for 10 on_screen "$(label firstrun_title)" || fail "the first-run card is not up after a fresh install"
 once "close the first-run card" helper tapbytext.py "$(label action_done)" --exact
 sleep 2
