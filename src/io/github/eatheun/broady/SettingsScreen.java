@@ -65,6 +65,8 @@ final class SettingsScreen extends ScrollView {
      */
     private static final float BTN_Y = 3, BTN_H = 76, ROW_H = BTN_H + 2 * BTN_Y, GAP = 8, TOP = 84, END = 6,
             PAD = 28, LANG_W = 240, SWITCH_W = 120, SPEED_W = 100;
+    /** Where the button back of a page is, and where the page starts under it. The rows have no such button. */
+    private static final float BACK_Y = 4, PAGE_TOP = BACK_Y + BTN_H + 2 * GAP;
     /**
      * The everyday rows in a column. A last line has Colours and the Advanced switch side by side, so nine rows stand
      * before that switch, the most Settings shows (ci/check_settings.py).
@@ -199,7 +201,7 @@ final class SettingsScreen extends ScrollView {
     /** The Permissions page: a row for each grant, with its status, and Android's own settings; returns its height. */
     private float permissions() {
         page(R.string.settings_permissions_title);
-        float y = TOP;
+        float y = PAGE_TOP;
         launcherBtn = row(y, R.string.settings_make_home_title, R.string.settings_make_home_desc,
                 v -> {
                     Unit u = Units.get(act);
@@ -228,9 +230,9 @@ final class SettingsScreen extends ScrollView {
      */
     private float layout() {
         float around = LayoutPicker.AROUND, tileW = LayoutPicker.tileWidth(rowW, 3), h = LayoutPicker.height(tileW);
-        Stage.add(content, act.layoutPicker(tileW), edge - around, TOP - around, rowW + 2 * around, h);
+        Stage.add(content, act.layoutPicker(tileW), edge - around, PAGE_TOP - around, rowW + 2 * around, h);
         page(R.string.settings_layout_title);
-        float y = TOP + h - 2 * around + 2 * GAP;
+        float y = PAGE_TOP + h - 2 * around + 2 * GAP;
         LayoutFile used = act.layoutUsed();
         if (used == null || used.format != LayoutFile.GRID || !LayoutFile.START.equals(used.shell.id)) return y;
         sideBtns = choices(rowBox(y, R.string.settings_menu_pos_title, R.string.settings_menu_pos_desc,
@@ -242,15 +244,16 @@ final class SettingsScreen extends ScrollView {
     /** The Colours page: the palettes to pick from, all in sight; returns its height. */
     private float colours() {
         page(R.string.settings_colours_title);
-        float h = act.settingsHeight() - TOP - END;
-        Stage.add(content, new PalettePicker(act, rowW, h), edge, TOP, rowW, h);
-        return TOP + h + END;
+        float h = act.settingsHeight() - PAGE_TOP - END;
+        Stage.add(content, new PalettePicker(act, rowW, h), edge, PAGE_TOP, rowW, h);
+        return PAGE_TOP + h + END;
     }
 
     /** The title of a page, and the button back to the rows. */
     private void page(int text) {
         title(text);
-        TextView back = Stage.add(content, Words.text(act, 24, Words.medium, Theme.INK), edge + end - 200, 4, 200, BTN_H);
+        TextView back = Stage.add(content, Words.text(act, 24, Words.medium, Theme.INK), edge + end - 200, BACK_Y, 200,
+                BTN_H);
         back.setGravity(Gravity.CENTER);
         Words.textIn(back, act.getString(R.string.action_go_back), 24, 200 - 16);
         back.setBackground(Shapes.card(26));
