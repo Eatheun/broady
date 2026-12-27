@@ -9,7 +9,8 @@ card of All Apps or two cards of Settings side by side, must start and end at th
 one of rounding. Parts are on one line when they share their top and their bottom and only a gap is
 between them. The bar, which is a card with the edges of Home's cards on every screen, is left out with
 all that is in it, as one of its buttons may stand beside a line of the screen: it is the outermost view
-around the button named last that does not fill the whole width.
+around the button named last that does not fill the whole width. A view with no name and nothing in it is left out too:
+nobody sees it, as the stage under All Apps while no Home stands on it.
 
 Use: python3 ci/check_edges.py <screen width> --card <text>
      python3 ci/check_edges.py <screen width> <start> <end> <a button of the bar>
@@ -64,7 +65,8 @@ def main():
         return
     start, end, bar = int(sys.argv[2]), int(sys.argv[3]), card(screen, sys.argv[4])
     free, close = room(bar, width), 0.005 * width
-    parts = [v["bounds"] for v in nodes(screen) if v.get("package") == PKG and not within(v["bounds"], bar)
+    parts = [v["bounds"] for v in nodes(screen) if v.get("package") == PKG and (v["holds"] or v["name"])
+             and not within(v["bounds"], bar)
              and (v["bounds"][0] > free[0] + close or v["bounds"][2] < free[1] - close)]
     spans = []
     line = None

@@ -329,11 +329,14 @@ sleep 0.7
 PAGE2=$(grid_now)
 [ -n "$PAGE1" ] && [ -n "$PAGE2" ] && [ "$PAGE1" != "$PAGE2" ] || fail "a swipe does not turn the page"
 first_page
-# The apps start 16 from the edge of the grid, so a touch 8 from it is on none of them.
-read -r CELL_X CELL_Y <<<"$(head -1 <<<"$PAGE1" | sed 's/.*@\([0-9]*\),\([0-9]*\)$/\1 \2/')"
-GAP_X=$((CELL_X - 8)); ROW_Y=$((CELL_Y + 60)); CELL_X=$((CELL_X + 90))
+at() { sed 's/.*@\([0-9]*\),\([0-9]*\)$/\1 \2/'; } # where a cell of grid_now is
+read -r CELL_X CELL_Y <<<"$(head -1 <<<"$PAGE1" | at)"
+read -r END_X LOW_Y <<<"$(tail -1 <<<"$PAGE1" | at)"
+ROW_Y=$((CELL_Y + 60)); CELL_X=$((CELL_X + 90)); END_X=$((END_X + 190)); LOW_Y=$((LOW_Y + 60))
+# On the way to the second page no app comes by at the end of its lower row, which must have two at the most.
+[ "$(wc -l <<<"$PAGE2")" -le 8 ] || fail "the second page has too many apps for a touch between them: $(tr '\n' ' ' <<<"$PAGE2")"
 SLIDE="d 0 1000 $ROW_Y m 0 600 $ROW_Y 60 u 0 w 60"
-touch_it "$SLIDE d 0 $GAP_X $ROW_Y w 40 u 0"
+touch_it "$SLIDE d 0 $END_X $LOW_Y w 40 u 0"
 stays_on "$PAGE2" "a touch beside the apps during a slide"
 touch_it "$SLIDE d 0 $CELL_X $ROW_Y w 900 u 0"
 sleep 0.5
