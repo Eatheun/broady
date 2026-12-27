@@ -23,7 +23,7 @@ shrink.pro                 what R8 must keep when it leaves out what nothing use
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
 ci/, .github/workflows/    build, unit tests, source checks, emulator screenshots, performance and boot checks on GitHub Actions
-res/                       vector icons, the strings, the theme, the kit's colours, the network security config, ISRG roots
+res/                       vector icons, the strings, the start theme, the palettes, the layouts, the network security config, ISRG roots
 languages/                 the texts of a language to download, a file for each; not in the APK
 languages.list             the signed list of those files, which the app has a copy of
 kit/src/                   the kit: buttons, rows, sliders, dialogs, messages and the style they take
@@ -529,7 +529,7 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 
 ## Preferences
 
-User settings live in shared preferences, one file per area: `ui` (theme, picked layout, menu position,
+User settings live in shared preferences, one file per area: `ui` (theme, palette, picked layout, menu position,
 speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, the arcade, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
 app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (whether the

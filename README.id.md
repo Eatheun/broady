@@ -12,7 +12,7 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 207 KB.
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 211 KB.
 - Butuh Android 7.0 atau lebih baru. Home memenuhi layar landscape apa pun, tanpa letterbox; Semua
   Aplikasi dan Pengaturan dirancang untuk layar 1280x720, terskala, dan memakai seluruh lebar layar
   yang lebih lebar.
@@ -73,7 +73,7 @@ aksesibilitas](#bahasa-dan-aksesibilitas), serta Izin, yang membuka halaman deng
 setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikannya. Semuanya muat di
 satu layar.
 
-Sakelar Lanjutan di bawahnya mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
+Sakelar Lanjutan, yang terakhir, mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
 yang bila ditekan lama mematikan semua berkas kustom, baris Arcade, baris Mode pengembang yang melewati persetujuan
 kartu sampai mulai ulang berikutnya, baris Debugging USB yang memberi peringatan selama USB debugging
 menyala, dan laporan unit. Selama mati, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;

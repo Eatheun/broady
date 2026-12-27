@@ -62,7 +62,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     FirstRunCard(HomeActivity a) {
         super(a);
         act = a;
-        // Home stays dimly in sight behind the card, in the theme's own window colour, across the whole window.
+        // Home stays dimly in sight behind the card, in the theme's own ground colour, across the whole window.
         setBackgroundColor(Theme.alpha(Theme.GROUND, 0xE0));
         // The card ends under the layout tiles, whose height follows the shape of the screen.
         float around = LayoutPicker.AROUND, tilesH = LayoutPicker.height(TILE_W);

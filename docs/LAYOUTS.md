@@ -94,7 +94,7 @@ The smallest file that loads is a shell and nothing else. This one adds a single
 | `format` | yes | `2`. |
 | `name` | no | A name for the log, for Settings and for the first-run card. Without one, a layout goes by its file name; a `layout.json` always does. |
 | `shell` | yes | The bar: [The shell](#the-shell). |
-| `backdrop` | no | `map`, or `plain`, the default: the theme's `window` colour. |
+| `backdrop` | no | `map`, or `plain`, the default: the palette's `ground` colour. |
 | `panels` | no | A list of solid areas under the cards: [Panels](#panels). |
 | `home` | no | A list of cards, drawn in this order: [Cards](#cards). |
 | `variants` | no | A list of changes for narrower screens: [Variants](#variants). |
@@ -137,7 +137,7 @@ before the clock, so that "100%" stays 12 units clear of it.
 
 ### Panels
 
-A panel is a plain area in the theme's `window` colour, between the backdrop and the cards. It has the fields `col`,
+A panel is a plain area in the palette's `ground` colour, between the backdrop and the cards. It has the fields `col`,
 `row`, `cols` and `rows`, as a card has, and reaches 16 units further on each side, so the cards on it sit inside it.
 
 Where a card or a panel would cover the car on the `map` backdrop, the car is drawn in the middle of the widest free part

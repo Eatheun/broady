@@ -218,8 +218,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
                 return true;
             }
         });
-        // Until the start files are loaded, off this thread, the window shows its plain backdrop: the built-in light
-        // theme's window colour, which the manifest theme sets. Then Home is built once, in the theme the files give.
+        // Until the start files are loaded, off this thread, the window shows its plain backdrop: the ground of Stone
+        // by day, which the manifest theme sets. Then Home is built once, in the theme the files give.
         unlock.look();
     }
 
@@ -432,9 +432,9 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     }
 
     /**
-     * The navigation bar takes the theme's window colour, and the back, home and recents icons are white, so they would
+     * The navigation bar takes the theme's ground colour, and the back, home and recents icons are white, so they would
      * vanish into a light one. Android 8.0 and up can draw dark icons on a light bar, which keeps the bar colour; older
-     * versions cannot, so there the bar is black, which keeps the white icons readable. A dark window colour keeps the
+     * versions cannot, so there the bar is black, which keeps the white icons readable. A dark ground colour keeps the
      * bar and the white icons, by day too, and the other system UI flags are left alone. Whether the colour is light is
      * read from its green, which carries most of a colour's brightness.
      */

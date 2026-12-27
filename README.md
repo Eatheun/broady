@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 207 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 211 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
   Settings are designed for a 1280x720 screen, scale, and take the whole width of a wider one.
 - No account, no ads, no analytics, and no server of its own.
@@ -66,7 +66,7 @@ described under [Languages and accessibility](#languages-and-accessibility), and
 opens a page with a row for each permission you grant yourself, its current status and a button to
 grant it. All of it fits on one screen.
 
-The Advanced switch under them is off by default. On, it shows a Custom cards row, whose long press
+The Advanced switch, the last of them, is off by default. On, it shows a Custom cards row, whose long press
 turns every custom file off, an Arcade row, a Developer mode row that skips card approvals until the next restart, a
 USB debugging row that warns while USB debugging is on, and the unit report. While it is off, no
 [custom card](docs/CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
