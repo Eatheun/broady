@@ -39,8 +39,11 @@ public final class Style {
     final Skin card, popup, plate, raised, main, thumb, offThumb;
     /** The colours of a {@link Swatch}. */
     final Skin[] swatch;
-    /** Flat: the chosen one of several, a quiet button, a message, where a picture is missing, and what only a press shows. */
-    final Skin chosen, faint, message, empty, bare;
+    /**
+     * Flat: the chosen one of several, a quiet button, a message, where a picture is missing, what only a press shows, and
+     * what only the keys show.
+     */
+    final Skin chosen, faint, message, empty, bare, pane;
     /** A groove, one to type in, what fills one, and the track of a switch. */
     final Skin groove, field, fill, on, offTrack;
     final boolean contrast, motion;
@@ -110,7 +113,8 @@ public final class Style {
         message.line = 0;
         empty = skin(soft, well2, 0);
         bare = skin(0, 0, press);
-        bare.line = bare.unavailable = 0;
+        pane = skin(0, 0, 0);
+        for (Skin s : new Skin[] {bare, pane}) s.line = s.unavailable = 0;
 
         groove = skin(well, well2, 0);
         groove.shade = Surface.shade(shadow, contrast ? 0 : night ? GROOVE_NIGHT : GROOVE_DAY);

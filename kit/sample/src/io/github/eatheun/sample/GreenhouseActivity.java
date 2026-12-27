@@ -147,8 +147,17 @@ public final class GreenhouseActivity extends Activity {
         return new Scroll(this, style, down(16, settings, plants(), access), () -> 0);
     }
 
-    /** The plants there are, as pictures with names, one empty, a sign to add one, and the first of three pages of them. */
+    /**
+     * A look at the plants, and then each as a picture with its name, one empty, a sign to add one, and the first of three
+     * pages of them.
+     */
     private View plants() {
+        View camera = new View(this);
+        camera.setBackground(new ColorDrawable(0xFF4F8F5B));
+        camera.setContentDescription("Camera");
+        camera.setOnClickListener(v -> new Message(this, style, "Nothing moves").show());
+        camera.setMinimumHeight(style.px(Style.TOUCH));
+        Plate.pane(camera, style, Style.BUTTON_CORNER);
         LinearLayout cells = across(0);
         String[] names = {"Fern", "Moss", "Basil"};
         for (int i = 0; i < names.length; i++) {
@@ -158,7 +167,7 @@ public final class GreenhouseActivity extends Activity {
         cells.addView(new Cell(this, style, 60, 8).sign("Add", new Icon(Icon.LEAF)), share(1));
         Pages pages = new Pages(this, style);
         pages.show(0, 3);
-        LinearLayout l = down(8, cells, pages);
+        LinearLayout l = down(8, camera, cells, pages);
         l.setBackground(Plate.card(style));
         int side = style.px(12);
         l.setPadding(side, side, side, side);
