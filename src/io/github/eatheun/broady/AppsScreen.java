@@ -118,7 +118,11 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
         rest = AppsRoom.of(screen, filterRow);
         addView(title, Stage.at(titleX, screen.title, titleRoom, ScreenRoom.TITLE_H));
         addView(filter, Stage.at(filterRow ? (w - bar) / 2 : middle + (between - bar) / 2, rest.filter, bar, ScreenRoom.TITLE_H));
-        addView(search, Stage.at(searchX, screen.title, searchW, ScreenRoom.TITLE_H));
+        // This screen does not clip its parts, for their shadows, so a change in one draws all of it again. The field has
+        // no shadow and stands in a frame that clips it: its caret, which blinks, draws only the field again.
+        FrameLayout frame = new FrameLayout(c);
+        frame.addView(search);
+        addView(frame, Stage.at(searchX, screen.title, searchW, ScreenRoom.TITLE_H));
         addView(manage, Stage.at(manageX, screen.title, manageW, ScreenRoom.TITLE_H));
         listenToSearch();
 

@@ -92,8 +92,8 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         road.setVisibility(thin ? GONE : VISIBLE);
 
         numbersAt = under + howH;
+        // It clips what is in it, so that a new score draws only itself again and not all of the screen.
         numbers = Stage.add(this, new FrameLayout(c), pad, numbersAt, room, numbersH);
-        numbers.setClipChildren(false);
         View line = Stage.add(numbers, new View(c), 0, low ? 8 : 14, room, 2);
         line.setBackgroundColor(Theme.WELL);
         line.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
