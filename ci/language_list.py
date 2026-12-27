@@ -5,15 +5,14 @@ The first line is the signature (ECDSA P-256 with SHA-256, DER, in hex) of all t
 of the list, the commit of main that has the files, and a line for each language: its tag, its own name (language_name)
 and the SHA-256 of its file, with a tab between. core/LanguageList.java reads it, and refuses anything else.
 
-make    Write the list of the files languages/*.properties at a commit of main (origin/main when none is named), with
-        the next number, and sign it with the key in <key file>, which lies outside any repository. openssl reads the
-        key and asks for its passphrase; this script never does. Nothing is written unless the signature is good for the
-        public key in the app.
+make    Write the list of the files languages/*.properties on origin/main, with the next number, and sign it with the
+        key in <key file>, which lies outside any repository. openssl reads the key and asks for its passphrase; this
+        script never does. Nothing is written unless the signature is good for the public key in the app.
 check   Fail unless the list is signed for the public key in the app, names exactly the files at its commit, that commit
         is on main, and its number is higher than the one on main when it is another list. <main> is main without the
         change that is checked, origin/main when it is not named.
 
-Use: python3 ci/language_list.py make <key file> [<commit>]
+Use: python3 ci/language_list.py make <key file>
      python3 ci/language_list.py check [<main>]
 """
 import base64
@@ -44,14 +43,6 @@ def git(*command):
     if done.returncode:
         sys.exit("FAIL: git %s" % " ".join(command))
     return done.stdout
-
-
-def on_main(commit, main):
-    """The full name of this commit, which must be one of main."""
-    commit = git("rev-parse", "--verify", commit + "^{commit}").decode().strip()
-    if run("git", "merge-base", "--is-ancestor", commit, main).returncode:
-        sys.exit("FAIL: %s is not a commit of %s" % (commit, main))
-    return commit
 
 
 def content(number, commit):
@@ -91,13 +82,13 @@ def signed(signature, signs):
         return not run("openssl", "dgst", "-sha256", "-verify", public, "-signature", sign, input=signs).returncode
 
 
-def make(key, commit=MAIN):
+def make(key):
     key = pathlib.Path(key).resolve()
     if not key.is_file():
         sys.exit("FAIL: there is no key file there")
     if any((folder / ".git").exists() for folder in key.parents):
         sys.exit("FAIL: the key is inside a repository. Move it out, and make a new one if it was ever committed")
-    commit = on_main(commit, MAIN)
+    commit = git("rev-parse", "--verify", MAIN).decode().strip()
     before = [read(data) for data in (listed(MAIN), LIST.read_bytes() if LIST.exists() else None) if data]
     number = max([0] + [number for _, _, number, _ in before]) + 1
     text = content(number, commit)
@@ -122,7 +113,9 @@ def check(main=MAIN):
         sys.exit("FAIL: %s is larger than the %d bytes the app reads" % (NAME, MAX_BYTES))
     if not signed(signature, signs):
         sys.exit("FAIL: the signature of %s is not good for the public key in the app" % NAME)
-    if content(number, on_main(commit, main)) != signs:
+    if run("git", "merge-base", "--is-ancestor", commit, main).returncode:
+        sys.exit("FAIL: %s is not a commit of %s" % (commit, main))
+    if content(number, commit) != signs:
         sys.exit("FAIL: %s does not name exactly the files at %s" % (NAME, commit))
     before = listed(main)
     if before and before != data and number <= read(before)[2]:
@@ -130,7 +123,7 @@ def check(main=MAIN):
     print("OK: %s number %d is signed for the app and names the files at %s" % (NAME, number, commit))
 
 
-COMMANDS = {("make", 1): make, ("make", 2): make, ("check", 0): check, ("check", 1): check}
+COMMANDS = {("make", 1): make, ("check", 0): check, ("check", 1): check}
 command = COMMANDS.get((sys.argv[1] if len(sys.argv) > 1 else "", len(sys.argv) - 2))
 if not command:
     sys.exit(__doc__[__doc__.index("Use:"):])

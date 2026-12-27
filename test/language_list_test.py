@@ -78,15 +78,13 @@ class LanguageListTest(unittest.TestCase):
         self.assertEqual(["de\tDeutsch", "ta\tதமிழ்", ""], [line.rpartition("\t")[0] for line in self.lines()[3:]])
         self.good("check")
 
-    def test_the_number_goes_up_and_an_older_commit_can_be_named(self):
+    def test_the_number_goes_up(self):
         self.good("make", self.key)
         self.merge()
         self.language("ru", "Русский")
-        self.merge()
-        self.good("make", self.key, self.main)
-        self.assertEqual(["2", self.main], self.lines()[1:3])
+        newest = self.merge()
         self.good("make", self.key)
-        self.assertEqual("3", self.lines()[1])
+        self.assertEqual(["2", newest], self.lines()[1:3])
         self.assertIn("ru\tРусский", "\n".join(self.lines()))
         self.good("check")
 
@@ -102,11 +100,14 @@ class LanguageListTest(unittest.TestCase):
         self.refused("does not belong to the public key", "make", self.new_key("other"))
         self.assertFalse(self.list.exists())
 
-    def test_only_a_commit_of_main_can_be_named(self):
-        self.language("ru", "Русский")
-        self.git("add", "-A")
-        self.git("commit", "-q", "-m", "not merged")
-        self.refused("is not a commit of origin/main", "make", self.key, "HEAD")
+    def test_a_list_for_a_commit_that_was_not_merged_is_found(self):
+        self.good("make", self.key)
+        text = self.list.read_bytes().partition(b"\n")[2]
+        self.git("commit", "-q", "--allow-empty", "-m", "not merged")
+        self.sign(text.replace(self.main.encode(), self.git("rev-parse", "HEAD").encode()))
+        self.refused("is not a commit of origin/main", "check")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.good("check")
 
     def test_a_language_the_app_would_refuse_is_not_listed(self):
         self.language("german", "Deutsch")
@@ -131,7 +132,7 @@ class LanguageListTest(unittest.TestCase):
         self.sign(text[:text.index(b"ta\t")])
         self.refused("does not name exactly the files", "check")
         self.sign(text.replace(self.main.encode(), b"0" * 40))
-        self.refused("git rev-parse", "check")
+        self.refused("is not a commit of origin/main", "check")
 
     def test_another_list_needs_a_higher_number_than_main(self):
         self.good("make", self.key)

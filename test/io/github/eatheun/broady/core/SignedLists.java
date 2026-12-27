@@ -17,6 +17,8 @@ final class SignedLists {
     private final KeyPair pair;
     /** The public half, as the app has it. */
     final String key;
+    /** The commit the next lists name. */
+    String commit = COMMIT;
 
     SignedLists() throws GeneralSecurityException {
         KeyPairGenerator g = KeyPairGenerator.getInstance("EC");
@@ -27,7 +29,7 @@ final class SignedLists {
 
     /** A list of these languages: a tag and what its file holds, by turns. */
     byte[] list(int number, String... languages) throws Exception {
-        StringBuilder text = new StringBuilder(number + "\n" + COMMIT + "\n");
+        StringBuilder text = new StringBuilder(number + "\n" + commit + "\n");
         for (int i = 0; i < languages.length; i += 2) {
             text.append(languages[i]).append("\tName of ").append(languages[i]).append('\t').append(hash(languages[i + 1])).append('\n');
         }

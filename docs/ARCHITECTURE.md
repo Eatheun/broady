@@ -218,16 +218,19 @@ app has the public key (`LanguageDownloads.KEY`); the private one is kept by the
 that signs the APK, and is never in the repository. `LanguageList` checks the signature before it reads anything, and
 refuses the whole list for one thing it does not expect. `LanguageDownloads` decides what is downloaded:
 
-- The newest list counts: the one `build.sh` put into this version (`Languages.LIST`), or the one fetched from main and
-  kept since, whichever has the higher number. A list with a lower number is refused.
+- The newest list says which languages there are: the one `build.sh` put into this version (`Languages.LIST`),
+  or the one fetched from main and kept since, whichever has the higher number. A list with a lower number is refused.
 - A language that is not kept yet takes the file the newest list names, so a new one needs no update of Broady.
 - A kept language stays as it is until a version of Broady comes with a list that is newer than the file and names
-  another. A corrected text thus arrives with the next version, never while one is in use.
+  another. It then takes the file that version's own list names, at that list's commit, also when a newer list was
+  fetched since. A corrected text thus arrives with the version that has it in its own list, not before.
+- Nothing is downloaded for a kept language when the newest list names the very file that is kept, as a correction was
+  taken back.
 - A language that is gone from the list stays where it is kept, and is no longer downloaded.
 
 A list signed with a key the app no longer has counts for nothing, so a new version with a new public key is the way out
-when the private key is lost or known to someone else. A kept file from a list numbered higher than any good one is then
-replaced too, if its text is another. `ci/language_list.py` makes the list and checks it in CI; see
+when the private key is lost or known to someone else. After a change of the key, removing a language and downloading it
+again is enough to replace a text signed with the old one. `ci/language_list.py` makes the list and checks it in CI; see
 [CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-group-of-languages-to-download).
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip

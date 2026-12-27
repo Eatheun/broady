@@ -88,6 +88,40 @@ public class LanguageDownloadsTest {
         assertFalse(updated.due("de"));
     }
 
+    /** The kept file, the list of the update and the one fetched after it each have another text. */
+    @Test public void anUpdateBringsItsOwnFileAndNoNewerOne() throws Exception {
+        withGerman(5, "eins");
+        LanguageDownloads updated = broady(6, "de", "zwei");
+        assertNull(fetch(updated, signed.list(7, "de", "drei")));
+        assertTrue(updated.due("de"));
+        file("de", "zwei");
+        assertNull(updated.get("de"));
+        kept("de", "zwei");
+        assertFalse(updated.due("de"));
+        assertNull(updated.get("de"));
+        kept("de", "zwei");
+        assertFalse("also after a new start", broady(6, "de", "zwei").due("de"));
+        LanguageDownloads next = broady(7, "de", "drei");
+        assertTrue(next.due("de"));
+        file("de", "drei");
+        assertNull(next.get("de"));
+        kept("de", "drei");
+    }
+
+    @Test public void eachFileComesFromTheCommitOfTheListThatNamesIt() throws Exception {
+        withGerman(5, "eins");
+        LanguageDownloads updated = broady(6, "de", "zwei");
+        signed.commit = "89abcdef0123456789abcdef0123456789abcdef";
+        assertNull(fetch(updated, signed.list(7, "de", "zwei", "ta", "onru")));
+        file("de", "zwei");
+        assertNull(updated.get("de"));
+        kept("de", "zwei");
+        byte[] tamil = "onru".getBytes(StandardCharsets.UTF_8);
+        server.reply("/" + signed.commit + "/languages/ta.properties", tamil, tamil.length);
+        assertNull(updated.get("ta"));
+        kept("ta", "onru");
+    }
+
     /** An update with the same file is no reason to take one that is corrected later, while that version is in use. */
     @Test public void anUpdateWithoutAChangedFileChangesNothing() throws Exception {
         withGerman(5, "eins");
@@ -167,28 +201,29 @@ public class LanguageDownloadsTest {
     }
 
     @Test public void aDamagedListLeavesTheOwnOne() throws Exception {
-        assertNull(fetch(broady(5, "de", "eins"), signed.list(6, "de", "eins", "ta", "onru")));
+        LanguageDownloads d = broady(5, "de", "eins");
+        assertNull(fetch(d, signed.list(6, "de", "zwei")));
+        file("de", "zwei");
+        assertNull(d.get("de"));
         File kept = new File(dir, "list");
         byte[] all = Files.readAllBytes(kept.toPath());
         all[all.length / 2] ^= 1;
         Files.write(kept.toPath(), all);
-        assertEquals(5, broady(5, "de", "eins").list().number);
+        LanguageDownloads later = broady(5, "de", "eins");
+        assertEquals(5, later.list().number);
+        assertFalse("the newer file stays", later.due("de"));
     }
 
     /** The next version takes another key: what was signed with the lost one counts no more, however high its number. */
     @Test public void aNewKeyEndsWhatTheOldOneSigned() throws Exception {
         LanguageDownloads d = broady(5, "de", "eins");
-        assertNull(fetch(d, signed.list(999_999_999, "de", "not ours")));
-        file("de", "not ours");
-        assertNull(d.get("de"));
+        byte[] old = signed.list(999_999_999, "de", "not ours");
+        assertNull(fetch(d, old));
         signed = new SignedLists();
         LanguageDownloads updated = broady(6, "de", "eins");
         assertEquals(6, updated.list().number);
-        assertTrue(updated.due("de"));
-        file("de", "eins");
-        assertNull(updated.get("de"));
-        kept("de", "eins");
-        assertFalse(updated.due("de"));
+        assertEquals("wrong signature", fetch(updated, old));
+        assertEquals(6, updated.list().number);
     }
 
     /** Broady with a list of its own, its languages as in {@link SignedLists#list}. */

@@ -6,9 +6,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 
 /**
- * Which languages there are to download, and when. The newest list counts: the one that came with this version of
- * Broady, or one fetched since. A language that is not kept yet takes the file the newest list names. One that is kept
- * stays as it is, whatever a fetched list says, until a version of Broady comes that has another file for it.
+ * Which languages there are to download, and when. The newest list, the one that came with this version of Broady or one
+ * fetched since, says which there are, and a language that is not kept yet takes the file it names. One that is kept
+ * stays as it is until a version of Broady comes with another file for it, and then takes the file of that version's own
+ * list, never one that only a fetched list names.
  *
  * <p>Everything here reads or writes files or uses the network, so none of it may run on the main thread. Each download
  * is tried once. Pure, with no Android, so it is tested without a device. Nothing uses it yet.
@@ -69,27 +70,32 @@ final class LanguageDownloads {
         newest = l;
     }
 
-    /**
-     * Whether there is a file to download for this language: none is kept, or this version of Broady came with a list that
-     * is newer than the kept file and names another. A file from a list with a higher number than the newest one came
-     * under a key that no longer counts, so it is no reason to wait. False for a language that is not in the list any more.
-     */
+    /** Whether there is a file to download for this language. False for one that is not in the newest list. */
     boolean due(String tag) {
-        LanguageList list = newest;
-        LanguageList.Language now = list.languages.get(tag), brought = own.languages.get(tag);
-        if (now == null) return false;
-        LanguageStore.Kept kept = LanguageStore.read(dir, tag);
-        if (kept == null) return true;
-        return brought != null && !brought.sha256.equals(kept.sha256) && !now.sha256.equals(kept.sha256)
-                && (kept.number < own.number || kept.number > list.number);
+        return source(newest, tag) != null;
     }
 
     /** Download this language if it is {@link #due}, and keep it. Gives null, or why it failed, as {@link LanguageStore#get}. */
     String get(String tag) {
         LanguageList list = newest;
-        LanguageList.Language l = list.languages.get(tag);
-        if (l == null) return "not in the list";
-        if (!due(tag)) return null;
-        return LanguageStore.get(dir, l, list.number, project + list.commit + "/languages/" + tag + ".properties");
+        if (!list.languages.containsKey(tag)) return "not in the list";
+        LanguageList from = source(list, tag);
+        if (from == null) return null;
+        return LanguageStore.get(dir, from.languages.get(tag), from.number,
+                project + from.commit + "/languages/" + tag + ".properties");
+    }
+
+    /**
+     * The list whose file for this language is to be downloaded, or null when none is. A language that is not kept takes
+     * the file of {@code list}, the newest one. One that is kept takes only the file this version of Broady came with, if
+     * that is another from a newer list, and not when {@code list} went back to the kept file or left the language out.
+     */
+    private LanguageList source(LanguageList list, String tag) {
+        LanguageList.Language now = list.languages.get(tag), brought = own.languages.get(tag);
+        if (now == null) return null;
+        LanguageStore.Kept kept = LanguageStore.read(dir, tag);
+        if (kept == null) return list;
+        return brought != null && kept.number < own.number && !brought.sha256.equals(kept.sha256)
+                && !now.sha256.equals(kept.sha256) ? own : null;
     }
 }

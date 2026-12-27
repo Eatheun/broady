@@ -200,9 +200,8 @@ screen offers them yet. A group takes two pull requests, because the list names 
 **Then the list.** Only the owner of the project can do this, because it takes the private key.
 
 1. Take the newest main and make a branch: `git fetch origin && git switch -c language-list origin/main`.
-2. Make the list: `python3 ci/language_list.py make <key file>`. It names the files on `origin/main`, or at another
-   commit of main when that is added at the end, takes the next number, and writes nothing when the key is not the one
-   that belongs to the app.
+2. Make the list: `python3 ci/language_list.py make <key file>`. It names the files on `origin/main`, takes
+   the next number, and writes nothing when the key is not the one that belongs to the app.
 3. Commit `languages.list` alone, open the pull request and have it merged. From then on the app can fetch it.
 
 A corrected text goes the same way. Who has that language already gets it with the next version of Broady, so make the
