@@ -322,7 +322,7 @@ file, and so does, for the variant the window uses, a card given less room than 
 items longer than the shell. A refused layout is logged with the reason (tag `Broady`, `adb logcat -s Broady`), and
 every layout used is logged with its name, its variant (0 for none) and the window size in units. Column loads on
 every screen of 1024x600 units or more, which `BlueprintTest` checks; below 1200 units wide it switches to its
-variant. Solid and Dock switch to theirs only where the layout itself no longer fits, at 1134 and 1083 units wide.
+variant. Dock switches to its own only where the layout itself no longer fits, at 1083 units wide. Solid has none.
 Format 1, absolute positions on the 1280x720 stage under a shell across the top that holds design A's menu, is still
 read.
 

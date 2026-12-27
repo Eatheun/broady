@@ -26,7 +26,7 @@ final class TurnBox {
     /** The free edge at the sides of the trip line, and the pin before its text and the gap after that. */
     static final float TRIP_EDGE = 12, PIN = 26, PIN_GAP = 8;
 
-    /** The size of the box, and whether it may be drawn smaller, as the texts need it. */
+    /** The size of the box, and whether the instruction is across the whole width, under the plate and the distance. */
     final float w, h;
     final boolean over;
     /** The free edge at its sides, the size of the plate, and the start and the width of the texts. */
