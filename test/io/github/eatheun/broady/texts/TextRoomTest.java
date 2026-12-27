@@ -258,9 +258,9 @@ public class TextRoomTest {
         LayoutCode picker = LayoutCode.of("PalettePicker").with("w", w), tile = LayoutCode.of("Tile"), swatch = LayoutCode.of("Swatch");
         String[] palettes = keys(picker, "TITLES = {");
         opens(w, 3 * swatch.name("SIZE") - 2 * swatch.name("OVER") + 12, "settings_colours_title", null, palettes);
-        // The chosen tile has a tick beside its name.
+        // The chosen tile has a tick beside its name, which goes out to the edge of the picture for a long one.
         float tileW = picker.value("float tileW = "), air = tile.name(tileW < tile.name("NARROW") ? "LEAST_SIDE" : "SIDE");
-        line(tileW - 3 * air - LayoutCode.of("TickMark").name("SIZE"), palettes);
+        line(tileW - air - tile.name("INSIDE") - tile.name("GAP") - LayoutCode.of("TickMark").name("SIZE"), palettes);
         opens(w, 0, "settings_advanced_title", "settings_advanced_desc", "toggle_on", "toggle_off");
 
         LayoutCode grants = LayoutCode.of("PermissionsPage");

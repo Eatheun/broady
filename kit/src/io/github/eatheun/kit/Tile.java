@@ -11,8 +11,8 @@ import android.widget.RadioButton;
 /** A picture with a name, to choose one of several by its looks. The chosen one is tinted and has a tick. */
 public final class Tile extends Part {
     private static final int INSIDE = 8, NAME_ROW = 68;
-    /** The air beside the name, and the least of it, in a tile that is less wide than {@code NARROW}. */
-    private static final int SIDE = 16, LEAST_SIDE = 8, NARROW = 250;
+    /** How far in the name and the tick stand, less in a tile that is less wide than {@code NARROW}, and what parts them. */
+    private static final int SIDE = 24, LEAST_SIDE = 16, NARROW = 250, GAP = 8;
     /** How far the corners reach past the picture, whose soft edge would be seen there, in units. */
     private static final int PAST = 2;
     private final Surface surface;
@@ -91,10 +91,13 @@ public final class Tile extends Part {
         for (Path part : corners) surface.restore(c, part);
         surface.lines(c);
         int middle = (foot + getHeight()) / 2, mark = style.px(TickMark.SIZE);
-        CharSequence shown = fit(name, Style.TEXT, w - 2 * side - (isSelected() ? mark + side : 0));
+        int besideTick = isSelected() ? mark + style.px(GAP) : 0, end = side;
+        // A long name gets some of the room behind the tick, which then stands under the edge of the picture.
+        if (isSelected() && wide(name, Style.TEXT) > w - 2 * side - besideTick) end = style.px(INSIDE);
+        CharSequence shown = fit(name, Style.TEXT, w - side - end - besideTick);
         write(c, shown, reversed() ? w - side - wideNow(shown) : side, middle, style.ink);
         if (!isSelected()) return;
-        int left = reversed() ? side : w - side - mark;
+        int left = reversed() ? end : w - end - mark;
         tick.setBounds(left, middle - mark / 2, left + mark, middle - mark / 2 + mark);
         tick.draw(c);
     }
