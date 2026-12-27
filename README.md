@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 223 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 227 KB.
 - Needs Android 7.0 or newer. Every screen fills any landscape screen, with no letterbox.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
@@ -216,9 +216,9 @@ From a USB stick, without a computer:
 1. Copy `build/broady.apk` to the stick.
 2. On the head unit, open the APK with a file manager, tap INSTALL, then OPEN. Allow installs from
    unknown sources if it asks.
-3. Pick a language and go on with the arrow. Then, on the first-run card, tap the button on each row and confirm in Android's own screen: Make home
-   screen, so Broady shows every time the unit starts; Location; and Notification access, for the
-   player card and turn instructions. Then tap Done.
+3. Pick a language and go on with the arrow. Then, on the first-run card, tap the button on each row and
+   confirm in Android's own screen: Make home screen, so Broady shows every time the unit starts;
+   Location; and Notification access, for the player card and turn instructions. Then tap Done.
 4. Open Settings, Permissions in Broady and use the Change screen brightness row, so the brightness
    control covers the whole system. That page also has a row for each grant you skipped on the card.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.

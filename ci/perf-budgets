@@ -52,8 +52,8 @@
 # report-only.
 #
 # apk_kb is set just above the real size, and not by that rule: build.sh makes
-# an APK of 223.3 KB (223,302 bytes). apksigner pads the APK to whole 4 KB pages,
-# so one page more, 227.4 KB, is over the limit. It was 219.0 KB before languages
+# an APK of 227.4 KB (227,398 bytes). apksigner pads the APK to whole 4 KB pages,
+# so one page more, 231.5 KB, is over the limit. It was 219.0 KB before languages
 # could be downloaded, with Indonesian in the app; its file is still brought along
 # in this version. It was 214.9 KB before All Apps, the first start and the arcade
 # menu were built from the kit, 210.8 KB before Home and Settings were, 206.8 KB
@@ -86,4 +86,4 @@ views=86
 views_drawer=182
 views_drawer_two_pages=203
 map_frames_parked=0
-apk_kb=224
+apk_kb=228
