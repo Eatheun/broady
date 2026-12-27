@@ -15,7 +15,7 @@ import java.security.GeneralSecurityException;
  */
 final class LanguageDownloads {
     /** The public half of the key the lists are signed with (X.509, in hex). ci/language_list.py reads it here too. */
-    static final String KEY = "";
+    static final String KEY = "3059301306072a8648ce3d020106082a8648ce3d03010703420004d4f42c4f0b4c5952d77ef3095a696b2d121fd9410fae1b48f212e3ffe24ec083d77e584d34d36ea7d037d38410e102ea5389bc892f06e37ffe34246b3eab6e3e";
     /** The files of the project: a commit or a branch comes next, then the path of a file. */
     private static final String PROJECT = "https://raw.githubusercontent.com/Eatheun/broady/";
     /** The name the newest list is kept under, which no language can have ({@link LanguageList}). */
