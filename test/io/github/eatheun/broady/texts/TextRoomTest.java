@@ -49,7 +49,7 @@ public class TextRoomTest {
     private static final int[][] SCREENS = {{1280, 720}, {1024, 600}, {1280, 672}, {1920, 1080}, {1920, 720}};
     private static final String[] LAYOUTS = {"solid", "dock", "column"};
     /** The size of the text in every part of the kit but its titles. */
-    private static final float TEXT = 24, TITLE = 40;
+    private static final float TEXT = 24, NAME = 32, TITLE = 40;
 
     private static final String[] CONDITIONS = {"weather_allow_location", "weather_clear", "weather_cloudy",
         "weather_drizzle", "weather_fog", "weather_none", "weather_partly", "weather_rain", "weather_rain_heavy",
@@ -341,13 +341,14 @@ public class TextRoomTest {
 
     /** The arcade on {@code w} by {@code h} units beside the shell of a screen {@code screenW} wide. */
     private void arcade(float w, float h, float screenW) {
-        LayoutCode list = LayoutCode.of("GameList").with("w", w);
-        put(list, "TextView title = Stage.add(this, ", "title.setText(c.getString(R.string.nav_arcade))", "nav_arcade");
-        miniPlayer(list.eval(list.args("Stage.add(this, new MiniPlayer(c), ").get(2)));
-        list = list.with("w", list.name("cardW"));
-        held(list, "Words.textIn(Stage.add(card, ", "24, y + 48, room, 32), c.getString(e.line), ", of(GAMES, "_line"));
-        held(list, "TextView last = Stage.add(card, ", "Words.textIn(last, said, ", "arcade_best", "arcade_solved", "arcade_carry");
-        name(list, "name(Stage.add(card, Words.text(", list.args("24, y, room, 42), e, "));
+        ScreenRoom screen = new ScreenRoom(w, h);
+        LayoutCode list = LayoutCode.of("GameList").with("screen.wide", screen.wide).with("games.length", GAMES.length);
+        fit("nav_arcade", MEDIUM, TITLE, screen.wide - ScreenRoom.TITLE_IN, 0, true);
+        miniPlayer(screen.wide);
+        float room = list.with("w", list.name("cardW")).name("room");
+        name(NAME, room);
+        for (String key : of(GAMES, "_line")) fit(key, REGULAR, TEXT, room, 0, true);
+        for (String key : new String[] {"arcade_best", "arcade_solved", "arcade_carry"}) fit(key, REGULAR, TEXT, room, 0, true);
 
         LayoutCode host = LayoutCode.of("ArcadeHost").with("w", w).with("h", h)
                 .with("side", LayoutCode.of("GamePanel").with("Stage.screenW", screenW).eval("width()"));
@@ -365,20 +366,19 @@ public class TextRoomTest {
         return keys;
     }
 
-    /** The names of the games at a size and in a room, or at the smaller size a long one gets where it has little room. */
-    private void name(LayoutCode c, String font, List<String> sizeAndRoom) {
-        int weight = weight(c.args(font).get(2));
-        float size = c.eval(sizeAndRoom.get(0)), room = c.eval(sizeAndRoom.get(1));
+    /** The names of the games at a size and in a room, or as large as other text where a long one has little room. */
+    private void name(float size, float room) {
         for (String key : of(GAMES, "_name")) {
-            boolean fits = Letters.width(shown(texts, key), weight, size) <= room;
-            fit(key, weight, fits ? size : LayoutCode.of("GameList").value(" ? size : "), room, 0, true);
+            boolean fits = Letters.width(shown(texts, key), MEDIUM, size) <= room;
+            fit(key, MEDIUM, fits ? size : TEXT, room, 0, true);
         }
     }
 
     /** The panel beside a game. */
     private void panel(LayoutCode c) {
-        c = c.with("y", c.value("float size = thin ? 32 : 40, y = "));
-        name(c, "name = Stage.add(this, Words.text(", c.args("GameList.name(name, e, "));
+        c = c.with("y", c.value("float size = thin ? Style.LARGE : Style.TITLE, y = "));
+        boolean thin = c.name("thin") != 0;
+        name(thin ? NAME : TITLE, c.name("room"));
 
         // The line on how to play is left out where it does not fit; it has to fit wherever the English one does.
         List<String> how = c.args("if (fits) Words.textIn(how, c.getString(e.how), ");
@@ -389,24 +389,14 @@ public class TextRoomTest {
             if (h > 0 && fits(shown(english, key), weight, w, h).test(size)) fit(key, weight, size, w, h, true);
             checked.add(key);
         }
-        held(c, "; Words.textIn(Stage.add(numbers, ", "c.getString(e.value), ", "arcade_score", "arcade_pours");
-        held(c, "best = Stage.add(numbers, ", "Words.textIn(best, getContext().getString(entry.record, scores.number(record())), ",
-                "arcade_best", "arcade_solved");
-
-        String button = "TextView b = Stage.add(this, ", label = "Words.textIn(b, getContext().getString(label), ";
-        boolean thin = c.name("thin") != 0;
-        float whole = c.eval(c.args("button(R.string.arcade_all, 0, buttons + BUTTON + GAP, ").get(0));
-        held(c.with("w", whole), button, label, "arcade_all");
-        String fresh = "button(thin && own > 0 ? R.string.arcade_new_short : R.string.arcade_new, own, buttons, ";
-        held(c.with("w", c.with("own", 0).value(fresh)), button, label, "arcade_new");
-        float own = c.with("game.action()", 1).value("float own = ");
-        held(c.with("w", own), button, label, "arcade_undo");
-        held(c.with("w", c.with("own", own + c.value("own += ")).value(fresh)), button, label,
-                thin ? "arcade_new_short" : "arcade_new");
-        if (!thin) {
-            held(c.with("all", LayoutCode.of("BreakoutRules").name("BALLS")), "if (!thin) { Words.textIn(Stage.add(numbers, ",
-                    "32), c.getString(R.string.arcade_balls), ", "arcade_balls");
+        for (String key : new String[] {"arcade_score", "arcade_pours", "arcade_best", "arcade_solved"}) {
+            fit(key, REGULAR, TEXT, c.name("room"), 0, true);
         }
+
+        line(c.name("room") - least(), "arcade_all", "arcade_new");
+        shared(c.eval("room - gap"), false, "arcade_undo", thin ? "arcade_new_short" : "arcade_new");
+        LayoutCode balls = LayoutCode.of("Balls").with("all", LayoutCode.of("BreakoutRules").name("BALLS"));
+        if (!thin) fit("arcade_balls", REGULAR, TEXT, balls.eval("width(all)"), 0, true);
     }
 
     /** What opens over a screen {@code w} wide. */
@@ -473,10 +463,14 @@ public class TextRoomTest {
         return 2 * LayoutCode.of("Button").value("getWidth() - lead() - 2 * style.px(");
     }
 
-    /** The options of a joined bar, which share what is left, or what is lacking, evenly. */
+    /** The options of a joined bar. */
     private void choice(float bar, String... keys) {
-        float sides = sides(true);
-        float share = bar - 2 * LayoutCode.of("Choice").name("INSIDE");
+        shared(bar - 2 * LayoutCode.of("Choice").name("INSIDE"), true, keys);
+    }
+
+    /** Buttons beside each other, which share what is left, or what is lacking, evenly. */
+    private void shared(float room, boolean option, String... keys) {
+        float sides = sides(option), share = room;
         for (String key : keys) share -= text(texts.get(key), scale) + sides;
         for (String key : keys) line(text(texts.get(key), scale) + sides + share / keys.length - least(), key);
     }

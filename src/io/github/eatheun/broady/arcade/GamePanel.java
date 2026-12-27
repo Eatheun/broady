@@ -2,20 +2,22 @@ package io.github.eatheun.broady.arcade;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Nav;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Button;
+import io.github.eatheun.kit.Label;
+import io.github.eatheun.kit.Plate;
+import io.github.eatheun.kit.Style;
 
 /**
  * What stands beside every field: the name of the game, how to play it, its numbers and its buttons. While a route is
@@ -27,25 +29,26 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
     private static final float SIDE = 360, THIN = 232, WIDE = 1200;
     /** A panel lower than this has smaller numbers and, with a route on, no name. */
     private static final float LOW = 520;
-    private static final float BUTTON = 76, GAP = 12, TURN_H = 100;
+    private static final float BUTTON = Style.TOUCH, TURN_H = 100;
 
     private final ArcadeRegistry.Entry entry;
     private final Session session;
     private final Scores scores;
-    /** The margin inside, the room between the margins, and the top of the upper row of buttons. */
-    private final float pad, room, buttons;
+    /** The margin inside, the room between the margins, what is between two buttons, and the top of the upper row of them. */
+    private final float pad, room, gap, buttons;
     private final TurnRow row;
     private final boolean thin, low;
-    private final TextView name, how, value, best;
+    private final Label name, value, best;
+    private final TextView how;
     /** The line and all numbers under it, which move down for the next turn. */
     private final FrameLayout numbers, turn;
     private final float numbersAt, turnAt;
     private final ImageView arrow;
     private final TextView far, road;
-    private View[] balls;
+    private Balls balls;
     /** How many balls are shown as left. */
     private int standing = -1;
-    private TextView act;
+    private Button act;
 
     static float width() {
         return Stage.screenW < WIDE ? THIN : SIDE;
@@ -60,13 +63,14 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         low = h < LOW;
         pad = thin ? 16 : 24;
         room = w - 2 * pad;
+        gap = thin ? 8 : 12;
         row = new TurnRow(thin, room);
-        buttons = h - pad - 2 * BUTTON - GAP;
-        setBackground(Shapes.card());
+        buttons = h - pad - 2 * BUTTON - gap;
+        setBackground(Plate.card(Theme.style));
+        setClipChildren(false);
 
-        float size = thin ? 32 : 40, y = low ? 14 : 20;
-        name = Stage.add(this, Words.text(c, size, Words.bold, Theme.INK), pad, y, room, size + 8);
-        GameList.name(name, e, size, room);
+        float size = thin ? Style.LARGE : Style.TITLE, y = low ? 14 : 20;
+        name = Stage.add(this, GameList.name(c, e, size, room), pad, y, room, size + 8);
         float under = y + size + 14, numbersH = low ? 120 : 164;
         how = Words.text(c, 24, Words.regular, Theme.INK_2);
         how.setSingleLine(false);
@@ -80,10 +84,10 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
 
         turnAt = low ? y : under + 8;
         turn = Stage.add(this, new FrameLayout(c), pad, turnAt, room, TURN_H);
-        turn.setBackground(Shapes.quiet());
+        turn.setBackground(Plate.well(Theme.style));
         arrow = Stage.add(turn, new ImageView(c), row.arrowX, (TURN_H - row.arrow) / 2, row.arrow, row.arrow);
         arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        far = Stage.add(turn, Words.text(c, row.size, Words.bold, Theme.INK), row.wordsX, thin ? 28 : 8, row.words, 44);
+        far = Stage.add(turn, Words.text(c, row.size, Words.medium, Theme.INK), row.wordsX, thin ? 28 : 8, row.words, 44);
         road = Stage.add(turn, Words.text(c, 32, Words.regular, Theme.INK_2), row.wordsX, 52, row.words, 40);
         road.setVisibility(thin ? GONE : VISIBLE);
 
@@ -91,40 +95,49 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         numbers = Stage.add(this, new FrameLayout(c), pad, numbersAt, room, numbersH);
         numbers.setClipChildren(false);
         View line = Stage.add(numbers, new View(c), 0, low ? 8 : 14, room, 2);
-        line.setBackgroundColor(Theme.EDGE);
+        line.setBackgroundColor(Theme.WELL);
         line.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         float at = low ? 14 : 32;
-        Words.textIn(Stage.add(numbers, Words.text(c, 24, Words.regular, Theme.INK_2), 0, at, room, 32),
-                c.getString(e.value), 24, room);
-        value = Stage.add(numbers, Words.text(c, low ? 36 : 56, Words.bold, Theme.INK), 0, at + 32, room, low ? 44 : 68);
-        best = Stage.add(numbers, Words.text(c, 24, Words.regular, Theme.INK_2), 0, at + (low ? 74 : 100), room, 32);
+        Stage.add(numbers, quiet(c.getString(e.value)), 0, at, room, 32);
+        value = Stage.add(numbers, new Label(c, Theme.style, Label.Kind.STRONG, low ? 36 : 56, ""), 0, at + 32, room,
+                low ? 44 : 68);
+        best = Stage.add(numbers, quiet(""), 0, at + (low ? 74 : 100), room, 32);
 
-        button(R.string.arcade_all, 0, buttons + BUTTON + GAP, room).setOnClickListener(v -> list.run());
+        // The two in the upper row share it by their words.
+        LinearLayout upper = Stage.add(this, new LinearLayout(c), pad, buttons, room, BUTTON);
+        upper.setClipChildren(false);
         ArcadeGame game = session.game();
-        float own = game.action() == 0 ? 0 : thin ? (room - GAP) / 2 : 130;
-        if (own > 0) {
-            act = button(game.action(), 0, buttons, own);
-            act.setOnClickListener(v -> game.onAction());
-            own += GAP;
+        boolean acts = game.action() != 0;
+        if (acts) {
+            act = button(game.action(), game::onAction);
+            upper.addView(act, share(0));
         }
-        button(thin && own > 0 ? R.string.arcade_new_short : R.string.arcade_new, own, buttons, room - own)
-                .setOnClickListener(v -> newGame());
+        upper.addView(button(thin && acts ? R.string.arcade_new_short : R.string.arcade_new, this::newGame), share(acts ? gap : 0));
+        Stage.add(this, button(R.string.arcade_all, list), pad, buttons + BUTTON + gap, room, BUTTON);
         value(0);
         showRecord();
     }
 
-    private TextView button(int label, float x, float y, float w) {
-        TextView b = Stage.add(this, Words.text(getContext(), 24, Words.medium, Theme.INK), pad + x, y, w, BUTTON);
-        b.setGravity(Gravity.CENTER);
-        b.setBackground(Shapes.quiet(26));
-        Words.textIn(b, getContext().getString(label), 24, w - 16);
-        Shapes.pressable(b, 26);
+    private Label quiet(String text) {
+        return new Label(getContext(), Theme.style, Label.Kind.QUIET, Style.TEXT, text);
+    }
+
+    private Button button(int label, Runnable does) {
+        Button b = Button.words(getContext(), Theme.style, Button.Kind.PLAIN, getContext().getString(label));
+        b.setOnClickListener(v -> does.run());
         return b;
+    }
+
+    /** As wide as its words ask for, and an even part of what is left or lacking then. */
+    private static LinearLayout.LayoutParams share(float before) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, 1);
+        p.setMarginStart(Env.px(before));
+        return p;
     }
 
     @Override public void value(int n) {
         session.value(n);
-        Words.textIn(value, scores.number(n), low ? 36 : 56, thin || balls == null ? room : room - 130);
+        value.setText(scores.number(n));
     }
 
     @Override public int record() {
@@ -143,7 +156,7 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         // The balls stand there on a thin panel.
         boolean up = record() > 0 && !(thin && balls != null);
         best.setVisibility(up ? VISIBLE : GONE);
-        if (up) Words.textIn(best, getContext().getString(entry.record, scores.number(record())), 24, room);
+        if (up) best.setText(getContext().getString(entry.record, scores.number(record())));
     }
 
     /** The balls stand beside the score, or under it on a thin panel. */
@@ -152,26 +165,20 @@ final class GamePanel extends FrameLayout implements Table, Nav.Listener {
         standing = n;
         Context c = getContext();
         if (balls == null) {
-            balls = new View[all];
-            float x = thin ? 0 : room - 38 * all + 8, y = low ? 90 : thin ? 136 : 84;
+            float wide = Balls.width(all), x = thin ? 0 : room - wide, y = low ? 90 : thin ? 136 : 84;
             if (!thin) {
-                Words.textIn(Stage.add(numbers, Words.text(c, 24, Words.regular, Theme.INK_2),
-                        x, low ? 14 : 32, 38 * all, 32), c.getString(R.string.arcade_balls), 24, 38 * all - 8);
+                value.getLayoutParams().width = Env.px(x - gap);
+                Stage.add(numbers, quiet(c.getString(R.string.arcade_balls)), x, low ? 14 : 32, wide, 32);
             }
-            for (int i = 0; i < all; i++) balls[i] = Stage.add(numbers, new View(c), x + i * 38, y, 26, 26);
+            balls = Stage.add(numbers, new Balls(c, all), x, y, wide, Balls.SIZE);
             showRecord();
         }
-        for (int i = 0; i < all; i++) {
-            GradientDrawable dot = Shapes.round(i < n ? Theme.INK : Theme.alpha(Theme.INK, 0), -1);
-            dot.setStroke(Env.px(3), i < n ? Theme.INK : Theme.INK_2);
-            balls[i].setBackground(dot);
-        }
-        balls[0].setContentDescription(Words.spoken(c.getString(R.string.arcade_balls), scores.number(n)));
+        balls.show(n);
+        balls.setContentDescription(Words.spoken(c.getString(R.string.arcade_balls), scores.number(n)));
     }
 
     @Override public void action(boolean on) {
         act.setEnabled(on);
-        act.setTextColor(on ? Theme.INK : Theme.INK_2);
     }
 
     @Override public void newGame() {

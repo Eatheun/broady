@@ -10,7 +10,6 @@ import io.github.eatheun.broady.arcade.Table;
 import io.github.eatheun.broady.arcade.common.GameView;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Pen;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
 
@@ -38,8 +37,12 @@ final class BreakoutView extends GameView {
     }
 
     private View part(float w, float h, int color) {
-        View v = new View(getContext());
-        v.setBackground(Shapes.round(color, h / 2));
+        Pen pen = new Pen();
+        View v = new View(getContext()) {
+            @Override protected void onDraw(Canvas c) {
+                pen.box(c, 0, 0, getWidth(), getHeight(), getHeight() / 2f, color);
+            }
+        };
         addView(v, new LayoutParams(Env.px(w), Env.px(h), Gravity.LEFT | Gravity.TOP));
         return v;
     }
