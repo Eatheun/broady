@@ -3,6 +3,9 @@ package io.github.eatheun.sample;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -11,15 +14,19 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 
 import io.github.eatheun.kit.Button;
 import io.github.eatheun.kit.Card;
+import io.github.eatheun.kit.Cell;
 import io.github.eatheun.kit.Choice;
 import io.github.eatheun.kit.Field;
 import io.github.eatheun.kit.Fold;
 import io.github.eatheun.kit.Label;
 import io.github.eatheun.kit.Level;
 import io.github.eatheun.kit.Message;
+import io.github.eatheun.kit.Pages;
+import io.github.eatheun.kit.Plate;
 import io.github.eatheun.kit.Question;
 import io.github.eatheun.kit.Row;
 import io.github.eatheun.kit.Slider;
@@ -52,7 +59,12 @@ public final class GreenhouseActivity extends Activity {
         // The field does not take the keys before it is tapped.
         page.setFocusableInTouchMode(true);
         page.addView(header());
-        page.addView(both);
+        // All of it is more than a small screen holds.
+        ScrollView more = new ScrollView(this);
+        more.setClipChildren(false);
+        more.setClipToPadding(false);
+        more.addView(both);
+        page.addView(more);
         setContentView(page);
     }
 
@@ -89,8 +101,24 @@ public final class GreenhouseActivity extends Activity {
                 new Row(this, style, "Door", null).opens("Closed", () -> new Message(this, style, "The door is closed").show()),
                 new Row(this, style, "Camera", null).end(
                         Button.words(this, style, Button.Kind.FAINT, "Allowed").icon(new Icon(Icon.LEAF)).drawn(Style.LOW)));
-        LinearLayout l = down(16);
-        l.addView(settings);
+        return down(16, settings, plants());
+    }
+
+    /** The plants there are, as pictures with names, one empty, a sign to add one, and the first of three pages of them. */
+    private View plants() {
+        LinearLayout cells = across(0);
+        String[] names = {"Fern", "Moss", "Basil"};
+        for (int i = 0; i < names.length; i++) {
+            Drawable leaf = i == 2 ? null : picture(0xFF7FA650 - i * 0x201810);
+            cells.addView(new Cell(this, style, 60, 8).show(names[i], leaf), share(1));
+        }
+        cells.addView(new Cell(this, style, 60, 8).sign("Add", new Icon(Icon.LEAF)), share(1));
+        Pages pages = new Pages(this, style);
+        pages.show(0, 3);
+        LinearLayout l = down(8, cells, pages);
+        l.setBackground(Plate.card(style));
+        int side = style.px(12);
+        l.setPadding(side, side, side, side);
         return l;
     }
 
@@ -109,6 +137,7 @@ public final class GreenhouseActivity extends Activity {
         soil.setPadding(side, side / 2, side, side / 2);
         Level ring = Level.ring(this, style);
         ring.show(.62f);
+        ring.setBackground(Plate.well(style));
         soil.addView(ring, new LinearLayout.LayoutParams(style.px(108), style.px(108)));
         LinearLayout words = down(10);
         words.addView(new Label(this, style, Label.Kind.STRONG, Style.LARGE, "Soil 62% wet"));
@@ -130,6 +159,16 @@ public final class GreenhouseActivity extends Activity {
         roof.open(true);
 
         return down(16, tiles, new Card(this, style).with(soil), roof);
+    }
+
+    /** A picture for a {@link Cell}, cut to its shape. */
+    private Drawable picture(int colour) {
+        int size = style.px(60);
+        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Cell.cut(c, size);
+        c.drawColor(colour);
+        return new BitmapDrawable(getResources(), b);
     }
 
     private Drawable tinted(float[][] icon) {

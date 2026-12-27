@@ -18,7 +18,8 @@ public final class Style {
     /** The height a part takes touches on, and the lower ones it can be drawn at: in a title row, and in a list row. */
     public static final int TOUCH = 76, MID = 60, LOW = 52;
 
-    private static final int WHITE = 0xFFFFFFFF, WHITE_FOOT = 0xFFEDEDED, BLACK = 0xFF000000;
+    static final int WHITE = 0xFFFFFFFF;
+    private static final int WHITE_FOOT = 0xFFEDEDED, BLACK = 0xFF000000;
     /** How strong the shade in a groove is by day and by night. */
     private static final float GROOVE_DAY = .20f, GROOVE_NIGHT = .45f;
 
@@ -120,6 +121,11 @@ public final class Style {
     /** Pixels that are not rounded, for text and for what is thinner than a few of them. */
     float exact(float units) {
         return units * unit;
+    }
+
+    /** How high a line of text of this size is at the chosen text size, in units. */
+    public float line(float units) {
+        return units * textScale * 1.2f;
     }
 
     /** The size of a text in pixels at the chosen text size, before {@link TextFit} holds it back. */

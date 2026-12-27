@@ -3,13 +3,10 @@ package io.github.eatheun.kit;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.GridView;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -17,7 +14,7 @@ import java.util.function.Function;
 
 /** Many things to pick one of: pictures with names, in a grid that scrolls. The picked one closes it. */
 public final class Picker<T> extends Popup {
-    private static final int WIDTH = 960, SIDE_ROOM = 80, ROOM = 59, SIDE = 12;
+    private static final int WIDTH = 960, SIDE_ROOM = 80, ROOM = 59, SIDE = 12, PICTURE = 72, NAME_GAP = 8;
     private final CharSequence spoken;
     private final List<T> items;
     private final Function<T, CharSequence> names;
@@ -90,38 +87,11 @@ public final class Picker<T> extends Popup {
             }
 
             @Override public View getView(int i, View old, ViewGroup parent) {
-                Cell cell = old == null ? new Cell(getContext(), style) : (Cell) old;
+                Cell cell = old == null ? new Cell(getContext(), style, PICTURE, NAME_GAP) : (Cell) old;
                 // Not by new layout params: the grid keeps in them that it has yet to attach the cell it measured first.
                 cell.setMinimumHeight(row);
-                cell.show(names.apply(items.get(i)), pictures.apply(items.get(i)));
-                return cell;
+                return cell.show(names.apply(items.get(i)), pictures.apply(items.get(i)));
             }
-        }
-    }
-
-    private static final class Cell extends LinearLayout {
-        private static final int PICTURE = 72;
-        private final ImageView picture;
-        private final Label name;
-
-        Cell(Context c, Style style) {
-            super(c);
-            setOrientation(VERTICAL);
-            setGravity(Gravity.CENTER);
-            int side = style.px(6);
-            setPadding(side, 0, side, 0);
-            picture = new ImageView(c);
-            addView(picture, new LayoutParams(style.px(PICTURE), style.px(PICTURE)));
-            name = new Label(c, style, Label.Kind.STRONG, Style.TEXT, "");
-            name.setTextAlignment(TEXT_ALIGNMENT_CENTER);
-            LayoutParams p = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-            p.topMargin = style.px(8);
-            addView(name, p);
-        }
-
-        void show(CharSequence called, Drawable looks) {
-            name.setText(called);
-            picture.setImageDrawable(looks);
         }
     }
 }
