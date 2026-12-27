@@ -23,7 +23,9 @@ import java.util.Map;
  * tamil.txt, beside this class, has the widths of whole syllables, as Android draws them.
  */
 public final class Letters {
-    /** The weights of {@code Ui.regular}, {@code Ui.medium} and {@code Ui.bold}, in the order of roboto.txt. */
+    /**
+     * The weights of {@code Words.regular}, {@code Words.medium} and {@code Words.bold}, in the order of roboto.txt.
+     */
     public static final int REGULAR = 0, MEDIUM = 1, BOLD = 2;
     private static final float UPEM = 2048;
     /** The height of a line of size 1: Roboto's ascender 1900 and descender -500, 2048 units to the em. */

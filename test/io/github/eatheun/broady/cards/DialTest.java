@@ -45,7 +45,7 @@ public class DialTest {
 
     /** An argument of the speedometer after its box: 0 is the size of the number and 3 that of the unit. */
     private static float size(float scale, int which) {
-        LayoutCode c = LayoutCode.of("SpeedGauge").with("Ui.fontScale", scale);
+        LayoutCode c = LayoutCode.of("SpeedGauge").with("Words.scale", scale);
         List<String> sizes = c.args("new Dial(Math.min(getWidth(), getHeight()) / Env.s, ");
         return c.eval(sizes.get(which));
     }

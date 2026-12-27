@@ -19,7 +19,7 @@ import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.ui.Dialogs;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.kit.Question;
 import io.github.eatheun.kit.Steps;
 
@@ -221,7 +221,7 @@ public final class NwdUnit extends GenericUnit {
             super.restoreHome(a, done);
             return;
         }
-        Dialogs.show(a, new Question(a, Ui.style, null, a.getString(R.string.homeswitch_restore_message))
+        Dialogs.show(a, new Question(a, Theme.style, null, a.getString(R.string.homeswitch_restore_message))
                 .answers(a.getString(R.string.action_cancel), a.getString(R.string.action_go_back), () -> {
                     String prev = prefs(a).getString("nwdPrev", STOCK_HOME);
                     if (prev.equals(GOLDENDASH)) prev = STOCK_HOME;

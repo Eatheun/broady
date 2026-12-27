@@ -3,6 +3,7 @@ package io.github.eatheun.broady.cards;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -26,7 +27,10 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Weather;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 import io.github.eatheun.broady.units.Units;
 import io.github.eatheun.kit.SliderPopup;
 import io.github.eatheun.kit.Steps;
@@ -106,9 +110,9 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         wide = top || LayoutFile.BOTTOM.equals(edge);
         depth = wide ? h : w;
         // Flat and solid, with a thin line on the side facing the content.
-        setBackgroundColor(Ui.SIDE_A);
+        setBackgroundColor(Theme.CARD);
         View line = new View(c);
-        line.setBackgroundColor(Ui.STROKE);
+        line.setBackgroundColor(Theme.EDGE);
         line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int px = Math.max(1, Env.px(1.5f)), all = ViewGroup.LayoutParams.MATCH_PARENT;
         addView(line, wide ? new LayoutParams(all, px, top ? Gravity.BOTTOM : Gravity.TOP)
@@ -125,7 +129,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         }
         if (!menuBox.isEmpty()) {
             mark = new View(c);
-            mark.setBackground(Ui.surface(22, Ui.SELECT_T, Ui.SELECT_B));
+            mark.setBackground(Shapes.chosen(22));
             select(current);
         }
         if (weather != null) Weather.load(c);
@@ -133,7 +137,8 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
 
     /** The box of one item, {@code len} along the shell from {@code at}, and the whole depth across it. */
     private FrameLayout slot(float at, float len) {
-        return wide ? Ui.add(this, new FrameLayout(c), at, 0, len, depth) : Ui.add(this, new FrameLayout(c), 0, at, depth, len);
+        return wide ? Stage.add(this, new FrameLayout(c), at, 0, len, depth)
+                : Stage.add(this, new FrameLayout(c), 0, at, depth, len);
     }
 
     /** Fill the box of one item; {@code levelW} is the width a level's text gets in it. */
@@ -149,7 +154,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
                 menuW = w;
                 menuH = h;
             }
-            ImageView icon = Ui.add(box, Ui.icon(c, ICON[i], on ? Ui.SELECT_FG : Ui.TEXT2), (w - 28) / 2,
+            ImageView icon = Stage.add(box, Shapes.icon(c, ICON[i], on ? Theme.ACCENT : Theme.INK_2), (w - 28) / 2,
                     (h - 28) / 2, 28, 28);
             box.setSelected(on);
             menuBox.add(box);
@@ -158,32 +163,36 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             tappable(box, c.getString(LABEL[i]), DOES[i]);
         } else if ("clock".equals(item)) {
             // Along the top or bottom, the time over the date; down the side, the time alone.
-            time = Ui.add(box, Ui.text(c, wide ? 34 : 32, Ui.medium, Ui.TEXT), 0, wide ? mid - 30 : mid - 15, w, 36);
-            if (wide) date = Ui.add(box, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 2, mid + 10, w, 32);
+            time = Stage.add(box, Words.text(c, wide ? 34 : 32, Words.medium, Theme.INK),
+                0, wide ? mid - 30 : mid - 15, w, 36);
+            if (wide) date = Stage.add(box, Words.text(c, 24, Words.regular, Theme.INK_2), 2, mid + 10, w, 32);
             else time.setGravity(Gravity.CENTER_HORIZONTAL);
         } else if ("weather".equals(item)) {
             // Along the top or bottom, the icon beside the temperature over the conditions; down the side, the icon
             // over the temperature.
-            weather = Ui.add(box, new WeatherIcon(c), wide ? 0 : (w - 44) / 2, mid - (wide ? 22 : 30), wide ? 58 : 44,
+            weather = Stage.add(box, new WeatherIcon(c), wide ? 0 : (w - 44) / 2, mid - (wide ? 22 : 30), wide ? 58 : 44,
                     wide ? 44 : 34);
-            temp = Ui.add(box, ClockCard.tempView(c, wide ? 28 : 24), wide ? 66 : 0, wide ? mid - 32 : mid + 6,
+            temp = Stage.add(box, ClockCard.tempView(c, wide ? 28 : 24), wide ? 66 : 0, wide ? mid - 32 : mid + 6,
                     wide ? w - 66 : w, 32);
-            if (wide) cond = Ui.add(box, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 66, mid + 4, w - 66, 32);
+            if (wide) cond = Stage.add(box, Words.text(c, 24, Words.regular, Theme.INK_2), 66, mid + 4, w - 66, 32);
             else temp.setGravity(Gravity.CENTER_HORIZONTAL);
         } else if ("links".equals(item)) {
-            wifi = Ui.add(box, Ui.icon(c, R.drawable.ic_wifi, Ui.TEXT), w / 2 - 28, mid - 12, 24, 24);
-            bt = Ui.add(box, Ui.icon(c, R.drawable.ic_bluetooth, Ui.TEXT), w / 2 + 4, mid - 12, 24, 24);
+            wifi = Stage.add(box, Shapes.icon(c, R.drawable.ic_wifi, Theme.INK), w / 2 - 28, mid - 12, 24, 24);
+            bt = Stage.add(box, Shapes.icon(c, R.drawable.ic_bluetooth, Theme.INK), w / 2 + 4, mid - 12, 24, 24);
         } else if (item.startsWith("volume-")) {
             boolean up = "volume-up".equals(item);
-            Ui.add(box, Ui.icon(c, up ? R.drawable.ic_add : R.drawable.ic_remove, Ui.TEXT2), (w - 28) / 2, (h - 28) / 2,
+            Stage.add(box, Shapes.icon(c, up ? R.drawable.ic_add : R.drawable.ic_remove, Theme.INK_2),
+                (w - 28) / 2, (h - 28) / 2,
                     28, 28);
             tappable(box, c.getString(up ? R.string.cd_volume_up : R.string.cd_volume_down), up ? UP : DOWN);
         } else {
             boolean volume = "volume".equals(item);
             if (!volume) bri = Units.get(c).brightness((Activity) c);
-            Ui.add(box, Ui.icon(c, volume ? R.drawable.ic_volume : R.drawable.ic_brightness, Ui.TEXT2), (w - 26) / 2,
+            Stage.add(box, Shapes.icon(c, volume ? R.drawable.ic_volume : R.drawable.ic_brightness, Theme.INK_2),
+                (w - 26) / 2,
                     mid - 26, 26, 26);
-            TextView value = Ui.add(box, Ui.text(c, 24, Ui.medium, Ui.TEXT), (w - levelW) / 2, mid + 4, levelW, 32);
+            TextView value = Stage.add(box, Words.text(c, 24, Words.medium, Theme.INK),
+                (w - levelW) / 2, mid + 4, levelW, 32);
             value.setGravity(Gravity.CENTER_HORIZONTAL);
             if (volume) {
                 volValue = value;
@@ -206,10 +215,10 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         for (int i = 0; i < menuBox.size(); i++) {
             boolean on = menuDoes.get(i) == screen;
             menuBox.get(i).setSelected(on);
-            menuIcon.get(i).setImageTintList(android.content.res.ColorStateList.valueOf(on ? Ui.SELECT_FG : Ui.TEXT2));
+            menuIcon.get(i).setImageTintList(ColorStateList.valueOf(on ? Theme.ACCENT : Theme.INK_2));
             if (on && mark != null && mark.getParent() != menuBox.get(i)) {
                 if (mark.getParent() != null) ((ViewGroup) mark.getParent()).removeView(mark);
-                menuBox.get(i).addView(mark, 0, Ui.at((menuW - 56) / 2, (menuH - 56) / 2, 56, 56));
+                menuBox.get(i).addView(mark, 0, Stage.at((menuW - 56) / 2, (menuH - 56) / 2, 56, 56));
             }
         }
     }
@@ -218,7 +227,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private void tappable(FrameLayout box, String label, int does) {
         box.setContentDescription(label);
         box.setTag(does);
-        Ui.pressable(box, 22);
+        Shapes.pressable(box, 22);
         box.setOnClickListener(this);
     }
 
@@ -258,8 +267,8 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
 
     private void showLevels() {
         if (!visible) return;
-        if (volValue != null) Ui.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, volW);
-        if (briValue != null) Ui.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, briW);
+        if (volValue != null) Words.textIn(volValue, Math.round(vol.get() * 100) + "%", 24, volW);
+        if (briValue != null) Words.textIn(briValue, Math.round(bri.get() * 100) + "%", 24, briW);
     }
 
     /** Show the Shortcuts card's apps in its order ({@link ShortcutSlots#favourites}), then blank room. */
@@ -272,7 +281,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
             Apps.App a = Shortcuts.get(c, slots[i]);
             box.setVisibility(a != null ? VISIBLE : INVISIBLE);
             if (a == null) continue;
-            ShortcutsCard.showIcon(Ui.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44), a);
+            ShortcutsCard.showIcon(Stage.add(box, new ImageView(c), (w - 44) / 2, (h - 44) / 2, 44, 44), a);
             tappable(box, a.label, FAVOURITE + slots[i]);
         }
     }
@@ -280,9 +289,9 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private void refresh() {
         if (!visible) return;
         Date now = new Date();
-        if (time != null) Ui.textIn(time, Clock.time(c, now), wide ? 34 : 32,
+        if (time != null) Words.textIn(time, Clock.time(c, now), wide ? 34 : 32,
                 wide ? LayoutFile.CLOCK_WIDE : depth - LayoutFile.GAP);
-        if (date != null) Ui.textIn(date, Clock.shortDate(c, now), 24, LayoutFile.length("clock", true));
+        if (date != null) Words.textIn(date, Clock.shortDate(c, now), 24, LayoutFile.length("clock", true));
         if (wifi != null) Menu.links(c, wifi, bt);
         showWeather();
         if (weather != null) ClockCard.askWeather(this);
@@ -291,7 +300,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private void showWeather() {
         if (!visible || weather == null) return;
         temp.setText(ClockCard.tempText());
-        if (cond != null) Ui.textIn(cond, ClockCard.condText(c), 24, LayoutFile.length("weather", true) - 66);
+        if (cond != null) Words.textIn(cond, ClockCard.condText(c), 24, LayoutFile.length("weather", true) - 66);
         weather.invalidate();
     }
 

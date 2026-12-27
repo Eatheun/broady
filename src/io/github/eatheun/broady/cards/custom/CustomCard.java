@@ -35,8 +35,11 @@ import java.util.Map;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Dialogs;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 import io.github.eatheun.kit.Question;
+import io.github.eatheun.kit.Style;
 
 /**
  * A custom card on Home: a web view over the card's {@code index.html}, created only while the card is on screen -
@@ -193,14 +196,14 @@ public final class CustomCard extends FrameLayout {
 
     /** Say which card is not allowed yet, on a surface like any other card's. A tap asks. */
     private void showNote() {
-        note = Ui.text(activity, 24, Ui.regular, Ui.TEXT2);
+        note = Words.text(activity, 24, Words.regular, Theme.INK_2);
         note.setSingleLine(false);
         float w = Math.max(1f, width - 40), h = Math.max(1f, height - 40);
-        Ui.textIn(note, activity.getString(R.string.card_denied, loaded.card.title), 24, w, h);
+        Words.textIn(note, activity.getString(R.string.card_denied, loaded.card.title), 24, w, h);
         int pad = Env.px(20);
         note.setPadding(pad, pad, pad, pad);
-        note.setBackground(Ui.card());
-        Ui.pressable(note, Ui.cornerCard);
+        note.setBackground(Shapes.card());
+        Shapes.pressable(note, Style.CARD_CORNER);
         note.setOnClickListener(v -> askApproval());
         addView(note, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -209,7 +212,8 @@ public final class CustomCard extends FrameLayout {
     private void askApproval() {
         String message = CardPermissions.approvalText(loaded.card, this::permissionName,
                 activity.getString(R.string.card_approve_needs), activity.getString(R.string.card_approve_internet));
-        Question prompt = new Question(activity, Ui.style, activity.getString(R.string.card_approve_title), message.trim());
+        Question prompt = new Question(activity, Theme.style, activity.getString(R.string.card_approve_title),
+                message.trim());
         if (CardPermissions.readsDrivingData(loaded.card.permissions)) {
             prompt.always(activity.getString(R.string.card_approve_data_warning));
         }
@@ -224,7 +228,7 @@ public final class CustomCard extends FrameLayout {
      * card without them: its other permissions still work, and every system command is denied.
      */
     private void askSystemApproval() {
-        Question warning = new Question(activity, Ui.style, activity.getString(R.string.card_sys_warn_title),
+        Question warning = new Question(activity, Theme.style, activity.getString(R.string.card_sys_warn_title),
                 activity.getString(R.string.card_sys_warn_message));
         warning.setOnCancelListener(d -> approve(false));
         ask(warning, R.string.card_sys_allow, () -> approve(true));
@@ -305,7 +309,7 @@ public final class CustomCard extends FrameLayout {
     private void buildWeb() {
         web = new WebView(activity);
         // Until the page has loaded, and behind one with no background of its own, the theme's card and not white.
-        web.setBackgroundColor(Ui.CARD_T);
+        web.setBackgroundColor(Theme.CARD);
         withWeb++;
         page = new PageWatch();
         Log.i(TAG, "card " + id + " web view made");
@@ -365,7 +369,7 @@ public final class CustomCard extends FrameLayout {
 
             @Override public void onPageCommitVisible(WebView view, String url) {
                 if (view != web) return;
-                view.evaluateJavascript(FIT + "('" + String.format("#%06X", Ui.TEXT & 0xFFFFFF) + "')", null);
+                view.evaluateJavascript(FIT + "('" + String.format("#%06X", Theme.INK & 0xFFFFFF) + "')", null);
             }
 
             @Override public void onPageFinished(WebView view, String url) {
@@ -434,7 +438,7 @@ public final class CustomCard extends FrameLayout {
         whiteBase = white;
         WebView view = web;
         if (!white) {
-            view.setBackgroundColor(Ui.CARD_T);
+            view.setBackgroundColor(Theme.CARD);
             return;
         }
         view.postVisualStateCallback(0, new WebView.VisualStateCallback() {

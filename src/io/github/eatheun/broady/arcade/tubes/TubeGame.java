@@ -7,8 +7,8 @@ import android.view.View;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.arcade.ArcadeGame;
 import io.github.eatheun.broady.arcade.Table;
-import io.github.eatheun.broady.arcade.common.Pen;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Pen;
+import io.github.eatheun.broady.ui.Theme;
 
 /** Liquid Tubes: pour until each tube is one colour. The record counts the puzzles that were solved. */
 public final class TubeGame implements ArcadeGame {
@@ -26,14 +26,14 @@ public final class TubeGame implements ArcadeGame {
         float in = 9, h = unit * TubeRules.LAYERS + 2 * in;
         int n = t.count(tube);
         for (int l = 0; l < n; l++) {
-            int color = Ui.PIECE[t.colour(tube, l)];
+            int color = Theme.PIECE[t.colour(tube, l)];
             // A thin seam, only between two colours.
             float seam = l + 1 < n && t.colour(tube, l + 1) != t.colour(tube, l) ? 3 : 0;
             float top = y + h - in - (l + 1) * unit + seam;
             if (l == 0) pen.tube(c, x + in, top, w - 2 * in, unit - seam, color, 0);
             else pen.box(c, x + in, top, w - 2 * in, unit - seam + 1, 0, color);
         }
-        pen.tube(c, x, y, w, h, Ui.TEXT3, 4);
+        pen.tube(c, x, y, w, h, Theme.INK_2, 4);
     }
 
     @Override public boolean reads(float w, float h, String kept) {

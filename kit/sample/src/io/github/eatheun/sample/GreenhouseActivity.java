@@ -3,6 +3,7 @@ package io.github.eatheun.sample;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -97,7 +98,7 @@ public final class GreenhouseActivity extends Activity {
         LinearLayout tiles = across(16);
         String[] names = {"Herbs", "Ferns", "Seeds"};
         for (int i = 0; i < names.length; i++) {
-            Tile t = new Tile(this, style, picture(0xFF4F8F5B + i * 0x181000), names[i]);
+            Tile t = new Tile(this, style, new ColorDrawable(0xFF4F8F5B + i * 0x181000), names[i]);
             t.setSelected(i == 0);
             tiles.addView(t, share(1));
         }
@@ -129,13 +130,6 @@ public final class GreenhouseActivity extends Activity {
         roof.open(true);
 
         return down(16, tiles, new Card(this, style).with(soil), roof);
-    }
-
-    private Drawable picture(int colour) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(colour);
-        d.setCornerRadius(style.px(Style.BUTTON_CORNER));
-        return d;
     }
 
     private Drawable tinted(float[][] icon) {

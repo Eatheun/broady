@@ -10,11 +10,15 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.core.NotifText;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 
 /**
  * The speed and destination panel: the GPS speedometer beside where the navigation app wants you
@@ -44,36 +48,34 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     /** A speed card of {@code w} by {@code h} units; the layout check keeps it at least 264 by 140. */
     public SpeedCard(Context c, float w, float h) {
         super(c);
-        setBackground(Ui.over(21));
+        setBackground(Shapes.card(21));
         float x = 16;
-        if (Ui.showSpeed(c)) {
+        if (Choices.showSpeed(c)) {
             float box = Dial.box(w, h);
-            FrameLayout well = Ui.add(this, new FrameLayout(c), 10, (h - box) / 2, box, box);
-            well.setBackground(Ui.inner());
-            gauge = Ui.add(well, new SpeedGauge(c), 0, 0, box, box);
+            gauge = Stage.add(this, new SpeedGauge(c), 10, (h - box) / 2, box, box);
             x = 10 + box + 12;
         } else {
             gauge = null;
         }
         // Without a trip: the pin and up to two lines beside it, and the hint under them, in the middle of the height.
         float top = (h - 140) / 2;
-        pin = Ui.add(this, Ui.icon(c, R.drawable.ic_pin, Ui.TEXT), x, top + 32, 20, 20);
+        pin = Stage.add(this, Shapes.icon(c, R.drawable.ic_pin, Theme.INK), x, top + 32, 20, 20);
         hintW = w - x - 10;
         placeW = hintW - 26;
-        place = Ui.text(c, TurnBox.OTHER, Ui.medium, Ui.TEXT);
+        place = Words.text(c, TurnBox.OTHER, Words.medium, Theme.INK);
         place.setSingleLine(false);
         place.setMaxLines(2);
-        Ui.add(this, place, x + 26, top + 28, placeW, 58);
-        hint = Ui.add(this, Ui.text(c, TurnBox.OTHER, Ui.regular, Ui.TEXT2), x, top + 86, hintW, 48);
+        Stage.add(this, place, x + 26, top + 28, placeW, 58);
+        hint = Stage.add(this, Words.text(c, TurnBox.OTHER, Words.regular, Theme.INK_2), x, top + 86, hintW, 48);
         hint.setSingleLine(false);
         hint.setMaxLines(2);
         // What the navigation app says about the trip takes the room of all three.
         tripH = h - 24;
-        trip = Ui.text(c, TurnBox.DRIVING, Ui.medium, Ui.TEXT);
+        trip = Words.text(c, TurnBox.DRIVING, Words.medium, Theme.INK);
         trip.setSingleLine(false);
-        trip.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
-        addView(trip, Ui.at(x, 12, hintW, tripH));
-        Ui.pressable(this, 21);
+        trip.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
+        addView(trip, Stage.at(x, 12, hintW, tripH));
+        Shapes.pressable(this, 21);
         setOnClickListener(v -> TurnCard.open(getContext()));
     }
 
@@ -92,15 +94,15 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
         hint.setVisibility(on ? GONE : VISIBLE);
         if (on && !Nav.footer.equals(tripOf)) {
             tripOf = Nav.footer;
-            Ui.textIn(trip, NotifText.tripLines(Nav.footer, t -> Ui.fits(trip, t, TurnBox.DRIVING, hintW, tripH)),
+            Words.textIn(trip, NotifText.tripLines(Nav.footer, t -> Words.fits(trip, t, TurnBox.DRIVING, hintW, tripH)),
                     TurnBox.DRIVING, hintW, tripH, true);
         }
         if (!on) {
-            Ui.textIn(place, c.getString(Nav.active ? R.string.nav_active_short : allowed ? R.string.nav_off_short
-                    : R.string.nav_need_notif_short), TurnBox.OTHER, placeW, Ui.boxH(place));
-            Ui.textIn(hint, c.getString(R.string.nav_hint), TurnBox.OTHER, hintW, 48);
+            Words.textIn(place, c.getString(Nav.active ? R.string.nav_active_short : allowed ? R.string.nav_off_short
+                    : R.string.nav_need_notif_short), TurnBox.OTHER, placeW, Stage.boxH(place));
+            Words.textIn(hint, c.getString(R.string.nav_hint), TurnBox.OTHER, hintW, 48);
         }
-        setContentDescription(Nav.active ? Ui.spoken(Nav.footer, c.getString(R.string.nav_active_footer))
+        setContentDescription(Nav.active ? Words.spoken(Nav.footer, c.getString(R.string.nav_active_footer))
                 : c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif));
     }
 

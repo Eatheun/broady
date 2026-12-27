@@ -10,23 +10,23 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.custom.CustomCards;
+import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.TileSource;
 
 /**
- * The look of the app: the theme and the Home layout, read from files.
+ * The look of the app: the colours and the Home layout, read from files.
  *
- * <p>Each file comes in a pair. A copy ships inside the app in {@code res/raw}, and that copy is the built-in look, so
- * there is only one system: the same format and the same reader whichever copy is used. A user may put their own
- * {@code theme.css} or {@code layout.json} in Broady's own folder on the unit, and that file is used instead.
- *
- * <p>A user's theme that is damaged, too big, or that names a rule this app does not know, is dropped and the built-in copy is
- * used, and a line saying so is written to the log each time. The built-in theme is the only definition of the look, so
- * it must read; ThemeFileTest checks that it does, and {@link #theme(Context)} throws if it ever does not.
+ * <p>All colours come from {@code res/raw/palettes.css}, which has the palettes to pick from in Settings ({@link
+ * #palettes}). A user may put a {@code theme.css} of their own in Broady's folder on the unit; the colours it sets go
+ * over the palette, whichever is picked ({@link #palette(Context)}). One that is damaged, too big, or that has a name
+ * this app does not know, is dropped, and a line saying so is written to the log each time it is read. The palettes
+ * must read: PaletteTest checks that they do.
  *
  * <p>Three layouts ship in the app, {@link #CURATED}, others go in the {@code layouts} folder in Broady's folder, and
  * the driver picks one ({@link #pick}). Only the active layout is read: the user's {@code layout.json} when there is one,
@@ -55,9 +55,11 @@ public final class Look {
     public static final String[] CURATED = {"solid", "dock", "column"};
     private static final int[] CURATED_RAW = {R.raw.solid, R.raw.dock, R.raw.column};
     private static final String FALLBACK = "column";
-    /** The most bytes of the user's theme.css and tiles.json. The built-in theme is about 5 KB. */
+    /** The most bytes of the user's theme.css and tiles.json. */
     private static final int MAX_BYTES = 256 * 1024;
 
+    /** The palettes in the app by name, in their order; read once. */
+    private static Map<String, Palette> palettes;
     private static ThemeFile theme;
     private static LayoutFile layout;
     private static int layoutW = -1, layoutH = -1;
@@ -83,18 +85,39 @@ public final class Look {
 
     private Look() { }
 
-    /** The theme in use: the user's file when it reads, otherwise the built-in one. Never null. */
+    /** The user's theme file when there is one that reads, otherwise one that changes nothing. Never null. */
     public static synchronized ThemeFile theme(Context c) {
         if (theme == null) theme = readTheme(c);
         return theme;
     }
 
-    /** The colours of the kit's parts, for normal or for high contrast. They ship in the app, and a test reads them. */
-    public static Palette palette(Context c, boolean contrast) {
-        return Palette.parse(builtIn(c, R.raw.stone), contrast);
+    /** The names of the palettes, in the order they are offered. The first is the one Broady starts with. */
+    public static synchronized Set<String> palettes(Context c) {
+        if (palettes == null) palettes = Palette.all(builtIn(c, R.raw.palettes));
+        return palettes.keySet();
     }
 
-    /** The Home layout for a screen of this size in pixels, at the units {@link Ui#init} set, read once for that size. */
+    /** The name of the palette picked; the first one when nothing that is there was. */
+    public static String palettePicked(Context c) {
+        String pick = Choices.palette(c);
+        return palettes(c).contains(pick) ? pick : palettes(c).iterator().next();
+    }
+
+    /** The colours in use: those of the palette picked, and over them those of the user's theme file. */
+    public static Palette palette(Context c) {
+        return palette(c, palettePicked(c));
+    }
+
+    /** The colours that would be in use with the palette of this name. */
+    public static synchronized Palette palette(Context c, String name) {
+        palettes(c);
+        return theme(c).colours.over(palettes.get(name));
+    }
+
+    /**
+     * The Home layout for a screen of this size in pixels, at the units {@link Stage#init} set, read once for that
+     * size.
+     */
     public static LayoutFile layout(Context c, int width, int height) {
         return layout(c, width, height, Env.s);
     }
@@ -155,7 +178,7 @@ public final class Look {
      */
     public static synchronized boolean pick(Context c, String pick) {
         if (LayoutFile.settled(pick, picked(c), used)) return false;
-        Ui.prefs(c).edit().putString("layout", pick).apply();
+        Choices.prefs(c).edit().putString("layout", pick).apply();
         layout = null;
         return true;
     }
@@ -192,14 +215,15 @@ public final class Look {
     }
 
     /**
-     * Read the user's files now, on the calling thread, in place of those read before: the next theme, layout and tile
-     * source are made from these and read none. Nothing waits on the look while the files are read. When the files are
-     * forgotten while they are read, by recovery mode switching for one, what was read is dropped, so the look is read
-     * again for the state that came with it.
+     * Read the user's files now, on the calling thread, in place of those read before, and the palettes: the next
+     * theme, layout and tile source are made from these and read none. Nothing waits on the look while the files are
+     * read. When the files are forgotten while they are read, by recovery mode switching for one, what was read is
+     * dropped, so the look is read again for the state that came with it.
      */
     public static void preload(Context c) {
         int from;
         synchronized (Look.class) { from = generation; }
+        palettes(c);
         Map<String, UserFile> read = new HashMap<>();
         for (String name : new String[] {THEME_NAME, LayoutFile.OWN, TILES_NAME, picked(c)}) {
             if (curated(name) < 0) read.put(name, readUser(c, name));
@@ -223,17 +247,18 @@ public final class Look {
 
     private static ThemeFile readTheme(Context c) {
         if (CustomCards.recoveryOn(c)) Log.w(TAG, "recovery mode is on: " + THEME_NAME + " is not read");
-        ThemeFile shipped = ThemeFile.parse(builtIn(c, R.raw.theme));
-        if (shipped == null) throw new IllegalStateException("the built-in " + THEME_NAME + " does not read");
-        ThemeFile t = ThemeFile.parse(user(c, THEME_NAME), shipped);
-        if (t != null) {
-            for (String rule : t.outOfRange) {
-                Log.w(TAG, THEME_NAME + ": " + rule + " is out of its range; the built-in value is used instead");
-            }
-            return t;
+        if (!userExists(c, THEME_NAME)) return new ThemeFile();
+        palettes(c);
+        ThemeFile t = ThemeFile.parse(user(c, THEME_NAME), palettes.get(palettePicked(c)));
+        if (t == null) {
+            Log.w(TAG, THEME_NAME + " was not read; the built-in look is used instead");
+            return new ThemeFile();
         }
-        if (userExists(c, THEME_NAME)) dropped(THEME_NAME);
-        return shipped;
+        if (t.edgeOutOfRange) Log.w(TAG, THEME_NAME + ": content-edge is out of its range and is not used");
+        if (!t.gone.isEmpty()) {
+            Log.w(TAG, THEME_NAME + ": these names have no place any more and change nothing: " + t.gone);
+        }
+        return t;
     }
 
     private static LayoutFile readLayout(Context c, int width, int height, float scale) {
@@ -255,10 +280,6 @@ public final class Look {
             Log.w(TAG, from + " is not used at " + size + ": it " + f.error);
         }
         return null;
-    }
-
-    private static void dropped(String file) {
-        Log.w(TAG, file + " was not read; the built-in look is used instead");
     }
 
     /** Broady's own folder on the unit, where a user puts their own files; null when there is none or in recovery. */

@@ -12,12 +12,13 @@ import java.util.Locale;
 import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.cards.SpeedGauge;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.GpsSpeed;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.core.Weather;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.units.LocalAdb;
 import io.github.eatheun.broady.units.Units;
 
@@ -79,7 +80,7 @@ public final class BroadyBridge {
         try {
             int kmh = Loc.get(activity).speedKmh();
             if (kmh == GpsSpeed.UNKNOWN) return "{\"speed\":null}";
-            return "{\"speed\":" + (Ui.speedKmh(activity) ? kmh : Math.round(kmh * SpeedGauge.KMH_TO_MPH)) + "}";
+            return "{\"speed\":" + (Choices.speedKmh(activity) ? kmh : Math.round(kmh * SpeedGauge.KMH_TO_MPH)) + "}";
         } catch (RuntimeException e) {
             return "{\"error\":\"unavailable\"}";
         }
@@ -88,7 +89,7 @@ public final class BroadyBridge {
     @JavascriptInterface public String getSpeedUnit() {
         BridgeRules.Decision d = allow(CardPermissions.SPEED);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
-        return Ui.speedKmh(activity) ? "\"kmh\"" : "\"mph\"";
+        return Choices.speedKmh(activity) ? "\"kmh\"" : "\"mph\"";
     }
 
     /** What is playing: title, artist, package, position and duration in milliseconds. */
@@ -127,8 +128,8 @@ public final class BroadyBridge {
     @JavascriptInterface public String getTheme() {
         BridgeRules.Decision d = allow(CardPermissions.THEME);
         if (d != BridgeRules.Decision.ALLOW) return denied(d);
-        return "{\"dark\":" + Ui.dark + ",\"setting\":" + json(Ui.themePref(activity))
-                + ",\"accent\":\"#" + String.format("%06X", Ui.alpha(Ui.ACCENT, 0)) + "\"}";
+        return "{\"dark\":" + Theme.dark + ",\"setting\":" + json(Choices.theme(activity))
+                + ",\"accent\":\"#" + String.format("%06X", Theme.alpha(Theme.ACCENT, 0)) + "\"}";
     }
 
     // ---------- actions ----------

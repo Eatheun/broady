@@ -8,7 +8,8 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Nav;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Words;
 
 /**
  * The turn card: the next instruction from the navigation app, floating over the map. Tap it to open the app that gave
@@ -20,7 +21,7 @@ public final class TurnCard extends TurnPanel implements Nav.Listener {
     /** A turn card of {@code w} by {@code h} units; the layout check keeps it at least 264 by 100. */
     public TurnCard(Context c, float w, float h) {
         super(c, w, h);
-        Ui.pressable(this, 18);
+        Shapes.pressable(this, 18);
         setOnClickListener(v -> open(getContext()));
         show();
     }
@@ -30,7 +31,7 @@ public final class TurnCard extends TurnPanel implements Nav.Listener {
         setVisibility(Nav.active ? View.VISIBLE : View.GONE);
         if (!Nav.active || !visible) return;
         showTurn();
-        setContentDescription(Ui.spoken(Nav.primary, Nav.secondary, Nav.footer,
+        setContentDescription(Words.spoken(Nav.primary, Nav.secondary, Nav.footer,
                 getContext().getString(R.string.nav_active_footer)));
     }
 

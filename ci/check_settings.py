@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when Settings is not the short screen it must be.
 
-Settings shows at most 8 rows before its Advanced switch. With the switch off, that row is the last
+Settings shows at most 9 rows before its Advanced switch. With the switch off, that row is the last
 one and the whole screen fits without scrolling; with it on, more rows follow it. While recovery
 mode is on, one row must follow the switch even when it is off: name that row as the last argument.
 
@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 
 from tapbytext import dump, norm
 
-MAX_BEFORE = 8
+MAX_BEFORE = 9
 
 
 def span(node):

@@ -8,7 +8,7 @@ import android.graphics.Region;
 import android.view.View;
 
 import io.github.eatheun.broady.core.Weather;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Theme;
 
 /** The weather icons, drawn as the app's other icons are: lines of one weight in one colour, on a 24x24 grid. */
 public final class WeatherIcon extends View {
@@ -22,7 +22,7 @@ public final class WeatherIcon extends View {
         p.setStrokeWidth(2);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
-        p.setColor(Ui.TEXT2);
+        p.setColor(Theme.INK_2);
     }
 
     @Override protected void onDraw(Canvas c) {

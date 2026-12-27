@@ -36,6 +36,8 @@ import io.github.eatheun.broady.cards.Shell;
 import io.github.eatheun.broady.cards.custom.CardStore;
 import io.github.eatheun.broady.cards.custom.CustomCards;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Choices;
+import io.github.eatheun.broady.core.DayNight;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
@@ -47,7 +49,8 @@ import io.github.eatheun.broady.core.Tiles;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.units.HomeSwitch;
 import io.github.eatheun.broady.units.Units;
 
@@ -275,11 +278,9 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         ready = true;
         CustomCards.hotReload = hotReload;
         applyLocale();
-        Ui.loadDisplay(this);
         // The theme and the Home layout come from files the user may have replaced, read again only when the day or
         // night theme changes or shared storage comes late or back: nothing looks at a file while a screen is drawn.
-        Ui.theme(Look.theme(this), Ui.wantDark(this));
-        windowColors();
+        takeLook();
         build(screen, cards);
         registerReceiver(tick, Clock.filter());
         Loc.get(this).add(firstFix);
@@ -308,14 +309,34 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      */
     void customFilesSwitched() {
         if (!CustomCards.storageMounted()) new Thread(storage::again, "storage").start();
-        Ui.theme(Look.theme(this), Ui.wantDark(this));
+        changeLook();
+    }
+
+    /**
+     * Take the look as the choices in Settings and the user's theme file make it now. The screens show it once built
+     * again.
+     */
+    private void takeLook() {
+        Theme.take(this);
         windowColors();
+    }
+
+    /** The look is another one: rebuild what is shown in it. */
+    private void changeLook() {
+        takeLook();
         rebuild();
     }
 
-    /** The theme choice from Settings (Ui.LIGHT / DARK / AUTO). */
+    /** The palette picked in Settings. */
+    void changePalette(String name) {
+        if (name.equals(Look.palettePicked(this))) return;
+        Choices.setPalette(this, name);
+        changeLook();
+    }
+
+    /** The theme choice from Settings, one of the three of {@link DayNight}. */
     void changeTheme(String t) {
-        Ui.setThemePref(this, t);
+        Choices.setTheme(this, t);
         applyTheme();
         if (settings != null) settings.refresh();
     }
@@ -323,7 +344,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     /** Point the resources at the chosen language so every string resolves in it. Android 10, no libraries. */
     private void applyLocale() {
         shown = Env.locale(this);
-        unit = Ui.unitLocale();
+        unit = Env.unitLocale();
         Resources own = super.getResources();
         Configuration config = new Configuration(own.getConfiguration());
         config.setLocale(shown);
@@ -365,7 +386,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /** The periodic theme check: only Auto has a theme that can change with the time of day or the sun. */
     private void applyThemeIfAuto() {
-        if (!Ui.AUTO.equals(Ui.themePref(this))) return;
+        if (!DayNight.AUTO.equals(Choices.theme(this))) return;
         applyTheme();
     }
 
@@ -375,7 +396,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * thread; then the background is redrawn and what is shown rebuilt.
      */
     void applyTheme() {
-        if (Ui.wantDark(this) == Ui.dark) return;
+        if (DayNight.dark(this) == Theme.dark) return;
         checkCards(homeCards.mark, true);
     }
 
@@ -405,10 +426,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /** The files for a theme switch are read and {@code cards} checked, or null: switch, if the theme still differs. */
     private void themeLoaded(Map<String, CardStore.Loaded> cards) {
-        boolean d = Ui.wantDark(this);
-        if (isDestroyed() || d == Ui.dark) return;
-        Ui.theme(Look.theme(this), d);
-        windowColors();
+        if (isDestroyed() || DayNight.dark(this) == Theme.dark) return;
+        takeLook();
         rebuild(cards);
     }
 
@@ -420,10 +439,10 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * read from its green, which carries most of a colour's brightness.
      */
     private void windowColors() {
-        boolean light = (Ui.WINDOW >> 8 & 0xFF) > 127;
+        boolean light = (Theme.GROUND >> 8 & 0xFF) > 127;
         boolean canDarkenIcons = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
-        getWindow().setBackgroundDrawable(new ColorDrawable(Ui.WINDOW));
-        getWindow().setNavigationBarColor(light && !canDarkenIcons ? getColor(android.R.color.black) : Ui.WINDOW);
+        getWindow().setBackgroundDrawable(new ColorDrawable(Theme.GROUND));
+        getWindow().setNavigationBarColor(light && !canDarkenIcons ? getColor(android.R.color.black) : Theme.GROUND);
         if (!canDarkenIcons) return;
         View decor = getWindow().getDecorView();
         int flags = decor.getSystemUiVisibility();
@@ -552,9 +571,9 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         builtW = windowW();
         builtH = windowH();
         stale = false;
-        Ui.init(builtW, builtH, getResources().getDisplayMetrics().density);
-        Ui.kit(Look.palette(this, Ui.contrast));
-        Ui.layoutRtl = Ui.rtl(this);
+        Stage.init(builtW, builtH, getResources().getDisplayMetrics().density);
+        Theme.fit();
+        Stage.rtl = Env.rtl(this);
         dropHome();
         if (stage != null) root.removeView(stage);
         if (setup != null) root.removeView(setup);
@@ -563,7 +582,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         apps = null;
         settings = null;
         placeShell();
-        stage = Ui.stage(root, stageW);
+        stage = Stage.on(root, stageW);
         if (s == Shell.SETTINGS) ensureSettings(scrolled);
         if (visited != null) {
             ensureApps();
@@ -609,16 +628,16 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         boolean grid = f != null && f.format == LayoutFile.GRID;
         String edge = grid ? f.shell.id : LayoutFile.TOP;
         boolean wide = !LayoutFile.START.equals(edge);
-        float s = Ui.stageScale();
-        stageW = grid ? Ui.screenW / s : Ui.W;
+        float s = Stage.scale();
+        stageW = grid ? Stage.screenW / s : Stage.W;
         far = LayoutFile.GAP / s;
         float cover = !grid ? LayoutFile.TOP_DEPTH
-                : (wide ? Math.max(0, f.shell.h - (Ui.screenH - Ui.H * s) / 2) : f.shell.w) / s;
+                : (wide ? Math.max(0, f.shell.h - (Stage.screenH - Stage.H * s) / 2) : f.shell.w) / s;
         topClear = LayoutFile.TOP.equals(edge) ? cover : 0;
         bottomClear = LayoutFile.BOTTOM.equals(edge) ? cover : 0;
-        contentEdge = wide ? far : Math.max(Ui.contentEdge, cover + far);
-        right = Ui.sidebarRight(this);
-        atEnd = right != Ui.layoutRtl;
+        contentEdge = wide ? far : Math.max(Look.theme(this).contentEdge, cover + far);
+        right = Choices.sidebarRight(this);
+        atEnd = right != Stage.rtl;
         off = !wide && atEnd ? far - contentEdge : 0;
     }
 
@@ -629,12 +648,12 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * drawn, so each card is attached as it is added and one that throws is left out.
      */
     private void buildHome(LayoutFile f, Map<String, CardStore.Loaded> cards) {
-        final HomeScreen built = new HomeScreen(this, f, this, atEnd, Ui.screenW, cards);
+        final HomeScreen built = new HomeScreen(this, f, this, atEnd, Stage.screenW, cards);
         if (f != null && f.format == LayoutFile.GRID) {
-            built.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-            root.addView(built, 0, new FrameLayout.LayoutParams(Env.px(Ui.screenW), Env.px(Ui.screenH)));
+            built.setLayoutDirection(Stage.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            root.addView(built, 0, new FrameLayout.LayoutParams(Env.px(Stage.screenW), Env.px(Stage.screenH)));
         } else {
-            Ui.add(stage, built, 0, 0, Ui.W, Ui.H);
+            Stage.add(stage, built, 0, 0, Stage.W, Stage.H);
         }
         home = built;
         if (stage.isAttachedToWindow()) {
@@ -666,10 +685,10 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      */
     private void ensureApps() {
         if (apps != null) return;
-        boolean tile = Ui.arcade(this) && !HomeScreen.shellItems(this, layoutUsed()).contains(LayoutFile.ARCADE);
+        boolean tile = Choices.arcade(this) && !HomeScreen.shellItems(this, layoutUsed()).contains(LayoutFile.ARCADE);
         apps = new AppsScreen(this, stageW, contentEdge, far, topClear, bottomClear, tile ? () -> go(Shell.ARCADE) : null);
         apps.setVisibility(View.GONE);
-        stage.addView(apps, 0, Ui.at(off, 0, stageW, Ui.H));
+        stage.addView(apps, 0, Stage.at(off, 0, stageW, Stage.H));
     }
 
     /**
@@ -679,8 +698,13 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private void ensureSettings(float startAt) {
         if (settings != null) return;
         settings = new SettingsScreen(this, startAt, stageW, contentEdge, far);
-        stage.addView(settings, 0, Ui.at(off, topClear, stageW, Ui.H - topClear - bottomClear));
+        stage.addView(settings, 0, Stage.at(off, topClear, stageW, settingsHeight()));
         settings.setVisibility(View.GONE);
+    }
+
+    /** What a top or bottom shell leaves of the height of the stage, in its units. */
+    float settingsHeight() {
+        return Stage.H - topClear - bottomClear;
     }
 
     /**
@@ -693,21 +717,21 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         if (sideShell != null) return;
         LayoutFile f = Look.layout(this, builtW, builtH);
         if (f == null || f.format != LayoutFile.GRID) {
-            sideShell = new Shell(this, this, LayoutFile.TOP, HomeScreen.shellItems(this, f), right, Ui.W,
+            sideShell = new Shell(this, this, LayoutFile.TOP, HomeScreen.shellItems(this, f), right, Stage.W,
                     LayoutFile.TOP_DEPTH);
-            Ui.add(stage, sideShell, 0, 0, Ui.W, LayoutFile.TOP_DEPTH);
+            Stage.add(stage, sideShell, 0, 0, Stage.W, LayoutFile.TOP_DEPTH);
         } else {
             LayoutFile.Card at = f.shell;
             sideShell = new Shell(this, this, at.id, HomeScreen.shellItems(this, f), right, at.w, at.h);
             boolean far = right && LayoutFile.START.equals(at.id);
-            overStage(sideShell, far ? Ui.screenW - at.x - at.w : at.x, at.y, at.w, at.h);
+            overStage(sideShell, far ? Stage.screenW - at.x - at.w : at.x, at.y, at.w, at.h);
         }
         sideShell.setVisibility(View.GONE);
     }
 
     /** Put a view over the window in window units, just above the stage; x is from the left in every language. */
     private void overStage(View v, float x, float y, float w, float h) {
-        v.setLayoutDirection(Ui.layoutRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        v.setLayoutDirection(Stage.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Env.px(w), Env.px(h), Gravity.LEFT | Gravity.TOP);
         lp.leftMargin = Env.px(x);
         lp.topMargin = Env.px(y);
@@ -725,11 +749,11 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         if (f != null && f.format == LayoutFile.GRID) {
             LayoutFile.Card at = f.area;
             arcade = new ArcadeHost(this, at.w, at.h, game);
-            overStage(arcade, right ? Ui.screenW - at.x - at.w : at.x, at.y, at.w, at.h);
+            overStage(arcade, right ? Stage.screenW - at.x - at.w : at.x, at.y, at.w, at.h);
         } else {
-            float s = Ui.stageScale(), top = LayoutFile.TOP_DEPTH * s, w = Ui.W * s, h = Ui.H * s;
+            float s = Stage.scale(), top = LayoutFile.TOP_DEPTH * s, w = Stage.W * s, h = Stage.H * s;
             arcade = new ArcadeHost(this, w, h - top, game);
-            overStage(arcade, (Ui.screenW - w) / 2, (Ui.screenH - h) / 2 + top, w, h - top);
+            overStage(arcade, (Stage.screenW - w) / 2, (Stage.screenH - h) / 2 + top, w, h - top);
         }
     }
 
@@ -749,8 +773,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /** The menu position choice from Settings: it moves a start shell, on Home and on the other screens. */
     void changeShellSide(boolean right) {
-        if (right == Ui.sidebarRight(this)) return;
-        Ui.setSidebarRight(this, right);
+        if (right == Choices.sidebarRight(this)) return;
+        Choices.setSidebarRight(this, right);
         rebuildSideScreens();
         rebuildHome();
     }
@@ -792,9 +816,9 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * show the choice.
      */
     void changeSpeed(boolean show, boolean kmh) {
-        boolean same = show == Ui.showSpeed(this) && (!show || kmh == Ui.speedKmh(this));
-        Ui.setShowSpeed(this, show);
-        if (show) Ui.setSpeedUnitKmh(this, kmh);
+        boolean same = show == Choices.showSpeed(this) && (!show || kmh == Choices.speedKmh(this));
+        Choices.setShowSpeed(this, show);
+        if (show) Choices.setSpeedKmh(this, kmh);
         if (same) return;
         refreshSettings();
         rebuildHome();
@@ -805,8 +829,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * files, approvals and settings stay for when it is on again.
      */
     void changeAdvanced(boolean on) {
-        if (on == Ui.advanced(this)) return;
-        Ui.setAdvanced(this, on);
+        if (on == Choices.advanced(this)) return;
+        Choices.setAdvanced(this, on);
         if (!on) CustomCards.setDeveloperMode(false);
         rebuildSideScreens();
         rebuildHome();
@@ -814,8 +838,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /** The Arcade switch in Settings: the way into it, in the shell or among All Apps, comes or goes. */
     void changeArcade(boolean on) {
-        if (on == Ui.arcade(this)) return;
-        Ui.setArcade(this, on);
+        if (on == Choices.arcade(this)) return;
+        Choices.setArcade(this, on);
         rebuildSideScreens();
         rebuildHome();
     }
@@ -832,9 +856,14 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         return Look.layout(this, builtW, builtH);
     }
 
-    /** The picker for a Home layout, for the window as it is now. */
-    LayoutPicker layoutPicker() {
-        return new LayoutPicker(this, builtW, builtH, atEnd);
+    /** Whether a layout is seen mirrored on Home: by its place at the end edge, by the language, but not by both. */
+    boolean mirrors(LayoutFile f) {
+        return f != null && f.mirrored(atEnd) != Stage.rtl;
+    }
+
+    /** The picker for a Home layout, for the window as it is now, with tiles {@code tileW} units wide. */
+    LayoutPicker layoutPicker(float tileW) {
+        return new LayoutPicker(this, builtW, builtH, tileW);
     }
 
     /**
@@ -857,29 +886,23 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /** The text size choice from Settings. */
     void changeTextSize(String size) {
-        if (size.equals(Ui.textSizePref(this))) return;
-        Ui.setTextScale(this, size);
-        Ui.fontScale = Ui.textScale(this);
-        rebuild();
+        if (size.equals(Choices.textSize(this))) return;
+        Choices.setTextSize(this, size);
+        changeLook();
     }
 
     /** The reduced motion choice from Settings. */
     void changeMotion(boolean on) {
-        if (on == Ui.reducedMotion(this)) return;
-        Ui.setReducedMotion(this, on);
-        Ui.reduceMotion = on;
-        rebuild();
+        if (on == Choices.reducedMotion(this)) return;
+        Choices.setReducedMotion(this, on);
+        changeLook();
     }
 
-    /** The high-contrast choice from Settings: recompute the theme colours and rebuild what is shown. */
+    /** The high-contrast choice from Settings. */
     void changeContrast(boolean on) {
-        if (on == Ui.highContrast(this)) return;
-        Ui.setHighContrast(this, on);
-        Ui.contrast = on;
-        Ui.theme(Look.theme(this), Ui.wantDark(this));
-        windowColors();
-        rebuild();
-        if (settings != null) settings.refresh();
+        if (on == Choices.highContrast(this)) return;
+        Choices.setHighContrast(this, on);
+        changeLook();
     }
 
     /** Rebuild the screen that is up, and refresh Settings when it is built; hidden screens build fresh on visit. */

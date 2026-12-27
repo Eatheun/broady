@@ -7,7 +7,10 @@ import android.view.MotionEvent;
 import android.widget.FrameLayout;
 
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Pen;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Style;
 
 /**
  * The field of a game: drawn and touched in units, and moved by the screen's own frames. Frames run only between
@@ -92,8 +95,8 @@ public abstract class GameView extends FrameLayout implements Choreographer.Fram
 
     /** What is said over a game that ended: a tap starts the next one. */
     protected final void ended(Canvas c, int title, int next) {
-        pen.framed(c, w / 2 - 230, h / 2 - 80, 460, 160, Ui.cornerInner, Ui.INNER_T, Ui.STROKE, 2);
-        pen.text(c, getContext().getString(title), w / 2, h / 2 - 26, 44, Ui.bold, Ui.TEXT, 420);
-        pen.text(c, getContext().getString(next), w / 2, h / 2 + 34, 24, Ui.regular, Ui.TEXT2, 420);
+        pen.framed(c, w / 2 - 230, h / 2 - 80, 460, 160, Style.BUTTON_CORNER, Theme.WELL_2, Theme.EDGE, 2);
+        pen.text(c, getContext().getString(title), w / 2, h / 2 - 26, 44, Words.bold, Theme.INK, 420);
+        pen.text(c, getContext().getString(next), w / 2, h / 2 + 34, 24, Words.regular, Theme.INK_2, 420);
     }
 }

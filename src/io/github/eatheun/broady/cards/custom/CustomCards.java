@@ -23,11 +23,11 @@ import java.util.concurrent.Executors;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Advanced;
+import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Prefs;
 import io.github.eatheun.broady.core.Texts;
 import io.github.eatheun.broady.ui.Look;
-import io.github.eatheun.broady.ui.Ui;
 import io.github.eatheun.broady.units.LocalAdb;
 
 /**
@@ -159,7 +159,7 @@ public final class CustomCards {
      * mounted, nothing is saved, so it is settled the next time.
      */
     private static void settleAdvanced(Context c, SharedPreferences p) {
-        SharedPreferences ui = Ui.prefs(c);
+        SharedPreferences ui = Choices.prefs(c);
         if (ui.contains("advanced")) return;
         boolean approvals = false;
         for (String key : p.getAll().keySet()) if (key.startsWith("appr:")) approvals = true;
@@ -168,7 +168,7 @@ public final class CustomCards {
         File root = cardsRoot(c);
         File[] folders = root == null ? null : root.listFiles(File::isDirectory);
         boolean on = Advanced.startsOn(ranBefore, folders != null && folders.length > 0, approvals);
-        Ui.setAdvanced(c, on);
+        Choices.setAdvanced(c, on);
         Log.i(TAG, "Advanced starts " + (on ? "on: this unit already has a custom card" : "off"));
     }
 
@@ -316,7 +316,7 @@ public final class CustomCards {
     }
 
     private static CardStore.Loaded check(Context c, String id) {
-        if (!Ui.advanced(c)) {
+        if (!Choices.advanced(c)) {
             Log.i(TAG, "custom card " + id + " not loaded: Advanced is off");
             return null;
         }

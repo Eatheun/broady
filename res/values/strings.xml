@@ -126,6 +126,15 @@
     <string name="side_right">Right</string>
     <string name="settings_theme_title">Theme</string>
     <string name="settings_layout_title">Layout</string>
+    <string name="settings_colours_title">Colours</string>
+    <!-- The palettes, each named after something of its colour. Wattle is a cerise red: a translation may name that. -->
+    <string name="palette_stone">Stone</string>
+    <string name="palette_clay">Clay</string>
+    <string name="palette_honey">Honey</string>
+    <string name="palette_fern">Fern</string>
+    <string name="palette_lake">Lake</string>
+    <string name="palette_dusk">Dusk</string>
+    <string name="palette_wattle">Wattle</string>
     <string name="settings_menu_pos_title">Menu position</string>
     <string name="settings_menu_pos_desc">For a layout with its bar down the side</string>
     <string name="settings_speedo_title">Speedometer</string>

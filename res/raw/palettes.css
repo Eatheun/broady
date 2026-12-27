@@ -1,0 +1,631 @@
+/*
+ * The colours of Broady: its seven palettes, each by day, by night and in high contrast. Everything on the screen is
+ * drawn in these names, and no colour is written in the code. A theme.css of your own can set any of them:
+ * docs/THEMING.md. ci/check_colours.py checks that what is written in them can be read.
+ *
+ * The first palette is the one Broady starts with, and the page Colours in Settings offers them in this order. The
+ * blocks without a palette's name hold what is the same in all of them. A contrast block goes on top of the one of the
+ * day or the night while high contrast is on. It has every text and everything a text stands on, so it can be read
+ * over any theme.
+ *
+ * ground     the screen behind everything
+ * card       a card and what opens over a screen; -2 is its foot
+ * raised     a button; -2 is its foot
+ * press      anything pressed
+ * well       a groove: the joined bar, the slider, a field, what is not filled of a ring; -2 is its foot, and a quiet
+ *            button
+ * ink        text; -2 is quiet text
+ * off        not on, or not available
+ * accent     icons and lines of what is chosen; -1 and -2 are the head and the foot of a strong button
+ * on-accent  what is written on the accent
+ * soft       the chosen one of several
+ * shadow     every shadow
+ * map        the map without tiles, and the light parts of tiles; -ink is their dark parts, and how strongly they are
+ *            drawn in the two
+ * line       the line around every part, in high contrast only
+ * piece-1    to -5 are the five kinds of piece in the games
+ */
+
+day {
+    piece-1: #1A5FD6;
+    piece-2: #A81C2A;
+    piece-3: #2D9C6E;
+    piece-4: #CE7500;
+    piece-5: #A06CF5;
+}
+
+night {
+    piece-1: #4A8BFF;
+    piece-2: #EE5A5A;
+    piece-3: #7FE8B0;
+    piece-4: #F0B030;
+    piece-5: #D3A6FF;
+}
+
+stone day {
+    ground: #E5E2DE;
+    card: #FAF9F7;
+    card-2: #F5F3F1;
+    raised: #FFFEFE;
+    raised-2: #EFEDEA;
+    press: #E2DFDB;
+    well: #DEDBD6;
+    well-2: #E6E3DF;
+    ink: #252017;
+    ink-2: #5A5346;
+    off: #918B81;
+    accent: #413C36;
+    accent-1: #4B4540;
+    accent-2: #36312B;
+    on-accent: #FEFDFC;
+    soft: #DFDCD7;
+    shadow: #3F3320;
+    map: #E3DFD9;
+    map-ink: #473B29E6;
+}
+
+stone night {
+    ground: #11100D;
+    card: #2F2D2A;
+    card-2: #282724;
+    raised: #4C4A46;
+    raised-2: #3E3B38;
+    press: #22201D;
+    well: #161512;
+    well-2: #1C1A18;
+    ink: #F2F0EC;
+    ink-2: #C4BEB5;
+    off: #8E887F;
+    accent: #E2DED5;
+    accent-1: #EDE9E1;
+    accent-2: #D1CDC5;
+    on-accent: #1A150B;
+    soft: #43413C;
+    shadow: #000000;
+    map: #0D0B08;
+    map-ink: #C6BCADFC;
+}
+
+stone day-contrast {
+    ground: #FFFFFF;
+    card: #FFFFFF;
+    card-2: #FFFFFF;
+    raised: #FFFFFF;
+    raised-2: #FFFFFF;
+    press: #E0DEDA;
+    well: #F0EEEC;
+    well-2: #F0EEEC;
+    ink: #000000;
+    ink-2: #2A2620;
+    off: #67635C;
+    accent: #413C36;
+    accent-1: #413C36;
+    accent-2: #413C36;
+    on-accent: #FFFFFF;
+    soft: #EAE3DC;
+    line: #000000;
+}
+
+stone night-contrast {
+    ground: #000000;
+    card: #000000;
+    card-2: #000000;
+    raised: #000000;
+    raised-2: #000000;
+    press: #373533;
+    well: #1C1A18;
+    well-2: #1C1A18;
+    ink: #FFFFFF;
+    ink-2: #E0DEDA;
+    off: #9C9890;
+    accent: #E2DED5;
+    accent-1: #E2DED5;
+    accent-2: #E2DED5;
+    on-accent: #000000;
+    soft: #38352E;
+    line: #FFFFFF;
+}
+
+clay day {
+    ground: #EDE0D8;
+    card: #FDF8F5;
+    card-2: #F9F2EF;
+    raised: #FEFEFE;
+    raised-2: #F5ECE7;
+    press: #E9DDD6;
+    well: #E5D9D1;
+    well-2: #EDE1DB;
+    ink: #281E19;
+    ink-2: #5E5149;
+    off: #948983;
+    accent: #AA4D35;
+    accent-1: #B6583F;
+    accent-2: #9B4027;
+    on-accent: #FFFDFC;
+    soft: #F1D6CC;
+    shadow: #443025;
+    map: #EDDCD2;
+    map-ink: #4C382DE6;
+}
+
+clay night {
+    ground: #140F0C;
+    card: #332C28;
+    card-2: #2C2522;
+    raised: #514844;
+    raised-2: #423A36;
+    press: #251F1B;
+    well: #191411;
+    well-2: #1F1916;
+    ink: #F4EFEC;
+    ink-2: #C7BDB7;
+    off: #918780;
+    accent: #ED9975;
+    accent-1: #F9A480;
+    accent-2: #DC8A66;
+    on-accent: #1E130F;
+    soft: #58382B;
+    shadow: #000000;
+    map: #100906;
+    map-ink: #CBBAB0FC;
+}
+
+clay day-contrast {
+    ground: #FFFFFF;
+    card: #FFFFFF;
+    card-2: #FFFFFF;
+    raised: #FFFFFF;
+    raised-2: #FFFFFF;
+    press: #E7DBD5;
+    well: #F4EDE9;
+    well-2: #F4EDE9;
+    ink: #000000;
+    ink-2: #2B2521;
+    off: #69615D;
+    accent: #792004;
+    accent-1: #792004;
+    accent-2: #792004;
+    on-accent: #FFFFFF;
+    soft: #F8DED7;
+    line: #000000;
+}
+
+clay night-contrast {
+    ground: #000000;
+    card: #000000;
+    card-2: #000000;
+    raised: #000000;
+    raised-2: #000000;
+    press: #3A3431;
+    well: #1F1916;
+    well-2: #1F1916;
+    ink: #FFFFFF;
+    ink-2: #E1DDDA;
+    off: #9F9692;
+    accent: #FFC1A7;
+    accent-1: #FFC1A7;
+    accent-2: #FFC1A7;
+    on-accent: #000000;
+    soft: #492E22;
+    line: #FFFFFF;
+}
+
+honey day {
+    ground: #EBE2D1;
+    card: #FCF9F3;
+    card-2: #F7F3EC;
+    raised: #FFFEFD;
+    raised-2: #F3EDE2;
+    press: #E7DFD0;
+    well: #E3DACB;
+    well-2: #EAE3D5;
+    ink: #252017;
+    ink-2: #5A5346;
+    off: #908B81;
+    accent: #945C09;
+    accent-1: #9F661B;
+    accent-2: #845000;
+    on-accent: #FEFDFC;
+    soft: #EBD9C4;
+    shadow: #3E3420;
+    map: #E9DECA;
+    map-ink: #463C28E6;
+}
+
+honey night {
+    ground: #120F0A;
+    card: #312D26;
+    card-2: #2A2620;
+    raised: #4E4A41;
+    raised-2: #3F3B33;
+    press: #232019;
+    well: #17150F;
+    well-2: #1D1A15;
+    ink: #F2F0EC;
+    ink-2: #C4BFB5;
+    off: #8E897E;
+    accent: #F0BF61;
+    accent-1: #FCCA6D;
+    accent-2: #DFAF50;
+    on-accent: #1B150B;
+    soft: #4E3E21;
+    shadow: #000000;
+    map: #0E0B04;
+    map-ink: #C5BDADFC;
+}
+
+honey day-contrast {
+    ground: #FFFFFF;
+    card: #FFFFFF;
+    card-2: #FFFFFF;
+    raised: #FFFFFF;
+    raised-2: #FFFFFF;
+    press: #E4DDCF;
+    well: #F2EEE6;
+    well-2: #F2EEE6;
+    ink: #000000;
+    ink-2: #292620;
+    off: #66635C;
+    accent: #603A01;
+    accent-1: #603A01;
+    accent-2: #603A01;
+    on-accent: #FFFFFF;
+    soft: #F3E1D0;
+    line: #000000;
+}
+
+honey night-contrast {
+    ground: #000000;
+    card: #000000;
+    card-2: #000000;
+    raised: #000000;
+    raised-2: #000000;
+    press: #38352F;
+    well: #1D1A15;
+    well-2: #1D1A15;
+    ink: #FFFFFF;
+    ink-2: #E0DEDA;
+    off: #9C9890;
+    accent: #FAC96B;
+    accent-1: #FAC96B;
+    accent-2: #FAC96B;
+    on-accent: #000000;
+    soft: #413319;
+    line: #FFFFFF;
+}
+
+fern day {
+    ground: #DFE5DB;
+    card: #F8FAF6;
+    card-2: #F2F5F0;
+    raised: #FEFFFE;
+    raised-2: #EBEFE9;
+    press: #DCE2D8;
+    well: #D7DED4;
+    well-2: #E0E6DD;
+    ink: #1D221A;
+    ink-2: #4F574B;
+    off: #878E84;
+    accent: #346D46;
+    accent-1: #3E774F;
+    accent-2: #266039;
+    on-accent: #FDFEFC;
+    soft: #D0E2D1;
+    shadow: #2E3A27;
+    map: #DAE3D6;
+    map-ink: #35412FE6;
+}
+
+fern night {
+    ground: #0E110C;
+    card: #2B2F29;
+    card-2: #252823;
+    raised: #474C45;
+    raised-2: #393D37;
+    press: #1E221C;
+    well: #131611;
+    well-2: #191C17;
+    ink: #EEF1ED;
+    ink-2: #BBC1B8;
+    off: #858B82;
+    accent: #8CCD99;
+    accent-1: #97D8A4;
+    accent-2: #7DBD8A;
+    on-accent: #101911;
+    soft: #2F4834;
+    shadow: #000000;
+    map: #080D07;
+    map-ink: #B7C1B2FC;
+}
+
+fern day-contrast {
+    ground: #FFFFFF;
+    card: #FFFFFF;
+    card-2: #FFFFFF;
+    raised: #FFFFFF;
+    raised-2: #FFFFFF;
+    press: #DAE0D7;
+    well: #ECF0EA;
+    well-2: #ECF0EA;
+    ink: #000000;
+    ink-2: #242822;
+    off: #60655E;
+    accent: #14512B;
+    accent-1: #14512B;
+    accent-2: #14512B;
+    on-accent: #FFFFFF;
+    soft: #D7EBDB;
+    line: #000000;
+}
+
+fern night-contrast {
+    ground: #000000;
+    card: #000000;
+    card-2: #000000;
+    raised: #000000;
+    raised-2: #000000;
+    press: #333731;
+    well: #191C17;
+    well-2: #191C17;
+    ink: #FFFFFF;
+    ink-2: #DCDFDB;
+    off: #959A93;
+    accent: #A2E4AF;
+    accent-1: #A2E4AF;
+    accent-2: #A2E4AF;
+    on-accent: #000000;
+    soft: #243C29;
+    line: #FFFFFF;
+}
+
+lake day {
+    ground: #DAE5EB;
+    card: #F6FAFC;
+    card-2: #F0F5F7;
+    raised: #FEFFFF;
+    raised-2: #E8EFF3;
+    press: #D7E1E7;
+    well: #D3DDE3;
+    well-2: #DCE5EB;
+    ink: #182228;
+    ink-2: #48565E;
+    off: #828D94;
+    accent: #196B93;
+    accent-1: #27759E;
+    accent-2: #005E85;
+    on-accent: #FCFEFE;
+    soft: #C8E1F0;
+    shadow: #223944;
+    map: #D4E2EA;
+    map-ink: #2B404CE6;
+}
+
+lake night {
+    ground: #0A1115;
+    card: #262F35;
+    card-2: #1F282E;
+    raised: #404C53;
+    raised-2: #333E44;
+    press: #182227;
+    well: #0F161A;
+    well-2: #141C20;
+    ink: #ECF1F3;
+    ink-2: #B7C1C7;
+    off: #808B91;
+    accent: #75C7E7;
+    accent-1: #80D3F3;
+    accent-2: #65B7D7;
+    on-accent: #0C181D;
+    soft: #264652;
+    shadow: #000000;
+    map: #030D12;
+    map-ink: #AFC1CBFC;
+}
+
+lake day-contrast {
+    ground: #FFFFFF;
+    card: #FFFFFF;
+    card-2: #FFFFFF;
+    raised: #FFFFFF;
+    raised-2: #FFFFFF;
+    press: #D7E0E5;
+    well: #EAEFF2;
+    well-2: #EAEFF2;
+    ink: #000000;
+    ink-2: #21282B;
+    off: #5D6569;
+    accent: #024969;
+    accent-1: #024969;
+    accent-2: #024969;
+    on-accent: #FFFFFF;
+    soft: #D3E8F6;
+    line: #000000;
+}
+
+lake night-contrast {
+    ground: #000000;
+    card: #000000;
+    card-2: #000000;
+    raised: #000000;
+    raised-2: #000000;
+    press: #2E373B;
+    well: #141C20;
+    well-2: #141C20;
+    ink: #FFFFFF;
+    ink-2: #DADFE1;
+    off: #919A9E;
+    accent: #8CDEFF;
+    accent-1: #8CDEFF;
+    accent-2: #8CDEFF;
+    on-accent: #000000;
+    soft: #183A47;
+    line: #FFFFFF;
+}
+
+dusk day {
+    ground: #E8E0E8;
+    card: #FBF8FB;
+    card-2: #F6F2F6;
+    raised: #FFFEFF;
+    raised-2: #F1ECF1;
+    press: #E4DDE4;
+    well: #E0D8E0;
+    well-2: #E8E1E8;
+    ink: #251E25;
+    ink-2: #5A505B;
+    off: #918891;
+    accent: #8B467E;
+    accent-1: #965088;
+    accent-2: #7D3970;
+    on-accent: #FEFDFE;
+    soft: #EBD5E7;
+    shadow: #3F2F3F;
+    map: #E6DCE6;
+    map-ink: #463747E6;
+}
+
+dusk night {
+    ground: #130E13;
+    card: #332B33;
+    card-2: #2B242C;
+    raised: #504751;
+    raised-2: #413842;
+    press: #251E25;
+    well: #181319;
+    well-2: #1E181E;
+    ink: #F2EFF2;
+    ink-2: #C4BCC4;
+    off: #8E868F;
+    accent: #DFA0D0;
+    accent-1: #EBABDC;
+    accent-2: #CE90C0;
+    on-accent: #1C131A;
+    soft: #50384B;
+    shadow: #000000;
+    map: #100810;
+    map-ink: #C6B9C6FC;
+}
+
+dusk day-contrast {
+    ground: #FFFFFF;
+    card: #FFFFFF;
+    card-2: #FFFFFF;
+    raised: #FFFFFF;
+    raised-2: #FFFFFF;
+    press: #E2DBE2;
+    well: #F1EDF1;
+    well-2: #F1EDF1;
+    ink: #000000;
+    ink-2: #2A242A;
+    off: #676167;
+    accent: #68265C;
+    accent-1: #68265C;
+    accent-2: #68265C;
+    on-accent: #FFFFFF;
+    soft: #F2DDED;
+    line: #000000;
+}
+
+dusk night-contrast {
+    ground: #000000;
+    card: #000000;
+    card-2: #000000;
+    raised: #000000;
+    raised-2: #000000;
+    press: #39333A;
+    well: #1E181E;
+    well-2: #1E181E;
+    ink: #FFFFFF;
+    ink-2: #E0DDE0;
+    off: #9C969C;
+    accent: #FAB9EB;
+    accent-1: #FAB9EB;
+    accent-2: #FAB9EB;
+    on-accent: #000000;
+    soft: #442C3F;
+    line: #FFFFFF;
+}
+
+wattle day {
+    ground: #EDDFE1;
+    card: #FCF8F8;
+    card-2: #F8F2F3;
+    raised: #FEFEFE;
+    raised-2: #F5EBEC;
+    press: #E9DCDE;
+    well: #E5D8D9;
+    well-2: #ECE1E2;
+    ink: #281D1F;
+    ink-2: #5F4F51;
+    off: #95888A;
+    accent: #D00D4F;
+    accent-1: #DD2459;
+    accent-2: #BB0245;
+    on-accent: #FFFDFD;
+    soft: #F2D4D7;
+    shadow: #452E32;
+    map: #ECDBDD;
+    map-ink: #4D363AE6;
+}
+
+wattle night {
+    ground: #150E0F;
+    card: #352B2C;
+    card-2: #2D2426;
+    raised: #534749;
+    raised-2: #43393A;
+    press: #271E1F;
+    well: #1A1314;
+    well-2: #201819;
+    ink: #F4EEEF;
+    ink-2: #C8BCBD;
+    off: #928587;
+    accent: #FF809B;
+    accent-1: #FE95A9;
+    accent-2: #EF6E8B;
+    on-accent: #1E1214;
+    soft: #58363C;
+    shadow: #000000;
+    map: #12080A;
+    map-ink: #CCB8BBFC;
+}
+
+wattle day-contrast {
+    ground: #FFFFFF;
+    card: #FFFFFF;
+    card-2: #FFFFFF;
+    raised: #FFFFFF;
+    raised-2: #FFFFFF;
+    press: #E6DBDC;
+    well: #F4ECED;
+    well-2: #F4ECED;
+    ink: #000000;
+    ink-2: #2C2425;
+    off: #6A6162;
+    accent: #82002D;
+    accent-1: #82002D;
+    accent-2: #82002D;
+    on-accent: #FFFFFF;
+    soft: #F8DDDF;
+    line: #000000;
+}
+
+wattle night-contrast {
+    ground: #000000;
+    card: #000000;
+    card-2: #000000;
+    raised: #000000;
+    raised-2: #000000;
+    press: #3B3334;
+    well: #201819;
+    well-2: #201819;
+    ink: #FFFFFF;
+    ink-2: #E2DCDD;
+    off: #9F9597;
+    accent: #FFBCC7;
+    accent-1: #FFBCC7;
+    accent-2: #FFBCC7;
+    on-accent: #000000;
+    soft: #492B31;
+    line: #FFFFFF;
+}

@@ -11,7 +11,10 @@ import android.widget.TextView;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Nav;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 
 /** The next turn, as the turn card and the drive card show it: the arrow, the distance and the instruction. */
 class TurnPanel extends FrameLayout {
@@ -21,20 +24,20 @@ class TurnPanel extends FrameLayout {
 
     TurnPanel(Context c, float w, float h) {
         super(c);
-        setBackground(Ui.over(18));
+        setBackground(Shapes.card(18));
         at = new TurnBox(w, h);
-        arrow = Ui.add(this, new ImageView(c), at.textX, at.y, at.arrow, at.arrow);
+        arrow = Stage.add(this, new ImageView(c), at.textX, at.y, at.arrow, at.arrow);
         arrow.setScaleType(ImageView.ScaleType.FIT_CENTER);
         big = text(TurnBox.DRIVING, true, at.bigX, at.y, at.bigW, at.arrow);
-        big.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
+        big.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
         small = text(at.size, false, at.textX, at.textY, at.textW, at.textH);
     }
 
     /** A text whose box already has room for the large text size, so it is placed as it is. */
     private TextView text(float size, boolean bold, float x, float y, float w, float h) {
-        TextView t = Ui.text(getContext(), size, bold ? Ui.bold : Ui.medium, Ui.TEXT);
+        TextView t = Words.text(getContext(), size, bold ? Words.bold : Words.medium, Theme.INK);
         t.setSingleLine(false);
-        addView(t, Ui.at(x, y, w, h));
+        addView(t, Stage.at(x, y, w, h));
         return t;
     }
 
@@ -43,7 +46,7 @@ class TurnPanel extends FrameLayout {
         if (Nav.icon != null) arrow.setImageBitmap(Nav.icon);
         else arrow.setImageResource(R.drawable.ic_turn);
         // An app's arrow is tinted to match the theme; a full picture keeps its own colours.
-        arrow.setImageTintList(Nav.picture ? null : ColorStateList.valueOf(Ui.ACCENT));
+        arrow.setImageTintList(Nav.picture ? null : ColorStateList.valueOf(Theme.ACCENT));
         String top = Nav.primary, below = Nav.secondary;
         // What is one line beside the arrow, the distance as a rule, goes there, and the other text gets the lines under it.
         float line = below == null ? 0 : besideArrow(top);
@@ -57,16 +60,16 @@ class TurnPanel extends FrameLayout {
         place(arrow, at.y, alone ? at.allH : at.arrow);
         place(big, box[0], box[1]);
         small.setVisibility(alone ? GONE : VISIBLE);
-        Ui.textIn(big, top, TurnBox.DRIVING, at.bigW, box[1]);
+        Words.textIn(big, top, TurnBox.DRIVING, at.bigW, box[1]);
         if (alone) return;
         float foot = box[0] + box[1], h = at.textH - (foot - at.textY);
         place(small, foot, h);
-        Ui.textIn(small, below, at.size, at.textW, h);
+        Words.textIn(small, below, at.size, at.textW, h);
     }
 
     /** The height of the line {@code s} makes beside the arrow, or 0 when it takes more than one there. */
     private float besideArrow(String s) {
-        return Ui.lineH(big, s, TurnBox.DRIVING, at.bigW);
+        return Words.lineH(big, s, TurnBox.DRIVING, at.bigW);
     }
 
     /** Give a view another top and height; it is laid out again only when one of them changes. */

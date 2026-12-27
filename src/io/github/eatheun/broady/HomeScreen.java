@@ -18,17 +18,19 @@ import io.github.eatheun.broady.cards.MapBackdrop;
 import io.github.eatheun.broady.cards.MediaCard;
 import io.github.eatheun.broady.cards.Shell;
 import io.github.eatheun.broady.cards.ShortcutsCard;
+import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.cards.SpeedCard;
 import io.github.eatheun.broady.cards.TurnCard;
-import io.github.eatheun.broady.cards.SliderCard;
 import io.github.eatheun.broady.cards.custom.CardStore;
 import io.github.eatheun.broady.cards.custom.CustomCard;
 import io.github.eatheun.broady.cards.custom.CustomCards;
+import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.HomeSizeCheck;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
 
 /**
  * The Home screen: the layout's shell, backdrop, panels and cards, where it puts them, in the order it lists them.
@@ -82,8 +84,8 @@ final class HomeScreen extends FrameLayout {
 
     /** The items of the shell that goes with this layout, on Home and on every other screen. */
     static List<String> shellItems(Context c, LayoutFile f) {
-        boolean arcade = Ui.arcade(c);
-        return f != null && f.format == LayoutFile.GRID ? f.shown(arcade) : LayoutFile.shown(MENU, arcade, true, Ui.W);
+        boolean arcade = Choices.arcade(c);
+        return f != null && f.format == LayoutFile.GRID ? f.shown(arcade) : LayoutFile.shown(MENU, arcade, true, Stage.W);
     }
 
     /**
@@ -117,7 +119,7 @@ final class HomeScreen extends FrameLayout {
         for (LayoutFile.Card panel : f.panels) put(panel.id, panel);
         for (LayoutFile.Card card : f.cards()) put(card.id, card);
         if (grid) put("shell", f.shell);
-        else put("shell", 0, 0, Ui.W, LayoutFile.TOP_DEPTH);
+        else put("shell", 0, 0, Stage.W, LayoutFile.TOP_DEPTH);
         // In a debug build, the F13 lint judges the target and text sizes on Home from its next layout on.
         HomeSizeCheck.watch(this);
     }
@@ -128,7 +130,7 @@ final class HomeScreen extends FrameLayout {
 
     /** Build one part of Home and place it; one that throws is left out, and the rest still go up. */
     private void put(String id, float x, float y, float w, float h) {
-        if (!watching && LayoutFile.isCustom(id) && Ui.advanced(a)) {
+        if (!watching && LayoutFile.isCustom(id) && Choices.advanced(a)) {
             watching = true;
             CustomCards.startWatching(a);
         }
@@ -141,7 +143,7 @@ final class HomeScreen extends FrameLayout {
                 int px = Env.px((w - size[0]) / 2), py = Env.px((h - size[1]) / 2);
                 view.setPadding(px, py, px, py);
             }
-            Ui.add(this, view, mirror ? width - x - w : x, y, w, h);
+            Stage.add(this, view, mirror ? width - x - w : x, y, w, h);
         } catch (RuntimeException e) {
             Log.w(TAG, "the " + id + " card was left out", e);
             if (view != null) drop(view);
@@ -159,11 +161,11 @@ final class HomeScreen extends FrameLayout {
         boolean grid = layout.format == LayoutFile.GRID;
         if ("shell".equals(id)) {
             return new Shell(a, nav, grid ? layout.shell.id : LayoutFile.TOP, shellItems(a, layout),
-                    mirror != Ui.layoutRtl, w, h);
+                    mirror != Stage.rtl, w, h);
         }
         if ("panel".equals(id)) {
             View panel = new View(a);
-            panel.setBackgroundColor(Ui.WINDOW);
+            panel.setBackgroundColor(Theme.GROUND);
             return panel;
         }
         if (!grid) {

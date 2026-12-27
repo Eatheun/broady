@@ -3,8 +3,9 @@ package io.github.eatheun.broady.cards;
 import android.content.Context;
 
 import io.github.eatheun.broady.R;
+import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.kit.Slider;
 import io.github.eatheun.kit.SliderPopup;
 
@@ -20,14 +21,14 @@ final class LevelPopup {
 
     /** The popup for volume, or for brightness when volume is false, moving the level {@code src}. */
     static SliderPopup of(Context c, boolean volume, SliderCard.Source src) {
-        Slider slider = Slider.up(c, Ui.style, c.getDrawable(volume ? R.drawable.ic_volume : R.drawable.ic_brightness),
+        Slider slider = Slider.up(c, Theme.style, c.getDrawable(volume ? R.drawable.ic_volume : R.drawable.ic_brightness),
                 c.getString(volume ? R.string.volume : R.string.brightness), src);
-        SliderPopup p = new SliderPopup(c, Ui.style, slider);
+        SliderPopup p = new SliderPopup(c, Theme.style, slider);
         if (Env.saved(c, DRAGGED, false)) return p;
         p.hint(c.getString(R.string.level_hint));
         slider.onDrag(() -> {
             p.hideHint();
-            Ui.prefs(c).edit().putBoolean(DRAGGED, true).apply();
+            Choices.prefs(c).edit().putBoolean(DRAGGED, true).apply();
         });
         return p;
     }

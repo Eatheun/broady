@@ -8,8 +8,8 @@ import java.util.Random;
 
 import io.github.eatheun.broady.arcade.ArcadeGame;
 import io.github.eatheun.broady.arcade.Table;
-import io.github.eatheun.broady.arcade.common.Pen;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Pen;
+import io.github.eatheun.broady.ui.Theme;
 
 /** Gem Swap: swap two neighbours to line up three or more of a kind. There is no clock and no end. */
 public final class Match3Game implements ArcadeGame {
@@ -29,7 +29,7 @@ public final class Match3Game implements ArcadeGame {
 
     /** One piece around a point: a circle, a square, a triangle, a diamond or a hexagon, each in a colour of its own. */
     static void piece(Canvas c, Pen pen, int kind, float cx, float cy, float r) {
-        int color = Ui.PIECE[kind];
+        int color = Theme.PIECE[kind];
         if (kind == 0) pen.box(c, cx - r, cy - r, 2 * r, 2 * r, r, color);
         else if (kind == 1) pen.box(c, cx - 0.88f * r, cy - 0.88f * r, 1.76f * r, 1.76f * r, 0.24f * r, color);
         else if (kind == 2) pen.shape(c, 3, cx, cy + 0.17f * r, 0.87f * r, 0.48f * r, -90, color);

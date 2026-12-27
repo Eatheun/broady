@@ -8,8 +8,8 @@ import java.util.Random;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.arcade.Table;
 import io.github.eatheun.broady.arcade.common.GameView;
-import io.github.eatheun.broady.arcade.common.Pen;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Pen;
+import io.github.eatheun.broady.ui.Theme;
 
 /**
  * The six tubes. A tap picks a tube up, arrows show where it can pour, and a tap there pours; a tap anywhere else puts
@@ -78,8 +78,8 @@ final class TubeView extends GameView {
         for (int i = 0; i < TubeRules.TUBES; i++) {
             float x = 12 + step * i + (step - tubeW) / 2;
             boolean up = i == picked;
-            if (up) pen.framed(c, x - 18, top - 44, tubeW + 36, tall + 62, 24, Ui.SELECT_T, Ui.TEXT, 4);
-            if (picked >= 0 && rules.canPour(picked, i)) pen.arrow(c, x + tubeW / 2, top - 40, 34, 0, Ui.ACCENT);
+            if (up) pen.framed(c, x - 18, top - 44, tubeW + 36, tall + 62, 24, Theme.SOFT, Theme.INK, 4);
+            if (picked >= 0 && rules.canPour(picked, i)) pen.arrow(c, x + tubeW / 2, top - 40, 34, 0, Theme.ACCENT);
             TubeGame.tube(c, pen, rules, i, x, up ? top - 24 : top, tubeW, unit);
         }
         if (rules.solved()) ended(c, R.string.tubes_done, R.string.arcade_again);

@@ -8,7 +8,9 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Messages;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
 
 /** The previous / play-pause / next buttons, used by the player card and the mini player. */
 public final class Controls extends FrameLayout {
@@ -42,24 +44,27 @@ public final class Controls extends FrameLayout {
         float ty = (playSize - touch) / 2f, playX = pad + iconSize + gap;
         // Player buttons keep their order in every language: previous on the left, next on the right.
         float end = playX + playSize + gap - pad;
-        ImageView prev = Ui.add(this, Ui.icon(c, R.drawable.ic_prev, Ui.TEXT), Ui.layoutRtl ? end : 0, ty, touch, touch);
+        ImageView prev = Stage.add(this, Shapes.icon(c, R.drawable.ic_prev, Theme.INK),
+                Stage.rtl ? end : 0, ty, touch, touch);
         prev.setPadding(Env.px(pad), Env.px(pad), Env.px(pad), Env.px(pad));
         prev.setContentDescription(c.getString(R.string.cd_prev));
-        Ui.pressable(prev, -1);
+        Shapes.pressable(prev, -1);
         prev.setOnClickListener(v -> press(Media.get(c)::prev));
 
-        pb = Ui.add(this, new FrameLayout(c), playX, 0, playSize, playSize);
-        pb.setBackground(Ui.surface(-1, Ui.BUTTON_T, Ui.BUTTON_B));
+        pb = Stage.add(this, new FrameLayout(c), playX, 0, playSize, playSize);
+        pb.setBackground(Shapes.accent(-1));
         float is = playSize * 0.46f;
-        play = Ui.add(pb, Ui.icon(c, R.drawable.ic_play, Ui.TEXT), (playSize - is) / 2f, (playSize - is) / 2f, is, is);
+        play = Stage.add(pb, Shapes.icon(c, R.drawable.ic_play, Theme.ON_ACCENT),
+                (playSize - is) / 2f, (playSize - is) / 2f, is, is);
         pb.setContentDescription(c.getString(R.string.cd_play));
-        Ui.pressable(pb, -1);
+        Shapes.pressable(pb, -1);
         pb.setOnClickListener(v -> press(Media.get(c)::playPause));
 
-        ImageView next = Ui.add(this, Ui.icon(c, R.drawable.ic_next, Ui.TEXT), Ui.layoutRtl ? 0 : end, ty, touch, touch);
+        ImageView next = Stage.add(this, Shapes.icon(c, R.drawable.ic_next, Theme.INK),
+                Stage.rtl ? 0 : end, ty, touch, touch);
         next.setPadding(Env.px(pad), Env.px(pad), Env.px(pad), Env.px(pad));
         next.setContentDescription(c.getString(R.string.cd_next));
-        Ui.pressable(next, -1);
+        Shapes.pressable(next, -1);
         next.setOnClickListener(v -> press(Media.get(c)::next));
     }
 

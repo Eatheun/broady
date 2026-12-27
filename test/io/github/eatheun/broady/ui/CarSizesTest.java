@@ -8,7 +8,7 @@ import org.junit.Test;
 /**
  * The car-size defaults (F13): 76-unit touch targets and 24-unit text, whatever the density. The expected pixels come
  * from how Broady sizes views: a length of u units is laid out as Math.round(u * scale) pixels (Env.px) and a text
- * size of u units is set as u * scale pixels (Ui.pxf), with the scale for a screen from LayoutFile.scale.
+ * size of u units is set as u * scale pixels (Env.pxf), with the scale for a screen from LayoutFile.scale.
  */
 public class CarSizesTest {
 

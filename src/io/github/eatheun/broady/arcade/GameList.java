@@ -12,7 +12,11 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.MiniPlayer;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.LayoutFile;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Style;
 
 /**
  * The games to pick from: a card for each, three across, over the mini player. The whole card is the button.
@@ -28,17 +32,17 @@ final class GameList extends FrameLayout {
         super(c);
         this.fieldW = fieldW;
         this.fieldH = fieldH;
-        TextView title = Ui.add(this, Ui.text(c, 52, Ui.bold, Ui.TEXT), GAP + 12, 14, w - 2 * GAP - 24, 64);
+        TextView title = Stage.add(this, Words.text(c, 52, Words.bold, Theme.INK), GAP + 12, 14, w - 2 * GAP - 24, 64);
         title.setText(c.getString(R.string.nav_arcade));
 
         float player = h - PLAYER_H - 8, cardW = (w - 4 * GAP) / 3, cardH = player - 12 - TOP;
         ArcadeRegistry.Entry[] games = ArcadeRegistry.GAMES;
         for (int i = 0; i < games.length; i++) {
             ArcadeRegistry.Entry e = games[i];
-            FrameLayout card = Ui.add(this, card(e, scores, cardW, cardH), GAP + i * (cardW + GAP), TOP, cardW, cardH);
+            FrameLayout card = Stage.add(this, card(e, scores, cardW, cardH), GAP + i * (cardW + GAP), TOP, cardW, cardH);
             card.setOnClickListener(v -> pick.accept(e));
         }
-        Ui.add(this, new MiniPlayer(c, w - 2 * GAP), GAP, player, w - 2 * GAP, PLAYER_H);
+        Stage.add(this, new MiniPlayer(c, w - 2 * GAP), GAP, player, w - 2 * GAP, PLAYER_H);
     }
 
     /** One game: its picture, its name, a few words, and its record or that a game waits to be carried on. */
@@ -46,29 +50,31 @@ final class GameList extends FrameLayout {
         Context c = getContext();
         ArcadeGame game = e.create();
         FrameLayout card = new FrameLayout(c);
-        card.setBackground(Ui.card());
+        card.setBackground(Shapes.card());
         float picH = h - 188, room = w - 48, y = picH + 34;
-        View picture = Ui.add(card, new Picture(c, game, w - 32, picH), 16, 16, w - 32, picH);
-        picture.setBackground(Ui.inner());
-        Ui.clip(picture, Ui.cornerInner);
-        name(Ui.add(card, Ui.text(c, 34, Ui.bold, Ui.TEXT), 24, y, room, 42), e, 34, room);
-        Ui.textIn(Ui.add(card, Ui.text(c, 24, Ui.regular, Ui.TEXT2), 24, y + 48, room, 32), c.getString(e.line), 24, room);
+        View picture = Stage.add(card, new Picture(c, game, w - 32, picH), 16, 16, w - 32, picH);
+        picture.setBackground(Shapes.quiet());
+        Shapes.clip(picture, Style.BUTTON_CORNER);
+        name(Stage.add(card, Words.text(c, 34, Words.bold, Theme.INK), 24, y, room, 42), e, 34, room);
+        Words.textIn(Stage.add(card, Words.text(c, 24, Words.regular, Theme.INK_2), 24, y + 48, room, 32),
+                c.getString(e.line), 24, room);
         int record = scores.record(e.id);
         boolean waits = Session.waits(scores, e.id, game, fieldW, fieldH);
-        TextView last = Ui.add(card, Ui.text(c, 24, Ui.medium, waits ? Ui.SELECT_FG : Ui.TEXT), 24, y + 94, room, 32);
+        TextView last = Stage.add(card, Words.text(c, 24, Words.medium, waits ? Theme.ACCENT : Theme.INK),
+                24, y + 94, room, 32);
         String said = waits ? c.getString(e.carry, scores.number(scores.value(e.id)))
                 : record > 0 ? c.getString(e.record, scores.number(record)) : "";
-        if (waits && !Ui.fits(last, said, 24, room, 32)) said = c.getString(R.string.arcade_carry);
-        Ui.textIn(last, said, 24, room);
-        card.setContentDescription(Ui.spoken(c.getString(e.name), c.getString(e.line), said));
-        Ui.pressable(card, Ui.cornerCard);
+        if (waits && !Words.fits(last, said, 24, room, 32)) said = c.getString(R.string.arcade_carry);
+        Words.textIn(last, said, 24, room);
+        card.setContentDescription(Words.spoken(c.getString(e.name), c.getString(e.line), said));
+        Shapes.pressable(card, Style.CARD_CORNER);
         return card;
     }
 
     /** Show the name of a game at {@code size}, or smaller where a long one has little room. */
     static void name(TextView t, ArcadeRegistry.Entry e, float size, float room) {
         String s = t.getContext().getString(e.name);
-        Ui.textIn(t, s, Ui.fits(t, s, size, room, 1.5f * size) ? size : 26, room);
+        Words.textIn(t, s, Words.fits(t, s, size, room, 1.5f * size) ? size : 26, room);
     }
 
     /** The still picture of a game. It is drawn once and then only shown. */
