@@ -22,8 +22,8 @@ public final class FirstRun {
     }
 
     /**
-     * The grants Broady had, once the driver gives up {@code grant} in Broady: the home screen or notification access
-     * from their rows in Settings.
+     * The grants Broady had, once the driver gives up {@code grant} in Broady: the home screen, location or
+     * notification access from their rows in Settings.
      */
     public static int givenUp(int had, int grant) {
         return had & ~grant;

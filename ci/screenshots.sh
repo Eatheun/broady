@@ -127,7 +127,9 @@
 # Last, a fresh install: the first-run card must come up, by day and by night, one tap each in it must
 # make Broady the home screen, allow location and allow notification access, a tap on each curated
 # layout must put it on Home, Done must end level with the layout tiles, the card must offer all three at 1024x600 too, Done must bring up Home, and a
-# grant taken back must bring the card back. Advanced must start off. The run logs the taps it took in
+# grant taken back must bring the card back. Before that, on the Permissions page of Settings, a tap on Allowed must open
+# Android's own page for the location, notification access and the brightness, and one on Active must ask before the home
+# screen is given back, where Cancel must change nothing. Advanced must start off. The run logs the taps it took in
 # Broady and in Android's own screens. After that the emulator boots again with location
 # off, and Home, which Broady now is, must show the position saved before the boot.
 #
