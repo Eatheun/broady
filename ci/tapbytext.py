@@ -10,9 +10,10 @@ about the 1280x720 stage scale or about whether the system bars are present.
 
 The other screen checks import dump, nodes, box and norm from here, and tapbyid.py tap.
 
-Use: tapbytext.py <text> [--exact] [--desc] [--where]
+Use: tapbytext.py <text> [--exact] [--desc | --text] [--where]
   --exact   match exactly, not just a substring
   --desc    match the content description only, for a control whose name is written beside it too
+  --text    match the visible text only, for a control whose name another view is described with too
   --where   print the point as "x y" and do not tap, for a tap that cannot wait for the screen to be read
 
 Whitespace is collapsed on both sides before matching, so a two-line label such as
@@ -92,10 +93,10 @@ def nodes(xml):
 def main():
     args = sys.argv[1:]
     if not args:
-        sys.exit("usage: tapbytext.py <text> [--exact] [--desc] [--where]")
+        sys.exit("usage: tapbytext.py <text> [--exact] [--desc | --text] [--where]")
     needle = norm(args[0])
     exact = "--exact" in args
-    fields = ("content-desc",) if "--desc" in args else ("text", "content-desc")
+    fields = ("content-desc",) if "--desc" in args else ("text",) if "--text" in args else ("text", "content-desc")
 
     hits = []
     for view in nodes(dump()):

@@ -618,7 +618,8 @@ home_active="$(label settings_make_home_title), $(label status_active)"
 tap_text "$home_active" --exact
 sleep 3
 shows "$(label homeswitch_restore_message)" "a tap on Active does not ask before the home screen is given back"
-tap_key action_cancel --exact
+# The space around the card is described as Cancel too, and its centre lies under the card.
+tap_key action_cancel --exact --text
 sleep 3
 check_alive
 python3 "$HERE/expecttext.py" "$(label homeswitch_restore_message)" --gone || fail "Cancel did not close the question"
