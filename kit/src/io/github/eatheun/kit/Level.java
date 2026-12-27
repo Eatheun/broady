@@ -66,7 +66,7 @@ public final class Level extends Part {
             paint.setStrokeWidth(line);
             c.drawArc(in, in, w - in, h - in, FROM, SWEEP * to, false, paint);
         } else {
-            float length = w * to;
+            float length = Math.max(h, w * to);
             c.drawRoundRect(reversed() ? w - length : 0, 0, reversed() ? w : length, h, h / 2, h / 2, paint);
         }
     }
