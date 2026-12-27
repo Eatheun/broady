@@ -1,5 +1,6 @@
 package io.github.eatheun.kit;
 
+import android.animation.ArgbEvaluator;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -25,7 +26,10 @@ final class Surface extends Drawn {
     private final int corner, insetX, insetY;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF shape = new RectF();
+    private final Paint plain = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF shape = new RectF(), bounds = new RectF();
+    /** The colours at its top and at its foot, for what it is now. */
+    private int head, foot;
     private Skin skin;
     private boolean pressed, focused, enabled = true;
     private Path[] edges = {};
@@ -90,8 +94,10 @@ final class Surface extends Drawn {
 
     /** Choose the colours, and the light or the shade, for what it is now. */
     private void dress() {
-        int one = !enabled ? skin.unavailable : skin.pressed, head = skin.head, foot = skin.foot;
-        if (!enabled || down()) head = foot = one;
+        boolean flat = !enabled || down();
+        int one = enabled ? skin.pressed : skin.unavailable;
+        head = flat ? one : skin.head;
+        foot = flat ? one : skin.foot;
         fill.setColor(head);
         fill.setShader(head == foot ? null
                 : new LinearGradient(0, shape.top, 0, shape.bottom, head, foot, Shader.TileMode.CLAMP));
@@ -127,9 +133,15 @@ final class Surface extends Drawn {
         lines(c);
     }
 
-    /** Show this part of it again, over what has been drawn on it. */
+    /**
+     * Show this part of it again, over what has been drawn on it. It gets one colour, that of its middle, as a part a few
+     * pixels high shows no more of the surface's two. Both would cost a program of their own on the graphics chip.
+     */
     void restore(Canvas c, Path part) {
-        c.drawPath(part, fill);
+        part.computeBounds(bounds, true);
+        float down = (bounds.centerY() - shape.top) / shape.height();
+        plain.setColor((Integer) new ArgbEvaluator().evaluate(down, head, foot));
+        c.drawPath(part, plain);
         if (lineColour() == 0 && !focused) return;
         c.save();
         c.clipPath(part);
