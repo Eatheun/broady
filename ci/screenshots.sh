@@ -338,6 +338,14 @@ network() { # network <enable|disable>
     retry adb shell svc data "$1" >/dev/null || fail "could not $1 the mobile data"
 }
 
+# Broady as on a new unit. It is stopped first: a broadcast, such as the one that the network changed, that reaches it
+# while Android takes it off finds its permissions gone already, and Broady crashes on its way out.
+install_afresh() {
+    retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
+    retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
+    retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
+}
+
 open_app() {
     retry adb shell am start -n "$ACT" >/dev/null || fail "could not open $ACT"
     sleep 12

@@ -491,8 +491,7 @@ apply_prefs lang=en
 # Broady stays the home screen afterwards, so this check runs last.
 log "a fresh install: the first run"
 STRINGS=$EN
-retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
-retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
+install_afresh
 mark_log
 open_app
 languages_up() { # languages_up <name of the screenshot>: every language, nothing picked, and no way on yet

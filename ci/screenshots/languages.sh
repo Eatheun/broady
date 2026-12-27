@@ -45,8 +45,7 @@ set_time() { # set_time <seconds since 1970>
 
 log "languages: Indonesian stays without a network after a fresh install"
 network disable
-retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
-retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
+install_afresh
 STRINGS=$EN
 open_app
 close_first_run
@@ -120,8 +119,7 @@ shot languages-removed settings_lang_title
 
 log "languages: the first start, with one that is downloaded"
 fresh_start() { # fresh_start: Broady as on a new unit, at its languages, with German picked
-    retry adb uninstall "$PKG" >/dev/null || fail "could not uninstall Broady"
-    retry adb install -r "$APK" >/dev/null || fail "could not install the APK again"
+    install_afresh
     STRINGS=$EN
     open_app
     tap_text "$(name_of de)" --exact
