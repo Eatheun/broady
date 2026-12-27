@@ -1,7 +1,7 @@
 # Making a release
 
-From a green `main` to an APK that everyone can download. `release.sh` does it in two steps, and the test in the car comes
-between them:
+From a green `main` to an APK, and the custom cards that go with it, that everyone can download. `release.sh` does it in
+two steps, and the test in the car comes between them:
 
 ```
 ./release.sh prepare 0.4.0     checks, builds, signs and checks again; the result stays on this computer
@@ -58,16 +58,17 @@ BROADY_KEYSTORE=/path/to/broady.jks BROADY_KEYSTORE_PASS_FILE=/path/to/pass.txt 
 ```
 
 It stops with the reason when something is not right: a change that is not committed, a commit that is not on `main` or not
-green, a version that is tagged, a code that is not higher than that of every tag, no release key, or a finished APK with
-another signature, package or version than it should have. It builds from the commit alone, so no other file of yours gets
-into the APK.
+green, a version that is tagged, a code that is not higher than that of every tag, an offered card that is not there or
+has another id than its folder, no release key, or a finished APK with another signature, package or version than it should
+have. It makes everything from the commit alone, so no other file of yours gets into the APK or a card.
 
 The result is in `release/0.4.0/`, which git ignores:
 
 | File | What it is |
 |---|---|
 | `broady-0.4.0.apk` | The signed APK |
-| `broady-0.4.0.apk.sha256` | Its checksum, for `sha256sum -c` |
+| `broady-card-clock-0.4.0.zip`, `broady-card-hello-0.4.0.zip` | The custom cards on offer, each as its folder. The line `CARDS` at the top of `release.sh` says which |
+| `broady-0.4.0.sha256` | The checksums of the APK and the cards, for `sha256sum -c` |
 | `broady-0.4.0-mapping.txt` | Turns the stack trace of a crash report back into the lines of the source ([how](../CONTRIBUTING.md#build)); it is not published |
 | `notes.md` | The draft of the release notes |
 | `commit` | The commit it was built from, which gets the tag |
@@ -86,6 +87,7 @@ Test the APK from `release/0.4.0/`, not another build, with the car parked:
 2. Do the checks in [Before you drive](../README.md#before-you-drive).
 3. Switch the unit off and on. Broady comes up by itself.
 4. Try what is new in the notes, by day and by night colours.
+5. Add both cards from their zip files, as [Custom cards](CUSTOM_CARDS.md#two-cards-to-download) tells people to.
 
 When something is wrong, mend it on `main`, delete `release/0.4.0/` and prepare again. The version and the code can stay,
 because nobody has them yet.
@@ -96,12 +98,14 @@ because nobody has them yet.
 ./release.sh publish 0.4.0
 ```
 
-It checks the commit and the APK once more, shows the tag, the files and the notes, and goes on only when you type the
-version. Then it makes the tag and the release on GitHub. This cannot be taken back: people may have the APK a minute later.
+It checks the commit, the APK and the cards once more, shows the tag, the files and the notes, and goes on only when you
+type the version. Then it makes the tag and the release on GitHub. This cannot be taken back: people may have the APK a
+minute later.
 
 Afterwards:
 
-- Download the APK from the release page and check it with `sha256sum -c`.
+- Download all the files from the release page and check them with `sha256sum -c`. Someone who has only the APK adds
+  `--ignore-missing`.
 - Keep `release/0.4.0/` with your backups: its mapping reads crash reports, and the same tag builds it again.
 
 ## When a release is bad

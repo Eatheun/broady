@@ -14,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -64,6 +66,19 @@ public class CardStoreTest {
     /** The state the bridge decides from, for a card the user approved at {@code approved}, with system commands. */
     private static BridgeRules.State approvedAt(CardStore.Loaded loaded, String approved) {
         return BridgeRules.forVersion(loaded.card.permissions, loaded.fingerprint, approved, approved, false, true, false);
+    }
+
+    /** The cards that go beside a release, as release.sh lists them, load as they are. */
+    @Test public void theCardsOfferedWithAReleaseLoad() throws IOException {
+        Matcher line = Pattern.compile("(?m)^CARDS=\"([^\"]+)\"").matcher(read(new File("release.sh")));
+        assertTrue(line.find());
+        for (String path : line.group(1).split(" ")) {
+            File card = new File(path);
+            CardStore.Result r = new CardStore(snapshots).load(card.getName(), card);
+            assertNull(path + ": " + r.brokenFile + " line " + r.brokenLine, r.brokenFile);
+            assertNotNull(path, r.loaded);
+            assertTrue(path + ": " + r.unknownKeys, r.unknownKeys.isEmpty());
+        }
     }
 
     @Test public void aWorkingCardIsServedFromItsOwnSnapshotNotTheUsersFolder() throws IOException {

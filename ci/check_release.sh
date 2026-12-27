@@ -102,6 +102,11 @@ find "$REPO/src" -name '*.old' -delete; main_is
 refuses "when the code names another version" "still names the version above" "${PREPARE[@]}"
 back; printf '# The fingerprint goes below.\nNOT-FILLED-IN-YET\n' > "$REPO/release-certificate"; main_is
 refuses "without the certificate of the release key" "not filled in yet" "${PREPARE[@]}"
+back; in_repo rm -rq examples/cards/hello; main_is
+refuses "without a card it offers" "no card in examples/cards/hello" "${PREPARE[@]}"
+back; sed -i.old 's/"clock"/"clock2"/' "$REPO/examples/cards/clock/card.json"
+rm "$REPO/examples/cards/clock/card.json.old"; main_is
+refuses "a card with another id than its folder" "is not clock, the name of its folder" "${PREPARE[@]}"
 back
 refuses "without a key" "no release key is set" ./release.sh prepare 0.4.0
 refuses "with a keystore that is not there" "is not there" env BROADY_KEYSTORE="$T/keys/none" \
@@ -110,14 +115,26 @@ if grep -qF "$T/keys" "$T/said"; then fail "release.sh told where the key is"; f
 refuses "without the SDK that CI builds with" "needs build-tools" env ANDROID_HOME="$T" "${PREPARE[@]}"
 refuses "to publish what was not prepared" "Run ./release.sh prepare" ./release.sh publish 0.4.0
 
-# One real prepare, with a file git ignores where the build would pack it, and with settings of a test build around it.
+# One real prepare, with files git ignores where the build and a card would pack them, and with settings of a test build around it.
 mkdir -p "$REPO/res/drawable-nodpi"
 echo "packed by mistake" > "$REPO/res/drawable-nodpi/wall_dark.jpg"
+echo "*.secret" >> "$REPO/.git/info/exclude"
+echo "packed by mistake" > "$REPO/examples/cards/clock/my.secret"
 run env BROADY_DEBUG=1 VERSION_NAME=9.9.9 VERSION_CODE=99 "${PREPARE[@]}" || fail "release.sh did not prepare"
 if grep -qF -e "$T/keys" -e "$KS_PASS" "$T/said"; then fail "release.sh told where the key is, or its password"; fi
-[ "$(LC_ALL=C ls "$OUT" | tr '\n' ' ')" = "broady-0.4.0-mapping.txt broady-0.4.0.apk broady-0.4.0.apk.sha256 commit notes.md " ] ||
+[ "$(LC_ALL=C ls "$OUT" | tr '\n' ' ')" = "broady-0.4.0-mapping.txt broady-0.4.0.apk broady-0.4.0.sha256 \
+broady-card-clock-0.4.0.zip broady-card-hello-0.4.0.zip commit notes.md " ] ||
     fail "the release has other files"
-(cd "$OUT" && sha256sum -c --status broady-0.4.0.apk.sha256) || fail "the checksum is wrong"
+(cd "$OUT" && sha256sum -c broady-0.4.0.sha256) > "$T/said" 2>&1 || fail "a checksum is wrong"
+[ "$(tr '\n' ' ' < "$T/said")" = "broady-0.4.0.apk: OK broady-card-clock-0.4.0.zip: OK broady-card-hello-0.4.0.zip: OK " ] ||
+    fail "the checksums are of other files"
+mkdir "$T/cards"
+for id in clock hello; do python3 -m zipfile -e "$OUT/broady-card-$id-0.4.0.zip" "$T/cards"; done
+rm "$REPO/examples/cards/clock/my.secret"
+[ "$(LC_ALL=C ls -A "$T/cards" | tr '\n' ' ')" = "clock hello " ] || fail "the zips hold other folders"
+for id in clock hello; do
+    diff -r "$REPO/examples/cards/$id" "$T/cards/$id" > "$T/said" 2>&1 || fail "the zip of $id is not the card"
+done
 [ "$(cat "$OUT/commit")" = "$good" ] || fail "the commit is wrong"
 [ -z "$(in_repo status --porcelain)" ] || fail "git does not ignore the release"
 python3 - "$OUT/broady-0.4.0.apk" > "$T/said" 2>&1 <<'END' || fail "the APK is not a clean release build"
@@ -132,7 +149,9 @@ grep -q . "$OUT/broady-0.4.0-mapping.txt" || fail "the mapping is empty"
 tr '\n' ' ' < "$OUT/notes.md" > "$T/said"
 for words in "<!-- DRAFT" "- ci: change a third thing (#3)" "## New  - Show a first thing (#1)" \
     "## Better than before  - Mend a second thing (#2)" "## Languages  - Add the fourth texts (#4)" \
-    "$(cut -d ' ' -f 1 "$OUT/broady-0.4.0.apk.sha256")" "/compare/v0.3.0...v0.4.0"; do
+    "$(head -n 1 "$OUT/broady-0.4.0.sha256" | cut -d ' ' -f 1)" "## Cards to add" \
+    "- \`broady-card-clock-0.4.0.zip\`: a big clock" "- \`broady-card-hello-0.4.0.zip\`: your speed" \
+    "Android/data/io.github.eatheun.broady/files/cards/" "blob/v0.4.0/docs/CUSTOM_CARDS.md" "/compare/v0.3.0...v0.4.0"; do
     grep -qF -- "$words" "$T/said" || fail "the notes lack: $words"
 done
 echo "ok: prepares a release"
@@ -152,6 +171,12 @@ cp "$OUT/broady-0.4.0.apk" "$T/good.apk"
 echo changed >> "$OUT/broady-0.4.0.apk"
 refuses "to publish another APK" "not the one that prepare made" bash -c 'publish 0.4.0'
 cp "$T/good.apk" "$OUT/broady-0.4.0.apk"
+cp "$OUT/broady-card-hello-0.4.0.zip" "$T/good.zip"
+echo changed >> "$OUT/broady-card-hello-0.4.0.zip"
+refuses "to publish another card" "not the one that prepare made" bash -c 'publish 0.4.0'
+rm "$OUT/broady-card-hello-0.4.0.zip"
+refuses "to publish without a card" "not the one that prepare made" bash -c 'publish 0.4.0'
+cp "$T/good.zip" "$OUT/broady-card-hello-0.4.0.zip"
 if grep -qx release "$T/calls"; then fail "gh was asked for a release too early"; fi
 run bash -c 'publish 0.4.0' || fail "release.sh did not publish"
 cat > "$T/wanted" <<END
@@ -167,12 +192,14 @@ Broady 0.4.0
 --notes-file
 release/0.4.0/notes.md
 release/0.4.0/broady-0.4.0.apk
-release/0.4.0/broady-0.4.0.apk.sha256
+release/0.4.0/broady-card-clock-0.4.0.zip
+release/0.4.0/broady-card-hello-0.4.0.zip
+release/0.4.0/broady-0.4.0.sha256
 --end--
 END
 [ "$(sed -n '/^release$/,$p' "$T/calls")" = "$(cat "$T/wanted")" ] || { cp "$T/calls" "$T/said"; fail "gh got another call"; }
-for words in "Tag      v0.4.0, new, on commit $good" "broady-0.4.0.apk (version code 5)" \
-    "           broady-0.4.0.apk.sha256" "| A few plain words." "passed the test in the car"; do
+for words in "Tag      v0.4.0, new, on commit $good" "Files    broady-0.4.0.apk" "Code     5," \
+    "           broady-card-clock-0.4.0.zip" "           broady-card-hello-0.4.0.zip" "           broady-0.4.0.sha256" "| A few plain words." "passed the test in the car"; do
     grep -qF -- "$words" "$T/said" || fail "publish does not show: $words"
 done
 if grep -qF mapping "$T/said" "$T/calls"; then fail "publish names the mapping"; fi
@@ -186,6 +213,18 @@ gives() { # gives <apk>: the build makes this one
     rm -rf "$REPO/release"; back
     printf '#!/bin/bash\nset -e\nmkdir build\ncp "%s" build/broady.apk\ntouch build/mapping.txt\n' "$1" > "$REPO/build.sh"
 }
+gives "$T/good.apk"; main_is
+run env TZ=Asia/Tokyo "${PREPARE[@]}" || fail "release.sh did not prepare in Tokyo"
+mv "$OUT" "$T/first"
+sleep 2 # a zip counts time in steps of two seconds
+run env TZ=America/New_York "${PREPARE[@]}" || fail "release.sh did not prepare in New York"
+diff -r "$T/first" "$OUT" > "$T/said" 2>&1 || fail "the same commit gave other files"
+echo "ok: the same commit gives the same files"
+gives "$T/good.apk"; sed -i.old 's/^CARDS=.*/CARDS=/' "$REPO/release.sh"; rm "$REPO/release.sh.old"; main_is
+run "${PREPARE[@]}" || fail "release.sh did not prepare without cards"
+[ "$(cut -d ' ' -f 3 "$OUT/broady-0.4.0.sha256")" = broady-0.4.0.apk ] || fail "an app without cards has other files"
+if grep -qi card "$OUT/notes.md"; then fail "the notes of an app without cards name cards"; fi
+echo "ok: prepares an app without cards"
 gives "$T/good.apk"; certificate development; main_is
 refuses "an APK signed with another key" "not signed with the key" "${PREPARE[@]}"
 "$signer" sign --ks "$T/keys/development" --ks-pass env:KS_PASS --key-pass env:KS_PASS --v1-signing-enabled false \
