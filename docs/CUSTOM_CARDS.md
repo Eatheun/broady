@@ -39,6 +39,26 @@ The folder name must match the `id` in `card.json`; a `card.json` whose `id` is 
 dash names its line. A card may keep files in subfolders. No layout that ships with Broady names a custom
 card, so a fresh install never loads the web engine.
 
+## Two cards to download
+
+From the first release on, the [release page](https://github.com/Eatheun/broady/releases) has two cards beside the app,
+each a zip file named with the version of Broady it came with:
+
+| File | Card |
+|---|---|
+| `broady-card-clock-<version>.zip` | `clock`: a big clock in the accent colour of the theme. |
+| `broady-card-hello-<version>.zip` | `hello`: the speed, and whether the look is day or night. It is small on purpose, as the start for a card of your own. |
+
+To add one, with the car parked:
+
+1. Unpack the zip and put the folder in it, `clock` or `hello`, into `cards/` ([above](#where-cards-live)). Make `cards/`
+   if it is not there.
+2. Name it in a layout of yours, as `custom:clock` or `custom:hello`.
+3. Switch on Advanced in Settings.
+4. On Home, tap the note in the card's place and approve what the card asks for.
+
+The same folders are in [`examples/cards`](../examples/cards).
+
 ## card.json
 
 Format 1. Read by a hand-written reader (no library); a file that is damaged is refused whole, and the last

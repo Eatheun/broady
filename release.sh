@@ -12,6 +12,13 @@ REPO=Eatheun/broady
 BUILT=build/broady.apk
 KEYSTORE=${BROADY_KEYSTORE:-}
 PASS_FILE=${BROADY_KEYSTORE_PASS_FILE:-}
+CARDS="examples/cards/clock examples/cards/hello" # the custom cards offered beside the APK; may be empty
+about_card() { # about_card <id>: what the release notes say it is
+    case $1 in
+        clock) echo "a big clock in the accent colour of your theme." ;;
+        hello) echo "your speed, and whether the look is day or night. It is small on purpose: start from it to write a card of your own." ;;
+    esac
+}
 build() { BROADY_KEYSTORE=$KEYSTORE BROADY_KEYSTORE_PASS_FILE=$PASS_FILE BROADY_DEBUG=0 ./build.sh; }
 
 die() { echo "STOPPED, nothing was published: $*" >&2; exit 1; }
@@ -20,7 +27,9 @@ usage() { sed -n '3,4s/^# *//p' "${0##*/}" >&2; exit 2; }
 [ $# = 2 ] || usage
 V=$2
 OUT=release/$V
-FILE=$(tr '[:upper:]' '[:lower:]' <<<"$NAME")-$V
+APP=$(tr '[:upper:]' '[:lower:]' <<<"$NAME")
+FILE=$APP-$V
+SUMS=$FILE.sha256 # of every file that gets published
 [[ $V =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "a version is three numbers, such as 0.4.0."
 
 # version_code <commit>: before the file version came, build.sh held the number.
@@ -60,10 +69,29 @@ check_apk() {
         die "the APK is not $PKG $V with version code $CODE, but: ${info%%$'\n'*}"
 }
 
+# check_cards <commit>: each offered card is in the commit, under its own id.
+check_cards() {
+    local card
+    for card in $CARDS; do
+        git cat-file -e "$1:$card/card.json" 2>/dev/null || die "there is no card in $card."
+        git show "$1:$card/card.json" | grep -qE "\"id\"[[:space:]]*:[[:space:]]*\"${card##*/}\"" ||
+            die "the id in $card/card.json is not ${card##*/}, the name of its folder."
+    done
+}
+
+# pack_cards <commit> <folder>: one zip for each offered card, with the card's folder in it. The same commit gives the same
+# bytes: a zip holds local times, so the time zone is fixed, and nothing is compressed, so no zlib can differ.
+pack_cards() {
+    local card
+    for card in $CARDS; do
+        TZ=UTC git -C "${card%/*}" archive -0 --format=zip "$1" "${card##*/}" > "$2/$APP-card-${card##*/}-$V.zip"
+    done
+}
+
 # notes <commit> <checksum>: a draft from the titles of the pull requests merged since the last tag. GitHub shows each line
 # break of a release's notes, so a paragraph is one line.
 notes() {
-    local last title text new= fixed= languages= rest=
+    local last title text card new= fixed= languages= rest=
     last=$(git describe --tags --abbrev=0 --match 'v*' "$1")
     while IFS= read -r title; do
         text=${title#*: }
@@ -96,6 +124,19 @@ With the car parked, do the checks in [Before you drive](https://github.com/$REP
 
 SHA-256 of the APK: \`$2\`
 
+END
+    if [ -n "$CARDS" ]; then
+        printf '## Cards to add\n\nThese are extras. Broady works without them.\n\n'
+        for card in $CARDS; do
+            printf -- '- `%s`: %s\n' "$APP-card-${card##*/}-$V.zip" "$(about_card "${card##*/}")"
+        done
+        cat <<END
+
+Unpack the file and put the folder that is in it into \`Android/data/$PKG/files/cards/\` on the unit. The card shows once Advanced is on in Settings and a layout of yours names it. [Custom cards](https://github.com/$REPO/blob/v$V/docs/CUSTOM_CARDS.md#two-cards-to-download) says how to do both.
+
+END
+    fi
+    cat <<END
 [Every change since $last](https://github.com/$REPO/compare/$last...v$V)
 END
 }
@@ -109,6 +150,7 @@ prepare() {
     if git grep -hoE "$NAME/[0-9]+(\.[0-9]+)+" -- src | grep -vxF "$NAME/$V"; then
         die "src/ still names the version above."
     fi
+    check_cards "$commit"
     CERTIFICATE=$(grep -v '^#' release-certificate | tr -d ': \n' | tr '[:upper:]' '[:lower:]')
     [[ $CERTIFICATE =~ ^[0-9a-f]{64}$ ]] || die "release-certificate is not filled in yet: it needs 64 hex digits."
 
@@ -140,8 +182,10 @@ prepare() {
 
     cp "$tmp/source/$BUILT" "$tmp/out/$FILE.apk"
     cp "$tmp/source/build/mapping.txt" "$tmp/out/$FILE-mapping.txt"
-    (cd "$tmp/out" && sha256sum "$FILE.apk" > "$FILE.apk.sha256")
-    read -r sum _ < "$tmp/out/$FILE.apk.sha256"
+    (cd "$tmp/out" && sha256sum "$FILE.apk" > "$SUMS")
+    read -r sum _ < "$tmp/out/$SUMS"
+    pack_cards "$commit" "$tmp/out"
+    [ -z "$CARDS" ] || (cd "$tmp/out" && sha256sum "$APP"-card-*.zip >> "$SUMS")
     notes "$commit" "$sum" > "$tmp/out/notes.md"
     echo "$commit" > "$tmp/out/commit"
     mkdir -p release
@@ -151,9 +195,11 @@ prepare() {
 }
 
 publish() {
-    local commit typed
+    local commit typed name
+    local files=()
     [ -d "$OUT" ] || die "there is no $OUT. Run ./release.sh prepare $V first."
-    (cd "$OUT" && sha256sum -c --status "$FILE.apk.sha256") || die "the APK is not the one that prepare made."
+    (cd "$OUT" && sha256sum -c --status "$SUMS") || die "a file is not the one that prepare made."
+    while read -r _ name; do files+=("$OUT/$name"); done < "$OUT/$SUMS"
     if grep -q '<!-- DRAFT' "$OUT/notes.md"; then die "$OUT/notes.md is still the draft."; fi
     commit=$(cat "$OUT/commit")
     check_commit "$commit"
@@ -161,9 +207,10 @@ publish() {
 This makes $NAME $V public on https://github.com/$REPO/releases, where everyone can download it at once:
 
   Tag      v$V, new, on commit $commit
-  Files    $FILE.apk (version code $CODE)
-           $FILE.apk.sha256
-  SHA-256  $(cut -d ' ' -f 1 "$OUT/$FILE.apk.sha256")
+  Files    $(sed '1!s/^/           /' <(printf '%s\n' "${files[@]##*/}"))
+           $SUMS
+  Code     $CODE, the version code of the APK
+  SHA-256  $(sed '1!s/^/           /' "$OUT/$SUMS")
 
 $(sed 's/^/  | /' "$OUT/notes.md")
 
@@ -172,7 +219,7 @@ END
     read -r -p "Type the version to publish it, or anything else to stop: " typed || true
     [ "$typed" = "$V" ] || die "that is not $V."
     gh release create "v$V" -R "$REPO" --target "$commit" --title "$NAME $V" --notes-file "$OUT/notes.md" \
-        "$OUT/$FILE.apk" "$OUT/$FILE.apk.sha256"
+        "${files[@]}" "$OUT/$SUMS"
 }
 
 case $1 in
