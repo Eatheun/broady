@@ -12,8 +12,8 @@ It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by a
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
 - Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 211 KB.
-- Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
-  Settings are designed for a 1280x720 screen, scale, and take the whole width of a wider one.
+- Needs Android 7.0 or newer. Home and Settings fill any landscape screen, with no letterbox; All Apps
+  is designed for a 1280x720 screen, scales, and takes the whole width of a wider one.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
 
@@ -109,8 +109,8 @@ and no key. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#map-tiles) for the f
 
 ## Languages and accessibility
 
-The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row opens the
-list: follow the unit's own locale, or pick a language by its own name. Dates and app sorting follow
+The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row opens a
+page: follow the unit's own locale, or pick a language by its own name. Dates and app sorting follow
 the chosen locale. The time format, 12 or 24 hours, follows the unit. The speed unit starts from the
 region set on the unit itself - mph in the United States, the United Kingdom, Liberia and Myanmar,
 km/h everywhere else - and a choice in Settings always wins. A right-to-left language mirrors the
@@ -124,7 +124,7 @@ controls with their value, and Broady lays its own screens out with text of at l
 touch targets of at least 76 units, its dialogs and messages too (a question too long for the screen gets
 smaller text, of at least 16 units, and the map's credit line for its tile provider stays small fine print), a unit being a pixel on a 1280x720 screen at
 160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
-its shell keep those sizes on any screen. All Apps, Settings and a format 1 Home are laid out for
+its shell keep those sizes on any screen, and so does Settings. All Apps and a format 1 Home are laid out for
 1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.
 The automated checks cover translations, spoken descriptions and the text and target sizes on Home
 only. The Home size check measures a format 1 Home in 1280x720 stage units, before it is scaled, so
@@ -140,8 +140,8 @@ copy-one-file, translate-it, add-one-link step described in
 
 Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. Positions are written
 in units, one density-independent pixel each unless the screen would then be smaller than 1024x600
-units, or larger than 1600x900 in both directions. Home's layout fills the screen on a grid; All Apps
-and Settings are written for 1280x720 units and scaled to fit, over the whole width of the screen.
+units, or larger than 1600x900 in both directions. Home's layout fills the screen on a grid, and Settings
+fills it too; All Apps is written for 1280x720 units and scaled to fit, over the whole width of the screen.
 
 | Unit | Status |
 |---|---|
@@ -163,7 +163,7 @@ volume through the firmware's own volume request. Unit-specific code lives in on
 and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) says where each part is;
 [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) is the guide for another unit.
 
-Reports from other head units are welcome. Settings, Advanced has a "Copy unit report" button that puts a plain
+Reports from other head units are welcome. Settings, Advanced has a Unit report row whose Copy button puts a plain
 summary of the head unit on the clipboard, with no location, accounts or network details in it.
 [Open an issue](https://github.com/Eatheun/broady/issues) with that report, the unit model, the
 screen size and the Android version, and leave out anything private - see
@@ -303,8 +303,9 @@ adb uninstall io.github.eatheun.broady
 
 You grant three of them yourself: location, modify system settings and notification access. Each is
 optional: the screen still works without it, and only the feature that needs it is limited or
-unavailable. Settings, Permissions has a row for each, with its status and a button to grant it: Location (GPS),
-Change screen brightness and Notification access. Android grants Internet, network state and
+unavailable. Settings, Permissions has a row for each: Location (GPS), Change screen brightness and Notification
+access. Its button says Allow while the grant is missing and Allowed once it is there. Only Android can give a grant or
+take one back, so both open Android's own page for it. Android grants Internet, network state and
 Bluetooth when Broady is installed, so they have no row there.
 
 ## Privacy

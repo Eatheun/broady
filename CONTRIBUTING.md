@@ -173,7 +173,7 @@ For the app it is one file, with no Java to change:
 3. Run `./test.sh`. It names every text that is too long for its place, with its width and the room it has. Such a
    text needs shorter words; the text size stays.
 
-`build.sh` finds the new file, and the language is then in the Language list in Settings. "Follow unit"
+`build.sh` finds the new file, and the language is then on the Language page in Settings. "Follow unit"
 also uses it when the unit's own locale is that language.
 
 For the README:
@@ -220,7 +220,7 @@ When the key is lost or someone else has it, a new one is made, and the next ver
 Unit reports are the most useful thing an outsider can send, because the code has to work on many
 head units and only one is covered today.
 
-The easiest one is the app's own: Settings, Advanced has a "Copy unit report" button that puts a plain summary
+The easiest one is the app's own: Settings, Advanced has a Unit report row whose Copy button puts a plain summary
 of the head unit on the clipboard. It is a fixed list of fields and leaves out serial numbers,
 accounts, location and network details, so it is safe to paste. Ask for it when a report lacks the
 unit's facts.

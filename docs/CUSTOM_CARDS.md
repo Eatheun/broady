@@ -115,8 +115,8 @@ on that warning approves the card without system commands: its other permissions
 is denied. Pressing HOME while it is up approves nothing.
 Developer mode skips approvals while editing and turns itself off at restart (Settings, Advanced,
 Developer mode). Recovery mode turns every custom file off - custom cards, and the user's own `theme.css`,
-layouts and `tiles.json`, so the built-in look is used and the map has no tiles - until On in the Custom
-cards row in Settings, which shows while recovery mode is on even with Advanced off, switches them back on. It
+layouts and `tiles.json`, so the built-in look is used and the map has no tiles - until the switch in the Custom
+cards row in Settings, Advanced, which can be used while recovery mode is on even with Advanced off, turns them back on. It
 comes on at the start after Broady crashed three times within ten minutes, or with a long press on the Custom cards
 row in Settings, Advanced. Two things count as a crash: an uncaught exception, and Broady ending while a custom card
 is loading, which takes in what Broady cannot see itself, such as a page that takes Broady down with it on Android 7 or
