@@ -17,8 +17,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 PKG=io.github.eatheun.broady
-VERSION_NAME=${VERSION_NAME:-0.3.0}
-VERSION_CODE=${VERSION_CODE:-4}
+# The file version is the one place for both; docs/RELEASING.md says how the next one is set.
+VERSION_NAME=${VERSION_NAME:-$(sed -n 's/^VERSION_NAME=//p' version)}
+VERSION_CODE=${VERSION_CODE:-$(sed -n 's/^VERSION_CODE=//p' version)}
 MODE=${1:-}
 
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}

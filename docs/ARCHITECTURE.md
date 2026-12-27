@@ -19,6 +19,9 @@ downloaded at run time except weather, and map tiles from a tile source the owne
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
+version                    the version name and code, which build.sh reads
+release.sh, release-certificate
+                           make and publish a release (RELEASING.md), and the certificate it must be signed with
 shrink.pro                 what R8 must keep when it leaves out what nothing uses
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK

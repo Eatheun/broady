@@ -71,6 +71,12 @@ jobs:
           fi
           echo "OK: the APK contains no test classes"
 
+      # With keys made for this one run and a stand-in for gh: nothing is published, and no release key is here.
+      - name: Release script
+        run: |
+          set -euo pipefail
+          ANDROID_HOME="$ANDROID_HOME" bash ci/check_release.sh
+
   screenshots:
     # Seven jobs of their own, each on a fresh emulator, with the same build: the six parts of the screenshots, which the
     # header of ci/screenshots.sh lists, and the arcade.
