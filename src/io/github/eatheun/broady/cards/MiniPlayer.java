@@ -34,6 +34,8 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
     public MiniPlayer(Context c, float w) {
         super(c);
         setBackground(Shapes.card());
+        // The cover has a shadow, which reaches past it.
+        setClipChildren(false);
         art = Stage.add(this, new Picture(c, Theme.style, c.getDrawable(R.drawable.ic_music)), 14, 10, 70, 70);
         float k = Math.max(1, w / STAGE_W), controlsX = 719 * k - CONTROLS_W / 2;
         textW = controlsX - 2 - TEXT_X;

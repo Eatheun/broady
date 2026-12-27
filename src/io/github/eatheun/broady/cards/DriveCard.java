@@ -71,6 +71,8 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
 
         navPanel = Stage.add(this, new FrameLayout(c), mapX, LayoutFile.GAP, mapW, mapH);
         Shapes.clip(navPanel, Style.BUTTON_CORNER);
+        // The boxes on the map have shadows, which reach past them.
+        navPanel.setClipChildren(false);
         // The live map shows the theme's map colour until there is a position.
         map = new LiveMap(c);
         navPanel.addView(map, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

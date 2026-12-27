@@ -52,8 +52,10 @@ final class TurnBox {
 
     /** The same for the box on a drive card's map, which is {@code mapW} by {@code mapH}. */
     static TurnBox[] onMap(float mapW, float mapH) {
-        float w = Math.min(WIDEST, mapW - AT - CAR), h = tripY(mapH) - 2 - AT;
-        TurnBox over = over(w, mapH > LOW ? h - 6 : h, 12);
+        float w = Math.min(WIDEST, mapW - AT - CAR), room = tripY(mapH) - AT;
+        // It stays clear of the trip line, by less where the texts need the height.
+        float h = room - (mapH > LOW ? 8 : room > 140 ? 6 : 2);
+        TurnBox over = over(w, h, 12);
         return mapH > LOW ? new TurnBox[] {over} : new TurnBox[] {new TurnBox(w, h, false, 12, 52, 10), over};
     }
 
