@@ -27,14 +27,17 @@ public final class AppLanguages implements LanguageShelf.App {
     private final Executor main = new Handler(Looper.getMainLooper())::post;
     private boolean waiting;
 
-    /** A network that reaches the internet came up: what is missing is tried again, once for each such network. */
+    /** What is missing is tried again when a network reaches the internet ({@link NetworkTries}). */
     private final ConnectivityManager.NetworkCallback online = new ConnectivityManager.NetworkCallback() {
-        private Network tried;
+        private final NetworkTries tries = new NetworkTries();
 
         @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) {
-            if (n.equals(tried) || !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return;
-            tried = n;
-            main.execute(shelf::again);
+            boolean internet = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            if (tries.reports(n, internet)) main.execute(shelf::again);
+        }
+
+        @Override public void onLost(Network n) {
+            tries.reports(n, false);
         }
     };
 

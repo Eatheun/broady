@@ -679,6 +679,7 @@ break and needs no device:
   restart in the middle, no internet, another file, a full disk, an old list, and Indonesian with no network.
 - `LanguageRow`, `LanguageMatch`, `LanguageLetters`, `LanguageStepRoom` - what a row offers in each state, which language
   a unit gets, which it has no letters for, and where the tiles of the first start's language step are.
+- `NetworkTries` - that a network is tried once each time it reaches the internet, and not again for the same report.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
   least a pixel, that memory holds every tile a map can draw, that the car's own is fetched first, that no
   card covers the provider's credit, when a fix is saved, and the muted tile

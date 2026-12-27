@@ -486,6 +486,29 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         is("de", "NONE [REMOVE, USE]");
     }
 
+    @Test public void aChangeThatIsQueuedEndsWithAnotherPick() {
+        slowFiles();
+        start();
+        filesRead();
+        shelf.use("en");
+        shelf.waitForNone();
+        filesRead();
+        saved("", "");
+        assertFalse(told.contains("changedOver"));
+        shelf.use("de");
+        network();
+        shelf.change();
+        shelf.waitForNone();
+        filesRead();
+        assertNull(shown);
+        saved("", "");
+        assertFalse(shelf.chosen());
+        shelf.use("de");
+        filesRead();
+        assertEquals("the next choice counts", "eins", shown);
+        saved("de", "");
+    }
+
     // ---------- a newer file ----------
 
     @Test public void theLanguageInUseIsUpdatedByItself() throws Exception {

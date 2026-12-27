@@ -371,8 +371,9 @@ public final class LanguageShelf {
         read(() -> told(tag));
     }
 
-    /** Do not change over to a language that is being downloaded: another one is about to be chosen. */
+    /** Do not change over to the language that was chosen last: another one is about to be chosen. */
     public void waitForNone() {
+        turn++;
         wait("");
     }
 

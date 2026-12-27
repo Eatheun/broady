@@ -56,6 +56,7 @@ final class LanguageStep extends FrameLayout {
                 LanguageStepRoom.NEXT_H + 2 * LanguageStepRoom.WORDS_OVER);
         next = Button.next(c, Theme.style, c.getString(R.string.action_next));
         next.setOnClickListener(v -> next());
+        next.setEnabled(false);
         Stage.add(this, next, Stage.screenW - room.side - LanguageStepRoom.NEXT_W, room.next, LanguageStepRoom.NEXT_W,
                 LanguageStepRoom.NEXT_H);
         listed();
