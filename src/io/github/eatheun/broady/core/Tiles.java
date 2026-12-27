@@ -65,7 +65,7 @@ public final class Tiles {
     private static final int MAX_WEB = 1 << 20, MAX_LOCAL = 8 << 20;
     /** While more tiles are on their way, the maps draw the ones that came this often, in milliseconds. */
     private static final int TELL_MS = 150;
-    private static final String AGENT = "Broady/0.3.0 (+https://github.com/Eatheun/broady)";
+    private static final String AGENT = "Broady/0.4.0 (+https://github.com/Eatheun/broady)";
 
     private static Tiles instance;
     /** Broady is hidden, from {@link #letGo} until {@link #shown}. Main thread only. */

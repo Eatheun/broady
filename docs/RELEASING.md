@@ -35,7 +35,7 @@ request of its own:
 - `VERSION_CODE`: one more than the last. Android updates only to a higher code, so a code that was published is never used
   again, and a bad release uses one up too. The tags v0.1.0 to v0.3.0 have the codes 1 to 4, so the next one is 5.
 
-In the same pull request change the version that the app tells a tile server (`Broady/0.3.0` in `core/Tiles.java`;
+In the same pull request change the version that the app tells a tile server (`Broady/0.4.0` in `core/Tiles.java`;
 `prepare` refuses when it differs) and the one under "State today" in `README.md`.
 
 When a file in `languages/` changed since the last release, [make the signed list](../CONTRIBUTING.md#languages-to-download)
