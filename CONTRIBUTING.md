@@ -56,8 +56,8 @@ That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-
 `*Test` class under `test/` and `kit/test/`. Test code lives outside `src/` and `kit/src/`, so it is never compiled into the APK, and
 CI fails if a test class does end up in there. The script needs `curl`, `sha256sum` and `python3`.
 Before the unit tests it runs the string checks, that every translation has the same keys and the
-same placeholders as the default, the colour check, that no colour is written in the code, the kit check, that nothing
-more is made by hand that the kit has a part for, and the check that the code finds nothing by name
+same placeholders as the default, the colour check, that no colour is written in the code and that every palette can be
+read, the kit check, that nothing more is made by hand that the kit has a part for, and the check that the code finds nothing by name
 (`ci/check_by_name.py`).
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
@@ -74,8 +74,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 
 - Build the APK with a pinned JDK, build-tools and platform.
 - Run the unit tests and the string checks: a missing or extra translation key or different
-  placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`), a dialog, message,
-  button or surface made by hand beyond those still left (`ci/check_kit.py`), or something found by name
+  placeholders fails the run, and so does a colour written in the code or a palette that cannot be read (`ci/check_colours.py`), a
+  dialog, message, button or surface made by hand beyond those still left (`ci/check_kit.py`), or something found by name
   (`ci/check_by_name.py`).
 - Fail if the APK contains any test class.
 - Take screenshots of Home, All Apps, Settings and the first-run card on an Android 10 emulator at

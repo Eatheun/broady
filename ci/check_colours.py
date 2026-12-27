@@ -16,6 +16,8 @@ import pathlib
 import re
 import sys
 
+import palettes
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXEMPT = {"RuleFile.java", "LocalAdb.java", "Style.java"}
 COLOUR = re.compile(r'0x[0-9A-Fa-f]{8}\b|\bColor\.|"#[0-9A-Fa-f]{3,8}"')
@@ -63,13 +65,10 @@ def main():
     if bad:
         sys.exit("FAIL: a colour is written in the code; put it in res/raw/palettes.css:\n" + "\n".join(bad))
 
-    text = re.sub(r"/\*.*?\*/", "", (ROOT / "res/raw/palettes.css").read_text(encoding="utf-8"), flags=re.DOTALL)
-    blocks = {}
-    for name, body in re.findall(r"([a-z -]+?)\s*\{([^}]*)\}", text):
-        blocks.setdefault(name.strip(), {}).update(re.findall(r"([\w-]+):\s*(#[0-9A-Fa-f]+);", body))
-    palettes = list(dict.fromkeys(name.split()[0] for name in blocks if " " in name))
+    blocks = palettes.blocks()
+    names = list(dict.fromkeys(name.split()[0] for name in blocks if " " in name))
     wrong, pairs, lowest = [], 0, (99, "")
-    for palette in palettes:
+    for palette in names:
         for look in ("day", "night"):
             normal = {**blocks.get(look, {}), **blocks.get("%s %s" % (palette, look), {})}
             changed = blocks.get("%s %s-contrast" % (palette, look), {})
@@ -90,10 +89,10 @@ def main():
                                 wrong.append("%s: %s on %s is %.2f to 1, and must be %s" % (where, ink, on, ratio, least[high]))
                             if least[high] >= 4.5:
                                 lowest = min(lowest, (ratio, "%s on %s, %s" % (ink, on, where)))
-    if len(palettes) < 2 or wrong:
+    if len(names) < 2 or wrong:
         sys.exit("FAIL: res/raw/palettes.css: " + ("\n  ".join(dict.fromkeys(wrong)) or "has no palettes to pick from"))
     print("OK: no colour is written in the code, and %d pairs in %d palettes can be read, text at %.2f to 1 or more (%s)"
-          % (pairs, len(palettes), *lowest))
+          % (pairs, len(names), *lowest))
 
 
 main()

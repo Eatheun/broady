@@ -1,7 +1,7 @@
 # Home layouts: the blueprint
 
 A layout is one small JSON file that says where Home's bar is, what is in it, and which cards go where. It fills any
-screen, needs no code, and never sets a colour: the look is [`theme.css`](THEMING.md). This page is layout format 2, the
+screen, needs no code, and never sets a colour: the look is the [palette or your `theme.css`](THEMING.md). This page is layout format 2, the
 blueprint. Format 1, with fixed positions, still works and is [at the end](#format-1-fixed-positions).
 
 ## The three that ship
@@ -81,7 +81,7 @@ The smallest file that loads is a shell and nothing else. This one adds a single
 5. **Cards guard their minimums.** A layout that gives a card less room than it needs is not used on that screen.
 6. **Checked on load.** A mistake anywhere in the file, in a variant too, refuses the whole file, and the fallback is
    used. A file must be smaller than 16 KB.
-7. **The look comes from `theme.css` only.** There is no field for a colour, a font or a size.
+7. **The look comes from the palette and `theme.css` only.** There is no field for a colour, a font or a size.
 8. **Small-screen variants.** `variants` replace parts of the layout on narrower screens. The fallback, Column, loads on
    every screen from 1024x600 units up.
 

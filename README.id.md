@@ -101,12 +101,16 @@ menggantinya nanti.
 Bila kemudian Android mencabut salah satu dari ketiganya,
 kartu itu muncul sekali lagi, dan Selesai membiarkannya.
 
+Broady hadir dalam tujuh palet: Batu, Tanah liat, Madu, Pakis, Danau, Senja, dan Ceri, masing-masing untuk siang,
+malam, dan kontras tinggi. Warna di Pengaturan menampilkan Home kecil dalam tiap palet, dan satu ketukan
+memasangnya di semua layar.
+
 Tampilan itu sendiri dikirim sebagai berkas-berkas kecil dan bukan sebagai angka di dalam kode:
-`res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan sebuah berkas tata letak untuk bilah, latar,
-dan kartu Home, yang diletakkan pada grid yang memenuhi layar. Setiap head unit dapat diberi
-`theme.css` sendiri di `Android/data/io.github.eatheun.broady/files`, dan tata letak sendiri di folder
-`layouts` di dalamnya, yang lalu ditawarkan Tata letak di Pengaturan di samping ketiganya. Tema yang
-hilang atau rusak kembali ke tema bawaan, dan tata letak yang rusak atau tidak muat di layar kembali ke
+`res/raw/palettes.css` untuk warna, dan sebuah berkas tata letak untuk bilah, latar,
+dan kartu Home, yang diletakkan pada grid yang memenuhi layar. Setiap head unit dapat diberi warna dan huruf
+sendiri dengan `theme.css` di `Android/data/io.github.eatheun.broady/files`, dan tata letak sendiri di folder
+`layouts` di dalamnya, yang lalu ditawarkan Tata letak di Pengaturan di samping ketiganya. Tanpa berkas itu, atau bila
+rusak, hanya paletnya yang dipakai, dan tata letak yang rusak atau tidak muat di layar kembali ke
 Column, alih-alih menghentikan peluncur. [docs/THEMING.md](docs/THEMING.md) dan
 [docs/LAYOUTS.md](docs/LAYOUTS.md) (dalam bahasa Inggris) memuat setiap aturan dan isian beserta contohnya,
 serta cara menambahkan CSS dan skrip Anda sendiri.

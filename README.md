@@ -91,12 +91,15 @@ bottom and your favourite apps in it; and Column, with everything on the driver'
 tap puts one on Home, and Layout in Settings changes it later. If
 Android later takes back one of the three, the card comes back once, and Done lets it be.
 
-The look itself ships as small files rather than as numbers in the code: `res/raw/theme.css` for
-the colours, corners, spacing and fonts, and a layout file for Home's bar, backdrop and cards, placed on a
-grid that fills the screen. A head unit can be given its own `theme.css` in
+Broady comes in seven palettes, Stone, Clay, Honey, Fern, Lake, Dusk and Wattle, each by day, by night and in high
+contrast. Colours in Settings shows a small Home in each, and a tap puts one on every screen.
+
+The look itself ships as small files rather than as numbers in the code: `res/raw/palettes.css` for
+the colours, and a layout file for Home's bar, backdrop and cards, placed on a
+grid that fills the screen. A head unit can be given colours and fonts of its own with a `theme.css` in
 `Android/data/io.github.eatheun.broady/files`, and layouts of its own in the `layouts` folder there, which
-Layout in Settings then offers beside the three. A theme that is missing or damaged falls back to the
-built-in one, and a layout that is damaged or does not fit the screen falls back to Column, instead of
+Layout in Settings then offers beside the three. Without that file, or with a damaged one, the
+palette is all there is, and a layout that is damaged or does not fit the screen falls back to Column, instead of
 stopping the launcher. [docs/THEMING.md](docs/THEMING.md) and [docs/LAYOUTS.md](docs/LAYOUTS.md) have every rule
 and field, with examples to copy, and show how to add your own CSS and scripts.
 

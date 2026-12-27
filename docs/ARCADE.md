@@ -42,7 +42,6 @@ src/io/github/eatheun/broady/arcade/
     Scores.java          records, and games left half way
     common/              what at least two games share
         GameView.java    a field drawn and touched in units, with frames that run only when asked for
-        Pen.java         flat shapes and text on a canvas
     match3/              Gem Swap: Match3Board has the rules (tested), Match3View the field
     breakout/            Brick Break: BreakoutRules (tested), BreakoutView
     tubes/               Liquid Tubes: TubeRules (tested), TubeView
@@ -91,10 +90,10 @@ game, so one the player gave up does not come back after a power cut. A game tha
 1. Make a folder in `arcade`, such as `arcade/snake`. Put the rules in a class with no Android in it, with a
    test under `test/`, and add that class to the list in `test.sh`.
 2. Draw the field in a class that extends `GameView`. Call `run(true)` when something starts to move and
-   `run(false)` when it rests. Everything in a frame reuses what is there: `Pen` holds the paint, the path and
+   `run(false)` when it rests. Everything in a frame reuses what is there: `ui/Pen` holds the paint, the path and
    the rectangle, so a drawing makes nothing. What does not change goes into a bitmap or a view of its own, no
    larger than it needs to be.
-3. Take colours from `Ui`: `Ui.PIECE` has the five for pieces, which a theme can change
+3. Take colours from `Theme`: `Theme.PIECE` has the five for pieces, which a theme can change
    ([THEMING.md](THEMING.md#the-arcade)). Do not let colour alone tell two pieces apart where a mistake costs
    the player something.
 4. Keep everything a finger must hit 76 units or larger and all text 24 or larger.

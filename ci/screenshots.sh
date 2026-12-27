@@ -15,12 +15,14 @@
 #
 # screens: before that card is closed, check that StrictMode reports no disk or exec violation at start or
 # resume. Then use the Settings buttons the way a user does: choose Light and Dark, save
-# the three screens in the dark theme, tap each Speedometer button, which alone must then be
+# the three screens in the dark theme, pick two palettes on the Colours page, which must colour the screen at once,
+# mark the tile tapped alone and hold after a restart, tap each Speedometer button, which alone must then be
 # selected (ci/check_choice.py), and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
-# Apps and Settings: its everyday rows, which must be 8 or fewer and fit on one screen with
+# Apps and Settings: its everyday rows, which must be 9 or fewer and fit on one screen with
 # Advanced off, with the edge of each row in sight above and below its buttons (ci/check_settings.py), its
-# Layout page, which must offer no menu position under Solid, its Permissions page, and its last rows with
+# Layout page, which must offer no menu position under Solid, its Colours page, which must have a tile for every
+# palette, its Permissions page, and its last rows with
 # Advanced on. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
@@ -45,7 +47,8 @@
 # makes the shortcuts card throw as it is attached must leave that card out, and Home must
 # still open; the stack trace it logs must name the lines of the source once it is read with
 # build/mapping.txt. A theme.css of 300 MB and a layout.json and a tiles.json of nothing but brackets must be named in the
-# log with Home up, and a theme.css whose content edge is past the far side must leave Settings as it is.
+# log with Home up. A theme.css from before the palettes must still colour the screens over the palette picked, with its
+# names that have no place any more in the log, and its content edge past the far side must leave Settings as it is.
 # Then the custom cards: a broken card.json, a card over the limit and a card whose script throws
 # must leave Home up, Broady must keep no copy of a card over the limit or removed, Home must come
 # back with its card and read no card file on the main thread
@@ -421,7 +424,10 @@ on_layout_page() {
     python3 "$HERE/expecttext.py" "$(label settings_layout_title), Column" --desc 2>/dev/null
 }
 
-# Settings as it opens, with Advanced off: every row, on one screen. Then the Layout and Permissions
+# The palettes on the Colours page.
+PALETTES="stone clay honey fern lake dusk wattle"
+
+# Settings as it opens, with Advanced off: every row, on one screen. Then the Layout, Colours and Permissions
 # pages, and the last rows with Advanced on, which is switched off again. Together the pictures show every row.
 shot_settings() { # shot_settings <name>
     check_settings off
@@ -431,6 +437,15 @@ shot_settings() { # shot_settings <name>
     on_layout_page || fail "the Layout page did not open"
     ! on_screen settings_menu_pos_title || fail "Solid has no bar down the side, but its Layout page offers a menu position"
     shot "settings-layout-$1" action_go_back
+    tap_key action_go_back --exact
+    sleep 3
+    tap_text "$(label settings_colours_title), $(label palette_stone)" --exact
+    sleep 3
+    for palette in $PALETTES; do
+        python3 "$HERE/expecttext.py" "$(label settings_colours_title), $(label "palette_$palette")" --desc ||
+            fail "the Colours page has no tile for $palette"
+    done
+    shot "settings-colours-$1" action_go_back
     tap_key action_go_back --exact
     sleep 3
     tap_text "$(label settings_permissions_title), $(label action_open)" --exact
