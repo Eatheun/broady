@@ -5,6 +5,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -12,13 +13,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The downloaded languages, a file for each in Broady's private storage. Only the very file the app names by its SHA-256
- * is kept, with that hash in front of it, so one that is damaged later is found out when it is read, also by a newer
- * Broady that names another. Pure, with no Android, so it is tested without a device. Nothing downloads a file yet.
+ * The downloaded languages, a file for each in Broady's private storage. Only the very file the list names by its SHA-256
+ * is kept. Each file here has a hash in front, so one that is damaged later is found out when it is read. Pure, with no
+ * Android, so it is tested without a device. Nothing downloads a file yet.
  *
  * <p>A language file, {@code languages/<language>.properties} in the repository, has a line for each text: its name, an
  * equals sign and the text, with \n for a line break in it. {@link Texts} shows what is read here.
@@ -27,52 +29,92 @@ final class LanguageStore {
     /** The largest language file there is (ci/check_strings.py). */
     static final int MAX_BYTES = 128 << 10;
 
-    private LanguageStore() { }
+    /** A language that is kept: its file, and the number of the list that named it. */
+    static final class Kept {
+        final int number;
+        final byte[] file;
+        final String sha256;
 
-    /**
-     * Download a language and keep it in {@code dir}. Off the main thread: Android refuses a download on it. Gives null
-     * when it is kept, else why not, in words that never hold the address, so they may go to the log. A copy that was
-     * kept before stays until the new one is whole.
-     */
-    static String get(File dir, String language, String address, String sha256) {
-        try {
-            if (!address.startsWith("https://")) return "not https";
-            save(dir, language, sha256, Fetch.get(address, "Broady", Fetch.TOTAL_MS, MAX_BYTES));
-            return null;
-        } catch (Exception e) {
-            return e instanceof Fetch.Failed ? e.getMessage() : e.getClass().getSimpleName();
+        private Kept(ByteBuffer data) throws GeneralSecurityException {
+            number = data.getInt();
+            file = new byte[data.remaining()];
+            data.get(file);
+            sha256 = hex(hash(file));
         }
     }
 
-    /** Written whole under another name and synced, then renamed, so a crash or a power cut leaves no half file. */
-    static synchronized void save(File dir, String language, String sha256, byte[] file)
+    private LanguageStore() { }
+
+    /**
+     * Download a language of list {@code number} and keep it in {@code dir}. Off the main thread: Android refuses a
+     * download on it. Gives null when it is kept, else why not, in words that never hold the address, so they may go to
+     * the log. A copy that was kept before stays until the new one is whole.
+     */
+    static String get(File dir, LanguageList.Language language, int number, String address) {
+        try {
+            save(dir, language, number, fetch(address, MAX_BYTES));
+            return null;
+        } catch (Exception e) {
+            return why(e);
+        }
+    }
+
+    static byte[] fetch(String address, int max) throws IOException {
+        if (!address.startsWith("https://")) throw new Fetch.Failed("not https", 0, 0);
+        return Fetch.get(address, "Broady", Fetch.TOTAL_MS, max);
+    }
+
+    /** Why a download failed, in words that never hold the address. */
+    static String why(Exception e) {
+        return e instanceof Fetch.Failed ? e.getMessage() : e.getClass().getSimpleName();
+    }
+
+    static void save(File dir, LanguageList.Language language, int number, byte[] file)
             throws IOException, GeneralSecurityException {
-        byte[] hash = hash(file);
-        if (!new BigInteger(1, hash).equals(new BigInteger(sha256, 16))) throw new Fetch.Failed("another file", 0, 0);
-        File part = new File(dir, language + ".part");
+        if (!hex(hash(file)).equals(language.sha256)) throw new Fetch.Failed("another file", 0, 0);
+        keep(dir, language.tag, ByteBuffer.allocate(4 + file.length).putInt(number).put(file).array());
+    }
+
+    /** Written whole under another name and synced, then renamed, so a crash or a power cut leaves no half file. */
+    static synchronized void keep(File dir, String name, byte[] data) throws IOException, GeneralSecurityException {
+        File part = new File(dir, name + ".part");
         dir.mkdirs();
         try {
             try (FileOutputStream out = new FileOutputStream(part)) {
-                out.write(hash);
-                out.write(file);
+                out.write(hash(data));
+                out.write(data);
                 out.getFD().sync();
             }
-            if (!part.renameTo(new File(dir, language))) throw new Fetch.Failed("not saved", 0, 0);
+            if (!part.renameTo(new File(dir, name))) throw new Fetch.Failed("not saved", 0, 0);
         } finally {
             part.delete();
         }
     }
 
-    /** The language file kept in {@code dir}, or null when there is none or it is damaged. Off the main thread. */
-    static byte[] read(File dir, String language) {
+    /** What {@link #keep} was given under this name, or null when there is none or it is damaged. Off the main thread. */
+    static byte[] kept(File dir, String name, int max) {
         try {
-            byte[] all = Fetch.read(new FileInputStream(new File(dir, language)), -1, 32 + MAX_BYTES,
+            byte[] all = Fetch.read(new FileInputStream(new File(dir, name)), -1, 32 + max,
                     System.nanoTime() + Fetch.TOTAL_MS * 1_000_000L);
-            byte[] file = Arrays.copyOfRange(all, 32, all.length);
-            return Arrays.equals(hash(file), Arrays.copyOf(all, 32)) ? file : null;
+            byte[] data = Arrays.copyOfRange(all, 32, all.length);
+            return Arrays.equals(hash(data), Arrays.copyOf(all, 32)) ? data : null;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** The language kept in {@code dir}, or null when there is none or it is damaged. Off the main thread. */
+    static Kept read(File dir, String language) {
+        byte[] data = kept(dir, language, 4 + MAX_BYTES);
+        try {
+            return data == null ? null : new Kept(ByteBuffer.wrap(data));
+        } catch (GeneralSecurityException e) {
+            return null;
+        }
+    }
+
+    private static String hex(byte[] hash) {
+        return String.format(Locale.ROOT, "%064x", new BigInteger(1, hash));
     }
 
     private static byte[] hash(byte[] file) throws GeneralSecurityException {

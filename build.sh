@@ -83,14 +83,19 @@ TEXTS=$(perl -ne '
         print "    public static final int FIRST_TEXT = $ids[0];\n";
         print "    public static final String TEXTS = \"@name{@ids}\";";
     }' "build/gen/$(tr . / <<<"$PKG")/R.java")
+# The list of the languages to download that this version of Broady comes with, for a start with no internet. Its
+# signature is of the very bytes in the file, and those are what the text gives again as UTF-8.
+LIST=$(perl -0777 -pe 's/([\\"])/\\$1/g; s/\n/\\n/g; s/\t/\\t/g' languages.list)
 cat > "build/gen/$(tr . / <<<"$PKG")/Languages.java" <<EOF
 package $PKG;
 
-/** Made by build.sh from the strings.xml files in res/. */
+/** Made by build.sh from the strings.xml files in res/ and from languages.list. */
 public final class Languages {
     public static final String[] TAGS = {$TAGS};
     /** The number of the first text in R.string, and the names of all of them in the order of their numbers. */
 $TEXTS
+    /** The signed list of the languages to download (core/LanguageDownloads.java). */
+    public static final String LIST = "$LIST";
 }
 EOF
 

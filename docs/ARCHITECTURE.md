@@ -29,6 +29,7 @@ ci/, .github/workflows/    build, unit tests, source and release script checks, 
                            GitHub Actions
 res/                       vector icons, the strings, the theme, the kit's colours, the network security config, ISRG roots
 languages/                 the texts of a language to download, a file for each; not in the APK
+languages.list             the signed list of those files, which the app has a copy of
 kit/src/                   the kit: buttons, rows, sliders, dialogs, messages and the style they take
 kit/sample/, kit/test/     a screen made of the kit that is not Broady's, and the kit's unit tests; neither is in the APK
 src/io/github/eatheun/broady/
@@ -213,7 +214,28 @@ downloads one. `languages/<language>.properties` has a language's texts by name.
 the app's own texts, in `HomeActivity.getResources` and in the messages of `CustomCards`, which go through the app's
 context; a text the file lacks, or has with other placeholders, stays the app's own. The APK keeps no names of texts,
 so `build.sh` writes them into `Languages.java`, in the order of their numbers. `LanguageStore` downloads a file, keeps
-only the one with the SHA-256 the caller names, and gives no file when the kept one is damaged.
+only the one with the SHA-256 the list names, and gives no file when the kept one is damaged.
+
+Which files there are is in `languages.list`: its number, one commit of main, and for each language its tag, its own
+name and the SHA-256 of its file. The first line is a signature (ECDSA P-256 with SHA-256) of every byte after it. The
+app has the public key (`LanguageDownloads.KEY`); the private one is kept by the owner of the project, is not the key
+that signs the APK, and is never in the repository. `LanguageList` checks the signature before it reads anything, and
+refuses the whole list for one thing it does not expect. `LanguageDownloads` decides what is downloaded:
+
+- The newest list says which languages there are: the one `build.sh` put into this version (`Languages.LIST`),
+  or the one fetched from main and kept since, whichever has the higher number. A list with a lower number is refused.
+- A language that is not kept yet takes the file the newest list names, so a new one needs no update of Broady.
+- A kept language stays as it is until a version of Broady comes with a list that is newer than the file and names
+  another. It then takes the file that version's own list names, at that list's commit, also when a newer list was
+  fetched since. A corrected text thus arrives with the version that has it in its own list, not before.
+- Nothing is downloaded for a kept language when the newest list names the very file that is kept, as a correction was
+  taken back.
+- A language that is gone from the list stays where it is kept, and is no longer downloaded.
+
+A list signed with a key the app no longer has counts for nothing, so a new version with a new public key is the way out
+when the private key is lost or known to someone else. After a change of the key, removing a language and downloading it
+again is enough to replace a text signed with the old one. `ci/language_list.py` makes the list and checks it in CI; see
+[CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-group-of-languages-to-download).
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
 and the speed are 32 or more in every curated layout. The dialogs and the short messages have these sizes on
@@ -576,6 +598,10 @@ break and needs no device:
 - `LanguageStore` - which texts of a language file are shown and which stay English, that every file in
   `languages` is shown whole, and, against a server on this machine, that only the very file named by its SHA-256 is
   kept, only over https, and that a missing, damaged or half file is none.
+- `LanguageList` - that only a list signed with the right key and exactly as it must be is read, and that the app reads
+  the one in the repository. The tests make their own key while they run.
+- `LanguageDownloads` - which list counts, that a new language comes at once and a corrected one only with the next
+  version, a language that is gone, an older list, and a new key.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
   least a pixel, that memory holds every tile a map can draw, that the car's own is fetched first, that no
   card covers the provider's credit, when a fix is saved, and the muted tile

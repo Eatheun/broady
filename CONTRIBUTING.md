@@ -57,8 +57,9 @@ That downloads JUnit 4.13.2 and Hamcrest 1.3 into `test/lib/`, checks their SHA-
 CI fails if a test class does end up in there. The script needs `curl`, `sha256sum` and `python3`.
 Before the unit tests it runs the string checks, that every translation has the same keys and the
 same placeholders as the default, the colour check, that no colour is written in the code, the kit check, that nothing
-more is made by hand that the kit has a part for, and the check that the code finds nothing by name
-(`ci/check_by_name.py`).
+more is made by hand that the kit has a part for, the check that the code finds nothing by name
+(`ci/check_by_name.py`), and the test of the tool that makes the list of languages (`test/language_list_test.py`), which
+also needs `git` and `openssl`.
 
 Write tests for the pure rule classes. The point of that split is that logic which is easy to break -
 turn instructions, GPS speed, the tile cache, the volume stepping, which unit a head unit is, the unit
@@ -77,6 +78,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   placeholders fails the run, and so does a colour written in the code (`ci/check_colours.py`), a dialog, message,
   button or surface made by hand beyond those still left (`ci/check_kit.py`), or something found by name
   (`ci/check_by_name.py`).
+- Check `languages.list` (`ci/language_list.py check`): its signature is good for the public key in the app, it names
+  exactly the language files at its commit of main, and its number is higher than the one on main when it changed.
 - Fail if the APK contains any test class.
 - Check `release.sh` with `ci/check_release.sh`: each reason to refuse a release, and one made with a key that is thrown
   away. A stand-in takes the calls to GitHub, so nothing is published.
@@ -181,6 +184,35 @@ For the README:
    English becomes a link to `README.md`.
 
 Keep the list of supported languages in the README in step with the folders in `res/`.
+
+## Adding a group of languages to download
+
+These languages are not in the APK. Each is one file, `languages/<tag>.properties`, and `languages.list` names all of
+them with their SHA-256 and is signed; [ARCHITECTURE.md](docs/ARCHITECTURE.md) says how the app uses it. Nothing on
+screen offers them yet. A group takes two pull requests, because the list names a commit of main that has the files.
+
+**First the files.** Anyone can do this.
+
+1. Write a `languages/<tag>.properties` for each language, with the tag as Java writes it: `de`, `pt-BR`, and `in` for
+   Indonesian. Every line is `<key>=<text>`, with the keys and placeholders of `res/values/strings.xml`, and `\n` for a
+   line break. `language_name` is the language's own name, which the list takes over.
+2. Run `./test.sh`. It fails on a missing key, on other placeholders, and on a text that is too long for its place.
+3. Open the pull request and have it merged.
+
+**Then the list.** Only the owner of the project can do this, because it takes the private key.
+
+1. Take the newest main and make a branch: `git fetch origin && git switch -c language-list origin/main`.
+2. Make the list: `python3 ci/language_list.py make <key file>`. It names the files on `origin/main`, takes
+   the next number, and writes nothing when the key is not the one that belongs to the app.
+3. Commit `languages.list` alone, open the pull request and have it merged. From then on the app can fetch it.
+
+A corrected text goes the same way. Who has that language already gets it with the next version of Broady, so make the
+list before a version is built. Taking a file out of `languages/` takes the language out of the next list; it stays on
+units that have it.
+
+The private key is never in the repository, not for a moment: the tool refuses one that is. Tests make their own key.
+When the key is lost or someone else has it, a new one is made, and the next version of Broady has its public half in
+`LanguageDownloads.KEY` and a list signed with it, with a higher number than the last.
 
 ## Reporting a unit
 
