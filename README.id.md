@@ -70,13 +70,14 @@ juga memuat tata letak Home, di satu halaman dengan pratinjau masing-masing dan 
 kanan) untuk tata letak dengan bilah di samping, speedometer (km/h, mph, atau mati), pilihan ukuran teks,
 kontras tinggi, kurangi gerakan, dan bahasa yang dijelaskan di [Bahasa dan
 aksesibilitas](#bahasa-dan-aksesibilitas), serta Izin, yang membuka halaman dengan satu baris untuk
-setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikannya. Semuanya muat di
-satu layar.
+setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikan atau mencabutnya. Di layar
+1280x720 tiap halaman muat tanpa digulir.
 
-Sakelar Lanjutan, yang terakhir, mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
+Sakelar Lanjutan, di halaman terakhir, mati secara bawaan. Halaman itu punya baris Kartu kustom,
 yang bila ditekan lama mematikan semua berkas kustom, baris Arcade, baris Mode pengembang yang melewati persetujuan
 kartu sampai mulai ulang berikutnya, baris Debugging USB yang memberi peringatan selama USB debugging
-menyala, dan laporan unit. Selama mati, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
+menyala, dan laporan unit. Selama sakelar itu mati, baris-barisnya bisa dibaca tetapi tidak bisa dipakai, kecuali
+Debugging USB selama masih menyala, supaya selalu bisa dimatikan. Selama mati juga, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
 berkas dan persetujuannya tetap disimpan. Unit yang sudah punya kartu yang disetujui atau folder kartu
 sebelum sakelar ini ada mulai dengan sakelar menyala.
 
@@ -87,9 +88,9 @@ berapa pun, dengan belokan berikutnya di sampingnya selama rute menyala. Pengemu
 periksa aturan tentang gim di dalam mobil di tempat Anda berkendara. Tidak ada bagian arcade yang dimuat sebelum
 dibuka; [docs/ARCADE.md](docs/ARCADE.md) menjelaskan cara kerjanya dan cara menambah gim.
 
-Baris Kartu kustom juga tampil, dengan Lanjutan mati, selama mode pemulihan menyala: setelah tiga kali
+Baris Kartu kustom juga bisa dipakai, dengan Lanjutan mati, selama mode pemulihan menyala: setelah tiga kali
 crash dalam sepuluh menit, Broady mematikan semua berkas kustom, termasuk tema, tata letak, dan tile
-peta Anda, dan Aktif di baris itu menyalakannya lagi.
+peta Anda, dan sakelar di baris itu menyalakannya lagi.
 
 Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
 tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
@@ -177,7 +178,7 @@ lewat permintaan volume milik firmware. Kode khusus head unit berada di satu pak
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) menyebut di mana masing-masing bagian berada;
 [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) adalah panduan untuk unit lain.
 
-Laporan dari head unit lain diterima. Pengaturan, Lanjutan punya tombol "Salin laporan unit" yang menaruh
+Laporan dari head unit lain diterima. Pengaturan, Lanjutan punya baris Laporan unit dengan tombol Salin yang menaruh
 ringkasan headunit sebagai teks biasa di papan klip, tanpa lokasi, akun, atau detail jaringan di
 dalamnya. [Buka issue](https://github.com/Eatheun/broady/issues) dengan laporan itu, model unit,
 ukuran layar, dan versi Android, dan keluarkan apa pun yang privat - lihat

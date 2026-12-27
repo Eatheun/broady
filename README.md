@@ -64,7 +64,7 @@ page with a preview of each and, while one with the bar down the side is in use,
 the speedometer (km/h, mph or off), the text size, high contrast, reduced motion and language choices
 described under [Languages and accessibility](#languages-and-accessibility), and Permissions, which
 opens a page with a row for each permission you grant yourself, its current status and a button to
-grant it. All of it fits on one screen.
+grant it or take it back. On a 1280x720 screen each page fits without scrolling.
 
 The Advanced switch, on the last page of them, is off by default. The page has a Custom cards row, whose long press
 turns every custom file off, an Arcade row, a Developer mode row that skips card approvals until the next restart, a
@@ -81,8 +81,8 @@ car where you drive. Nothing of the arcade is loaded until it is opened; [docs/A
 says how it works and how to add a game.
 
 The Custom cards row can also be used with Advanced off while recovery mode is on: after three crashes
-within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and On
-in that row turns them back on.
+within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and the
+switch in that row turns them back on.
 
 After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
