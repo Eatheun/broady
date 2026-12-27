@@ -32,6 +32,11 @@ public final class Choice extends LinearLayout {
         choose(chosen);
     }
 
+    /** Each option says first what they are options of, such as the name of their row. */
+    void of(CharSequence name) {
+        for (int i = 0; i < getChildCount(); i++) ((Button) getChildAt(i)).of(name);
+    }
+
     /** Show this option as the chosen one. */
     public void choose(int index) {
         for (int i = 0; i < getChildCount(); i++) getChildAt(i).setSelected(i == index);

@@ -22,8 +22,10 @@ import io.github.eatheun.kit.Level;
 import io.github.eatheun.kit.Message;
 import io.github.eatheun.kit.Question;
 import io.github.eatheun.kit.Row;
+import io.github.eatheun.kit.Scroll;
 import io.github.eatheun.kit.Slider;
 import io.github.eatheun.kit.Style;
+import io.github.eatheun.kit.Swatch;
 import io.github.eatheun.kit.Switch;
 import io.github.eatheun.kit.TickBox;
 import io.github.eatheun.kit.Tile;
@@ -87,11 +89,20 @@ public final class GreenhouseActivity extends Activity {
                 new Row(this, style, "Lamps", null).end(Slider.toTheSide(this, style, "Lamps", new Lamps())),
                 new Row(this, style, "Season", null).end(new Choice(this, style, Style.LOW, 1, i -> { }, "Spring", "Summer", "Autumn")),
                 new Row(this, style, "Door", null).opens("Closed", () -> new Message(this, style, "The door is closed").show()),
-                new Row(this, style, "Camera", null).end(
-                        Button.words(this, style, Button.Kind.FAINT, "Allowed").icon(new Icon(Icon.LEAF)).drawn(Style.LOW)));
-        LinearLayout l = down(16);
-        l.addView(settings);
-        return l;
+                new Row(this, style, "Colours", null).opens(new Swatch(style), "Fern",
+                        () -> new Message(this, style, "There is only one").show()));
+        Row heater = new Row(this, style, "Heater", "Not connected").toggles(new Switch(this, style, "Heater"));
+        heater.setEnabled(false);
+        Card access = new Card(this, style).with(
+                new Row(this, style, "Camera", "It looks at the leaves, and it is on for as long as the door is open. Nobody else "
+                        + "sees its pictures.").end(Button.words(this, style, Button.Kind.FAINT, "Allowed").drawn(Style.LOW)),
+                new Row(this, style, "Microphone", "It hears the pump. The pump is loud.").warns().end(
+                        Button.words(this, style, Button.Kind.FAINT, "Allowed").tight().drawn(Style.LOW)),
+                new Row(this, style, "Names of plants", "Latin").end(
+                        new Label(this, style, Label.Kind.QUIET, Style.TEXT, "In use").ticked()),
+                heater);
+        // The lists go on under the edge of the screen.
+        return new Scroll(this, style, down(16, settings, access), () -> 0);
     }
 
     private View beds() {

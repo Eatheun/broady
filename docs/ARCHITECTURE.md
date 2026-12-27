@@ -49,8 +49,8 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 ## The kit
 
 `kit/src` holds the parts that screens are made of, each made once: `Button`, `Switch`, `TickBox`, `Choice` (a joined bar),
-`Slider`, `Level`, `Label`, `Row`, `Card`, `Fold` (a card that folds), `Field` (a search), `Tile` (a picture with a name),
-`Popup` with its kinds `Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
+`Slider`, `Level`, `Label`, `Row`, `Card`, `Fold` (a card that folds), `Scroll` (what is higher than its room), `Field` (a
+search), `Tile` (a picture with a name), `Swatch` (the colours of a style at a glance), `Popup` with its kinds `Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
 colour, size and font. The kit imports nothing of Broady's, reads no file and saves nothing. `build.sh` compiles it first,
 with only Android beside it, so a use of the app in it stops the build, and then compiles `kit/sample`, a screen of
 another app. R8 leaves a part that Broady does not use yet out of the APK.

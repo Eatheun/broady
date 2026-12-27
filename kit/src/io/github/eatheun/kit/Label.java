@@ -18,6 +18,7 @@ public final class Label extends TextView {
     }
 
     private final Style style;
+    private final Kind kind;
     private final float units;
     private boolean whole;
 
@@ -25,6 +26,7 @@ public final class Label extends TextView {
     public Label(Context c, Style style, Kind kind, float units, CharSequence text) {
         super(c);
         this.style = style;
+        this.kind = kind;
         this.units = units;
         setTypeface(kind == Kind.STRONG ? style.medium : style.regular);
         setTextColor(kind == Kind.QUIET ? style.quiet : style.ink);
@@ -45,6 +47,35 @@ public final class Label extends TextView {
         setMaxLines(Integer.MAX_VALUE);
         setEllipsize(null);
         return this;
+    }
+
+    /** Break onto more lines too, but only when it does not fit in one at the normal text size. Never cut. */
+    Label breaks() {
+        setMaxLines(Integer.MAX_VALUE);
+        setEllipsize(null);
+        return this;
+    }
+
+    /** Put a tick before it: this is the one in use. */
+    public Label ticked() {
+        setCompoundDrawablesRelative(new Mark(Mark.TICK, style.accent).sized(style.px(26)), null, null, null);
+        setCompoundDrawablePadding(style.px(8));
+        return this;
+    }
+
+    /** How wide it is in one line at the normal text size, in pixels. */
+    int least() {
+        float now = getTextSize();
+        getPaint().setTextSize(style.exact(units));
+        float wide = getPaint().measureText(getText().toString());
+        getPaint().setTextSize(now);
+        return (int) Math.ceil(wide);
+    }
+
+    /** What is not available is written in the one colour for that. */
+    @Override public void setEnabled(boolean on) {
+        super.setEnabled(on);
+        setTextColor(!on ? style.off : kind == Kind.QUIET ? style.quiet : style.ink);
     }
 
     private void size(float pixels) {

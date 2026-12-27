@@ -456,18 +456,25 @@ public class TextRoomTest {
         float wide = 0;
         for (String key : new String[] {safe, strong}) wide += text(texts.get(key), scale) + sides(false);
         for (String key : new String[] {safe, strong}) {
-            line((text(texts.get(key), scale) + sides(false)) * Math.min(1, room / wide) - least(), key);
+            line((text(texts.get(key), scale) + sides(false)) * Math.min(1, room / wide) - least(false), key);
         }
+    }
+
+    /** The kinds of the kit's buttons whose air differs, as numbers for the reader of its code. */
+    private static final int PLAIN = 0, OPTION = 1, FAINT = 2;
+
+    private static LayoutCode button(int kind) {
+        return LayoutCode.of("Button").with("kind", kind).with("Kind.OPTION", OPTION).with("Kind.FAINT", FAINT);
     }
 
     /** What a button of the kit has beside its words, at both ends together. */
     private static float sides(boolean option) {
-        return 2 * LayoutCode.of("Button").with("kind", option).with("Kind.OPTION", true).value("int sides = 2 * style.px(");
+        return 2 * button(option ? OPTION : PLAIN).value("private int before() { return style.px(");
     }
 
     /** What of that stays when a button has too little room. */
-    private static float least() {
-        return 2 * LayoutCode.of("Button").value("getWidth() - lead() - 2 * style.px(");
+    private static float least(boolean option) {
+        return 2 * button(option ? OPTION : PLAIN).value("Math.min(before() + after(), 2 * style.px(");
     }
 
     /** The two options of a joined bar, which share what is left, or what is lacking, evenly. */
@@ -475,7 +482,7 @@ public class TextRoomTest {
         float sides = sides(true);
         float share = bar - 2 * LayoutCode.of("Choice").name("INSIDE");
         for (String key : keys) share -= text(texts.get(key), scale) + sides;
-        for (String key : keys) line(text(texts.get(key), scale) + sides + share / 2 - least(), key);
+        for (String key : keys) line(text(texts.get(key), scale) + sides + share / 2 - least(true), key);
     }
 
     // ---------- one text ----------
