@@ -6,7 +6,8 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 import io.github.eatheun.broady.ui.Dialogs;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
 
 /**
  * The arcade: the list of games, or one game with its panel beside it. HomeActivity makes one when the arcade is shown
@@ -59,19 +60,19 @@ public final class ArcadeHost extends FrameLayout {
         ((Dialogs.Owner) getContext()).dialogs().pause();
         open = e;
         if (e == null) {
-            Ui.add(this, new GameList(getContext(), w, h, wide, tall, scores, this::show), 0, 0, w, h);
+            Stage.add(this, new GameList(getContext(), w, h, wide, tall, scores, this::show), 0, 0, w, h);
             return;
         }
         ArcadeGame game = e.create();
         session.open(e.id, game, wide, tall);
         GamePanel panel = new GamePanel(getContext(), e, session, scores, side, tall, () -> show(null));
         FrameLayout card = new FrameLayout(getContext());
-        card.setBackground(Ui.card());
+        card.setBackground(Shapes.card());
         View field = game.view(getContext(), wide, tall, scores.kept(e.id), panel);
         field.setContentDescription(getContext().getString(e.name));
-        Ui.add(card, field, 0, 0, wide, tall);
-        Ui.add(this, panel, GAP, GAP, side, tall);
-        Ui.add(this, card, 2 * GAP + side, GAP, wide, tall);
+        Stage.add(card, field, 0, 0, wide, tall);
+        Stage.add(this, panel, GAP, GAP, side, tall);
+        Stage.add(this, card, 2 * GAP + side, GAP, wide, tall);
         Log.i(TAG, "arcade: opened " + e.id);
     }
 

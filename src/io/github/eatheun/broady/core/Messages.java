@@ -16,7 +16,7 @@ public final class Messages {
 
     private Messages() { }
 
-    /** The look from now on; {@code Ui} sets it before it builds a screen. */
+    /** The look from now on; {@code Theme} sets it before it builds a screen. */
     public static void style(Style s) {
         style = s;
         for (Runnable r : early) r.run();

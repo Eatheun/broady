@@ -28,7 +28,10 @@ import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.MediaProgress;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 
 /**
  * The player card: cover, app, title, artist, progress and controls. Progress only ticks while it is visible and
@@ -71,29 +74,31 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
      */
     public MediaCard(Context c, float w, float h) {
         super(c);
-        setBackground(Ui.card());
+        setBackground(Shapes.card());
         boolean full = w >= FULL_W && h >= FULL_H;
         float colX = full ? 132 : 16, top = full ? 72 : 40;
         textW = w - 84 - colX;
         colW = w - 24 - colX;
-        art = Ui.add(this, new ImageView(c), 10, 10, 110, 110);
-        Ui.clip(art, 14);
-        appIcon = Ui.add(this, new ImageView(c), colX, 8, 24, 24);
+        art = Stage.add(this, new ImageView(c), 10, 10, 110, 110);
+        Shapes.clip(art, 14);
+        appIcon = Stage.add(this, new ImageView(c), colX, 8, 24, 24);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        appName = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), colX + 32, 4, textW - 32, 32);
-        status = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, 38, textW, 32);
-        heart = Ui.add(this, Ui.icon(c, R.drawable.ic_heart, Ui.TEXT), w - 84, 4, 76, 76);
+        appName = Stage.add(this, Words.text(c, 24, Words.medium, Theme.INK), colX + 32, 4, textW - 32, 32);
+        status = Stage.add(this, Words.text(c, 24, Words.regular, Theme.INK_2), colX, 38, textW, 32);
+        heart = Stage.add(this, Shapes.icon(c, R.drawable.ic_heart, Theme.INK), w - 84, 4, 76, 76);
         heart.setPadding(Env.px(20), Env.px(20), Env.px(20), Env.px(20));
         heart.setContentDescription(c.getString(R.string.cd_like));
-        Ui.pressable(heart, -1);
+        Shapes.pressable(heart, -1);
         heart.setOnClickListener(v -> Media.get(c).like());
-        title = Ui.add(this, Ui.text(c, 24, Ui.bold, Ui.TEXT), colX, top, textW, 32);
-        artist = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), colX, top + 34, textW, 32);
-        bar = Ui.add(this, new Bar(c), colX, top + 68, colW, 8);
+        title = Stage.add(this, Words.text(c, 24, Words.bold, Theme.INK), colX, top, textW, 32);
+        artist = Stage.add(this, Words.text(c, 24, Words.regular, Theme.INK_2), colX, top + 34, textW, 32);
+        bar = Stage.add(this, new Bar(c), colX, top + 68, colW, 8);
         // The progress runs left to right in every language, so the elapsed time is always on the left.
-        boolean rtl = Ui.layoutRtl;
-        pos = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX + colW - TIME_W : colX, top + 80, TIME_W, 32);
-        dur = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT2), rtl ? colX : colX + colW - TIME_W, top + 80, TIME_W, 32);
+        boolean rtl = Stage.rtl;
+        pos = Stage.add(this, Words.text(c, 24, Words.regular, Theme.INK_2),
+                rtl ? colX + colW - TIME_W : colX, top + 80, TIME_W, 32);
+        dur = Stage.add(this, Words.text(c, 24, Words.regular, Theme.INK_2),
+                rtl ? colX : colX + colW - TIME_W, top + 80, TIME_W, 32);
         if (!full) {
             art.setVisibility(View.GONE);
             status.setVisibility(View.GONE);
@@ -103,7 +108,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         (rtl ? pos : dur).setGravity(Gravity.END);
         float cw = Controls.width(76, 30, 12);
         // As far from the bottom edge as the cover is from the top.
-        controls = Ui.add(this, new Controls(c, 76, 30, 12), colX, h - 86, cw, 76);
+        controls = Stage.add(this, new Controls(c, 76, 30, 12), colX, h - 86, cw, 76);
         setOnClickListener(v -> open());
     }
 
@@ -146,8 +151,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
             appIcon.setImageDrawable(app.icon.drawable(getResources()));
         } else {
             appIcon.setImageResource(R.drawable.ic_music);
-            appIcon.setImageTintList(ColorStateList.valueOf(Ui.ON_ACCENT));
-            appIcon.setBackground(Ui.accent(-1));
+            appIcon.setImageTintList(ColorStateList.valueOf(Theme.ON_ACCENT));
+            appIcon.setBackground(Shapes.accent(-1));
             int pad = Env.px(5);
             appIcon.setPadding(pad, pad, pad, pad);
         }
@@ -178,7 +183,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
             showLike(m);
         }
         showName(app != null ? app.label : c.getString(R.string.media_music));
-        setContentDescription(Ui.spoken(appName.getText(), status.getText(),
+        setContentDescription(Words.spoken(appName.getText(), status.getText(),
                 allowed ? title.getText() : c.getString(R.string.media_allow_notif),
                 allowed ? artist.getText() : c.getString(R.string.media_tap_to_show),
                 c.getString(R.string.cd_open_player)));
@@ -206,13 +211,13 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
             lp.width = Env.px(w);
             appName.setLayoutParams(lp);
         }
-        Ui.textIn(appName, name, 24, w);
+        Words.textIn(appName, name, 24, w);
     }
 
     /** Show the player's state, the track and who it is by. */
     private void say(String state, String track, String by) {
-        Ui.textIn(status, state, 24, textW);
-        Ui.titled(title, track, artist, by, 24, textW);
+        Words.textIn(status, state, 24, textW);
+        Words.titled(title, track, artist, by, 24, textW);
     }
 
     /** The "like" icon comes from the playing app, so the liked or not-liked state matches that app. */
@@ -226,7 +231,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         } catch (PackageManager.NameNotFoundException | RuntimeException ignored) { }
         if (d != null) heart.setImageDrawable(d);
         else heart.setImageResource(R.drawable.ic_heart);
-        heart.setImageTintList(ColorStateList.valueOf(Ui.TEXT));
+        heart.setImageTintList(ColorStateList.valueOf(Theme.INK));
     }
 
     /** The title of the track of {@code m}, or the name of its player, {@code app}, when it has none. */
@@ -238,12 +243,12 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
 
     /** A track with no cover: the music icon, {@code pad} units in from the edges of a plain square. */
     static void placeholderArt(ImageView art, float pad) {
-        art.setBackgroundColor(Ui.CHIP);
+        art.setBackgroundColor(Theme.WELL_2);
         art.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int px = Env.px(pad);
         art.setPadding(px, px, px, px);
         art.setImageResource(R.drawable.ic_music);
-        art.setImageTintList(ColorStateList.valueOf(Ui.TEXT3));
+        art.setImageTintList(ColorStateList.valueOf(Theme.INK_2));
     }
 
     private void showProgress() {
@@ -251,8 +256,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         long d = m.has() ? m.duration() : 0, p = m.has() ? m.position() : 0;
         shownPos = p;
         bar.set(d > 0 ? p / (float) d : 0f);
-        Ui.textIn(pos, MediaProgress.time(p), 24, TIME_FIT);
-        Ui.textIn(dur, d > 0 ? MediaProgress.time(d) : "", 24, TIME_FIT);
+        Words.textIn(pos, MediaProgress.time(p), 24, TIME_FIT);
+        Words.textIn(dur, d > 0 ? MediaProgress.time(d) : "", 24, TIME_FIT);
     }
 
     @Override public void onMediaChanged() {
@@ -297,8 +302,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
             super(c);
             // The position and duration text already carry the progress; the line is decoration.
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            track.setColor(Ui.TRACK);
-            fill.setColor(Ui.ACCENT);
+            track.setColor(Theme.WELL);
+            fill.setColor(Theme.ACCENT);
         }
 
         public void set(float v) {

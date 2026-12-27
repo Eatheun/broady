@@ -79,6 +79,10 @@ tap_text "$(label settings_layout_title), Solid" --exact
 sleep 3
 logged "layouts/broken.json is not offered: it is not a JSON object" ||
     fail "the broken file in the layouts folder was not reported in the log"
+# Three tiles fill the width, so this one is scrolled to.
+once "swipe to the layouts of the folder" adb shell input swipe 1100 300 200 300 300
+sleep 2
+shot settings-layout-folder-tiles action_go_back
 tap_text "$(label settings_layout_title), Errands" --exact
 sleep 3
 logged "Home layout Errands, variant 0, at " || fail "a tap on a layout in the layouts folder did not put it on Home"
@@ -132,14 +136,17 @@ logged "tiles.json was not read" || fail "the deeply nested tiles.json was not r
 logged "Home layout Column, variant 0, at " || fail "Home did not come up in the fallback for the deeply nested layout.json"
 clear_look
 
-log "a theme.css with a content edge past the far side"
-apply_prefs lang=en layout=column
-put_look theme.css "$(cat "$ROOT/res/raw/theme.css"; echo 'both { content-edge: 99999; }')"
+log "a theme.css from before the palettes, with a content edge past the far side"
+apply_prefs lang=en theme=light layout=column palette=wattle
+put_look theme.css "$(cat "$ROOT/test/old-theme.css"; echo 'both { content-edge: 99999; } day { window: #204060; }')"
 mark_log
 open_app
 open_settings
 logged "theme.css: content-edge is out of its range" || fail "the content edge out of its range was not reported in the log"
-shot settings-content-edge settings_theme_title
+logged "theme.css: these names have no place any more and change nothing: [accent-light, " ||
+    fail "the names that have no place any more were not reported in the log"
+shot settings-old-theme settings_theme_title
+python3 "$HERE/palettes.py" "$SHOTS/settings-old-theme.png" "#204060" || fail "the old theme.css does not win over the palette"
 clear_look
 
 log "a card that throws as it is attached"
@@ -328,13 +335,13 @@ check_alive
 ! logged "card slip stopped responding" || fail "a card that calls alert() was taken for one that hangs"
 logged "slip got false,,false,false,false,false,false,false,false,false,false,false,true,true,true" ||
     fail "a page's dialog or a level that is no number did not come back as nothing done"
-python3 - "$HERE" "$SHOTS/custom-card-slip.png" "$ROOT/res/raw/theme.css" "$SHOTS/custom-card-photo.png" <<'PY' || fail "a card does not look at night as its own styles and the theme say"
-import collections, re, sys
+python3 - "$HERE" "$SHOTS/custom-card-slip.png" "$SHOTS/custom-card-photo.png" <<'PY' || fail "a card does not look at night as its own styles and the theme say"
+import collections, sys
 sys.path.insert(0, sys.argv[1])
+from palettes import blocks
 from samepng import pixels
-night = open(sys.argv[3]).read().split("\nnight {")[1]
-want = bytes.fromhex(re.search(r"card-top: #(\w{6})", night).group(1))
-settled, loading = pixels(sys.argv[2]), pixels(sys.argv[4])
+want = bytes.fromhex(blocks()["stone night"]["card"][1:])
+settled, loading = pixels(sys.argv[2]), pixels(sys.argv[3])
 def card(name, left, right, want, shot=settled, top=115):
     _, _, bpp, rows = shot
     seen = collections.Counter(bytes(rows[y][x * bpp:x * bpp + 3]) for y in range(top, top + 170) for x in range(left, right))

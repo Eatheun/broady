@@ -15,7 +15,10 @@ import io.github.eatheun.broady.core.FirstRun;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Prefs;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 import io.github.eatheun.broady.units.Units;
 
 /**
@@ -26,8 +29,9 @@ import io.github.eatheun.broady.units.Units;
  */
 final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     /** The card on the 1280x720 stage, its grant rows, buttons and layout pick, in design units. */
-    private static final float X = 140, W = 1000, MAX_H = 640, PAD = 24, ROW_W = W - 2 * PAD, ROW_Y = 92,
-            ROW_H = 88, STEP = 96, BTN_W = 240, BTN_H = 76, BTN_X = ROW_W - BTN_W - 6, TILE_Y = ROW_Y + 3 * STEP + 16;
+    private static final float X = 140, W = 1000, MAX_H = 672, PAD = 24, ROW_W = W - 2 * PAD, ROW_Y = 92,
+            ROW_H = 88, STEP = 96, BTN_W = 240, BTN_H = 76, BTN_X = ROW_W - BTN_W - 6, TILE_Y = ROW_Y + 3 * STEP + 16,
+            TILE_W = LayoutPicker.tileWidth(ROW_W - BTN_W - 16, 3);
     private static final int[] GRANTS = {FirstRun.HOME, FirstRun.LOCATION, FirstRun.NOTIFICATIONS};
     private static final int[] TITLES = {R.string.settings_make_home_title, R.string.settings_location_title,
         R.string.settings_notif_title};
@@ -58,37 +62,37 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
     FirstRunCard(HomeActivity a) {
         super(a);
         act = a;
-        // Home stays dimly in sight behind the card, in the theme's own window colour, across the whole window.
-        setBackgroundColor(Ui.alpha(Ui.WINDOW, 0xE0));
+        // Home stays dimly in sight behind the card, in the theme's own ground colour, across the whole window.
+        setBackgroundColor(Theme.alpha(Theme.GROUND, 0xE0));
         // The card ends under the layout tiles, whose height follows the shape of the screen.
-        float h = Math.min(MAX_H, TILE_Y + LayoutPicker.height() + PAD);
-        FrameLayout card = Ui.add(Ui.stage(this, Ui.W), new FrameLayout(a), X, (Ui.H - h) / 2, W, h);
-        card.setBackground(Ui.card());
-        TextView title = Ui.add(card, Ui.text(a, 36, Ui.bold, Ui.TEXT), PAD + 8, 24, ROW_W - 16, 44);
-        Ui.textIn(title, a.getString(R.string.firstrun_title), 36, ROW_W - 16);
+        float around = LayoutPicker.AROUND, tilesH = LayoutPicker.height(TILE_W);
+        float h = Math.min(MAX_H, TILE_Y - around + tilesH);
+        FrameLayout card = Stage.add(Stage.on(this, Stage.W), new FrameLayout(a), X, (Stage.H - h) / 2, W, h);
+        card.setBackground(Shapes.card());
+        Stage.add(card, a.layoutPicker(TILE_W), PAD - around, TILE_Y - around, ROW_W - BTN_W - 16 + 2 * around, tilesH);
+        TextView title = Stage.add(card, Words.text(a, 36, Words.bold, Theme.INK), PAD + 8, 24, ROW_W - 16, 44);
+        Words.textIn(title, a.getString(R.string.firstrun_title), 36, ROW_W - 16);
 
         for (int i = 0; i < GRANTS.length; i++) {
-            FrameLayout row = Ui.add(card, new FrameLayout(a), PAD, ROW_Y + i * STEP, ROW_W, ROW_H);
-            row.setBackground(Ui.inner());
-            TextView t = Ui.add(row, Ui.text(a, 28, Ui.medium, Ui.TEXT), 24, 0, BTN_X - 48, ROW_H);
-            t.setGravity(Ui.textStart() | Gravity.CENTER_VERTICAL);
-            Ui.textIn(t, a.getString(TITLES[i]), 28, BTN_X - 48);
+            FrameLayout row = Stage.add(card, new FrameLayout(a), PAD, ROW_Y + i * STEP, ROW_W, ROW_H);
+            row.setBackground(Shapes.quiet());
+            TextView t = Stage.add(row, Words.text(a, 28, Words.medium, Theme.INK), 24, 0, BTN_X - 48, ROW_H);
+            t.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
+            Words.textIn(t, a.getString(TITLES[i]), 28, BTN_X - 48);
             row.setTag(t.getText());
             buttons[i] = button(row, BTN_X, (ROW_H - BTN_H) / 2, i);
         }
 
-        Ui.add(card, a.layoutPicker(), PAD, TILE_Y, LayoutPicker.width(ROW_W - BTN_W), LayoutPicker.height());
-
-        TextView done = button(card, W - PAD - BTN_W, h - PAD - LayoutPicker.BAR - BTN_H, -1);
-        Ui.textIn(done, a.getString(R.string.action_done), 24, BTN_W - 16);
-        done.setBackground(Ui.accent(26));
+        TextView done = button(card, W - PAD - BTN_W, h - around - BTN_H, -1);
+        Words.textIn(done, a.getString(R.string.action_done), 24, BTN_W - 16);
+        done.setBackground(Shapes.accent(26));
     }
 
     private TextView button(FrameLayout parent, float x, float y, int tag) {
-        TextView b = Ui.add(parent, Ui.text(getContext(), 24, Ui.medium, Ui.ON_ACCENT), x, y, BTN_W, BTN_H);
+        TextView b = Stage.add(parent, Words.text(getContext(), 24, Words.medium, Theme.ON_ACCENT), x, y, BTN_W, BTN_H);
         b.setGravity(Gravity.CENTER);
         b.setTag(tag);
-        Ui.pressable(b, 26);
+        Shapes.pressable(b, 26);
         b.setOnClickListener(this);
         return b;
     }
@@ -99,11 +103,11 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         for (int i = 0; i < GRANTS.length; i++) {
             boolean given = (now & GRANTS[i]) != 0;
             TextView b = buttons[i];
-            Ui.textIn(b, getContext().getString(given ? GIVEN[i] : ASK[i]), 24, BTN_W - 16);
-            b.setBackground(given ? Ui.field(26) : Ui.accent(26));
-            b.setTextColor(given ? Ui.TEXT2 : Ui.ON_ACCENT);
+            Words.textIn(b, getContext().getString(given ? GIVEN[i] : ASK[i]), 24, BTN_W - 16);
+            b.setBackground(given ? Shapes.quiet(26) : Shapes.accent(26));
+            b.setTextColor(given ? Theme.INK_2 : Theme.ON_ACCENT);
             // The button says its row first, as Settings does: "Location (GPS), Allow".
-            b.setContentDescription(Ui.spoken((CharSequence) ((View) b.getParent()).getTag(), b.getText()));
+            b.setContentDescription(Words.spoken((CharSequence) ((View) b.getParent()).getTag(), b.getText()));
         }
     }
 

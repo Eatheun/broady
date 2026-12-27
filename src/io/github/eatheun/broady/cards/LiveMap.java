@@ -15,13 +15,16 @@ import android.view.ViewTreeObserver;
 
 import java.util.Arrays;
 
+import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.MapRules;
 import io.github.eatheun.broady.core.TileSource;
 import io.github.eatheun.broady.core.Tiles;
 import io.github.eatheun.broady.core.TilesCache;
 import io.github.eatheun.broady.ui.Look;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 
 /**
  * The live map: north at the top, centred on the position, with a car marker that turns with the direction of travel.
@@ -48,7 +51,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint attr = new Paint(Paint.ANTI_ALIAS_FLAG), attrBg = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final float attrScale = Math.max(1f, Ui.fontScale);
+    private final float attrScale = Math.max(1f, Words.scale);
     /** The provider's credit, or empty when there is none; its size, and where nothing covers it. */
     private final String credit;
     private final float creditW, creditH;
@@ -69,18 +72,18 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
         super(c);
         source = Look.tiles(c);
         tiles = source == null ? null : Tiles.get(c, source);
-        halo.setColor(Ui.alpha(Ui.ACCENT, 0x33));
-        ring.setColor(Ui.ON_ACCENT);
-        dot.setColor(Ui.FILL_B);
-        arrow.setColor(Ui.ON_ACCENT);
-        attr.setColor(Ui.TEXT2);
-        attr.setTextSize(Ui.pxf(10) * attrScale);
-        attrBg.setColor(Ui.OVER_B);
+        halo.setColor(Theme.alpha(Theme.ACCENT, 0x33));
+        ring.setColor(Theme.ON_ACCENT);
+        dot.setColor(Theme.ACCENT_2);
+        arrow.setColor(Theme.ON_ACCENT);
+        attr.setColor(Theme.INK_2);
+        attr.setTextSize(Env.pxf(10) * attrScale);
+        attrBg.setColor(Theme.CARD_2);
         credit = tiles == null ? "" : source.attribution;
-        creditW = attr.measureText(credit) + 2 * Ui.pxf(5);
+        creditW = attr.measureText(credit) + 2 * Env.pxf(5);
         // No higher than the strip the drive card leaves above its turn box, which is all there is on the smallest one.
-        creditH = Ui.pxf(TurnBox.AT) * attrScale;
-        if (tiles != null) tilePaint.setColorFilter(new ColorMatrixColorFilter(MapRules.muted(Ui.MAP, Ui.MAP_INK)));
+        creditH = Env.pxf(TurnBox.AT) * attrScale;
+        if (tiles != null) tilePaint.setColorFilter(new ColorMatrixColorFilter(MapRules.muted(Theme.MAP, Theme.MAP_INK)));
     }
 
     /** Draw the car at a place in units from the start edge and the top, clear of what lies on the map; null: as usual. */
@@ -97,7 +100,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
         boolean moving = l.hasBearing() && l.getSpeed() > 1f;
         boolean turn = moving && (!hasBearing || Math.abs(l.getBearing() - bearing) > 3f);
         // Without tiles a move changes nothing on screen: the marker stays where it is on the plain backdrop.
-        boolean moved = tiles != null && MapRules.moved(x, y, nx, ny, Ui.pxf(TILE));
+        boolean moved = tiles != null && MapRules.moved(x, y, nx, ny, Env.pxf(TILE));
         if (hasFix && !moved && !turn) return;
         hasFix = true;
         x = nx;
@@ -114,7 +117,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
     }
 
     @Override public int tilesHeld() {
-        return MapRules.tilesHeld(getWidth(), getHeight(), Ui.pxf(TILE));
+        return MapRules.tilesHeld(getWidth(), getHeight(), Env.pxf(TILE));
     }
 
     @Override public int tilesDrawn() {
@@ -152,39 +155,40 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
             over[n++] = o.getRight() - left;
             over[n++] = o.getBottom() - top;
         }
-        float r = Ui.pxf(MapRules.CAR_RADIUS), cx = carX(), cy = carY();
+        float r = Env.pxf(MapRules.CAR_RADIUS), cx = carX(), cy = carY();
         over[n++] = cx - r;
         over[n++] = cy - r;
         over[n++] = cx + r;
         over[n++] = cy + r;
-        float[] at = MapRules.credit(getWidth(), getHeight(), creditW, creditH, Ui.pxf(6), Ui.layoutRtl, Arrays.copyOf(over, n));
+        float[] at = MapRules.credit(getWidth(), getHeight(), creditW, creditH, Env.pxf(6), Stage.rtl,
+                Arrays.copyOf(over, n));
         if (Arrays.equals(at, creditAt)) return;
         creditAt = at;
         invalidate();
     }
 
     private float carX() {
-        float at = car == null ? getWidth() * MapRules.CAR_X : Ui.pxf(car[0]);
-        return Ui.layoutRtl ? getWidth() - at : at;
+        float at = car == null ? getWidth() * MapRules.CAR_X : Env.pxf(car[0]);
+        return Stage.rtl ? getWidth() - at : at;
     }
 
     private float carY() {
-        return car == null ? getHeight() * MapRules.CAR_Y : Ui.pxf(car[1]);
+        return car == null ? getHeight() * MapRules.CAR_Y : Env.pxf(car[1]);
     }
 
     @Override protected void onDraw(Canvas c) {
         if (TRACING) Log.d(TRACE, hasFix ? "map drawn at a position" : "map drawn with no position");
         float cx = carX(), cy = carY();
-        c.drawColor(Ui.MAP);
+        c.drawColor(Theme.MAP);
         if (!hasFix) return;
         if (tiles != null) drawTiles(c, cx, cy);
 
         // The car marker: a blue circle with a white edge and an arrow for the direction of travel.
-        c.drawCircle(cx, cy, Ui.pxf(24), halo);
-        c.drawCircle(cx, cy, Ui.pxf(MapRules.CAR_RADIUS), ring);
-        c.drawCircle(cx, cy, Ui.pxf(11), dot);
+        c.drawCircle(cx, cy, Env.pxf(24), halo);
+        c.drawCircle(cx, cy, Env.pxf(MapRules.CAR_RADIUS), ring);
+        c.drawCircle(cx, cy, Env.pxf(11), dot);
         if (hasBearing) {
-            float r = Ui.pxf(7);
+            float r = Env.pxf(7);
             arrowPath.reset();
             arrowPath.moveTo(0, -r);
             arrowPath.lineTo(r * 0.75f, r * 0.8f);
@@ -197,19 +201,19 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
             c.drawPath(arrowPath, arrow);
             c.restore();
         } else {
-            c.drawCircle(cx, cy, Ui.pxf(4), arrow);
+            c.drawCircle(cx, cy, Env.pxf(4), arrow);
         }
 
         // The provider's credit, small, where nothing covers it.
         if (credit.isEmpty()) return;
         dst.set(creditAt[0], creditAt[1], creditAt[0] + creditW, creditAt[1] + creditH);
-        c.drawRoundRect(dst, Ui.pxf(4), Ui.pxf(4), attrBg);
-        c.drawText(credit, dst.left + Ui.pxf(5), dst.bottom - Ui.pxf(3) * attrScale, attr);
+        c.drawRoundRect(dst, Env.pxf(4), Env.pxf(4), attrBg);
+        c.drawText(credit, dst.left + Env.pxf(5), dst.bottom - Env.pxf(3) * attrScale, attr);
     }
 
     /** The tiles around the car; then ask for what is not there yet. */
     private void drawTiles(Canvas c, float cx, float cy) {
-        float ts = Ui.pxf(TILE);
+        float ts = Env.pxf(TILE);
         int n = 1 << ZOOM;
         int x0 = (int) Math.floor(x - cx / ts), cols = (int) Math.floor(x + (getWidth() - cx) / ts) - x0 + 1;
         int y0 = (int) Math.floor(y - cy / ts), rows = (int) Math.floor(y + (getHeight() - cy) / ts) - y0 + 1;

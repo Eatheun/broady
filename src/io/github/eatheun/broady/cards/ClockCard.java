@@ -14,7 +14,10 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Weather;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 
 /** The top-left card: the large clock, the date, and the weather at the current location. */
 public final class ClockCard extends FrameLayout implements Loc.Listener {
@@ -31,14 +34,14 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
 
     public ClockCard(Context c) {
         super(c);
-        setBackground(Ui.card());
-        time = Ui.add(this, Ui.text(c, 100, Ui.bold, Ui.TEXT), 28, 18, 370, 108);
+        setBackground(Shapes.card());
+        time = Stage.add(this, Words.text(c, 100, Words.bold, Theme.INK), 28, 18, 370, 108);
         time.setLetterSpacing(-0.03f);
-        date = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 32, 126, 360, 36);
-        icon = Ui.add(this, new WeatherIcon(c), 24, 166, 116, 90);
-        city = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 158, 170, 230, 32);
-        temp = Ui.add(this, tempView(c, 46), 156, 194, 230, 52);
-        cond = Ui.add(this, Ui.text(c, 24, Ui.regular, Ui.TEXT), 158, 240, 230, 32);
+        date = Stage.add(this, Words.text(c, 24, Words.medium, Theme.INK), 32, 126, 360, 36);
+        icon = Stage.add(this, new WeatherIcon(c), 24, 166, 116, 90);
+        city = Stage.add(this, Words.text(c, 24, Words.medium, Theme.INK), 158, 170, 230, 32);
+        temp = Stage.add(this, tempView(c, 46), 156, 194, 230, 52);
+        cond = Stage.add(this, Words.text(c, 24, Words.regular, Theme.INK), 158, 240, 230, 32);
         Weather.load(c);
     }
 
@@ -52,16 +55,16 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
 
     private void showTime() {
         Date now = new Date();
-        Ui.textIn(time, Clock.time(getContext(), now), 100, 370);
-        Ui.textIn(date, Clock.date(getContext(), now), 24, 360);
+        Words.textIn(time, Clock.time(getContext(), now), 100, 370);
+        Words.textIn(date, Clock.date(getContext(), now), 24, 360);
     }
 
     private void showWeather() {
         if (!visible) return;
         Weather.Result w = Weather.now();
-        Ui.textIn(city, w != null && w.city != null ? w.city : getContext().getString(R.string.weather_city), 24, 230);
-        Ui.textIn(temp, tempText(), 46, 230);
-        Ui.textIn(cond, condText(getContext()), 24, 230);
+        Words.textIn(city, w != null && w.city != null ? w.city : getContext().getString(R.string.weather_city), 24, 230);
+        Words.textIn(temp, tempText(), 46, 230);
+        Words.textIn(cond, condText(getContext()), 24, 230);
         icon.invalidate();
     }
 
@@ -73,7 +76,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
 
     /** A view for the temperature. It reads left to right in every language, so a minus sign stays in front. */
     static TextView tempView(Context c, float size) {
-        TextView t = Ui.text(c, size, Ui.bold, Ui.TEXT);
+        TextView t = Words.text(c, size, Words.bold, Theme.INK);
         t.setTextDirection(TEXT_DIRECTION_LTR);
         return t;
     }

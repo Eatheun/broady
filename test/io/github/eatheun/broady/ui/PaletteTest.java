@@ -1,93 +1,92 @@
 package io.github.eatheun.broady.ui;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import java.util.function.ToIntFunction;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.Test;
 
-/** The colours of the kit's parts: all of those the kit asks for are there, and what is written on them can be read. */
+import io.github.eatheun.kit.Colours;
+
+/** The palettes in the app have every colour that is asked for. That they can be read ci/check_colours.py checks. */
 public class PaletteTest {
-    private static String read(String file) throws Exception {
+    static String read(String file) throws Exception {
         return new String(Files.readAllBytes(Paths.get(file)), StandardCharsets.UTF_8);
     }
 
-    /** The colours by day or by night, in normal or in high contrast, of the palette in the app. */
-    private static ToIntFunction<String> colours(boolean night, boolean contrast) throws Exception {
-        Palette p = Palette.parse(read("res/raw/stone.css"), contrast);
-        assertNotNull("stone.css does not read", p);
-        return p.colours(night);
+    static Map<String, Palette> shipped() throws Exception {
+        return Palette.all(read("res/raw/palettes.css"));
     }
 
-    @Test public void thePaletteHasEveryColourTheKitAsksFor() throws Exception {
-        Matcher m = Pattern.compile("applyAsInt\\(\"([a-z0-9-]+)\"\\)").matcher(read("kit/src/io/github/eatheun/kit/Style.java"));
-        Set<String> asked = new TreeSet<>();
-        while (m.find()) asked.add(m.group(1));
-        assertTrue("found only " + asked, asked.size() > 15);
-        assertTrue("the line is asked for in high contrast only", asked.remove("line"));
-        for (boolean night : new boolean[] {false, true}) {
-            for (boolean contrast : new boolean[] {false, true}) {
-                for (String name : asked) colours(night, contrast).applyAsInt(name);
-            }
-            colours(night, true).applyAsInt("line");
-        }
+    @Test public void thePalettesAreInTheirOrderAndStoneIsTheFirst() throws Exception {
+        assertEquals(Arrays.asList("stone", "clay", "honey", "fern", "lake", "dusk", "wattle"),
+                new ArrayList<>(shipped().keySet()));
     }
 
-    /** Text at 4.5 to 1 or more on everything it stands on, and at 7 to 1 in high contrast; icons and lines at 3 to 1. */
-    @Test public void whatIsWrittenCanBeRead() throws Exception {
-        for (boolean night : new boolean[] {false, true}) {
-            for (boolean contrast : new boolean[] {false, true}) {
-                ToIntFunction<String> c = colours(night, contrast);
-                String where = (night ? "night" : "day") + (contrast ? " in high contrast: " : ": ");
-                float text = contrast ? 7 : 4.5f;
-                for (String on : new String[] {"ground", "card", "card-2", "raised", "raised-2", "press", "soft", "well-2"}) {
-                    least(where, c, "ink", on, text);
+    @Test public void everyPaletteHasEveryColourTheKitAndTheScreensAskFor() throws Exception {
+        List<String> asked = new ArrayList<>(Arrays.asList(Palette.MAP, Palette.MAP_INK));
+        for (int i = 1; i <= 5; i++) asked.add(Palette.PIECE + i);
+        for (Field name : Colours.class.getFields()) asked.add((String) name.get(null));
+        assertTrue("the line is asked for in high contrast only", asked.remove(Colours.LINE));
+        for (Palette p : shipped().values()) {
+            for (boolean night : new boolean[] {false, true}) {
+                for (boolean contrast : new boolean[] {false, true}) {
+                    for (String name : asked) p.look(night, contrast).applyAsInt(name);
                 }
-                for (String on : new String[] {"ground", "card", "card-2", "well", "well-2"}) least(where, c, "ink-2", on, text);
-                for (String on : new String[] {"accent-1", "accent-2"}) least(where, c, "on-accent", on, text);
-                for (String on : new String[] {"card", "soft", "well-2"}) least(where, c, "accent", on, 3);
-                least(where, c, "off", "card", 3);
+                p.look(night, true).applyAsInt(Colours.LINE);
             }
         }
-    }
-
-    private static void least(String where, ToIntFunction<String> c, String ink, String on, float ratio) {
-        double a = light(c.applyAsInt(ink)), b = light(c.applyAsInt(on));
-        double is = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
-        assertTrue(String.format("%s%s on %s is %.2f to 1", where, ink, on, is), is >= ratio);
-    }
-
-    /** How light a colour is, as the web's rules for contrast say. */
-    private static double light(int colour) {
-        double sum = 0;
-        double[] share = {.0722, .7152, .2126};
-        for (int i = 0; i < 3; i++) {
-            double v = (colour >> 8 * i & 255) / 255.;
-            sum += share[i] * (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4));
-        }
-        return sum;
     }
 
     @Test public void theContrastBlocksChangeOnlyWhatTheyName() {
-        String text = "day { ink: #111111; card: #222222; } day-contrast { ink: #000000; }";
-        assertEquals(0xFF111111, Palette.parse(text, false).colours(false).applyAsInt("ink"));
-        assertEquals(0xFF000000, Palette.parse(text, true).colours(false).applyAsInt("ink"));
-        assertEquals(0xFF222222, Palette.parse(text, true).colours(false).applyAsInt("card"));
+        Palette p = Palette.all("a day { ink: #111111; card: #222222; } a day-contrast { ink: #000000; }").get("a");
+        assertEquals(0xFF111111, p.look(false, false).applyAsInt("ink"));
+        assertEquals(0xFF000000, p.look(false, true).applyAsInt("ink"));
+        assertEquals(0xFF222222, p.look(false, true).applyAsInt("card"));
     }
 
-    @Test public void aDamagedPaletteIsNone() {
-        for (String text : new String[] {null, "", "day { ink: red; }", "dusk { ink: #000000; }", "day { ink: #000000;"}) {
-            assertNull(text, Palette.parse(text, false));
+    /** Wherever it stands in the file, and only where a palette has no colour of its own. */
+    @Test public void aBlockWithoutAPaletteIsInAllOfThem() {
+        Map<String, Palette> all = Palette.all("a day { ink: #111111; } b day { card: #222222; }"
+                + " day { ink: #333333; card: #444444; }");
+        ToIntFunction<String> a = all.get("a").look(false, false), b = all.get("b").look(false, false);
+        assertEquals(0xFF111111, a.applyAsInt("ink"));
+        assertEquals(0xFF444444, a.applyAsInt("card"));
+        assertEquals(0xFF333333, b.applyAsInt("ink"));
+        assertEquals(0xFF222222, b.applyAsInt("card"));
+    }
+
+    /** What lies on top wins look by look: high contrast of the one below still goes over the day of the one on top. */
+    @Test public void aPaletteGoesOverAnotherLookByLook() {
+        Palette under = Palette.all("a day { ink: #111111; card: #222222; } a day-contrast { ink: #000000; }").get("a");
+        Palette both = Palette.all("a day { ink: #555555; }").get("a").over(under);
+        assertEquals(0xFF555555, both.look(false, false).applyAsInt("ink"));
+        assertEquals(0xFF000000, both.look(false, true).applyAsInt("ink"));
+        assertEquals(0xFF222222, both.look(false, false).applyAsInt("card"));
+    }
+
+    @Test public void aDamagedFileHasNoPalettes() {
+        for (String text : new String[] {null, "", "a day { ink: red; }", "a dusk { ink: #000000; }",
+            "a day { ink: #000000;"}) {
+            assertNull(text, Palette.all(text));
         }
+    }
+
+    @Test public void readsColoursAsAndroidIntegers() {
+        assertEquals(Integer.valueOf(0xFF16161A), RuleFile.colour("#16161A"));
+        assertEquals(Integer.valueOf(0xFF16161A), RuleFile.colour("#16161a"));
+        assertEquals(Integer.valueOf(0xFF112233), RuleFile.colour("#123"));
+        assertEquals(Integer.valueOf(0x8A16161A), RuleFile.colour("#16161A8A"));
+        for (String wrong : new String[] {"#16161", "16161A", "#16161G", "", null}) assertNull(wrong, RuleFile.colour(wrong));
     }
 }

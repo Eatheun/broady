@@ -12,7 +12,7 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 207 KB.
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 211 KB.
 - Butuh Android 7.0 atau lebih baru. Home memenuhi layar landscape apa pun, tanpa letterbox; Semua
   Aplikasi dan Pengaturan dirancang untuk layar 1280x720, terskala, dan memakai seluruh lebar layar
   yang lebih lebar.
@@ -73,7 +73,7 @@ aksesibilitas](#bahasa-dan-aksesibilitas), serta Izin, yang membuka halaman deng
 setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikannya. Semuanya muat di
 satu layar.
 
-Sakelar Lanjutan di bawahnya mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
+Sakelar Lanjutan, yang terakhir, mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
 yang bila ditekan lama mematikan semua berkas kustom, baris Arcade, baris Mode pengembang yang melewati persetujuan
 kartu sampai mulai ulang berikutnya, baris Debugging USB yang memberi peringatan selama USB debugging
 menyala, dan laporan unit. Selama mati, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
@@ -101,12 +101,16 @@ menggantinya nanti.
 Bila kemudian Android mencabut salah satu dari ketiganya,
 kartu itu muncul sekali lagi, dan Selesai membiarkannya.
 
+Broady hadir dalam tujuh palet: Batu, Tanah liat, Madu, Pakis, Danau, Senja, dan Ceri, masing-masing untuk siang,
+malam, dan kontras tinggi. Warna di Pengaturan menampilkan Home kecil dalam tiap palet, dan satu ketukan
+memasangnya di semua layar.
+
 Tampilan itu sendiri dikirim sebagai berkas-berkas kecil dan bukan sebagai angka di dalam kode:
-`res/raw/theme.css` untuk warna, sudut, jarak, dan huruf, dan sebuah berkas tata letak untuk bilah, latar,
-dan kartu Home, yang diletakkan pada grid yang memenuhi layar. Setiap head unit dapat diberi
-`theme.css` sendiri di `Android/data/io.github.eatheun.broady/files`, dan tata letak sendiri di folder
-`layouts` di dalamnya, yang lalu ditawarkan Tata letak di Pengaturan di samping ketiganya. Tema yang
-hilang atau rusak kembali ke tema bawaan, dan tata letak yang rusak atau tidak muat di layar kembali ke
+`res/raw/palettes.css` untuk warna, dan sebuah berkas tata letak untuk bilah, latar,
+dan kartu Home, yang diletakkan pada grid yang memenuhi layar. Setiap head unit dapat diberi warna dan huruf
+sendiri dengan `theme.css` di `Android/data/io.github.eatheun.broady/files`, dan tata letak sendiri di folder
+`layouts` di dalamnya, yang lalu ditawarkan Tata letak di Pengaturan di samping ketiganya. Tanpa berkas itu, atau bila
+rusak, hanya paletnya yang dipakai, dan tata letak yang rusak atau tidak muat di layar kembali ke
 Column, alih-alih menghentikan peluncur. [docs/THEMING.md](docs/THEMING.md) dan
 [docs/LAYOUTS.md](docs/LAYOUTS.md) (dalam bahasa Inggris) memuat setiap aturan dan isian beserta contohnya,
 serta cara menambahkan CSS dan skrip Anda sendiri.

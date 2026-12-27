@@ -47,25 +47,26 @@ public final class Style {
         medium = b.medium;
         unit = b.unit;
         textScale = b.textScale;
-        ground = colour.applyAsInt("ground");
-        ink = colour.applyAsInt("ink");
-        quiet = colour.applyAsInt("ink-2");
-        accent = colour.applyAsInt("accent");
-        onAccent = colour.applyAsInt("on-accent");
-        off = colour.applyAsInt("off");
-        well = colour.applyAsInt("well");
-        line = contrast ? colour.applyAsInt("line") : 0;
-        int press = colour.applyAsInt("press");
-        int card1 = colour.applyAsInt("card"), card2 = colour.applyAsInt("card-2"), well2 = colour.applyAsInt("well-2");
-        int accent1 = colour.applyAsInt("accent-1"), accent2 = colour.applyAsInt("accent-2");
-        int shadow = colour.applyAsInt("shadow");
+        ground = colour.applyAsInt(Colours.GROUND);
+        ink = colour.applyAsInt(Colours.INK);
+        quiet = colour.applyAsInt(Colours.INK_2);
+        accent = colour.applyAsInt(Colours.ACCENT);
+        onAccent = colour.applyAsInt(Colours.ON_ACCENT);
+        off = colour.applyAsInt(Colours.OFF);
+        well = colour.applyAsInt(Colours.WELL);
+        line = contrast ? colour.applyAsInt(Colours.LINE) : 0;
+        int press = colour.applyAsInt(Colours.PRESS);
+        int card1 = colour.applyAsInt(Colours.CARD), card2 = colour.applyAsInt(Colours.CARD_2);
+        int well2 = colour.applyAsInt(Colours.WELL_2);
+        int accent1 = colour.applyAsInt(Colours.ACCENT_1), accent2 = colour.applyAsInt(Colours.ACCENT_2);
+        int shadow = colour.applyAsInt(Colours.SHADOW);
         onInk = card1;
         behind = contrast ? fade(BLACK, .72f) : night ? fade(BLACK, .58f) : fade(shadow, .46f);
 
         int edge = fade(WHITE, night ? .075f : .95f);
         card = skin(card1, card2, press);
         popup = skin(card1, card2, 0);
-        raised = skin(colour.applyAsInt("raised"), colour.applyAsInt("raised-2"), press);
+        raised = skin(colour.applyAsInt(Colours.RAISED), colour.applyAsInt(Colours.RAISED_2), press);
         main = skin(accent1, accent2, accent2);
         main.focusLine = onAccent;
         thumb = skin(night ? onAccent : WHITE, night ? onAccent : WHITE_FOOT, 0);
@@ -86,7 +87,7 @@ public final class Style {
             main.raise(fade(WHITE, .28f), accent2, 1, 2, .28f, 6, 14, .32f);
         }
 
-        int soft = colour.applyAsInt("soft");
+        int soft = colour.applyAsInt(Colours.SOFT);
         chosen = skin(soft, soft, press);
         faint = skin(well2, well2, press);
         message = skin(ink, ink, 0);
@@ -139,7 +140,7 @@ public final class Style {
         private Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
         private Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
-        /** @param colours gives the colour of a name, such as "card" or "ink-2"; "line" is asked for in high contrast */
+        /** @param colours gives the colour of each name in {@link Colours} */
         public Builder(ToIntFunction<String> colours) {
             this.colours = colours;
         }

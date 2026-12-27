@@ -10,7 +10,6 @@ import java.util.Date;
 import java.util.Locale;
 
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Ui;
 
 /**
  * Clock and date formatting in the chosen language, with 12 or 24 hours as on the unit itself, and the broadcasts that mark
@@ -35,7 +34,7 @@ public final class Clock {
 
     /** The 24-hour setting, decided by the unit's own locale. The context is made again only when that locale changes. */
     private static synchronized boolean is24Hour(Context c) {
-        Locale unit = Ui.unitLocale();
+        Locale unit = Env.unitLocale();
         if (unitContext == null || !unit.equals(unitLocale)) {
             Configuration config = new Configuration();
             config.setLocale(unit);

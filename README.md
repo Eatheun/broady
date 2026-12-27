@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 207 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 211 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
   Settings are designed for a 1280x720 screen, scale, and take the whole width of a wider one.
 - No account, no ads, no analytics, and no server of its own.
@@ -66,7 +66,7 @@ described under [Languages and accessibility](#languages-and-accessibility), and
 opens a page with a row for each permission you grant yourself, its current status and a button to
 grant it. All of it fits on one screen.
 
-The Advanced switch under them is off by default. On, it shows a Custom cards row, whose long press
+The Advanced switch, the last of them, is off by default. On, it shows a Custom cards row, whose long press
 turns every custom file off, an Arcade row, a Developer mode row that skips card approvals until the next restart, a
 USB debugging row that warns while USB debugging is on, and the unit report. While it is off, no
 [custom card](docs/CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
@@ -91,12 +91,15 @@ bottom and your favourite apps in it; and Column, with everything on the driver'
 tap puts one on Home, and Layout in Settings changes it later. If
 Android later takes back one of the three, the card comes back once, and Done lets it be.
 
-The look itself ships as small files rather than as numbers in the code: `res/raw/theme.css` for
-the colours, corners, spacing and fonts, and a layout file for Home's bar, backdrop and cards, placed on a
-grid that fills the screen. A head unit can be given its own `theme.css` in
+Broady comes in seven palettes, Stone, Clay, Honey, Fern, Lake, Dusk and Wattle, each by day, by night and in high
+contrast. Colours in Settings shows a small Home in each, and a tap puts one on every screen.
+
+The look itself ships as small files rather than as numbers in the code: `res/raw/palettes.css` for
+the colours, and a layout file for Home's bar, backdrop and cards, placed on a
+grid that fills the screen. A head unit can be given colours and fonts of its own with a `theme.css` in
 `Android/data/io.github.eatheun.broady/files`, and layouts of its own in the `layouts` folder there, which
-Layout in Settings then offers beside the three. A theme that is missing or damaged falls back to the
-built-in one, and a layout that is damaged or does not fit the screen falls back to Column, instead of
+Layout in Settings then offers beside the three. Without that file, or with a damaged one, the
+palette is all there is, and a layout that is damaged or does not fit the screen falls back to Column, instead of
 stopping the launcher. [docs/THEMING.md](docs/THEMING.md) and [docs/LAYOUTS.md](docs/LAYOUTS.md) have every rule
 and field, with examples to copy, and show how to add your own CSS and scripts.
 

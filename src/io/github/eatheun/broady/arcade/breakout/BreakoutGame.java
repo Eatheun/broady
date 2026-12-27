@@ -6,8 +6,8 @@ import android.view.View;
 
 import io.github.eatheun.broady.arcade.ArcadeGame;
 import io.github.eatheun.broady.arcade.Table;
-import io.github.eatheun.broady.arcade.common.Pen;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Pen;
+import io.github.eatheun.broady.ui.Theme;
 
 /** Brick Break: keep the ball up with the paddle and clear the wall. Three balls, and a new wall after each. */
 public final class BreakoutGame implements ArcadeGame {
@@ -22,14 +22,14 @@ public final class BreakoutGame implements ArcadeGame {
         for (int i = 0; i < 50; i++) {
             int col = i % 10, row = i / 10;
             if (row > 1 && Math.abs(col - 4) < row) continue;
-            pen.box(c, pad + col * (bw + gap), pad + row * step, bw, bh, Math.min(6, bh / 3), Ui.PIECE[ROW[row]]);
+            pen.box(c, pad + col * (bw + gap), pad + row * step, bw, bh, Math.min(6, bh / 3), Theme.PIECE[ROW[row]]);
         }
-        pen.box(c, w * 0.42f, h - 26, 90, 12, 6, Ui.ACCENT);
-        pen.box(c, w * 0.56f - 9, h * 0.68f - 9, 18, 18, 9, Ui.TEXT);
+        pen.box(c, w * 0.42f, h - 26, 90, 12, 6, Theme.ACCENT);
+        pen.box(c, w * 0.56f - 9, h * 0.68f - 9, 18, 18, 9, Theme.INK);
     }
 
     static int color(int brick) {
-        return Ui.PIECE[ROW[brick / BreakoutRules.COLS]];
+        return Theme.PIECE[ROW[brick / BreakoutRules.COLS]];
     }
 
     @Override public boolean reads(float w, float h, String kept) {

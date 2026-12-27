@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.ui.Dialogs;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.kit.Button;
 import io.github.eatheun.kit.Picker;
 import io.github.eatheun.kit.Row;
@@ -25,12 +25,13 @@ final class AppPicker {
      * @param pick told the picked app, or null for none
      */
     static void show(Context c, String name, Apps.App now, Consumer<Apps.App> pick) {
-        Picker<Apps.App> p = new Picker<>(c, Ui.style, name, new ArrayList<>(Apps.get(c).visible()), a -> a.label,
+        Picker<Apps.App> p = new Picker<>(c, Theme.style, name, new ArrayList<>(Apps.get(c).visible()), a -> a.label,
                 a -> icon(c, a), pick);
         if (now != null) {
-            Button clear = Button.words(c, Ui.style, Button.Kind.PLAIN, c.getString(R.string.action_clear)).drawn(Style.LOW);
+            Button clear = Button.words(c, Theme.style, Button.Kind.PLAIN, c.getString(R.string.action_clear))
+                .drawn(Style.LOW);
             clear.setOnClickListener(v -> p.closeAnd(() -> pick.accept(null)));
-            p.add(Row.title(c, Ui.style, now.label).picture(icon(c, now), 48).end(clear));
+            p.add(Row.title(c, Theme.style, now.label).picture(icon(c, now), 48).end(clear));
         }
         p.setOnDismissListener(d -> Apps.letGoUnused());
         Dialogs.show(c, p);

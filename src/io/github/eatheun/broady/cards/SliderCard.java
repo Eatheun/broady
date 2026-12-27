@@ -3,9 +3,7 @@ package io.github.eatheun.broady.cards;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Shader;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -18,7 +16,11 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.core.Env;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 import io.github.eatheun.broady.units.Units;
 import io.github.eatheun.kit.Steps;
 
@@ -42,16 +44,16 @@ public final class SliderCard extends FrameLayout {
     public SliderCard(Context c, int icon, String label, Source source) {
         super(c);
         src = source;
-        setBackground(Ui.card());
-        Ui.add(this, Ui.icon(c, icon, Ui.TEXT), 20, 25, 36, 36);
-        TextView l = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 72, 4, 200, 32);
+        setBackground(Shapes.card());
+        Stage.add(this, Shapes.icon(c, icon, Theme.INK), 20, 25, 36, 36);
+        TextView l = Stage.add(this, Words.text(c, 24, Words.medium, Theme.INK), 72, 4, 200, 32);
         l.setText(label);
         // A 76-unit tall touch target under the label, with the track and knob through its middle.
-        slider = Ui.add(this, new Slider(c), 64, 14, 205, 76);
+        slider = Stage.add(this, new Slider(c), 64, 14, 205, 76);
         // Spoken name and a proper adjustable role, so a screen reader can hear and move it.
         slider.setContentDescription(label);
         slider.setFocusable(true);
-        pct = Ui.add(this, Ui.text(c, 24, Ui.medium, Ui.TEXT), 272, 34, PCT_W, 36);
+        pct = Stage.add(this, Words.text(c, 24, Words.medium, Theme.INK), 272, 34, PCT_W, 36);
         pct.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         slider.listener = new Slider.Listener() {
             @Override public void onChange(float v) {
@@ -85,7 +87,7 @@ public final class SliderCard extends FrameLayout {
     }
 
     private void showPct(float v) {
-        Ui.textIn(pct, Math.round(v * 100) + "%", 24, PCT_W);
+        Words.textIn(pct, Math.round(v * 100) + "%", 24, PCT_W);
     }
 
     @Override protected void onAttachedToWindow() {
@@ -167,14 +169,14 @@ public final class SliderCard extends FrameLayout {
         private int pointer;
         private final int slop;
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint knob = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         public Slider(Context c) {
             super(c);
             slop = ViewConfiguration.get(c).getScaledTouchSlop();
-            track.setColor(Ui.TRACK);
-            knob.setColor(Ui.ACCENT);
-            ring.setColor(Ui.CARD_B);
+            track.setColor(Theme.WELL);
+            fill.setColor(Theme.ACCENT);
+            ring.setColor(Theme.CARD_2);
         }
 
         public void set(float v) {
@@ -203,22 +205,18 @@ public final class SliderCard extends FrameLayout {
             return true;
         }
 
-        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
-            fill.setShader(new LinearGradient(0, 0, w, 0, Ui.ACCENT_LIGHT, Ui.ACCENT, Shader.TileMode.CLAMP));
-        }
-
         private float radius() {
-            return Ui.pxf(13);
+            return Env.pxf(13);
         }
 
         @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), cy = getHeight() / 2f, r = radius(), th = Ui.pxf(8);
+            float w = getWidth(), cy = getHeight() / 2f, r = radius(), th = Env.pxf(8);
             float x0 = r, x1 = w - r, x = x0 + (x1 - x0) * value;
-            if (Ui.layoutRtl) c.scale(-1, 1, w / 2f, 0);
+            if (Stage.rtl) c.scale(-1, 1, w / 2f, 0);
             c.drawRoundRect(x0, cy - th / 2, x1, cy + th / 2, th / 2, th / 2, track);
             c.drawRoundRect(x0, cy - th / 2, Math.max(x0 + th, x), cy + th / 2, th / 2, th / 2, fill);
-            c.drawCircle(x, cy, r + Ui.pxf(3), ring);
-            c.drawCircle(x, cy, r, knob);
+            c.drawCircle(x, cy, r + Env.pxf(3), ring);
+            c.drawCircle(x, cy, r, fill);
         }
 
         /** A screen reader announces this class as a slider. */
@@ -293,7 +291,7 @@ public final class SliderCard extends FrameLayout {
 
         /** The tap or finger position as a fraction of the track, 0 at the low end and 1 at the high end. */
         private float fraction(float x) {
-            if (Ui.layoutRtl) x = getWidth() - x;
+            if (Stage.rtl) x = getWidth() - x;
             float r = radius();
             return (x - r) / Math.max(1f, getWidth() - 2 * r);
         }

@@ -1,4 +1,4 @@
-package io.github.eatheun.broady.arcade.common;
+package io.github.eatheun.broady.ui;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -6,9 +6,10 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 
-import io.github.eatheun.broady.ui.Ui;
-
-/** The few flat shapes the games are drawn with, in units. What it draws with is made once, so a drawing makes nothing. */
+/**
+ * The few flat shapes the games and the samples are drawn with, in units. What it draws with is made once, so a
+ * drawing makes nothing.
+ */
 public final class Pen {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
@@ -86,7 +87,7 @@ public final class Pen {
     /** One line of text around a point, at the chosen text size as far as it fits in {@code room}. */
     public void text(Canvas c, String s, float cx, float cy, float size, Typeface font, int color, float room) {
         fill(color).setTypeface(font);
-        paint.setTextSize(size * Ui.fontScale);
+        paint.setTextSize(size * Words.scale);
         float w = paint.measureText(s);
         if (w > room) paint.setTextSize(paint.getTextSize() * room / w);
         c.drawText(s, cx, cy - (paint.ascent() + paint.descent()) / 2, paint);

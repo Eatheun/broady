@@ -27,7 +27,7 @@ debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
 ci/, .github/workflows/    build, unit tests, source and release script checks, emulator screenshots, performance and boot checks on
                            GitHub Actions
-res/                       vector icons, the strings, the theme, the kit's colours, the network security config, ISRG roots
+res/                       vector icons, the strings, the start theme, the palettes, the layouts, the network security config, ISRG roots
 languages/                 the texts of a language to download, a file for each; not in the APK
 languages.list             the signed list of those files, which the app has a copy of
 kit/src/                   the kit: buttons, rows, sliders, dialogs, messages and the style they take
@@ -35,7 +35,7 @@ kit/sample/, kit/test/     a screen made of the kit that is not Broady's, and th
 src/io/github/eatheun/broady/
                            HomeActivity, Home, All Apps, Settings, NotifListener
 src/io/github/eatheun/broady/core/    media, location, weather, apps, tiles, Env: no views
-src/io/github/eatheun/broady/ui/      design units, theme tokens, view builders
+src/io/github/eatheun/broady/ui/      design units, colours, shapes, words, the look files
 src/io/github/eatheun/broady/cards/   the built-in cards, and custom/ for HTML cards
 src/io/github/eatheun/broady/units/   the Unit interface and one implementation per head unit
 src/io/github/eatheun/broady/arcade/  the arcade, with a folder for each game
@@ -56,9 +56,8 @@ with only Android beside it, so a use of the app in it stops the build, and then
 another app. R8 leaves a part that Broady does not use yet out of the APK.
 
 - `Style` is made with a builder from a function that gives the colour of a name, the pixels of one unit, day or night,
-  high contrast, the text scale, motion and the fonts. It never changes: `Ui.kit` makes a new one each time the screen is
-  built again. Broady's colours for it are in `res/raw/stone.css`, by day, by night and in high contrast, which `Palette`
-  reads; `theme.css` does not change them yet.
+  high contrast, the text scale, motion and the fonts. It never changes: `Theme.fit` makes a new one each time the screen
+  is built again, from the colours the screens have.
 - `Surface` is the one drawing behind every part, and a `Skin` says how a kind of it looks: its colours, the light along its
   top edge or the shade under it, its line and its `Shadow`. A shadow is drawn once for a corner, as a small picture whose
   edges stretch; in high contrast there is none, and a line around the part instead.
@@ -89,7 +88,7 @@ bring back.
 Only what is shown is built. `onCreate` loads, on a background thread, what Home is built from: the
 preference files, the crash marks and recovery mode, the user's `theme.css`, `layout.json`, picked layout and
 `tiles.json`, and, with Advanced on, the custom cards that layout names, checked. Until they are in,
-the window shows a plain backdrop in the built-in light theme's window colour, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
+the window shows a plain backdrop in the ground of Stone by day, which the manifest theme sets; then Home, with its shell, is built once, in the theme and layout
 those files give, at the window's size. The log line `Home drawn` (tag `Broady`) marks the first frame
 that draws Home, and Broady reports that frame to Android with `reportFullyDrawn`, which logs it as
 `Fully drawn`; `ci/perf.sh` times cold starts to it. All Apps, Settings and their shell are built on
@@ -119,7 +118,7 @@ kept, while a custom card is off Home until the storage is back. An update that 
 starts by the card folders leaves it unset until they can be seen.
 
 Nothing is updated in place but the choices and statuses Settings shows: a change builds again only what it touches. When the screen size, the
-theme, the picked layout, the language, the text size, high contrast, reduced motion, the custom files switch or the
+theme, the palette, the picked layout, the language, the text size, high contrast, reduced motion, the custom files switch or the
 unit's own locale changes, the stage is rebuilt from scratch with only the screen that is up, and the
 others are built on their next visit. So it is for a change of Android's display size, also one that leaves the window's
 pixels as they were. Settings keeps its scroll position through that, and All Apps its tab, page and search text; an open
@@ -127,7 +126,7 @@ dialog closes. Showing or hiding the speedometer,
 changing the speed unit and saving a custom card's file rebuild only Home, now if it is up or else on its
 next visit, and a speedometer choice also refreshes the buttons in Settings; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
 is on the start edge. The Advanced and Arcade switches rebuild the same; opening or
-closing a page of Settings, Permissions or Layout, rebuilds only Settings, whose rows come back scrolled as they were
+closing a page of Settings, Permissions, Layout or Colours, rebuilds only Settings, whose rows come back scrolled as they were
 left. That is cheap because building a screen is only adding views, and it keeps the code free of incremental-update bugs.
 
 The arcade is the one screen that is never kept. It is built each time it is opened, in window units over what the
@@ -176,32 +175,48 @@ density-independent pixel, unless the window would then be less than 1024x600 un
 Broady supports, or more than 1600x900 in both directions; then the window is that many units in its tighter
 direction (`LayoutFile.scale`). So text and targets keep their size, and on a large screen Home and the shell grow
 with the screens on the stage, which are never drawn over 1.25 times as large as they are. Home's format 2 layout fills the window in units,
-`Ui.screenW` by `Ui.screenH`, and the arcade what the shell leaves of it. All Apps, Settings and a format 1
+`Stage.screenW` by `Stage.screenH`, and the arcade what the shell leaves of it. All Apps, Settings and a format 1
 Home are still written for the 1280x720-unit stage, which `HomeActivity` scales about its centre to fit the
-window (`Ui.stageScale`), so their numbers match the mockup. `Env` is the small class in `core` for what
+window (`Stage.scale`), so their numbers match the mockup. `Env` is the small class in `core` for what
 every package shares and no view is built for: the scale, the language choice, and opening another
 screen or app.
 
-`Ui` holds the theme. Colours are tokens (`TEXT`, `ACCENT`, `CARD_T`, and so on) that `Ui.theme()`
-takes from the day or night block of the theme file, with the file's contrast blocks on top when high contrast
-is on; the theme file is the only place the look is defined, and `ci/check_colours.py` fails on a colour written in the code. Views read the tokens
-when they are built, which is why changing the theme means rebuilding the interface rather than
-repainting it. The surfaces and ripples are all built in `Ui`, so a card is a
-layout plus a few `Ui` calls. A surface whose top and bottom colours are the same, as all are in the built-in
-look, is filled plainly, with no gradient. The interface's icons are vectors in `res/drawable`, on a 24x24 grid and
-tinted with the theme's colours. They are lines 2 wide, with these exceptions: pause is a line 3.2 wide, play, next
-and previous are filled as well as outlined, and the Bluetooth mark is a filled shape with no outline. `WeatherIcon`
-draws its shapes as lines 2 wide on the same grid.
+All colours are in one file, `res/raw/palettes.css`: seven palettes, each by day, by night and in high contrast, in one
+set of names. `ci/check_colours.py` fails on a colour written in the code, and on a text or an icon in any palette that
+cannot be read on what it stands on. `Look.palette` gives the one picked in Settings with the user's `theme.css` over it,
+and `Theme.take` reads from that, once for each time the screens are built, the colours for day or night and for the
+contrast that is set. The kit's parts have them as one `Style` (`Theme.style`); the screens that are not made of those
+parts yet have the same colours by name (`Theme.INK`, `Theme.ACCENT`, `Theme.CARD`, and so on). Views read them when they
+are built, which is why changing the theme means rebuilding the interface rather than repainting it.
 
-The whole-screen background is the theme's `window` colour, set as the window background by
+What the screens are built with is in classes with one job each:
+
+- `Stage` - the size of the screen in units, the scale of the 1280x720 stage, and where a view goes on it.
+- `Theme` - the colours, and whether it is dark, in high contrast and without motion.
+- `Shapes` - the boxes, the icons and the press effect of the screens that are not made of the kit's parts yet.
+- `Words` - the fonts and the texts, and how they fit their room.
+- `Pen` - flat shapes on a canvas, for the games and for `Sample`.
+- `core/Choices` - what the driver chose in Settings, and `core/DayNight` - whether the Auto theme is dark now.
+
+A surface whose top and bottom colours are the same is filled plainly, with no gradient. The interface's icons are vectors
+in `res/drawable`, on a 24x24 grid and tinted with the theme's colours. They are lines 2 wide, with these exceptions:
+pause is a line 3.2 wide, play, next and previous are filled as well as outlined, and the Bluetooth mark is a filled shape
+with no outline. `WeatherIcon` draws its shapes as lines 2 wide on the same grid.
+
+The pages Colours and Layout in Settings have a tile of the kit for each choice, with a `Sample` in it: Home drawn small,
+from the layout file and in the colours of a palette. On Colours all have the layout Home uses, on Layout all have the
+palette in use, and both the day or night and the contrast that are set. A `Sample` is drawn when its tile is and keeps no
+picture, so the pages hold no memory once they are closed.
+
+The whole-screen background is the palette's `ground` colour, set as the window background by
 `HomeActivity.windowColors()`: no bitmap is drawn behind the screens. Where a map has no tiles
-to draw, the theme's `map` colour takes that place instead; with no tile source, that colour and the
+to draw, the palette's `map` colour takes that place instead; with no tile source, that colour and the
 car marker are all the map is.
 
 The interface language is a choice in shared preferences, not a system setting: `Env.locale` reads
-it, `HomeActivity.applyLocale` points the resources at it, and `Ui.rtl` decides the layout direction
+it, `HomeActivity.applyLocale` points the resources at it, and `Stage.rtl` decides the layout direction
 from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
-them at the language again each time. A right-to-left language mirrors the layout because `Ui.at`
+them at the language again each time. A right-to-left language mirrors the layout because `Stage.at`
 measures x from the right edge and the stage and Home are set to right-to-left. A shell on the start edge keeps
 the physical side the menu position names, and the map, the speedometer and the player controls keep their
 direction. The labels live in
@@ -245,9 +260,9 @@ line: it stays small fine print, a legal line rather than text to read while dri
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
-choice is Normal or Large, with nothing smaller. At the large text size, `Ui.add` lets a text box that is too low grow upwards,
-and `Ui.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box;
-`Ui.titled` does so for a title and the line under it, which is never larger than the title. `Ui.textIn` returns
+choice is Normal or Large, with nothing smaller. At the large text size, `Stage.add` lets a text box that is too low grow upwards,
+and `Words.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box;
+`Words.titled` does so for a title and the line under it, which is never larger than the title. `Words.textIn` returns
 at once when the text already shows as it was asked for, and measures without touching the view, so news that changes one
 text lays out nothing else. Once built, a card, and the shell, fills in its texts only while it can be seen, and once
 when it comes up; only the Shortcuts card and the shell's favourites take a change of their apps at once, seen or not.
@@ -257,14 +272,15 @@ when it comes up; only the Shortcuts card and the shell's favourites take a chan
 The built-in look ships as files rather than as numbers scattered through the code, so the look
 can be changed without rebuilding, and so a head unit can be given its own without a new build:
 
-- `res/raw/theme.css` - colours for the day and night themes, and the few shared numbers and fonts.
-- `res/raw/stone.css` - the colours of the kit's parts, for the dialogs and the short messages. A unit cannot override it.
+- `res/raw/palettes.css` - the seven palettes. The driver picks one on the Colours page in Settings, which is saved as
+  `palette` in the `ui` preferences; Stone, the first, is the default.
 - `res/raw/solid.json`, `res/raw/dock.json` and `res/raw/column.json` - the three curated Home layouts: each
   one's shell, backdrop, panels and cards. Solid is the default, and Column is the built-in fallback, which
   Home uses when the active layout cannot be used on the screen.
 
-[THEMING.md](THEMING.md) has every rule of `theme.css`, and [LAYOUTS.md](LAYOUTS.md) every rule and field of a
-layout, with worked examples; `DocsTest` holds both to the code.
+A user's own colours and fonts are in a `theme.css`, which has no copy in the app. [THEMING.md](THEMING.md) has every name
+it can set, and [LAYOUTS.md](LAYOUTS.md) every rule and field of a layout, with worked examples; `ThemingDocTest` and
+`DocsTest` hold them to the code.
 
 The driver picks a layout on the first-run card or on the Layout page in Settings: a curated one, or a file in the
 `layouts` folder of Broady's own files directory, `Android/data/io.github.eatheun.broady/files` on the unit's shared
@@ -273,8 +289,8 @@ it has room for. It reads the three from the APK as it is built, and the folder 
 (`Look.folder`); the rest of the time only the picked file is read. The pick is saved as `layout` in the `ui`
 preferences, `solid`, `dock` or `column`, or `layouts/` and the file name, which `LayoutFile.inFolder` holds to a plain
 name in that folder, and `Look.pick` drops the old one. A picked file that is gone or cannot be used gives Column. A
-unit can override `theme.css`, or use one layout whatever is picked, by putting a `theme.css` or a `layout.json` in
-the files directory itself. Such a file wins over the one in the APK, and over the pick. In recovery mode none of these
+unit can have its own colours over every palette, or use one layout whatever is picked, by putting a `theme.css` or a
+`layout.json` in the files directory itself. Such a file wins over the pick. In recovery mode none of these
 files is read (see [Custom cards](#custom-cards)).
 
 All are read by `ui/Look.java`: the user's files in use once when the activity starts, on its background
@@ -285,21 +301,18 @@ read while the interface is idle.
 Every file of the user's has a size limit, and `ui/TextFile.java` reads no more of one than that: 16 KB for a layout and
 256 KB for `theme.css` and `tiles.json`. `Json` refuses text nested more than 32 deep.
 
-A user's file that is unreadable, too big or damaged is not an error: `Look` falls back to the built-in theme, or for a
-layout to the built-in fallback, Column, which is also used when the active layout does not fit the screen,
-and writes a line to the log each time it does. Broady still starts. The built-in `theme.css` is
-the only definition of the look, so it has to read; `ThemeFileTest` checks that it does, and `PaletteTest` the same of
-`stone.css`. `ui/RuleFile.java` reads the shape both have.
+A user's file that is unreadable, too big or damaged is not an error: `Look` goes on without the `theme.css`, or for a
+layout falls back to the built-in Column, which is also used when the active layout does not fit the screen,
+and writes a line to the log each time it does. Broady still starts. `palettes.css` is the only definition of the
+colours, so it has to read; `PaletteTest` checks that it does. `ui/RuleFile.java` reads the shape it shares with
+`theme.css`.
 
 `ui/ThemeFile.java` reads `theme.css`, which is not CSS but a small grammar of its own: blocks named `both`, `day`,
-`night`, `day-contrast` and `night-contrast`, with `name: value;` rules in them. Unknown rule names, a rule in the
-wrong block, a missing rule or a broken value all mean the built-in look, not a half-applied file. The exceptions are
-a colour added after files were first written, listed in `ThemeFile.ADDED` (today `map`, `map-ink`, `on-accent` and
-`piece-1` to `piece-5`), and the contrast blocks: a user's file may leave them out and takes the built-in values, so
-it still reads; outside the contrast blocks, an `on-accent` left out beside a fill of the file's own is white, as it
-was before the rule came. A corner above its range (`ThemeFile.RANGES`) is held at the most; any other number out of
-its range is the built-in one instead, and is logged. The set of numbers is deliberately small, so a later change can
-widen it without breaking files written now.
+`night`, `day-contrast` and `night-contrast`, with `name: value;` rules in them. It sets what it likes, and what it leaves
+out stays as the palette has it. Unknown names, a rule in the wrong block or a broken value all mean that the file is not
+used, and not a half-applied one. A file from before the palettes has other names: `ThemeFile.NOW` reads each as the one
+that has its job now, those in `ThemeFile.GONE` change nothing and are logged, and an accent of its own without an
+`on-accent` has the near white on it that was always there. A `content-edge` out of its range is not used, and logged.
 
 `LayoutFile` reads a layout and checks it for the size of the window. Anything wrong, in any variant, refuses the whole
 file, and so does, for the variant the window uses, a card given less room than it needs (`LayoutFile.min`) or shell
@@ -408,9 +421,9 @@ approvals for one run only. Three crashes within ten minutes - an uncaught excep
 puts in place at start marks each one, and a run that dies while a custom card loads leaves a mark on disk, which
 counts as one at the next start unless the unit restarted in between; any other run counts for nothing - or a long
 press on the Custom cards row in Settings, Advanced, turns every custom file off - custom cards, and `Look` then reads
-only the built-in theme and layout - until the user turns them back on with On in that row.
+only the palette picked and the built-in layout - until the user turns them back on with On in that row.
 
-All of this is behind the Advanced switch in Settings (`Ui.advanced`), off by default. While it is off,
+All of this is behind the Advanced switch in Settings (`Choices.advanced`), off by default. While it is off,
 `CustomCards.load` reads no card and Home watches no folder, so no web view, bridge or system command can
 start, and Settings does not build the rows for them; the user's theme and layout files still apply. Recovery
 mode turns those files off too, so while it is on, Settings builds the Custom cards row, which ends it, with
@@ -444,7 +457,7 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
-  and `Ui.wantDark` makes the theme dark from sunset to sunrise. Until the first fix it falls back to
+  and `DayNight.dark` makes the theme dark from sunset to sunrise. Until the first fix it falls back to
   dark from 18:00 to 06:00 by the unit's clock. Before either, Auto is dark whenever Android's night
   mode (`Configuration.uiMode`) says night, which some head-unit firmwares set from the headlight or
   illumination wire; no head unit has been checked to drive it from the headlights yet.
@@ -520,7 +533,7 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 
 ## Preferences
 
-User settings live in shared preferences, one file per area: `ui` (theme, picked layout, menu position,
+User settings live in shared preferences, one file per area: `ui` (theme, palette, picked layout, menu position,
 speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, the arcade, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
 app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (whether the
@@ -629,16 +642,17 @@ break and needs no device:
 - `FirstRun` - when the first-run card is up: after a fresh install until Done, and when a grant Broady
   had is taken back, but not one the driver gave up in Broady.
 - `TextFile` - that no more of a user's file is read than its limit, and that a byte-order mark is left out.
-- `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read, what they refuse, and that the
-  `theme.css` shipped in `res/raw` reads cleanly, is flat and solid, and can be read, by day, by night and in
-  high contrast; and that a format 1 layout keeps the size it gives a card, but for the turn, speed and drive cards,
-  which are drawn at their least size in a smaller place.
-- `Palette` - that `stone.css` has every colour the kit asks for, by day, by night and in high contrast, and that what is
-  written on each can be read.
+- `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read and what they refuse; that a `theme.css` goes over the
+  palette, and one from before the palettes (`test/old-theme.css`) colours everything as it did; and that a format 1
+  layout keeps the size it gives a card, but for the turn, speed and drive cards, which are drawn at their least size in a
+  smaller place.
+- `Palette` - that every palette has every colour the kit and the screens ask for, by day, by night and in high contrast,
+  and how the blocks go over each other.
 - `TextFit` and `GridFit` of the kit - that a line gets the larger text size only as far as it fits and never one under the
   normal size, and that a picker shows a part of its next row.
-- `DocsTest` - that THEMING.md has every rule of `theme.css` with its value, that LAYOUTS.md has every shell item and
-  card with its size, that their worked examples read, and that the window's first colour is the day `window`.
+- `ThemingDocTest` and `DocsTest` - that THEMING.md has every colour with its value and every old name, that LAYOUTS.md has
+  every shell item and card with its size, that their worked examples read, and that the window's first colour is the
+  ground of the first palette by day.
 - `Blueprint` - the format 2 layout checker: the grid, the shell, where its items stand and when it has the arcade's
   button, how many units a screen has, the panels, the card minimums, the variants and the checks on load; the curated layouts, Solid, Dock and Column,
   at 1280x720, 1280x672 and 1024x600, with none of them overlapping at any size; that Solid and Dock use their

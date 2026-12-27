@@ -193,7 +193,7 @@ public final class LayoutCode {
         assertTrue(in.name + ".java has no method of one line " + method, m.find());
         String[] names = m.group(1).isEmpty() ? new String[0] : m.group(1).split(", ");
         assertEquals(method, names.length, args.size());
-        // What is said of this class holds in its own methods, and what is said of another, such as Ui.screenW, in all.
+        // What is said of this class holds in its own methods, and what is said of another, such as Stage.screenW, in all.
         for (String known : given.keySet()) {
             if (dot < 0 || known.indexOf('.') > 0) in = in.with(known, given.get(known));
         }

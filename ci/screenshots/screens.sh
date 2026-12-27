@@ -18,6 +18,39 @@ tap_key nav_apps --exact
 sleep 4
 shot apps-dark tab_nav
 
+log "choosing a palette"
+open_settings
+in_palette() { # in_palette <palette> <day|night>: Settings, which is on screen, has the colours of this palette
+    screencap "$TMP/ground.png"
+    python3 "$HERE/palettes.py" "$TMP/ground.png" "$@" || fail "Settings is not in the colours of $1"
+}
+in_palette stone night
+tap_text "$(label settings_colours_title), $(label palette_stone)" --exact
+sleep 3
+names=()
+for palette in $PALETTES; do names+=("$(label "palette_$palette")"); done
+for palette in ${PALETTES#stone }; do
+    tap_text "$(label settings_colours_title), $(label "palette_$palette")" --exact
+    sleep 3
+    python3 "$HERE/check_choice.py" "$(label settings_colours_title)" "$(label "palette_$palette")" "${names[@]}" ||
+        fail "the Colours page does not show the palette just tapped"
+    check_pref palette "$palette"
+    in_palette "$palette" night
+done
+shot settings-colours-dark-wattle action_go_back
+tap_key nav_home --exact
+sleep 4
+shot home-dark-wattle shortcuts_title
+retry adb shell am force-stop "$PKG"
+open_app
+open_settings
+in_palette wattle night
+tap_text "$(label settings_colours_title), $(label palette_wattle)" --exact
+sleep 3
+tap_text "$(label settings_colours_title), $(label palette_stone)" --exact
+check_pref palette stone
+tap_key action_go_back --exact
+
 log "choosing the speedometer"
 open_settings
 # km/h first, so that each tap after it is a change: the emulator's own locale starts on mph.

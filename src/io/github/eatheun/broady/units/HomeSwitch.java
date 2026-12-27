@@ -19,7 +19,7 @@ import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Dialogs;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.kit.Question;
 
 /**
@@ -134,7 +134,7 @@ public final class HomeSwitch {
     }
 
     static void fail(HomeActivity a, String msg) {
-        Dialogs.show(a, new Question(a, Ui.style, a.getString(R.string.homeswitch_fail_title), msg)
+        Dialogs.show(a, new Question(a, Theme.style, a.getString(R.string.homeswitch_fail_title), msg)
                 .answers(a.getString(R.string.action_close), a.getString(R.string.action_dev_options), () ->
                         Env.start(a, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))));
     }

@@ -516,6 +516,33 @@ public class BlueprintTest {
         assertNull("nothing is free", full.car(false));
     }
 
+    /** A sample draws its roads in the widest part beside the panels, or everywhere when they leave none. */
+    @Test public void theWidestPartBesideThePanelsIsFree() throws Exception {
+        for (String shell : new String[] {TOP, shell("start")}) {
+            float shellW = shell.equals(TOP) ? 0 : 104, column = (1280 - shellW - 16) / 12;
+            free(shell, "", 0, 1280);
+            free(shell, panel(1, 6, 6), shellW + 6 * column + 16, 1280);
+            free(shell, panel(7, 6, 6), 0, shellW + 6 * column);
+            free(shell, panel(9, 4, 6) + ", " + panel(1, 3, 6), shellW + 3 * column + 16, shellW + 8 * column);
+            free(shell, panel(1, 12, 3), 0, 1280);
+            free(shell, panel(7, 6, 3) + ", " + panel(1, 6, 6), 0, 1280);
+        }
+        LayoutFile small = at(read(COLUMN), 1024, 600);
+        near("Column starts after its panel", small.panels.get(0).x + small.panels.get(0).w, small.free(1024)[0]);
+        near("Column ends at the edge", 1024, small.free(1024)[0] + small.free(1024)[1]);
+    }
+
+    private static String panel(int col, int cols, int rows) {
+        return "{\"col\": " + col + ", \"row\": 1, \"cols\": " + cols + ", \"rows\": " + rows + "}";
+    }
+
+    private static void free(String shell, String panels, float from, float to) {
+        LayoutFile f = at(file(shell, "", ", \"backdrop\": \"map\", \"panels\": [" + panels + "]"), 1280, 720);
+        assertNull(f.error, f.error);
+        near(panels + " start", from, f.free(1280)[0]);
+        near(panels + " end", to, f.free(1280)[0] + f.free(1280)[1]);
+    }
+
     /**
      * A layout in Broady's layouts folder is picked by its file name there. A curated layout's pick is a bare name, so a
      * file of the same name is told apart from it, and no pick opens anything outside that folder.

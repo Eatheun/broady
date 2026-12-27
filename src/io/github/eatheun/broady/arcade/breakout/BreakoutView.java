@@ -8,9 +8,11 @@ import android.view.View;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.arcade.Table;
 import io.github.eatheun.broady.arcade.common.GameView;
-import io.github.eatheun.broady.arcade.common.Pen;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Pen;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 
 /**
  * The field of Brick Break. The ball and the paddle are two small views that are only moved, so a frame draws nothing
@@ -30,14 +32,14 @@ final class BreakoutView extends GameView {
         super(c, w, h);
         this.table = table;
         rules = new BreakoutRules(w, h);
-        paddle = part(BreakoutRules.PADDLE_W, BreakoutRules.PADDLE_H, Ui.ACCENT);
-        ball = part(2 * BreakoutRules.R, 2 * BreakoutRules.R, Ui.TEXT);
+        paddle = part(BreakoutRules.PADDLE_W, BreakoutRules.PADDLE_H, Theme.ACCENT);
+        ball = part(2 * BreakoutRules.R, 2 * BreakoutRules.R, Theme.INK);
         start(kept);
     }
 
     private View part(float w, float h, int color) {
         View v = new View(getContext());
-        v.setBackground(Ui.round(color, h / 2));
+        v.setBackground(Shapes.round(color, h / 2));
         addView(v, new LayoutParams(Env.px(w), Env.px(h), Gravity.LEFT | Gravity.TOP));
         return v;
     }
@@ -68,10 +70,10 @@ final class BreakoutView extends GameView {
     }
 
     private void place() {
-        paddle.setTranslationX(Ui.pxf(rules.paddle));
-        paddle.setTranslationY(Ui.pxf(rules.paddleY));
-        ball.setTranslationX(Ui.pxf(rules.x - BreakoutRules.R));
-        ball.setTranslationY(Ui.pxf(rules.y - BreakoutRules.R));
+        paddle.setTranslationX(Env.pxf(rules.paddle));
+        paddle.setTranslationY(Env.pxf(rules.paddleY));
+        ball.setTranslationX(Env.pxf(rules.x - BreakoutRules.R));
+        ball.setTranslationY(Env.pxf(rules.y - BreakoutRules.R));
     }
 
     @Override protected void frame(float dt) {
@@ -109,10 +111,10 @@ final class BreakoutView extends GameView {
             pen.box(c, rules.brickX(i), rules.brickY(i), rules.brickW, rules.brickH, 8, BreakoutGame.color(i));
         }
         float strip = h - BreakoutRules.STRIP - 10, middle = strip + BreakoutRules.STRIP / 2;
-        pen.framed(c, 12, strip, w - 24, BreakoutRules.STRIP, 20, Ui.INNER_T, Ui.STROKE, 2);
-        pen.text(c, getContext().getString(R.string.breakout_slide), w / 2, middle, 24, Ui.medium, Ui.TEXT2, w - 200);
-        pen.arrow(c, 52, middle, 22, 90, Ui.TEXT2);
-        pen.arrow(c, w - 52, middle, 22, -90, Ui.TEXT2);
+        pen.framed(c, 12, strip, w - 24, BreakoutRules.STRIP, 20, Theme.WELL_2, Theme.EDGE, 2);
+        pen.text(c, getContext().getString(R.string.breakout_slide), w / 2, middle, 24, Words.medium, Theme.INK_2, w - 200);
+        pen.arrow(c, 52, middle, 22, 90, Theme.INK_2);
+        pen.arrow(c, w - 52, middle, 22, -90, Theme.INK_2);
         if (rules.over()) ended(c, R.string.breakout_over, R.string.arcade_again);
     }
 }

@@ -124,6 +124,14 @@
     <string name="side_right">Kanan</string>
     <string name="settings_theme_title">Tema</string>
     <string name="settings_layout_title">Tata letak</string>
+    <string name="settings_colours_title">Warna</string>
+    <string name="palette_stone">Batu</string>
+    <string name="palette_clay">Tanah liat</string>
+    <string name="palette_honey">Madu</string>
+    <string name="palette_fern">Pakis</string>
+    <string name="palette_lake">Danau</string>
+    <string name="palette_dusk">Senja</string>
+    <string name="palette_wattle">Ceri</string>
     <string name="settings_menu_pos_title">Posisi menu</string>
     <string name="settings_menu_pos_desc">Untuk tata letak dengan bilah di sisi</string>
     <string name="settings_speedo_title">Speedometer</string>

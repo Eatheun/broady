@@ -1,7 +1,7 @@
 # Home layouts: the blueprint
 
 A layout is one small JSON file that says where Home's bar is, what is in it, and which cards go where. It fills any
-screen, needs no code, and never sets a colour: the look is [`theme.css`](THEMING.md). This page is layout format 2, the
+screen, needs no code, and never sets a colour: the look is the [palette or your `theme.css`](THEMING.md). This page is layout format 2, the
 blueprint. Format 1, with fixed positions, still works and is [at the end](#format-1-fixed-positions).
 
 ## The three that ship
@@ -81,7 +81,7 @@ The smallest file that loads is a shell and nothing else. This one adds a single
 5. **Cards guard their minimums.** A layout that gives a card less room than it needs is not used on that screen.
 6. **Checked on load.** A mistake anywhere in the file, in a variant too, refuses the whole file, and the fallback is
    used. A file must be smaller than 16 KB.
-7. **The look comes from `theme.css` only.** There is no field for a colour, a font or a size.
+7. **The look comes from the palette and `theme.css` only.** There is no field for a colour, a font or a size.
 8. **Small-screen variants.** `variants` replace parts of the layout on narrower screens. The fallback, Column, loads on
    every screen from 1024x600 units up.
 
@@ -94,7 +94,7 @@ The smallest file that loads is a shell and nothing else. This one adds a single
 | `format` | yes | `2`. |
 | `name` | no | A name for the log, for Settings and for the first-run card. Without one, a layout goes by its file name; a `layout.json` always does. |
 | `shell` | yes | The bar: [The shell](#the-shell). |
-| `backdrop` | no | `map`, or `plain`, the default: the theme's `window` colour. |
+| `backdrop` | no | `map`, or `plain`, the default: the palette's `ground` colour. |
 | `panels` | no | A list of solid areas under the cards: [Panels](#panels). |
 | `home` | no | A list of cards, drawn in this order: [Cards](#cards). |
 | `variants` | no | A list of changes for narrower screens: [Variants](#variants). |
@@ -137,7 +137,7 @@ before the clock, so that "100%" stays 12 units clear of it.
 
 ### Panels
 
-A panel is a plain area in the theme's `window` colour, between the backdrop and the cards. It has the fields `col`,
+A panel is a plain area in the palette's `ground` colour, between the backdrop and the cards. It has the fields `col`,
 `row`, `cols` and `rows`, as a card has, and reaches 16 units further on each side, so the cards on it sit inside it.
 
 Where a card or a panel would cover the car on the `map` backdrop, the car is drawn in the middle of the widest free part

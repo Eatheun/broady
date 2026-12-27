@@ -12,7 +12,7 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Messages;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Theme;
 
 /**
  * What the shell's items do and show: the Maps and Music buttons, and the WiFi and Bluetooth icons with the
@@ -47,12 +47,12 @@ public final class Menu {
         ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
         NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
         boolean wifiOn = ni != null && ni.isConnected() && ni.getType() == ConnectivityManager.TYPE_WIFI;
-        wifi.setImageTintList(ColorStateList.valueOf(wifiOn ? Ui.TEXT : Ui.OFF));
+        wifi.setImageTintList(ColorStateList.valueOf(wifiOn ? Theme.INK : Theme.OFF));
         boolean btOn = false;
         try {
             BluetoothAdapter ba = BluetoothAdapter.getDefaultAdapter();
             btOn = ba != null && ba.isEnabled();
         } catch (RuntimeException ignored) { }
-        bt.setImageTintList(ColorStateList.valueOf(btOn ? Ui.TEXT : Ui.OFF));
+        bt.setImageTintList(ColorStateList.valueOf(btOn ? Theme.INK : Theme.OFF));
     }
 }

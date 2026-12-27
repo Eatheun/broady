@@ -10,9 +10,9 @@ import java.util.Random;
 
 import io.github.eatheun.broady.arcade.Table;
 import io.github.eatheun.broady.arcade.common.GameView;
-import io.github.eatheun.broady.arcade.common.Pen;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Pen;
+import io.github.eatheun.broady.ui.Theme;
 
 /**
  * The board of Gem Swap: as many columns, up to ten, and rows, up to eight, as fit with cells of
@@ -127,7 +127,7 @@ final class Match3View extends GameView {
         boolean ok = board.canSwap(a, b);
         if (ok) board.swap(a, b);
         begin(ok ? SWAP : BACK);
-        if (Ui.reduceMotion) while (moving != REST) next();
+        if (Theme.still) while (moving != REST) next();
     }
 
     @Override protected void touch(float x, float y, boolean down) {
@@ -157,7 +157,7 @@ final class Match3View extends GameView {
         c.clipRect(left, top, left + cell * cols, top + cell * rows);
         if (picked >= 0) {
             pen.framed(c, left + picked % cols * cell + 1, top + picked / cols * cell + 1, cell - 2, cell - 2, 20,
-                    Ui.SELECT_T, Ui.TEXT, 4);
+                    Theme.SOFT, Theme.INK, 4);
         }
         for (int i = 0; i < board.cell.length; i++) {
             float x = left + i % cols * cell, y = top + i / cols * cell, less = 0;

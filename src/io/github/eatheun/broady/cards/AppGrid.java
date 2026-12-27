@@ -22,7 +22,10 @@ import java.util.Map;
 
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Ui;
+import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.broady.ui.Words;
 
 /**
  * A 6x2 app grid per page, or 6x1 while there is room for one row only; swipe left or right, or go past the end of a
@@ -64,7 +67,7 @@ public final class AppGrid extends FrameLayout {
     private final Map<Apps.App, View> cells = new HashMap<>();
     private final int slop;
     /** 1 when the next page lies to the right, -1 when it lies to the left (right-to-left). */
-    private final int dir = Ui.layoutRtl ? -1 : 1;
+    private final int dir = Stage.rtl ? -1 : 1;
     private PageListener pageListener;
     private VelocityTracker vt;
     private int page, pages = 1;
@@ -224,7 +227,7 @@ public final class AppGrid extends FrameLayout {
             View v = had.get(a);
             if (v == null) v = cell(a);
             cells.put(a, v);
-            strip.addView(v, Ui.at(p * pageDesign + i % COLS * cellW, top + i % per / COLS * rowStep, cellW, cellH));
+            strip.addView(v, Stage.at(p * pageDesign + i % COLS * cellW, top + i % per / COLS * rowStep, cellW, cellH));
         }
     }
 
@@ -244,14 +247,14 @@ public final class AppGrid extends FrameLayout {
             }
         };
         f.setContentDescription(a.label);
-        ImageView iv = Ui.add(f, new ImageView(c), (cellW - iconSize) / 2f, 0, iconSize, iconSize);
+        ImageView iv = Stage.add(f, new ImageView(c), (cellW - iconSize) / 2f, 0, iconSize, iconSize);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (a.icon != null) iv.setImageDrawable(a.icon.drawable(getResources()));
         else host.icon(a, iv);
-        TextView t = Ui.add(f, Ui.text(c, 24, Ui.medium, Ui.TEXT), 4, cellH - 36, cellW - 8, 36);
+        TextView t = Stage.add(f, Words.text(c, 24, Words.medium, Theme.INK), 4, cellH - 36, cellW - 8, 36);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
-        Ui.textIn(t, a.label, 24, cellW - 8);
-        Ui.pressable(f, 24);
+        Words.textIn(t, a.label, 24, cellW - 8);
+        Shapes.pressable(f, 24);
         f.setOnClickListener(x -> host.open(a));
         f.setOnLongClickListener(x -> {
             // The menu is up: the finger that is still down moves nothing behind it.
@@ -275,7 +278,7 @@ public final class AppGrid extends FrameLayout {
     private void snap(int target) {
         page = Math.max(0, Math.min(pages - 1, target));
         buildPage(page);
-        strip.animate().translationX(rest()).setDuration(Ui.reduceMotion ? 0 : 220)
+        strip.animate().translationX(rest()).setDuration(Theme.still ? 0 : 220)
                 .setInterpolator(new DecelerateInterpolator())
                 .withEndAction(() -> keep(page - 1, page + 1)).start();
         if (pageListener != null) pageListener.onPage(page, pages);
@@ -403,8 +406,8 @@ public final class AppGrid extends FrameLayout {
             super(c);
             // A decorative page indicator.
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            on.setColor(Ui.ACCENT);
-            off.setColor(Ui.OFF);
+            on.setColor(Theme.ACCENT);
+            off.setColor(Theme.OFF);
         }
 
         public void set(int p, int n) {
@@ -415,9 +418,9 @@ public final class AppGrid extends FrameLayout {
 
         @Override protected void onDraw(Canvas c) {
             if (pages <= 1) return;
-            float r = Ui.pxf(5), gap = Ui.pxf(12), w = pages * 2 * r + (pages - 1) * gap;
+            float r = Env.pxf(5), gap = Env.pxf(12), w = pages * 2 * r + (pages - 1) * gap;
             float x = (getWidth() - w) / 2f + r, cy = getHeight() / 2f;
-            int at = Ui.layoutRtl ? pages - 1 - page : page;
+            int at = Stage.rtl ? pages - 1 - page : page;
             for (int i = 0; i < pages; i++, x += 2 * r + gap) c.drawCircle(x, cy, r, i == at ? on : off);
         }
     }

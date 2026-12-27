@@ -332,6 +332,23 @@ public final class LayoutFile {
     }
 
     /**
+     * Format 2: the widest part of a screen {@code wide} units across that has no panel at any height, from side to side:
+     * where it starts and how wide it is. All of the screen when the panels leave nothing beside the shell.
+     */
+    float[] free(float wide) {
+        float from = 0, room = 1;
+        for (int i = -1; i < panels.size(); i++) {
+            float start = i < 0 ? 0 : panels.get(i).x + panels.get(i).w, end = wide;
+            for (Card p : panels) if (p.x + p.w > start) end = Math.min(end, p.x);
+            if (end > area.x && end - start > room) {
+                from = start;
+                room = end - start;
+            }
+        }
+        return new float[] {from, room > 1 ? room : wide};
+    }
+
+    /**
      * Where the car is drawn on the backdrop's map, in units from the map's start edge and top, on a Home that is
      * {@code mirror}ed or not: the middle of the widest part beside the cards and panels at its height. Null, for its
      * usual place, when none of them covers it there or nothing beside them is wide enough.

@@ -7,7 +7,7 @@ package io.github.eatheun.broady.ui;
  *
  * <p>A size is judged at the pixels Broady draws it with, not by dividing the pixels back into units: a length of
  * {@code u} units is laid out as {@code Math.round(u * scale)} pixels ({@code Env.px}) and a text size of {@code u}
- * units is set as {@code u * scale} pixels ({@code Ui.pxf}). So a target laid out at 76 units passes on every scale,
+ * units is set as {@code u * scale} pixels ({@code Env.pxf}). So a target laid out at 76 units passes on every scale,
  * even one where 76 units rounds down to fewer pixels than 76 times the scale.
  *
  * <p>This class has no Android imports, so the rules are unit-tested on their own. {@link HomeSizeCheck} walks
