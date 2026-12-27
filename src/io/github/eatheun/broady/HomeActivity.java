@@ -205,10 +205,17 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
                 if (w > 0 && h > 0) post(() -> refit());
             }
 
-            /** The screen reader does not reach Home behind the language step, which is all there is to do then. */
+            /** The screen reader does not reach Home behind the first start, which is all there is to do then. */
             @Override public void addChildrenForAccessibility(ArrayList<View> out) {
-                if (languageStep == null) super.addChildrenForAccessibility(out);
-                else languageStep.addChildrenForAccessibility(out);
+                FrameLayout step = setupStep();
+                if (step == null) super.addChildrenForAccessibility(out);
+                else step.addChildrenForAccessibility(out);
+            }
+
+            /** Nor does a finger that explores the screen, where the first start has nothing under it. */
+            @Override protected boolean dispatchHoverEvent(MotionEvent e) {
+                FrameLayout step = setupStep();
+                return step == null ? super.dispatchHoverEvent(e) : step.dispatchGenericMotionEvent(e);
             }
         };
         // The shell on the other screens has a shadow, which reaches past it.
@@ -539,6 +546,11 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         if (languageStep != null) root.removeView(languageStep);
         setup = null;
         languageStep = null;
+    }
+
+    /** What the first start has over the window now: the language step, the first-run card, or null once it is closed. */
+    private FrameLayout setupStep() {
+        return languageStep != null ? languageStep : setup;
     }
 
     private boolean setupClosedOnce() {

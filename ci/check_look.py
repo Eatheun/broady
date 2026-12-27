@@ -4,12 +4,13 @@
 Use: check_look.py home <screen width> <screen height> <play> <pause>
      check_look.py mini <play>
      check_look.py firstrun <done> <start of a layout tile's description>
+     check_look.py setup <every text of the first-run card> ...
      check_look.py languages <the arrow's description> <how many languages>
 
 home: the play button, found by its description while music is paused or plays, ends 8 units or more above the bottom of
 its card; the player's icon is level with its name; and a level in the bar, whose percent keeps 6 units free at each side of
 its button, is 12 units or more from the next text beside it. mini: nothing thinner than a letter, such as a line, is in the mini player. firstrun: Done ends where the layout
-tiles do. languages: the first start offers so many languages, none of them picked, and its arrow does nothing yet. The screen is at 160 dpi.
+tiles do. setup: a screen reader finds the first-run card and nothing else, so no part of Home behind it. languages: the first start offers so many languages, none of them picked, and its arrow does nothing yet. The screen is at 160 dpi.
 """
 import re
 import sys
@@ -100,6 +101,15 @@ def firstrun(views, done, tile):
     return [] if tiles and all(abs(end - t) <= 2 for t in tiles) else ["Done does not end where the layout tiles do"]
 
 
+def setup(views, title, *texts):
+    one = "|".join(re.escape(" ".join(t.split())) for t in (title, *texts))
+    # A row's button and a layout's tile are read with what they belong to: "Location, Allow".
+    names = [t for v in views for t in (v["text"], v["content-desc"]) if t]
+    print("a screen reader finds: %s" % "; ".join(names))
+    bad = [] if title in names else ["the first-run card is not up"]
+    return bad + ["not on the first-run card: %r" % n for n in names if not re.fullmatch("(%s)(, (%s))*" % (one, one), n)]
+
+
 def languages(views, arrow, count):
     tiles = [v for v in views if v.get("checkable") == "true"]
     picked = [v["name"] for v in tiles if v.get("checked") == "true"]
@@ -118,7 +128,7 @@ def main():
     if what == "home":
         bad = home(views, int(args[0]), int(args[1]), *args[2:])
     else:
-        bad = {"mini": mini, "firstrun": firstrun, "languages": languages}[what](views, *args)
+        bad = {"mini": mini, "firstrun": firstrun, "setup": setup, "languages": languages}[what](views, *args)
     for b in bad:
         print("FAIL: " + b)
     if bad:

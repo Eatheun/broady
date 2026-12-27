@@ -149,6 +149,7 @@ network enable
 comes 120 is_listed de || { pic languages-not-come; fail "the language picked at the first start did not come later"; }
 STRINGS=$(file_of de)
 comes 20 on_screen firstrun_title || { pic languages-not-changed; fail "the first-run card is not in the language that came"; }
+only_first_run "after its language changed"
 saved_choice de ""
 tap_key action_done --exact
 sleep 2
