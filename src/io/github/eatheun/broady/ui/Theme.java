@@ -8,6 +8,7 @@ import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.DayNight;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Messages;
+import io.github.eatheun.kit.Colours;
 import io.github.eatheun.kit.Style;
 
 /**
@@ -42,23 +43,23 @@ public final class Theme {
         Words.scale = Choices.textScale(c);
         Words.fonts(Look.theme(c));
         colours = Look.palette(c).look(dark, contrast);
-        GROUND = colours.applyAsInt("ground");
-        CARD = colours.applyAsInt("card");
-        CARD_2 = colours.applyAsInt("card-2");
-        WELL = colours.applyAsInt("well");
-        WELL_2 = colours.applyAsInt("well-2");
-        INK = colours.applyAsInt("ink");
-        INK_2 = colours.applyAsInt("ink-2");
-        OFF = colours.applyAsInt("off");
-        ACCENT = colours.applyAsInt("accent");
-        ACCENT_1 = colours.applyAsInt("accent-1");
-        ACCENT_2 = colours.applyAsInt("accent-2");
-        ON_ACCENT = colours.applyAsInt("on-accent");
-        SOFT = colours.applyAsInt("soft");
-        MAP = colours.applyAsInt("map");
-        MAP_INK = colours.applyAsInt("map-ink");
-        EDGE = contrast ? colours.applyAsInt("line") : WELL;
-        for (int i = 0; i < PIECE.length; i++) PIECE[i] = colours.applyAsInt("piece-" + (i + 1));
+        GROUND = colours.applyAsInt(Colours.GROUND);
+        CARD = colours.applyAsInt(Colours.CARD);
+        CARD_2 = colours.applyAsInt(Colours.CARD_2);
+        WELL = colours.applyAsInt(Colours.WELL);
+        WELL_2 = colours.applyAsInt(Colours.WELL_2);
+        INK = colours.applyAsInt(Colours.INK);
+        INK_2 = colours.applyAsInt(Colours.INK_2);
+        OFF = colours.applyAsInt(Colours.OFF);
+        ACCENT = colours.applyAsInt(Colours.ACCENT);
+        ACCENT_1 = colours.applyAsInt(Colours.ACCENT_1);
+        ACCENT_2 = colours.applyAsInt(Colours.ACCENT_2);
+        ON_ACCENT = colours.applyAsInt(Colours.ON_ACCENT);
+        SOFT = colours.applyAsInt(Colours.SOFT);
+        MAP = colours.applyAsInt(Palette.MAP);
+        MAP_INK = colours.applyAsInt(Palette.MAP_INK);
+        EDGE = contrast ? colours.applyAsInt(Colours.LINE) : WELL;
+        for (int i = 0; i < PIECE.length; i++) PIECE[i] = colours.applyAsInt(Palette.PIECE + (i + 1));
     }
 
     /** Make the style of the kit's parts, from the look taken last and the units as they are now. */

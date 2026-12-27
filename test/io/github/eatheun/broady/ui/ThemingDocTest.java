@@ -5,12 +5,16 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.junit.Test;
+import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
@@ -99,13 +103,17 @@ public class ThemingDocTest {
      */
     @Test public void theStartWindowIsTheGroundOfTheFirstPalette() throws Exception {
         Palette first = PaletteTest.shipped().values().iterator().next();
-        String style = PaletteTest.read("res/values/styles.xml");
-        NodeList colours = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                .parse(new File("res/values/styles.xml")).getElementsByTagName("color");
+        Document styles = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new File("res/values/styles.xml"));
+        NodeList colours = styles.getElementsByTagName("color"), items = styles.getElementsByTagName("item");
         assertEquals(1, colours.getLength());
         assertEquals("bg", ((Element) colours.item(0)).getAttribute("name"));
         assertEquals(first.look(false, false).applyAsInt("ground"),
                 (int) Long.parseLong(colours.item(0).getTextContent().substring(1), 16));
-        assertTrue(style, style.contains(String.format("#%08X", first.look(false, false).applyAsInt("accent"))));
+        List<String> accents = new ArrayList<>();
+        for (int i = 0; i < items.getLength(); i++) {
+            Element item = (Element) items.item(i);
+            if (item.getAttribute("name").equals("android:colorAccent")) accents.add(item.getTextContent());
+        }
+        assertEquals(Arrays.asList(String.format("#%08X", first.look(false, false).applyAsInt("accent"))), accents);
     }
 }

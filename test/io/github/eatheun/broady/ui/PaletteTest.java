@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -11,13 +12,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.ToIntFunction;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.Test;
+
+import io.github.eatheun.kit.Colours;
 
 /** The palettes in the app have every colour that is asked for. That they can be read ci/check_colours.py checks. */
 public class PaletteTest {
@@ -34,31 +33,17 @@ public class PaletteTest {
                 new ArrayList<>(shipped().keySet()));
     }
 
-    /** The page Colours finds the name of a palette by its place in the file. */
-    @Test public void everyPaletteHasItsNameInTheSameOrder() throws Exception {
-        Matcher m = Pattern.compile("R\\.string\\.palette_(\\w+)")
-                .matcher(read("src/io/github/eatheun/broady/PalettePicker.java"));
-        List<String> named = new ArrayList<>();
-        while (m.find()) named.add(m.group(1));
-        assertEquals(new ArrayList<>(shipped().keySet()), named);
-    }
-
     @Test public void everyPaletteHasEveryColourTheKitAndTheScreensAskFor() throws Exception {
-        Set<String> asked = new TreeSet<>();
-        for (String file : new String[] {"kit/src/io/github/eatheun/kit/Style.java",
-            "src/io/github/eatheun/broady/ui/Theme.java"}) {
-            Matcher m = Pattern.compile("applyAsInt\\(\"([a-z0-9-]+)\"\\)").matcher(read(file));
-            while (m.find()) asked.add(m.group(1));
-        }
-        assertTrue("found only " + asked, asked.size() > 18);
-        assertTrue("the line is asked for in high contrast only", asked.remove("line"));
-        for (int i = 1; i <= 5; i++) asked.add("piece-" + i);
+        List<String> asked = new ArrayList<>(Arrays.asList(Palette.MAP, Palette.MAP_INK));
+        for (int i = 1; i <= 5; i++) asked.add(Palette.PIECE + i);
+        for (Field name : Colours.class.getFields()) asked.add((String) name.get(null));
+        assertTrue("the line is asked for in high contrast only", asked.remove(Colours.LINE));
         for (Palette p : shipped().values()) {
             for (boolean night : new boolean[] {false, true}) {
                 for (boolean contrast : new boolean[] {false, true}) {
                     for (String name : asked) p.look(night, contrast).applyAsInt(name);
                 }
-                p.look(night, true).applyAsInt("line");
+                p.look(night, true).applyAsInt(Colours.LINE);
             }
         }
     }

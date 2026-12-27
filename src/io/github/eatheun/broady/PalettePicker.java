@@ -18,7 +18,7 @@ import io.github.eatheun.broady.ui.Stage;
 final class PalettePicker extends FrameLayout {
     private static final int IN_A_ROW = 4;
     private static final float GAP = 16;
-    /** What the palettes are called, in the order of res/raw/palettes.css; PaletteTest checks it. */
+    /** What the palettes are called, in the order of res/raw/palettes.css; ci/screenshots/screens.sh taps each. */
     private static final int[] TITLES = {R.string.palette_stone, R.string.palette_clay, R.string.palette_honey,
         R.string.palette_fern, R.string.palette_lake, R.string.palette_dusk, R.string.palette_wattle};
 

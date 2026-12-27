@@ -13,6 +13,7 @@ import android.graphics.drawable.Drawable;
 
 import java.util.function.ToIntFunction;
 
+import io.github.eatheun.kit.Colours;
 import io.github.eatheun.kit.Style;
 import io.github.eatheun.kit.Tile;
 
@@ -82,12 +83,12 @@ public final class Sample extends Drawable {
         c.clipRect(getBounds());
         c.translate(getBounds().left, getBounds().top);
         c.scale(unit, unit);
-        box(c, 0, 0, wide * across, high * down, 0, map ? "map" : "ground");
+        box(c, 0, 0, wide * across, high * down, 0, map ? Palette.MAP : Colours.GROUND);
         if (map) roads(c);
         if (layout != null) {
-            for (LayoutFile.Card panel : layout.panels) plain(c, panel, "ground");
+            for (LayoutFile.Card panel : layout.panels) plain(c, panel, Colours.GROUND);
             for (LayoutFile.Card card : layout.cards()) {
-                if (card.id.equals("map")) plain(c, card, "map");
+                if (card.id.equals("map")) plain(c, card, Palette.MAP);
                 else card(c, card);
             }
             shell(c);
@@ -114,14 +115,14 @@ public final class Sample extends Drawable {
         box(c, r.left, r.top, r.width(), r.height(), 0, colour);
     }
 
-    /** Three roads, in what the panels leave of the map. */
+    /** Three roads, in the widest part the panels leave of the map. */
     private void roads(Canvas c) {
-        float from = 0;
-        for (LayoutFile.Card p : layout.panels) from = Math.max(from, p.x + p.w);
+        float[] free = layout.free(wide);
+        float from = free[0], room = free[1];
         Matrix m = new Matrix();
-        m.setScale((wide - from) / Stage.W * across, high / Stage.H * down);
-        m.postTranslate(mirrored ? 0 : from * across, 0);
-        stroke.setColor(in("well"));
+        m.setScale(room / Stage.W * across, high / Stage.H * down);
+        m.postTranslate((mirrored ? wide - from - room : from) * across, 0);
+        stroke.setColor(in(Colours.WELL));
         Path road = new Path();
         road.moveTo(480, -20);
         road.cubicTo(600, 250, 720, 400, 760, 740);
@@ -155,7 +156,7 @@ public final class Sample extends Drawable {
         if (!start || mirrored) r.right -= gap;
         plate(c, r);
         float in = (Math.min(r.width(), r.height()) - MARK) / 2, first = mirrored ? r.right - gap - MARK : r.left + gap;
-        box(c, start ? r.left + in : first, r.top + (start ? gap : in), MARK, MARK, PLATE, "soft");
+        box(c, start ? r.left + in : first, r.top + (start ? gap : in), MARK, MARK, PLATE, Colours.SOFT);
     }
 
     private void card(Canvas c, LayoutFile.Card at) {
@@ -166,7 +167,7 @@ public final class Sample extends Drawable {
         float w = r.width(), h = r.height(), middle = h / 2;
         switch (at.id) {
             case "turn":
-                box(c, 24, middle - 44, 88, 88, PLATE, "accent");
+                box(c, 24, middle - 44, 88, 88, PLATE, Colours.ACCENT);
                 words(c, 136, middle, w);
                 break;
             case "speed":
@@ -177,14 +178,14 @@ public final class Sample extends Drawable {
                 break;
             case "media":
                 float cover = Math.min(h - 32, w * .3f);
-                box(c, 16, 16, cover, cover, COVER, "soft");
+                box(c, 16, 16, cover, cover, COVER, Colours.SOFT);
                 words(c, cover + 40, 72, w);
-                box(c, (w - PLAY) / 2, h - 26 - PLAY, PLAY, PLAY, PLAY / 2, "accent");
+                box(c, (w - PLAY) / 2, h - 26 - PLAY, PLAY, PLAY, PLAY / 2, Colours.ACCENT);
                 break;
             case "shortcuts":
                 for (int i = 0; i < 4; i++) {
                     float x = w / 2 + (i % 2 == 0 ? -85 : 85), y = middle + (i < 2 ? -55 : 55);
-                    box(c, x - KEY / 2, y - KEY / 2, KEY, KEY, PLATE, "well-2");
+                    box(c, x - KEY / 2, y - KEY / 2, KEY, KEY, PLATE, Colours.WELL_2);
                 }
                 break;
             default:
@@ -197,12 +198,12 @@ public final class Sample extends Drawable {
     private void plate(Canvas c, RectF r) {
         float w = r.width(), h = r.height(), corner = Style.CARD_CORNER;
         if (Theme.contrast) {
-            pen.framed(c, r.left, r.top, w, h, corner, in("card"), in("line"), LINE);
+            pen.framed(c, r.left, r.top, w, h, corner, in(Colours.CARD), in(Colours.LINE), LINE);
             return;
         }
-        int shadow = Theme.alpha(in("shadow"), Theme.dark ? SHADOW_NIGHT : SHADOW_DAY);
+        int shadow = Theme.alpha(in(Colours.SHADOW), Theme.dark ? SHADOW_NIGHT : SHADOW_DAY);
         pen.box(c, r.left, r.top + SHADOW, w, h, corner, shadow);
-        pen.box(c, r.left, r.top, w, h, corner, in("card"));
+        pen.box(c, r.left, r.top, w, h, corner, in(Colours.CARD));
     }
 
     /**
@@ -211,16 +212,16 @@ public final class Sample extends Drawable {
     private void words(Canvas c, float x, float y, float w) {
         float room = Math.min(190, w - x - 24);
         if (room < BAR) return;
-        box(c, x, y - 41, room, BAR, BAR / 2, "ink");
-        box(c, x, y + 13, room * .65f, BAR, BAR / 2, "ink-2");
+        box(c, x, y - 41, room, BAR, BAR / 2, Colours.INK);
+        box(c, x, y + 13, room * .65f, BAR, BAR / 2, Colours.INK_2);
     }
 
     /** The ring of the speed, with a part of it filled. */
     private void dial(Canvas c, float x, float y, float r) {
         stroke.setStrokeWidth(r * .26f);
-        stroke.setColor(in("well"));
+        stroke.setColor(in(Colours.WELL));
         c.drawCircle(x, y, r, stroke);
-        stroke.setColor(in("accent"));
+        stroke.setColor(in(Colours.ACCENT));
         c.drawArc(x - r, y - r, x + r, y + r, 135, 115, false, stroke);
     }
 

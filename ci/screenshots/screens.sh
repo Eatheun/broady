@@ -29,7 +29,7 @@ tap_text "$(label settings_colours_title), $(label palette_stone)" --exact
 sleep 3
 names=()
 for palette in $PALETTES; do names+=("$(label "palette_$palette")"); done
-for palette in clay wattle; do
+for palette in ${PALETTES#stone }; do
     tap_text "$(label settings_colours_title), $(label "palette_$palette")" --exact
     sleep 3
     python3 "$HERE/check_choice.py" "$(label settings_colours_title)" "$(label "palette_$palette")" "${names[@]}" ||

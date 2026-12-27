@@ -17,6 +17,9 @@ public final class Palette {
     static final String DAY = "day", NIGHT = "night", CONTRAST = "-contrast";
     private static final List<String> LOOKS = Arrays.asList(DAY, NIGHT, DAY + CONTRAST, NIGHT + CONTRAST);
 
+    /** The colours a palette has beside those of the kit: the map, and what goes before the number of a game's piece. */
+    static final String MAP = "map", MAP_INK = "map-ink", PIECE = "piece-";
+
     private final Map<String, Map<String, Integer>> looks = new HashMap<>();
 
     Palette() {

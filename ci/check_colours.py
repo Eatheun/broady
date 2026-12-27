@@ -26,8 +26,8 @@ LYING = ["ground", "card", "card-2", "raised", "raised-2", "press", "well", "wel
 # What is written or drawn, on what, and the least contrast: in normal and in high contrast.
 PAIRS = [
     (["ink"], LYING + ["soft"], 4.5, 7),
-    (["ink-2"], LYING + ["soft"], 4.5, 4.5),
-    (["on-accent"], ["accent", "accent-1", "accent-2"], 4.5, 4.5),
+    (["ink-2"], LYING + ["soft"], 4.5, 7),
+    (["on-accent"], ["accent", "accent-1", "accent-2"], 4.5, 7),
     (["accent"], ["card", "card-2"], 4.5, 4.5),
     (["accent"], ["ground", "raised", "raised-2"], 3, 4.5),
     (["accent"], ["soft", "well", "well-2"], 3, 3),

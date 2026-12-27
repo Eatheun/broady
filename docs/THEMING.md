@@ -110,7 +110,7 @@ These go in `both`.
 | `content-edge` | `0` | Where All Apps and Settings start beside a shell on the start edge, from 0 to 160. They never start before Home's cards do, so `0` lines them up with those. |
 
 A `content-edge` out of that range is not used; the rest of the file still counts, and the log says so. Dialogs and
-messages keep their own fonts.
+messages use `font-regular` and `font-medium` too.
 
 Text sizes, corners and touch targets are not in the theme: text stays at 24 units or more and targets at 76 or more in
 every look. Settings has a larger text size.

@@ -79,7 +79,7 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     "$SRC/arcade/match3/Match3Board.java" "$SRC/arcade/breakout/BreakoutRules.java" "$SRC/arcade/tubes/TubeRules.java" \
     "$SRC/HomeCards.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/GridRules.java" "$SRC/cards/Dial.java" "$SRC/cards/ClockFormats.java" \
     "$SRC/core/Weather.java" "$SRC/core/Loc.java" "$SRC/core/Prefs.java" \
-    "$KIT/Steps.java" "$KIT/TextFit.java" "$KIT/GridFit.java" $(find test kit/test -name '*.java')
+    "$KIT/Colours.java" "$KIT/Steps.java" "$KIT/TextFit.java" "$KIT/GridFit.java" $(find test kit/test -name '*.java')
 
 TESTS=$(for dir in test kit/test; do (cd $dir && find . -name '*Test.java'); done | sed 's|^\./||; s|\.java$||; s|/|.|g')
 [ -n "$TESTS" ] || { echo "no *Test classes found under test/ and kit/test/." >&2; exit 1; }
