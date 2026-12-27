@@ -29,4 +29,9 @@ final class ScrollMark {
         int x = list.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? side : list.getWidth() - side - wide;
         c.drawRoundRect(x, y, x + wide, y + high, wide / 2f, wide / 2f, paint);
     }
+
+    /** Draw a line where the list goes on under what stands below it. A cut between two lines of text shows no cut. */
+    void goesOn(Canvas c, View list, int foot) {
+        c.drawRect(0, foot - style.px(2), list.getWidth(), foot, paint);
+    }
 }

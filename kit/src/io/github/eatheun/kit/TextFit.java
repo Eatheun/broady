@@ -1,6 +1,8 @@
 package io.github.eatheun.kit;
 
-/** How a line of text fits its room at a larger text size. */
+import java.util.function.DoublePredicate;
+
+/** How text fits its room. */
 final class TextFit {
     private TextFit() { }
 
@@ -10,5 +12,12 @@ final class TextFit {
      */
     static float size(float normal, float large, float wide, float room) {
         return wide <= room ? large : Math.max(normal, Math.min(large, large * room / wide));
+    }
+
+    /** The largest size, in steps of a pixel down from {@code large}, that {@code fits}; {@code least} if none does. */
+    static float size(float least, float large, DoublePredicate fits) {
+        float size = large;
+        while (size > least && !fits.test(size)) size--;
+        return Math.max(least, size);
     }
 }

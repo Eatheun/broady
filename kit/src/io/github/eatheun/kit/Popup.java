@@ -79,6 +79,11 @@ public class Popup extends Dialog {
         roomY = y;
     }
 
+    /** How wide the card is in a window that has this much room for it, in pixels. */
+    int widthIn(int room, int high) {
+        return Math.min(style.px(wide), room);
+    }
+
     /** Stand at the end of the window and over its whole height, as a sheet, in place of the middle. */
     public Popup atSide() {
         frame.place(Gravity.END, LinearLayout.LayoutParams.MATCH_PARENT);
@@ -198,7 +203,7 @@ public class Popup extends Dialog {
 
         @Override protected void onMeasure(int w, int h) {
             LayoutParams p = (LayoutParams) card.getLayoutParams();
-            p.width = Math.min(style.px(wide), MeasureSpec.getSize(w) - 2 * style.px(roomX));
+            p.width = widthIn(MeasureSpec.getSize(w) - 2 * style.px(roomX), MeasureSpec.getSize(h) - 2 * style.px(roomY));
             p.topMargin = p.bottomMargin = style.px(roomY);
             super.onMeasure(w, h);
         }
@@ -229,6 +234,8 @@ public class Popup extends Dialog {
             c.clipRect(0, getScrollY(), getWidth(), getScrollY() + getHeight());
             super.dispatchDraw(c);
             mark.draw(c, this, computeVerticalScrollRange(), getHeight(), getScrollY(), getScrollY());
+            boolean last = card.indexOfChild(this) == card.getChildCount() - 1;
+            if (!last && canScrollVertically(1)) mark.goesOn(c, this, getScrollY() + getHeight());
         }
     }
 }
