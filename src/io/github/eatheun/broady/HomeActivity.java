@@ -367,12 +367,14 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /**
      * The system overwrites the resources on every configuration change, so point them at the language again. When the
-     * language or the unit's own locale is a different one, sort the apps again and rebuild what is shown.
+     * language or the unit's own locale is a different one, sort the apps again and rebuild what is shown: once, so with
+     * the texts of another language to come only when they are there.
      */
     private void syncLocale() {
         Locale shownBefore = shown, unitBefore = unit;
         applyLocale();
-        if (!shown.equals(shownBefore) || !unit.equals(unitBefore)) languageChanged();
+        if (shown.equals(shownBefore) && unit.equals(unitBefore)) return;
+        if (!AppLanguages.get(this).unitChanged()) languageChanged();
     }
 
     /** The language Broady is in is another one: sort the apps again and rebuild what is shown. */
@@ -403,7 +405,6 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         super.onConfigurationChanged(c);
         if (!ready) return;
         syncLocale();
-        AppLanguages.get(this).unitChanged();
         // The density can change with no change of size, or after it.
         refit();
         applyThemeIfAuto();

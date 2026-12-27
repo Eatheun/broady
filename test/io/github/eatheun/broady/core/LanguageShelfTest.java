@@ -487,11 +487,13 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         is("", "NONE [IN_USE]");
         is("de", "NONE [REMOVE, USE]");
         unit = Locale.US;
-        shelf.unitChanged();
+        told.clear();
+        assertTrue(shelf.unitChanged());
         assertNull(shown);
         assertNull(shelf.followed());
+        assertEquals("the screens are built once", 1, Collections.frequency(told, "changedOver"));
         told.clear();
-        shelf.unitChanged();
+        assertFalse(shelf.unitChanged());
         assertEquals("nothing else to change", "[]", told.toString());
     }
 
@@ -507,7 +509,7 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
     @Test public void aChosenLanguageDoesNotFollowTheUnit() {
         with("de");
         unit = new Locale("in", "ID");
-        shelf.unitChanged();
+        assertFalse(shelf.unitChanged());
         assertEquals("eins", shown);
     }
 

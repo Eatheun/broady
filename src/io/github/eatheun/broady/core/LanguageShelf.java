@@ -448,9 +448,11 @@ public final class LanguageShelf {
         changeTo(to);
     }
 
-    /** The unit is in another language now. */
-    public void unitChanged() {
-        if (used.isEmpty() && !Objects.equals(followed(), shown)) changeTo("");
+    /** The unit is in another language now. Gives whether Broady follows it to another one, which it then changes over to. */
+    public boolean unitChanged() {
+        boolean follows = used.isEmpty() && !Objects.equals(followed(), shown);
+        if (follows) changeTo("");
+        return follows;
     }
 
     private void changeTo(String choice) {
