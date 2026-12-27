@@ -67,13 +67,13 @@ one to the other; give both the same colour and it is flat.
 
 | Name | Day | Night | Colours |
 |---|---|---|---|
-| `ink` | `#252017` | `#F2F0EC` | Text, and the icons that matter now. |
+| `ink` | `#252017` | `#F2F0EC` | Text, the icons that matter now, and by night the ring round the car's dot. |
 | `ink-2` | `#5A5346` | `#C4BEB5` | Quiet text and icons: the artist, the date, a hint, a choice that is not picked. |
 | `off` | `#918B81` | `#8E887F` | Something switched off or not available: the WiFi and Bluetooth icons, the page dots. |
 | `accent` | `#413C36` | `#E2DED5` | The accent where it is a line, a dot or an icon: the speed ring, the progress line, the current screen's icon. |
 | `accent-1` | `#4B4540` | `#EDE9E1` | The accent where it is a fill: the active button or tab, Done, play, the plate of the turn arrow. Its top. |
 | `accent-2` | `#36312B` | `#D1CDC5` | The foot of the same. |
-| `on-accent` | `#FEFDFC` | `#1A150B` | Text and icons on that fill, and the ring and the arrow of the car's dot. |
+| `on-accent` | `#FEFDFC` | `#1A150B` | Text and icons on that fill, the arrow in the car's dot, and by day the ring round it. |
 
 A day or a night with an `accent-1` or `accent-2` of your own and no `on-accent` gets the palette's near white one of the
 day.

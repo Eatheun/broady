@@ -79,7 +79,8 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
         source = Look.tiles(c);
         tiles = source == null ? null : Tiles.get(c, source);
         halo.setColor(Theme.alpha(Theme.ACCENT, 0x33));
-        ring.setColor(Theme.ON_ACCENT);
+        // White or near it, by day and by night, so the car stands out from the roads.
+        ring.setColor(Theme.dark ? Theme.INK : Theme.ON_ACCENT);
         dot.setColor(Theme.ACCENT_2);
         arrow.setColor(Theme.ON_ACCENT);
         attr.setColor(Theme.INK_2);
