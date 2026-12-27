@@ -15,7 +15,7 @@
 #
 # screens: before that card is closed, check that StrictMode reports no disk or exec violation at start or
 # resume. Then use the Settings buttons the way a user does: choose Light and Dark, save
-# the three screens in the dark theme, pick two palettes on the Colours page, which must colour the screen at once,
+# the three screens in the dark theme, pick every palette on the Colours page, which must colour the screen at once,
 # mark the tile tapped alone and hold after a restart, tap each Speedometer button, which alone must then be
 # selected (ci/check_choice.py), and change the language with the Language row.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
