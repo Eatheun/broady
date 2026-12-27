@@ -32,8 +32,8 @@ public final class Style {
     final Skin card, popup, raised, main, thumb;
     /** Flat: the chosen one of several, a quiet button, a message, and what is only seen while it is pressed. */
     final Skin chosen, faint, message, bare;
-    /** A groove, what fills it, and the track of a switch. */
-    final Skin groove, fill, on, offTrack;
+    /** A groove, one to type in, what fills one, and the track of a switch. */
+    final Skin groove, field, fill, on, offTrack;
     final boolean contrast, motion;
     final Typeface regular, medium;
     private final int line;
@@ -98,6 +98,9 @@ public final class Style {
 
         groove = skin(well, well2, 0);
         groove.shade = Surface.shade(shadow, contrast ? 0 : night ? GROOVE_NIGHT : GROOVE_DAY);
+        field = skin(well, well2, 0);
+        field.shade = groove.shade;
+        field.steady = true;
         fill = skin(accent1, accent2, accent2);
         fill.unavailable = off;
         on = skin(accent2, accent1, 0);

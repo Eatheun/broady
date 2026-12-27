@@ -90,14 +90,18 @@ final class Surface extends Drawn {
         dress();
     }
 
+    private boolean off() {
+        return !enabled && !skin.steady;
+    }
+
     private boolean down() {
         return pressed && enabled && skin.pressed != 0;
     }
 
     /** Choose the colours, and the light or the shade, for what it is now. */
     private void dress() {
-        boolean flat = !enabled || down();
-        int one = enabled ? skin.pressed : skin.unavailable;
+        boolean flat = off() || down();
+        int one = off() ? skin.unavailable : skin.pressed;
         head = flat ? one : skin.head;
         foot = flat ? one : skin.foot;
         fill.setColor(head);
@@ -105,7 +109,7 @@ final class Surface extends Drawn {
                 : new LinearGradient(0, shape.top, 0, shape.bottom, head, foot, Shader.TileMode.CLAMP));
         int shade = down() ? skin.pressedShade : skin.shade, along = shade != 0 || down() ? shade : skin.light;
         edge.setColor(along);
-        edges = new Path[!enabled || along == 0 ? 0 : along == shade ? SHADE.length : LIGHT.length];
+        edges = new Path[off() || along == 0 ? 0 : along == shade ? SHADE.length : LIGHT.length];
         for (int i = 0; i < edges.length; i++) edges[i] = topEdge(style.exact((along == shade ? SHADE : LIGHT)[i]));
         invalidateSelf();
     }
@@ -128,7 +132,7 @@ final class Surface extends Drawn {
 
     @Override public void draw(Canvas c) {
         float r = radius();
-        Shadow shadow = enabled && !down() ? skin.shadow(style, Math.round(r)) : null;
+        Shadow shadow = !off() && !down() ? skin.shadow(style, Math.round(r)) : null;
         if (shadow != null) shadow.draw(c, shape);
         c.drawRoundRect(shape, r, r, fill);
         for (Path p : edges) c.drawPath(p, edge);
@@ -147,7 +151,7 @@ final class Surface extends Drawn {
     }
 
     void lines(Canvas c) {
-        line(c, 0, enabled ? skin.line : skin.unavailableLine);
+        line(c, 0, off() ? skin.unavailableLine : skin.line);
         if (focused) line(c, FOCUS_INSIDE, skin.focusLine);
     }
 

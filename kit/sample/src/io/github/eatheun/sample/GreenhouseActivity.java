@@ -72,7 +72,7 @@ public final class GreenhouseActivity extends Activity {
         LinearLayout l = across(16);
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.addView(new Label(this, style, Label.Kind.STRONG, Style.TITLE, "Greenhouse"), share(1));
-        l.addView(new Field(this, style, new Icon(Icon.SEARCH), "Find a plant"), share(1));
+        l.addView(new Field(this, style, new Icon(Icon.SEARCH), "Find a plant").roomFor("Find a plant", "Nothing planted"), share(1));
         Button alerts = Button.icon(this, style, Button.Kind.BARE, new Icon(Icon.BELL), "Alerts");
         alerts.setSelected(true);
         l.addView(alerts);
