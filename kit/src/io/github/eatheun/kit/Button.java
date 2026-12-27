@@ -27,6 +27,7 @@ public final class Button extends Part {
     private final CharSequence text;
     private Drawable icon;
     private Surface surface;
+    private boolean quiet;
     private int drawn = Style.TOUCH;
 
     private Button(Context c, Style style, Kind kind, CharSequence text) {
@@ -52,8 +53,16 @@ public final class Button extends Part {
 
     /** The icon, which stands before the words if there are any, or another one than before, such as pause for play. */
     public Button icon(Drawable d) {
+        // Beside words an icon takes room of its own; alone it changes nothing but the picture.
+        if (icon == null && text.length() > 0) requestLayout();
         icon = d.mutate();
-        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    /** Its icon is in the quiet colour until it is chosen, for one of many that stand side by side. */
+    public Button quiet() {
+        quiet = true;
         invalidate();
         return this;
     }
@@ -102,7 +111,7 @@ public final class Button extends Part {
         if (!isEnabled()) return style.off;
         if (skin() == style.main) return style.onAccent;
         if (kind == Kind.BARE && isSelected()) return style.accent;
-        return kind == Kind.FAINT || kind == Kind.OPTION ? style.quiet : style.ink;
+        return quiet || kind == Kind.FAINT || kind == Kind.OPTION ? style.quiet : style.ink;
     }
 
     private int iconSize() {
