@@ -223,7 +223,7 @@
 
     <!-- Custom cards: Settings rows and the approval prompts -->
     <string name="settings_custom_cards_title">Custom cards</string>
-    <string name="settings_custom_cards_desc">HTML cards from Broady\'s folder. Long-press the button to turn all off.</string>
+    <string name="settings_custom_cards_desc">HTML cards from Broady\'s folder. Hold this row to turn all off.</string>
     <string name="settings_arcade_title">Arcade</string>
     <string name="settings_arcade_desc">Games for passengers, opened from the bar or All Apps.</string>
     <string name="settings_devmode_title">Developer mode</string>
