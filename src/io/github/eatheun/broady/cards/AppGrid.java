@@ -1,6 +1,7 @@
 package io.github.eatheun.broady.cards;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
@@ -245,6 +246,11 @@ public final class AppGrid extends FrameLayout {
             return true;
         });
         return f;
+    }
+
+    @Override protected void dispatchDraw(Canvas c) {
+        c.clipRect(0, 0, getWidth(), getHeight());
+        super.dispatchDraw(c);
     }
 
     private int pageWidth() {

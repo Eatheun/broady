@@ -79,7 +79,8 @@
 # layout it used and its variant, and no two controls may partly overlap or leave the screen
 # (ci/check_overlap.py). The play button must stand clear of the edge of its card, the player's icon must be level with
 # its name, and no level may run into the text beside it (ci/check_look.py).
-# The first page of Settings must be whole in each at 1280x720.
+# The first page of Settings must be whole in each at 1280x720. A shell down the side must look the same on the second
+# page of All Apps as on the first (ci/samepng.py).
 # At 2160x1440 Home must be at 1600x1067 units. In Solid and Column, at 1280x720 with the navigation bar and at
 # 1920x720, All Apps, with its mini player, and Settings must start and end where the cards of Home do, as measured on
 # it (ci/check_edges.py), with a picture of all three. At 1024x600 the Layout page must offer all three, by day and by night.

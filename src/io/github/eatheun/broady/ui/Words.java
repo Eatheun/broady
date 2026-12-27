@@ -100,8 +100,7 @@ public final class Words {
     /**
      * Show a text of the given size wrapped onto as many lines as fit in a box w by h; a larger text size is held back
      * as far as needed for all of it to fit. A text that does not fit even at the normal size ends in an ellipsis, on
-     * the last line that is whole: a script with taller letters gets fewer. For a text already placed, h is the room
-     * in the box it really has: {@link Stage#boxH}.
+     * the last line that is whole: a script with taller letters gets fewer.
      */
     public static void textIn(TextView t, CharSequence text, float size, float w, float h) {
         textIn(t, text, size, w, h, false);

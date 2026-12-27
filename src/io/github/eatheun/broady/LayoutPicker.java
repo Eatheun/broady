@@ -106,6 +106,7 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
 
     /** The bar stands right under the tiles, and not at the end of the room around them, where something else may be. */
     @Override protected void dispatchDraw(Canvas c) {
+        c.clipRect(getScrollX(), 0, getScrollX() + getWidth(), getHeight());
         super.dispatchDraw(c);
         int around = Env.px(AROUND);
         more.drawAcross(c, getScrollX() + around, getWidth() - 2 * around,
