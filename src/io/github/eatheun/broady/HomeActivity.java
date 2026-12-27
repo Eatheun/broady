@@ -703,7 +703,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         LayoutFile f = layoutUsed();
         RectF at = besideShell(f);
         float gap = LayoutFile.GAP, near = f != null && f.format == LayoutFile.GRID && LayoutFile.START.equals(f.shell.id)
-                ? contentEdge * Stage.scale() - f.shell.w : gap;
+                ? contentEdge * Stage.scale() - f.shellDepth() : gap;
         settings = new SettingsScreen(this, at.width(), at.height(), atEnd ? gap : near, atEnd ? near : gap, startAt);
         overStage(settings, at.left, at.top, at.width(), at.height());
         settings.setVisibility(View.GONE);
