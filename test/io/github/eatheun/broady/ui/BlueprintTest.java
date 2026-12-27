@@ -559,6 +559,23 @@ public class BlueprintTest {
         assertNull("no map", at(file(TOP, "", ", \"panels\": [" + panel(1, 6, 6) + "]"), 1280, 720).mapCard());
     }
 
+    /** The same on screens whose size in units is no whole number, so that the edges of the panels are rounded. */
+    @Test public void theMapStaysACardWhereTheUnitsAreRounded() throws Exception {
+        String column = read(COLUMN), end = file(TOP, "", ", \"backdrop\": \"map\", \"panels\": [" + panel(7, 6, 6) + "]");
+        for (int w = 1000; w <= 2560; w += 40) for (int h = 480; h <= 1600; h += 24) {
+            float k = LayoutFile.scale(w, h, 1);
+            String where = " at " + w + "x" + h;
+            LayoutFile.Card beside = LayoutFile.read(column, w, h, k, LayoutFile.CARDS).mapCard();
+            assertNotNull("Column" + where, beside);
+            near("Column's end" + where, w / k - 16, beside.x + beside.w);
+            near("Column's foot" + where, h / k - 16, beside.y + beside.h);
+            LayoutFile.Card before = LayoutFile.read(end, w, h, k, LayoutFile.CARDS).mapCard();
+            assertNotNull("a panel at the end" + where, before);
+            near("the start before a panel" + where, 16, before.x);
+            near("the foot before a panel" + where, h / k - 16, before.y + before.h);
+        }
+    }
+
     private static String panel(int col, int cols, int rows) {
         return "{\"col\": " + col + ", \"row\": 1, \"cols\": " + cols + ", \"rows\": " + rows + "}";
     }

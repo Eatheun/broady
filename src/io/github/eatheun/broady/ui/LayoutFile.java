@@ -70,6 +70,9 @@ public final class LayoutFile {
     public static final float TOP_DEPTH = 96;
     private static final float DEPTH = 104;
 
+    /** How far over an edge, in units, is a rounded number and not another place. */
+    private static final float ROUNDED = 0.5f;
+
     /**
      * The cards a format 2 layout can place, and the room each needs in units. Each is the size of what the card draws
      * today; the card keeps that size, centred in its area, except turn, speed, drive, media, shortcuts and custom
@@ -355,12 +358,13 @@ public final class LayoutFile {
         // lists them in any order, and each round finds one more at least.
         for (int round = 0; round < panels.size(); round++) {
             for (Card p : panels) {
-                if (p.x <= from) from = Math.max(from, p.x + p.w);
-                else if (p.x + p.w >= end) end = Math.min(end, p.x);
+                if (p.x <= from + ROUNDED) from = Math.max(from, p.x + p.w);
+                else if (p.x + p.w >= end - ROUNDED) end = Math.min(end, p.x);
             }
         }
         for (Card p : panels) {
-            if (p.y > area.y || p.y + p.h < area.y + area.h || p.x < end && p.x + p.w > from) return null;
+            if (p.y > area.y + ROUNDED || p.y + p.h < area.y + area.h - ROUNDED
+                    || p.x < end - ROUNDED && p.x + p.w > from + ROUNDED) return null;
         }
         if (from == area.x) from += GAP;
         if (end == area.x + area.w) end -= GAP;
@@ -478,8 +482,7 @@ public final class LayoutFile {
             Float w = number(o.get("w")), h = number(o.get("h"));
             if (x == null || y == null || w == null || h == null) return null;
             if (w <= 0 || h <= 0) return null;
-            // Half a unit over is a rounded number, not a card that is off the stage.
-            if (!(x >= -0.5f && y >= -0.5f && x + w <= STAGE_W + 0.5f && y + h <= STAGE_H + 0.5f)) {
+            if (!(x >= -ROUNDED && y >= -ROUNDED && x + w <= STAGE_W + ROUNDED && y + h <= STAGE_H + ROUNDED)) {
                 throw no("puts " + id + " outside the 1280x720 stage");
             }
             if (ids.contains(id)) throw no("has " + id + " twice");
