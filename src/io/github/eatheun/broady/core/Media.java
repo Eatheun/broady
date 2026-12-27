@@ -44,6 +44,8 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
     private final ContentObserver access = new ContentObserver(main) {
         @Override public void onChange(boolean self) {
             start();
+            // The cards of the route ask for the access too, and without a route there is no other news for them.
+            Nav.changed();
         }
     };
     private String last;
