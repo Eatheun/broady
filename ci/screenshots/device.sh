@@ -505,6 +505,7 @@ first_language || fail "English cannot be picked at the first start"
 BROADY_TAPS=2
 check_pref lang en
 shot first-run firstrun_title
+only_first_run "at the first start"
 lines_up() { # Done and the layout tiles end level
     python3 "$HERE/check_look.py" firstrun "$(label action_done)" "$(label settings_layout_title)" ||
         fail "Done does not line up with the layout tiles"
@@ -526,12 +527,26 @@ for pick in Dock Column Solid; do
     check_pref layout "$(tr '[:upper:]' '[:lower:]' <<<"$pick")"
     [ "$pick" = Solid ] || shot "first-run-$(tr '[:upper:]' '[:lower:]' <<<"$pick")" firstrun_title
 done
+only_first_run "after another layout was picked"
 
 # The card by night, for the layout previews on it, then by day again. Broady is not the home screen yet,
 # so Android does not start it again before the preferences are written.
 apply_prefs lang=en theme=dark
 open_app
 shot first-run-dark firstrun_title
+only_first_run "after a new start"
+
+# The theme turns while the card is up, which builds both the card and Home again.
+midday
+night no
+apply_prefs lang=en theme=auto
+open_app
+mark_log
+night yes
+logged "auto theme: dark, from the unit's night mode" || fail "the theme did not turn with the first-run card up"
+only_first_run "after the theme turned"
+night no
+any_time
 # And at 1024x600, where the card must offer all three layouts too.
 screen_size 1024 600 nobar
 apply_prefs lang=en
@@ -644,6 +659,7 @@ on_screen firstrun_title || fail "the first-run card did not come back when noti
 card_shows settings_notif_title action_allow
 card_shows settings_make_home_title status_active
 shot first-run-again firstrun_title
+only_first_run "when it came back"
 tap_key action_done --exact
 sleep 2
 back_home
