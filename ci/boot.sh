@@ -27,6 +27,8 @@
 #                      with nothing asked. Android's questions are counted, and more than one in a boot fails; two are
 #                      let through only when Android's own chooser crashed on the first answer, by its crash log. Home,
 #                      its settings and the crash record must be as saved here too
+#   Last, a custom card is put in the layout and allowed, and its page must be able to call every method of the bridge.
+#   This is the job that runs the APK people install through a first start, a boot and a custom card.
 #   The home apps offered are printed before and after the unlock, but for the boots with no PIN, where the time before
 #   it is too short to ask.
 #   Screenshots and raw output are kept in $PERF_OUT (perf-out/ by default), and Android's log too when the run fails or
@@ -275,7 +277,7 @@ fi
 log "building the control: Broady without directBootAware"
 mkdir "$TMP/control"
 # With the development key, so Broady can be installed over it.
-cp -R "$ROOT/AndroidManifest.xml" "$ROOT/build.sh" "$ROOT/src" "$ROOT/kit" "$ROOT/res" "$ROOT/.keys" "$TMP/control"
+cp -R "$ROOT/AndroidManifest.xml" "$ROOT/build.sh" "$ROOT/shrink.pro" "$ROOT/src" "$ROOT/kit" "$ROOT/res" "$ROOT/.keys" "$TMP/control"
 sed '/android:directBootAware="true"/d' "$ROOT/AndroidManifest.xml" > "$TMP/control/AndroidManifest.xml"
 ! cmp -s "$ROOT/AndroidManifest.xml" "$TMP/control/AndroidManifest.xml" || fail "Broady's manifest has no directBootAware"
 bash "$TMP/control/build.sh" >/dev/null || fail "the control did not build"
@@ -569,5 +571,47 @@ for boot in extra-home-1 extra-home-2; do
     after_unlock_as_driver "$boot"
 done
 echo "Broady: the home screen from before the unlock on two boots $CASE, and Android asked no more than it may in each"
+
+# ---------- a custom card, in the build people install ----------
+# The screenshots jobs check the custom cards in a debug build. Here the page of one calls every method of the bridge, by
+# the names in the source, as R8 would leave them all out without the rules in shrink.pro.
+log "a custom card in the release build"
+FILES="/sdcard/Android/data/$PKG/files"
+calls=$(sed -nE 's/.*@JavascriptInterface public [a-zA-Z]+ ([a-zA-Z]+)\((\)|String ).*/broady.\1(\2/p' \
+    "$ROOT/src/io/github/eatheun/broady/cards/custom/BroadyBridge.java" | sed -e 's/(String $/("")/' -e 's/$/;/')
+[ "$(wc -l <<<"$calls")" = "$(grep -c '@JavascriptInterface public' "$ROOT/src/io/github/eatheun/broady/cards/custom/BroadyBridge.java")" ] ||
+    fail "not every method of the bridge was found in BroadyBridge.java"
+mkdir "$TMP/bridge"
+echo '{"format": 1, "id": "bridge", "title": "Bridge (test card)", "permissions": ["speed"]}' > "$TMP/bridge/card.json"
+cat > "$TMP/bridge/index.html" <<HTML
+<!DOCTYPE html><html><body><h1>Bridge</h1><script>
+$calls
+broadyBase.white(false);
+console.error("the bridge answered " + broady.getSpeedUnit());
+</script></body></html>
+HTML
+echo '{"format": 1, "default": [{"id": "map", "x": 0, "y": 0, "w": 1280, "h": 720}, {"id": "custom:bridge", "x": 20, "y": 106, "w": 330, "h": 220}, {"id": "shortcuts", "x": 20, "y": 370, "w": 264, "h": 264}]}' > "$TMP/layout.json"
+sed 's/name="advanced" value="false"/name="advanced" value="true"/' "$TMP/ui.xml" > "$TMP/advanced.xml"
+retry adb shell mkdir -p "$FILES/cards/bridge" || fail "could not make a folder for the card"
+retry adb push "$TMP/bridge/." "$FILES/cards/bridge/" >/dev/null || fail "could not put the card in Broady's folder"
+retry adb push "$TMP/layout.json" "$FILES/layout.json" >/dev/null || fail "could not put a layout with the card in Broady's folder"
+retry adb push "$TMP/advanced.xml" /sdcard/ui.xml >/dev/null || fail "could not push the settings"
+retry adb shell "cat /sdcard/ui.xml > $DATA/ui.xml" || fail "could not switch Advanced on"
+retry adb shell am force-stop "$PKG" || fail "could not stop Broady"
+retry adb shell am start "${HOME_INTENT[@]}" -n "$ACT" >/dev/null || fail "could not start $ACT"
+wait_for 60 on_screen "$(label shortcuts_title)" || fail "Home is not on screen with a custom card"
+if on_screen "$(label firstrun_title)"; then once "close the first-run card" helper tapbytext.py "$(label action_done)" --exact; fi
+note=$(label card_denied)
+note=${note/'%1$s'/Bridge (test card)}
+wait_for 20 on_screen "$note" || fail "the card that is not allowed yet shows no note"
+once "tap the card's note" helper tapbytext.py "$note" --exact
+wait_for 20 on_screen "$(label card_approve_button)" || fail "the card does not ask to be allowed"
+once "allow the card" helper tapbytext.py "$(label card_approve_button)" --exact
+wait_for 30 says 'the bridge answered "(kmh|mph)"' || { since_mark Broady:I >&2; fail "the page of the card could not call every method of the bridge"; }
+# The page is drawn only after its script has run.
+sleep 3
+shot boot-custom-card
+no_crash
+echo "the page of a custom card called every method of the bridge"
 
 log "boot: PASS"

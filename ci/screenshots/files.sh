@@ -150,6 +150,11 @@ check_alive
 on_screen nav_hint || fail "Home did not open without the shortcuts card"
 ! on_screen shortcuts_title || fail "the shortcuts card that throws was not left out"
 logged "the shortcuts card was left out" || fail "the card that throws was not reported in the log"
+# The checks below look for methods in stack traces. This one is always there, so it shows that they can be found.
+raw=$(since_mark Broady:W) && trace=$(retraced <<<"$raw") || fail "could not read the stack trace of the card that throws"
+printf '%s\n' "As logged:" "$raw" "As the source has it:" "$trace"
+grep -qE 'HomeScreen\.[a-zA-Z]+\(HomeScreen\.java:[0-9]+\)' <<<"$trace" ||
+    fail "the stack trace of the card that throws does not name its lines in the source"
 apply_prefs lang=en
 
 # Custom cards: a broken card.json and a card whose script throws must both leave Home up, with the
@@ -221,7 +226,7 @@ check_loop() { # check_loop <card id> <title> <folder with the card's files>
     sleep 30
     check_alive
     logged "card $1 stopped responding" || fail "the $1 card, which loops forever, was not stopped"
-    strict=$(since_mark StrictMode:D) || fail "could not read StrictMode's lines from the log"
+    strict=$(since_mark StrictMode:D | retraced) || fail "could not read StrictMode's lines from the log"
     ! grep -F "CardStore.markHung(" <<<"$strict" || fail "the $1 card, which loops forever, was marked on the main thread"
     [ "$(retry adb shell "[ ! -e $SNAPSHOTS/$1/hung ] || echo yes" | tr -d '\r')" = yes ] ||
         fail "the $1 card, which loops forever, was not marked"
@@ -472,7 +477,7 @@ one_home() { # one_home <after what>
     lines=$(since_mark Broady:I) || fail "could not read the log"
     built=$(grep -cF "Home built" <<<"$lines" || true)
     [ "$built" = 1 ] || fail "$built Homes were built after $1, it must be 1"
-    strict=$(since_mark StrictMode:D) || fail "could not read StrictMode's lines from the log"
+    strict=$(since_mark StrictMode:D | retraced) || fail "could not read StrictMode's lines from the log"
     if grep -qE 'CustomCards\.load\(|CardStore\.load\(' <<<"$strict"; then
         printf '%s\n' "$strict" >&2
         fail "a custom card was checked on the main thread after $1"

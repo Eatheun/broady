@@ -12,16 +12,17 @@ of its own; see [ARCADE.md](ARCADE.md)). Beside it is the kit, `io.github.eatheu
 know nothing of Broady (see [The kit](#the-kit)). The activity and the notification
 listener stay in the root package, because the manifest names them and a firmware's default launcher
 setting follows the activity's name; the screens stay next to them. There is no
-Gradle: `build.sh` calls `aapt2`, `javac`, `d8`, `zip`, `zipalign` and `apksigner` directly, and
+Gradle: `build.sh` calls `aapt2`, `javac`, R8 from the build-tools, `zip`, `zipalign` and `apksigner` directly, and
 `test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
 downloaded at run time except weather, and map tiles from a tile source the owner sets.
 
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service
 build.sh                   build, and optionally install over ADB
+shrink.pro                 what R8 must keep when it leaves out what nothing uses
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests, string, colour and kit checks, emulator screenshots, performance and boot checks on GitHub Actions
+ci/, .github/workflows/    build, unit tests, source checks, emulator screenshots, performance and boot checks on GitHub Actions
 res/                       vector icons, the strings, the theme, the kit's colours, the network security config, ISRG roots
 languages/                 the texts of a language to download, a file for each; not in the APK
 kit/src/                   the kit: buttons, rows, sliders, dialogs, messages and the style they take
@@ -47,8 +48,7 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 `Popup` with its kinds `Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
 colour, size and font. The kit imports nothing of Broady's, reads no file and saves nothing. `build.sh` compiles it first,
 with only Android beside it, so a use of the app in it stops the build, and then compiles `kit/sample`, a screen of
-another app. A part that Broady does not use yet is in the APK too, as there is no shrinker, so add one only for a screen
-that needs it.
+another app. R8 leaves a part that Broady does not use yet out of the APK.
 
 - `Style` is made with a builder from a function that gives the colour of a name, the pixels of one unit, day or night,
   high contrast, the text scale, motion and the fonts. It never changes: `Ui.kit` makes a new one each time the screen is
