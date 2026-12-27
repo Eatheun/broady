@@ -11,6 +11,8 @@ package io.github.eatheun.broady.core;
 public final class FirstRun {
     /** Broady is the home screen, it may read the location, and it has notification access. */
     public static final int HOME = 1, LOCATION = 2, NOTIFICATIONS = 4;
+    /** It may change the brightness of the screen. Only Settings asks for this one, so the card never comes back for it. */
+    public static final int BRIGHTNESS = 8;
 
     private FirstRun() { }
 
@@ -20,8 +22,8 @@ public final class FirstRun {
     }
 
     /**
-     * The grants Broady had, once the driver gives up {@code grant} in Broady: the home screen or notification access
-     * from their rows in Settings.
+     * The grants Broady had, once the driver gives up {@code grant} in Broady: the home screen, location or
+     * notification access from their rows in Settings.
      */
     public static int givenUp(int had, int grant) {
         return had & ~grant;

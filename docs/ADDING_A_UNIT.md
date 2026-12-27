@@ -30,7 +30,7 @@ unit through the `Unit` interface.
 | `brightness(Activity)` | The same for screen brightness. |
 | `isDefaultHome(Context)` | Is Broady the home screen of this unit now? |
 | `makeDefaultHome(HomeActivity, Runnable)` | Make Broady the home screen; `done` runs when the attempt finishes. When Android's own dialog asks instead, Broady reads the answer when it is resumed and `done` is not called; once that dialog has come back without Broady as the home screen, later calls in the process do not ask it again. |
-| `restoreHome(HomeActivity, Runnable)` | Go back to the unit's built-in launcher. |
+| `restoreHome(HomeActivity, Runnable)` | Go back to the unit's built-in launcher. The driver was asked before. |
 | `systemCommand(Context, String, Runnable, LocalAdb.Result)` | A shell command through the unit's own ADB. |
 | `repairs()` | What this unit can repair, or an empty list. |
 
@@ -98,7 +98,7 @@ checked.
 
 ## The unit report
 
-Settings, Advanced has a "Copy unit report" button.
+Settings, Advanced has a Unit report row with a Copy button.
 It puts plain text on the clipboard and says so; it sends nothing anywhere.
 Ask a reporter to press it and paste the result into an issue.
 

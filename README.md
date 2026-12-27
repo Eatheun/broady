@@ -12,8 +12,8 @@ It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by a
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
 - Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 215 KB.
-- Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
-  Settings are designed for a 1280x720 screen, scale, and take the whole width of a wider one.
+- Needs Android 7.0 or newer. Home and Settings fill any landscape screen, with no letterbox; All Apps
+  is designed for a 1280x720 screen, scales, and takes the whole width of a wider one.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
 
@@ -64,11 +64,12 @@ page with a preview of each and, while one with the bar down the side is in use,
 the speedometer (km/h, mph or off), the text size, high contrast, reduced motion and language choices
 described under [Languages and accessibility](#languages-and-accessibility), and Permissions, which
 opens a page with a row for each permission you grant yourself, its current status and a button to
-grant it. All of it fits on one screen.
+grant it or take it back. On a 1280x720 screen each page fits without scrolling.
 
-The Advanced switch, the last of them, is off by default. On, it shows a Custom cards row, whose long press
+The Advanced switch, on the last page of them, is off by default. The page has a Custom cards row, whose long press
 turns every custom file off, an Arcade row, a Developer mode row that skips card approvals until the next restart, a
-USB debugging row that warns while USB debugging is on, and the unit report. While it is off, no
+USB debugging row that warns while USB debugging is on, and the unit report. While the switch is off the rows can be read
+but not used, except for USB debugging while it is on, so that you can always turn that off. While it is off, too, no
 [custom card](docs/CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
 already had an approved card or a card folder before the switch existed starts with it on.
 
@@ -79,9 +80,9 @@ turn beside them while a route is on. The driver can see this screen too, so che
 car where you drive. Nothing of the arcade is loaded until it is opened; [docs/ARCADE.md](docs/ARCADE.md)
 says how it works and how to add a game.
 
-The Custom cards row also shows, with Advanced off, while recovery mode is on: after three crashes
-within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and On
-in that row turns them back on.
+The Custom cards row can also be used with Advanced off while recovery mode is on: after three crashes
+within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and the
+switch in that row turns them back on.
 
 After a fresh install, a first-run card over Home asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
@@ -109,8 +110,8 @@ and no key. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#map-tiles) for the f
 
 ## Languages and accessibility
 
-The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row opens the
-list: follow the unit's own locale, or pick a language by its own name. Dates and app sorting follow
+The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row opens a
+page: follow the unit's own locale, or pick a language by its own name. Dates and app sorting follow
 the chosen locale. The time format, 12 or 24 hours, follows the unit. The speed unit starts from the
 region set on the unit itself - mph in the United States, the United Kingdom, Liberia and Myanmar,
 km/h everywhere else - and a choice in Settings always wins. A right-to-left language mirrors the
@@ -124,10 +125,10 @@ controls with their value, and Broady lays its own screens out with text of at l
 touch targets of at least 76 units, its dialogs and messages too (a question too long for the screen gets
 smaller text, of at least 16 units, and the map's credit line for its tile provider stays small fine print), a unit being a pixel on a 1280x720 screen at
 160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
-its shell keep those sizes on any screen. All Apps, Settings and a format 1 Home are laid out for
+its shell keep those sizes on any screen, and so does Settings. All Apps and a format 1 Home are laid out for
 1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.
-The automated checks cover translations, spoken descriptions and the text and target sizes on Home
-only. The Home size check measures a format 1 Home in 1280x720 stage units, before it is scaled, so
+The automated checks cover translations, spoken descriptions, the text and target sizes on Home, and the
+target sizes on two pages of Settings, the first and Advanced. The Home size check measures a format 1 Home in 1280x720 stage units, before it is scaled, so
 it passes a format 1 Home that comes out smaller on such a screen. A screen reader pass on a real
 head unit is still to be done, so treat accessibility as not fully checked yet.
 
@@ -140,8 +141,8 @@ copy-one-file, translate-it, add-one-link step described in
 
 Broady needs Android 7.0 or newer (`minSdkVersion 24`) and targets Android 10. Positions are written
 in units, one density-independent pixel each unless the screen would then be smaller than 1024x600
-units, or larger than 1600x900 in both directions. Home's layout fills the screen on a grid; All Apps
-and Settings are written for 1280x720 units and scaled to fit, over the whole width of the screen.
+units, or larger than 1600x900 in both directions. Home's layout fills the screen on a grid, and Settings
+fills it too; All Apps is written for 1280x720 units and scaled to fit, over the whole width of the screen.
 
 | Unit | Status |
 |---|---|
@@ -163,7 +164,7 @@ volume through the firmware's own volume request. Unit-specific code lives in on
 and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) says where each part is;
 [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) is the guide for another unit.
 
-Reports from other head units are welcome. Settings, Advanced has a "Copy unit report" button that puts a plain
+Reports from other head units are welcome. Settings, Advanced has a Unit report row whose Copy button puts a plain
 summary of the head unit on the clipboard, with no location, accounts or network details in it.
 [Open an issue](https://github.com/Eatheun/broady/issues) with that report, the unit model, the
 screen size and the Android version, and leave out anything private - see
@@ -303,8 +304,9 @@ adb uninstall io.github.eatheun.broady
 
 You grant three of them yourself: location, modify system settings and notification access. Each is
 optional: the screen still works without it, and only the feature that needs it is limited or
-unavailable. Settings, Permissions has a row for each, with its status and a button to grant it: Location (GPS),
-Change screen brightness and Notification access. Android grants Internet, network state and
+unavailable. Settings, Permissions has a row for each: Location (GPS), Change screen brightness and Notification
+access. Its button says Allow while the grant is missing and Allowed once it is there. Only Android can give a grant or
+take one back, so both lead to Android's own question or page for it. Android grants Internet, network state and
 Bluetooth when Broady is installed, so they have no row there.
 
 ## Privacy

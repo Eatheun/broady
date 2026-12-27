@@ -18,9 +18,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # What is counted, the words that show it, and how often it is left.
 LEFT = [
     ("a dialog or a message that is not the kit's", r"\bAlertDialog\b|\bToast\.|\bnew (?:Toast|Dialog)\(|\bclass \w+ extends Dialog\b", 0),
-    ("a button or a row made by hand", r"\bShapes\.pressable\(", 9),
-    ("a surface made by hand", r"\bShapes\.(?:card|quiet|chosen|accent|round)\(", 27),
-    ("a corner typed as a number", r"\bShapes\.(?:pressable|card|quiet|chosen|accent|round|clip)\([^;\n]*?\b\d+f?\)", 23),
+    ("a button or a row made by hand", r"\bShapes\.pressable\(", 7),
+    ("a surface made by hand", r"\bShapes\.(?:card|quiet|chosen|accent|round)\(", 20),
+    ("a corner typed as a number", r"\bShapes\.(?:pressable|card|quiet|chosen|accent|round|clip)\([^;\n]*?\b\d+f?\)", 15),
     ("a rounded shape drawn by hand", r"\bdrawRoundRect\(|\baddRoundRect\(", 4),
 ]
 NOT_IN_KIT = r"\bSharedPreferences\b|\bjava\.(?:io|net)\b|\bandroid\.(?:net|provider|database|location|media)\b"

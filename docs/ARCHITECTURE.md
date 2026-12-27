@@ -50,8 +50,9 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 
 `kit/src` holds the parts that screens are made of, each made once: `Button`, `Switch`, `TickBox`, `Choice` (a joined bar),
 `Slider`, `Level` (a line or a ring that is only read), `Reading` (an icon over its percent), `Label`, `Row`, `Card`, `Fold`
-(a card that folds), `Field` (a search), `Tile` (a picture with a name), `Picture` (a cover, or an icon where it is missing),
-`Popup` with its kinds `Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
+(a card that folds), `Scroll` (what is higher than its room), `Field` (a search), `Tile` (a picture with a name), `Picture`
+(a cover, or an icon where it is missing), `Swatch` (the colours of a style at a glance), `Popup` with its kinds
+`Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
 colour, size and font. The kit imports nothing of Broady's, reads no file and saves nothing. `build.sh` compiles it first,
 with only Android beside it, so a use of the app in it stops the build, and then compiles `kit/sample`, a screen of
 another app. R8 leaves a part that Broady does not use yet out of the APK.
@@ -78,13 +79,13 @@ in `src`, such as a button or a rounded surface, and the counts may only go down
 
 `HomeActivity` is the app's only activity and it is the HOME activity. It holds four screens - Home,
 All Apps, Settings and the arcade - and one navigation: the shell the layout places, on every screen. A format 2
-Home fills the whole window. All Apps, Settings and a format 1 Home live in a single 1280x720 "stage"
-that is scaled about its centre to fit the window. Beside a format 2 Home that stage is as wide as the window, and All Apps
-and Settings start and end where Home's cards do, also beside a shell on the start edge, unless the theme's
-`content-edge` starts them further in; the first-run card has a stage of its own, over the
-whole window. The other screens carry the same shell as Home, where Home has it: a format 2 shell
+Home fills the whole window, and Settings and the arcade fill what the shell leaves of it. All Apps and a format 1
+Home live in a single 1280x720 "stage" that is scaled about its centre to fit the window. Beside a format 2 Home
+that stage is as wide as the window. All Apps and Settings start and end where Home's cards do, also beside a shell on
+the start edge, unless the theme's `content-edge` starts them further in; the first-run card has a stage of its own,
+over the whole window. The other screens carry the same shell as Home, where Home has it: a format 2 shell
 over the window in window units, the same depth, items and text, and a format 1 Home's shell across
-the top of the stage. The content of All Apps and Settings is laid out on the stage to clear it.
+the top of the stage. The content of All Apps is laid out on the stage to clear it.
 Switching screens only changes visibility, so there is no activity transition and no second activity to
 bring back.
 
@@ -127,10 +128,17 @@ others are built on their next visit. So it is for a change of Android's display
 pixels as they were. Settings keeps its scroll position through that, and All Apps its tab, page and search text; an open
 dialog closes. Showing or hiding the speedometer,
 changing the speed unit and saving a custom card's file rebuild only Home, now if it is up or else on its
-next visit, and a speedometer choice also refreshes the buttons in Settings; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when it
-is on the start edge. The Advanced and Arcade switches rebuild the same; opening or
-closing a page of Settings, Permissions, Layout or Colours, rebuilds only Settings, whose rows come back scrolled as they were
-left. That is cheap because building a screen is only adding views, and it keeps the code free of incremental-update bugs.
+next visit; changing the menu position rebuilds All Apps, Settings and their shell, and Home, whose shell follows it when
+it is on the start edge. The Advanced and Arcade switches rebuild the same; opening or closing a page of Settings rebuilds
+only Settings, whose first page comes back scrolled as it was left. That is cheap because building a screen is only adding
+views, and it keeps the code free of incremental-update bugs.
+
+`SettingsScreen` is the frame of Settings: the title row, and one page under it, which scrolls when it is higher than its
+room. Each page is a small class of its own (`EverydayPage`, `PermissionsPage`, `LayoutPage`, `ColoursPage`,
+`AdvancedPage`, `LanguagePage`) that only says which cards, rows and controls it has. `SettingsPage` makes them for all of
+them from the kit, and builds a page again when what it says in `state()` is another one. `SettingsRoom` has the rules for
+the room as plain numbers: where the title and the cards stand, how high the rows are, when two cards stand side by
+side, and that the air under a page gives way where the page would scroll only for that air.
 
 The arcade is the one screen that is never kept. It is built each time it is opened, in window units over what the
 shell leaves of the window (`HomeActivity.ensureArcade`), and taken off when another screen is shown and when Broady is
@@ -150,7 +158,7 @@ one tap each for the three, the Home layouts to pick from with a preview of each
 only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
 as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
 a grant once it has seen it while the card is down, or when Done is tapped, so a grant the driver
-never gave does not bring the card back; nor does the home screen or notification access given up
+never gave does not bring the card back; nor does the home screen, location or notification access given up
 through Broady's own Settings rows, which drop it from the grants Broady had. Making Broady the home
 screen goes through the unit's own way: on Android 10 or newer, unless the NWD property decides, that
 is Android's home app dialog, and once that dialog has come back without Broady as the home screen,
@@ -178,7 +186,7 @@ density-independent pixel, unless the window would then be less than 1024x600 un
 Broady supports, or more than 1600x900 in both directions; then the window is that many units in its tighter
 direction (`LayoutFile.scale`). So text and targets keep their size, and on a large screen Home and the shell grow
 with the screens on the stage, which are never drawn over 1.25 times as large as they are. Home's format 2 layout fills the window in units,
-`Stage.screenW` by `Stage.screenH`, and the arcade what the shell leaves of it. All Apps, Settings and a format 1
+`Stage.screenW` by `Stage.screenH`, and Settings and the arcade what the shell leaves of it. All Apps and a format 1
 Home are still written for the 1280x720-unit stage, which `HomeActivity` scales about its centre to fit the
 window (`Stage.scale`), so their numbers match the mockup. `Env` is the small class in `core` for what
 every package shares and no view is built for: the scale, the language choice, and opening another
@@ -260,7 +268,7 @@ and the speed are 32 or more in every curated layout. The dialogs and the short 
 every screen, as they are drawn in window units, but for a `Question` too long for the window, whose text goes down to
 16 units at the least. The one other smaller text Broady draws is the map's attribution, the tile provider's credit
 line: it stays small fine print, a legal line rather than text to read while driving. The sizes hold on screen on a format 2
-Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
+Home, in its shell, in Settings and in the arcade, which are drawn unscaled. All Apps and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Stage.add` lets a text box that is too low grow upwards,
@@ -430,18 +438,25 @@ approvals for one run only. Three crashes within ten minutes - an uncaught excep
 puts in place at start marks each one, and a run that dies while a custom card loads leaves a mark on disk, which
 counts as one at the next start unless the unit restarted in between; any other run counts for nothing - or a long
 press on the Custom cards row in Settings, Advanced, turns every custom file off - custom cards, and `Look` then reads
-only the palette picked and the built-in layout - until the user turns them back on with On in that row.
+only the palette picked and the built-in layout - until the user turns them back on with the switch in that row.
 
 All of this is behind the Advanced switch in Settings (`Choices.advanced`), off by default. While it is off,
 `CustomCards.load` reads no card and Home watches no folder, so no web view, bridge or system command can
-start, and Settings does not build the rows for them; the user's theme and layout files still apply. Recovery
-mode turns those files off too, so while it is on, Settings builds the Custom cards row, which ends it, with
-Advanced off as well. At the first start with the switch, `CustomCards.startup` settles it by the rule in
+start, and the rows for them in Settings, Advanced can be read but not used; the user's theme and layout files still
+apply. Recovery mode turns those files off too, so while it is on, the Custom cards row, which ends it, can be used with
+Advanced off as well. So can the USB debugging row while USB debugging is on: its warning must be read, and whoever reads
+it must be able to turn it off. At the first start with the switch, `CustomCards.startup` settles it by the rule in
 `Advanced`: on only when Broady ran on the unit before and it has a card folder or an approved card.
 
 The local ADB shell is behind Advanced with one explicit exception: making Broady the home screen, and
 restoring the previous one, from the first-run card or Settings, Permissions. The first run depends on it, so
-its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and only when the user taps that button.
+its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and only when the user taps that button; giving
+the home screen back asks first.
+
+An app cannot hand back what Android granted it, so the buttons on the Permissions page open Android's own page for that
+grant, to give it or to take it back; only location is first asked for with Android's question, and the home screen goes
+the unit's own way. `GrantPages` has the pages for each grant and Android version, the best one first,
+and `Env.start` opens the first one the unit has; the last is always Android's page about Broady.
 
 ## Where the data comes from
 
@@ -654,6 +669,11 @@ break and needs no device:
   the clock fallback.
 - `FirstRun` - when the first-run card is up: after a fresh install until Done, and when a grant Broady
   had is taken back, but not one the driver gave up in Broady.
+- `GrantPages` - which of Android's pages is opened for each grant, on every Android from 7 on, and that the page about
+  Broady is always the last one to try.
+- `SettingsRoom` - that the first page of Settings, and a page of five rows, are whole on the screens Broady is made for,
+  the second with less air under it over the Dock at 1024x600, that a row is never lower than a finger needs, and where
+  two cards stand side by side.
 - `TextFile` - that no more of a user's file is read than its limit, and that a byte-order mark is left out.
 - `Json`, `ThemeFile`, `LayoutFile` - the look files: what they read and what they refuse; that a `theme.css` goes over the
   palette, and one from before the palettes (`test/old-theme.css`) colours everything as it did; and that a format 1

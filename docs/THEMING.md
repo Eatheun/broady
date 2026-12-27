@@ -53,7 +53,7 @@ one to the other; give both the same colour and it is flat.
 | Name | Day | Night | Colours |
 |---|---|---|---|
 | `ground` | `#E5E2DE` | `#11100D` | The screen behind everything: All Apps, Settings, a `plain` backdrop, a layout's `panels`, the system navigation bar. |
-| `card` | `#FAF9F7` | `#2F2D2A` | Cards, the shell, the rows of Settings, a dialog, and boxes that lie on the map. Their top. |
+| `card` | `#FAF9F7` | `#2F2D2A` | Cards, the shell, a dialog, and boxes that lie on the map. Their top. |
 | `card-2` | `#F5F3F1` | `#282724` | The foot of the same. |
 | `raised` | `#FFFEFE` | `#4C4A46` | A button in a dialog, an empty shortcut, and the disc under the speed. Their top. |
 | `raised-2` | `#EFEDEA` | `#3E3B38` | The foot of the same. |

@@ -4,11 +4,12 @@
 First, on Home, --card prints where the card with this text starts and ends, in pixels. A card is the
 outermost view around the text that does not fill the whole width.
 
-Then, on another screen, the widest line of it that does not fill the whole width, such as the card of
-All Apps or two rows of Settings side by side, must start and end at the pixels measured on Home, but for
+Then, on another screen, the widest line of it that does not fill all the width beside the bar, such as the
+card of All Apps or two cards of Settings side by side, must start and end at the pixels measured on Home, but for
 one of rounding. Parts are on one line when they share their top and their bottom and only a gap is
-between them. The bar, which is a card with the edges of Home's cards on every screen, is left out: it is
-the outermost view around the button named last that does not fill the whole width.
+between them. The bar, which is a card with the edges of Home's cards on every screen, is left out with
+all that is in it, as one of its buttons may stand beside a line of the screen: it is the outermost view
+around the button named last that does not fill the whole width.
 
 Use: python3 ci/check_edges.py <screen width> --card <text>
      python3 ci/check_edges.py <screen width> <start> <end> <a button of the bar>
@@ -32,6 +33,18 @@ def around(node, text):
     return []
 
 
+def within(part, card):
+    """Whether a part is all inside a card, or is the card."""
+    return part[0] >= card[0] and part[1] >= card[1] and part[2] <= card[2] and part[3] <= card[3]
+
+
+def room(bar, width):
+    """From where to where the bar leaves the screen free: beside it when it stands at a side."""
+    if bar[2] - bar[0] > bar[3] - bar[1]:
+        return 0, width
+    return (bar[2], width) if bar[0] < width - bar[2] else (0, bar[0])
+
+
 def main():
     width = int(sys.argv[1])
 
@@ -50,7 +63,9 @@ def main():
         print(left, right)
         return
     start, end, bar = int(sys.argv[2]), int(sys.argv[3]), card(screen, sys.argv[4])
-    parts = [v["bounds"] for v in nodes(screen) if v.get("package") == PKG and v["bounds"] != bar]
+    free, close = room(bar, width), 0.005 * width
+    parts = [v["bounds"] for v in nodes(screen) if v.get("package") == PKG and not within(v["bounds"], bar)
+             and (v["bounds"][0] > free[0] + close or v["bounds"][2] < free[1] - close)]
     spans = []
     line = None
     for top, bottom, left, right in sorted((t, b, l, r) for l, t, r, b in parts if narrower(l, r)):

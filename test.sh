@@ -68,7 +68,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
     -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/Nav.java" "$SRC/core/MediaProgress.java" "$SRC/core/GpsSpeed.java" "$SRC/core/AppOrder.java" "$SRC/core/LabelWords.java" "$SRC/core/TilesCache.java" "$SRC/core/Sun.java" \
     debug/io/github/eatheun/broady/ui/CarSizes.java \
-    "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/Pause.java" "$SRC/core/TileImage.java" "$SRC/core/LanguageStore.java" "$SRC/core/LanguageList.java" "$SRC/core/LanguageDownloads.java" \
+    "$SRC/core/FirstRun.java" "$SRC/core/GrantPages.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/Pause.java" "$SRC/core/TileImage.java" "$SRC/core/LanguageStore.java" "$SRC/core/LanguageList.java" "$SRC/core/LanguageDownloads.java" \
     "$SRC/units/LocalAdb.java" "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
     "$SRC/ui/Json.java" "$SRC/ui/TextFile.java" "$SRC/ui/RuleFile.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/Palette.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" "$SRC/ui/TouchPause.java" \
     "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \
@@ -77,7 +77,7 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     "$SRC/cards/custom/CardStore.java" "$SRC/cards/custom/CardRequests.java" "$SRC/cards/custom/PageWatch.java" \
     "$SRC/arcade/ArcadeGame.java" "$SRC/arcade/Table.java" "$SRC/arcade/Session.java" "$SRC/arcade/TurnRow.java" \
     "$SRC/arcade/match3/Match3Board.java" "$SRC/arcade/breakout/BreakoutRules.java" "$SRC/arcade/tubes/TubeRules.java" \
-    "$SRC/HomeCards.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/GridRules.java" "$SRC/cards/MediaBox.java" "$SRC/cards/Dial.java" "$SRC/cards/ClockFormats.java" \
+    "$SRC/HomeCards.java" "$SRC/SettingsRoom.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/GridRules.java" "$SRC/cards/MediaBox.java" "$SRC/cards/Dial.java" "$SRC/cards/ClockFormats.java" \
     "$SRC/core/Weather.java" "$SRC/core/Loc.java" "$SRC/core/Prefs.java" \
     "$KIT/Colours.java" "$KIT/Steps.java" "$KIT/TextFit.java" "$KIT/GridFit.java" $(find test kit/test -name '*.java')
 

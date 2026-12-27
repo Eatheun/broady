@@ -273,8 +273,8 @@ The log gives the reason after `it`:
 | `gives drive 488x224, under its 518x200` | Give it more cells, or add a variant for this width. |
 | `needs 1300 units for its shell items, more than 1248` | Take an item out of the shell. |
 
-After three crashes within ten minutes, recovery mode leaves every file of yours unread until you tap On in the
-Custom cards row in Settings; the log says that too.
+After three crashes within ten minutes, recovery mode leaves every file of yours unread until you turn on
+Custom cards in Settings, Advanced; the log says that too.
 
 ## Add a layout to Broady
 

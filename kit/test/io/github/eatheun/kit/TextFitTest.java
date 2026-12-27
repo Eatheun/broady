@@ -6,19 +6,24 @@ import org.junit.Test;
 
 /** A larger text size in a line that has only so much room. */
 public class TextFitTest {
+    /** How wide eleven letters are, each a whole number of pixels: not less by the same share as their size. */
+    private static double wide(double size) {
+        return 11 * Math.ceil(size / 2);
+    }
+
     @Test public void aLineWithRoomGetsTheLargerSize() {
-        assertEquals(30, TextFit.size(24, 30, 200, 200), 0);
+        assertEquals(30, TextFit.size(24, 30, size -> wide(size) <= 165), 0);
     }
 
     @Test public void aLineTooWideIsHeldBackUntilItFits() {
-        assertEquals(27, TextFit.size(24, 30, 200, 180), 1e-4f);
+        assertEquals(28, TextFit.size(24, 30, size -> wide(size) <= 160), 0);
+        assertEquals(26, TextFit.size(24, 30, size -> wide(size) <= 143), 0);
     }
 
     /** The end of such a line is cut: smaller than normal could not be read while driving. */
     @Test public void noLineGoesUnderTheNormalSize() {
-        assertEquals(24, TextFit.size(24, 30, 200, 90), 0);
-        assertEquals(24, TextFit.size(24, 24, 200, 90), 0);
-        assertEquals("a line with no room at all", 24, TextFit.size(24, 30, 200, -4), 0);
+        assertEquals(24, TextFit.size(24, 30, size -> wide(size) <= 90), 0);
+        assertEquals(24, TextFit.size(24, 24, size -> wide(size) <= 90), 0);
     }
 
     @Test public void aTextIsAsLargeAsItsRoomAllows() {
