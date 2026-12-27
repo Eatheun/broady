@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The name of this language, in this language. The Language list in Settings shows it. -->
+    <!-- The name of this language, in this language. The Language page in Settings shows it. -->
     <string name="language_name">Bahasa Indonesia</string>
 
     <!-- Shell and screen names -->

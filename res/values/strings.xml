@@ -2,7 +2,7 @@
 <resources>
     <!-- The app name is not translated. -->
     <string name="app_name" translatable="false">Broady</string>
-    <!-- The name of this language, in this language. The Language list in Settings shows it. -->
+    <!-- The name of this language, in this language. The Language page in Settings shows it. -->
     <string name="language_name">English</string>
 
     <!-- Shell and screen names -->

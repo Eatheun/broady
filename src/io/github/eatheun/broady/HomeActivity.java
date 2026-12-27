@@ -57,10 +57,10 @@ import io.github.eatheun.broady.units.Units;
 
 /**
  * The one and only HOME activity. A format 2 Home fills the whole window, with no scale to fit, so nothing is
- * letterboxed. All Apps, Settings and a format 1 Home live on a 1280x720 "stage" scaled to fit the window, and as wide
- * as the window beside a format 2 Home, so every screen starts and ends where Home's cards do,
- * and the first-run card on a stage of its own over the whole window; switching screens only changes visibility,
- * without opening a new Activity.
+ * letterboxed, and Settings fills what the shell leaves of it. All Apps and a format 1 Home live on a 1280x720 "stage"
+ * scaled to fit the window, and as wide as the window beside a format 2 Home, so every screen starts and ends where
+ * Home's cards do, and the first-run card on a stage of its own over the whole window; switching screens only changes
+ * visibility, without opening a new Activity.
  *
  * <p>One navigation, on every screen: the shell the layout places, on its edge with its items. Home carries it in
  * its layout; the other screens carry the same shell where Home has it, and lay their content out to clear it:
@@ -817,8 +817,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /**
      * The speedometer choice from Settings: shown in km/h or mph, or off, which keeps the unit chosen before. Only Home
-     * holds the speed panel, so only Home is built again, and Settings, which stays up as it is, must be refreshed to
-     * show the choice.
+     * holds the speed panel, so only Home is built again, and Settings stays up as it is.
      */
     void changeSpeed(boolean show, boolean kmh) {
         boolean same = show == Choices.showSpeed(this) && (!show || kmh == Choices.speedKmh(this));

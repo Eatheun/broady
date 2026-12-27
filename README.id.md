@@ -124,7 +124,7 @@ berkas itu.
 ## Bahasa dan aksesibilitas
 
 Aplikasi ini membawa dua bahasa: English (default) dan Bahasa Indonesia. Di Pengaturan, baris
-Bahasa membuka daftarnya: ikuti locale unit itu sendiri, atau pilih satu bahasa menurut namanya
+Bahasa membuka sebuah halaman: ikuti locale unit itu sendiri, atau pilih satu bahasa menurut namanya
 sendiri. Tanggal dan pengurutan aplikasi mengikuti locale yang dipilih. Format waktu, 12 atau 24 jam,
 mengikuti unit. Satuan kecepatan mulai dari wilayah yang diatur di unit itu sendiri - mph di Amerika
 Serikat, Britania Raya, Liberia, dan Myanmar, km/j di tempat lain - dan pilihan di Pengaturan selalu
@@ -138,10 +138,11 @@ terbaca membawa deskripsi lisan, jalur level volume dan kecerahan dikenali sebag
 adjustable yang benar beserta nilainya, dan Broady menata layarnya sendiri dengan teks minimal 24 unit
 serta target sentuh minimal 76 unit, termasuk dialog dan pesannya (pertanyaan yang terlalu panjang untuk layar memakai
 teks lebih kecil, minimal 16 unit, dan baris kredit penyedia ubin peta tetap berupa tulisan kecil), satu unit adalah satu piksel pada layar 1280x720 dengan 160 dpi. Dengan tata letak format 2, seperti semua tata letak
-bawaan Broady, Home dan bilahnya mempertahankan ukuran itu di layar mana pun. Semua Aplikasi,
-Pengaturan, dan Home format 1 ditata untuk 1280x720 lalu diskalakan agar muat, jadi di layar dengan
-unit lebih sedikit, misalnya 1024x600, ketiganya tampil lebih kecil. Pemeriksaan otomatis hanya mencakup
-terjemahan, deskripsi lisan, dan ukuran teks serta target di Home. Pemeriksaan ukuran Home mengukur
+bawaan Broady, Home dan bilahnya mempertahankan ukuran itu di layar mana pun, begitu juga Pengaturan. Semua Aplikasi
+dan Home format 1 ditata untuk 1280x720 lalu diskalakan agar muat, jadi di layar dengan
+unit lebih sedikit, misalnya 1024x600, keduanya tampil lebih kecil. Pemeriksaan otomatis mencakup
+terjemahan, deskripsi lisan, ukuran teks serta target di Home, dan ukuran target di dua halaman Pengaturan,
+yang pertama dan Lanjutan. Pemeriksaan ukuran Home mengukur
 Home format 1 dalam unit panggung 1280x720, sebelum diskalakan, jadi Home format 1 yang tampil lebih
 kecil di layar seperti itu tetap lolos. Pemeriksaan dengan pembaca layar
 di head unit nyata masih harus dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
@@ -156,7 +157,7 @@ langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan d
 Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Posisi
 ditulis dalam unit, masing-masing satu piksel independen-kerapatan kecuali layar jadi lebih kecil dari
 1024x600 unit, atau lebih besar dari 1600x900 di kedua arah. Tata letak Home memenuhi layar pada sebuah
-grid; Semua Aplikasi dan Pengaturan ditulis untuk 1280x720 unit dan diskalakan agar muat, selebar seluruh layar.
+grid, dan Pengaturan juga memenuhinya; Semua Aplikasi ditulis untuk 1280x720 unit dan diskalakan agar muat, selebar seluruh layar.
 
 | Unit | Status |
 |---|---|
@@ -324,8 +325,9 @@ adb uninstall io.github.eatheun.broady
 
 Ketiga izin ini Anda berikan sendiri: lokasi, ubah setelan sistem, dan akses notifikasi. Masing-
 masing opsional: layar tetap berfungsi tanpanya, dan hanya fitur yang membutuhkannya yang terbatas
-atau tidak tersedia. Pengaturan, Izin punya satu baris untuk masing-masing, dengan statusnya dan tombol
-untuk memberikannya: Lokasi (GPS), Ubah kecerahan layar, dan Akses notifikasi. Android memberi
+atau tidak tersedia. Pengaturan, Izin punya satu baris untuk masing-masing: Lokasi (GPS), Ubah kecerahan
+layar, dan Akses notifikasi. Tombolnya bertuliskan Izinkan selama izin itu belum ada, dan Diizinkan setelah ada. Hanya
+Android yang bisa memberi atau mencabut izin, jadi keduanya membawa ke pertanyaan atau halaman Android sendiri. Android memberi
 Internet, status jaringan, dan Bluetooth saat Broady terpasang, jadi ketiganya tidak punya baris di
 sana.
 

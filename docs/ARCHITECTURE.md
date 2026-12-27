@@ -158,7 +158,7 @@ one tap each for the three, the Home layouts to pick from with a preview of each
 only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
 as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
 a grant once it has seen it while the card is down, or when Done is tapped, so a grant the driver
-never gave does not bring the card back; nor does the home screen or notification access given up
+never gave does not bring the card back; nor does the home screen, location or notification access given up
 through Broady's own Settings rows, which drop it from the grants Broady had. Making Broady the home
 screen goes through the unit's own way: on Android 10 or newer, unless the NWD property decides, that
 is Android's home app dialog, and once that dialog has come back without Broady as the home screen,
@@ -454,7 +454,8 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
 the home screen back asks first.
 
 An app cannot hand back what Android granted it, so the buttons on the Permissions page open Android's own page for that
-grant, to give it or to take it back. `GrantPages` has the pages for each grant and Android version, the best one first,
+grant, to give it or to take it back; only location is first asked for with Android's question, and the home screen goes
+the unit's own way. `GrantPages` has the pages for each grant and Android version, the best one first,
 and `Env.start` opens the first one the unit has; the last is always Android's page about Broady.
 
 ## Where the data comes from

@@ -127,8 +127,8 @@ smaller text, of at least 16 units, and the map's credit line for its tile provi
 160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
 its shell keep those sizes on any screen, and so does Settings. All Apps and a format 1 Home are laid out for
 1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.
-The automated checks cover translations, spoken descriptions and the text and target sizes on Home
-only. The Home size check measures a format 1 Home in 1280x720 stage units, before it is scaled, so
+The automated checks cover translations, spoken descriptions, the text and target sizes on Home, and the
+target sizes on two pages of Settings, the first and Advanced. The Home size check measures a format 1 Home in 1280x720 stage units, before it is scaled, so
 it passes a format 1 Home that comes out smaller on such a screen. A screen reader pass on a real
 head unit is still to be done, so treat accessibility as not fully checked yet.
 
@@ -306,7 +306,7 @@ You grant three of them yourself: location, modify system settings and notificat
 optional: the screen still works without it, and only the feature that needs it is limited or
 unavailable. Settings, Permissions has a row for each: Location (GPS), Change screen brightness and Notification
 access. Its button says Allow while the grant is missing and Allowed once it is there. Only Android can give a grant or
-take one back, so both open Android's own page for it. Android grants Internet, network state and
+take one back, so both lead to Android's own question or page for it. Android grants Internet, network state and
 Bluetooth when Broady is installed, so they have no row there.
 
 ## Privacy
