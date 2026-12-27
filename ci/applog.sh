@@ -1,6 +1,7 @@
 # What the CI scripts share: trying an adb call again, keeping Android's log when a run fails or Android itself goes
-# down, starting Broady, and reading what was logged, from a point on, by one process or of a crash. The scripts that
-# source this file set pipefail, define PKG, ACT, OUT, fail and log, and call keep_on_exit from their EXIT trap.
+# down, starting Broady, and reading what was logged, from a point on, by one process or of a crash, with the stack
+# traces as the source has them. The scripts that source this file set pipefail, define ROOT, PKG, ACT, OUT, fail and
+# log, and call keep_on_exit from their EXIT trap.
 
 # Run an adb command, a few tries at most, and print what it said: on a busy emulator one call fails now and then. Only
 # for a call that can be run twice and does not fail because of what Broady did.
@@ -142,6 +143,17 @@ since_mark() { # since_mark <logcat filter>...
     if [ -z "$LOG_MARK" ]; then printf '%s\n' "$lines"; return 0; fi
     grep -qF "$LOG_MARK" <<<"$lines" || { echo "the mark $LOG_MARK is not in the log any more" >&2; return 1; }
     sed "1,/$LOG_MARK/d" <<<"$lines"
+}
+
+# Read a log on standard input and write it with the stack traces of build/broady.apk as the source has them: the methods
+# R8 put into their caller are back, and so are the file names and lines. A check that looks for a method in a stack
+# trace must read it through this, or it never finds one that R8 moved.
+retraced() {
+    local sdk tools
+    sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}
+    tools=${BT_VERSION:+$sdk/build-tools/$BT_VERSION}
+    [ -n "$tools" ] || tools=$(ls -d "$sdk"/build-tools/*/ | tail -1)
+    java -cp "$tools/lib/d8.jar" com.android.tools.r8.retrace.Retrace "$ROOT/build/mapping.txt"
 }
 
 # A process logged this as Broady. A log that cannot be read fails the run.

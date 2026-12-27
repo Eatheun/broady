@@ -2,7 +2,7 @@
 # Build the test-only music and navigation simulator for ci/perf.sh and ci/screenshots.sh, and the touches of ci/drawer.sh.
 # Use: bash ci/simapp/build.sh   -> ci/simapp/build/sim.apk and ci/simapp/build/entries.apk
 #
-# No resources, so aapt2 link only, then javac and d8 as build.sh does.
+# No resources, so aapt2 link only, then javac and d8.
 # It is signed with a throwaway development key made fresh in build/ on
 # every build, never a release key, and the APK is installed only on the
 # CI emulators (each script uninstalls an earlier copy first).

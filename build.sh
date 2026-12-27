@@ -1,13 +1,12 @@
 #!/bin/bash
-# Build Broady without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
+# Build Broady without Gradle: aapt2 -> javac -> R8 -> zipalign -> apksigner.
 # Use: ./build.sh            build only                     -> build/broady.apk
 #        BROADY_DEBUG=1 ./build.sh
 #                                   debug build: StrictMode reports disk and exec work on the main
 #                                   thread (see DebugStrict below), and the size check in debug/ logs
 #                                   whether Home keeps the car sizes; CI's screenshots jobs build this way.
-#                                   Its stack traces show source files and line numbers.
-#                                   A plain build is a release build: no StrictMode code, no size check, and
-#                                   stack traces name the methods without source files or line numbers.
+#                                   A plain build is a release build: no StrictMode code and no size check.
+#                                   Everything else is the same in both, the shrinking by R8 too.
 #        ./build.sh install    build, install on the head unit over ADB, grant permissions, make it the default launcher
 #        DEVICE=<unit-ip>:5555 ./build.sh install   when more than one ADB device is attached
 #
@@ -52,7 +51,7 @@ for f in res/raw/*.json; do sed -e '/^ *"description":/d' -e 's/^ *//' "$f" | tr
 "$BT/aapt2" compile --dir build/res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
     --min-sdk-version 24 --target-sdk-version 29 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-    --java build/gen build/res.zip
+    --java build/gen --proguard build/manifest.pro build/res.zip
 # Inside the APK only: every resource keeps its ID, but the files get short paths (res/drawable/ic_home.xml becomes
 # res/3T.xml) and the names in the resource table, stored uncompressed, become one shared name. About 6 KB smaller.
 # Broady looks up no resource by name or path, and its own views have no resource-ids; ci/ reads res/ from the source.
@@ -96,11 +95,8 @@ EOF
 # StrictMode exists only in a debug build: build.sh generates DebugStrict with the real policy when
 # BROADY_DEBUG=1 and a no-op when it is not set, so a release APK contains no StrictMode reference at all.
 # The Home size check is the same: a debug build compiles debug/, and a release build a no-op HomeSizeCheck.
-# Debug info too: a debug build keeps javac's default, the source file and line numbers stack traces show;
-# a release build leaves them out (-g:none): about 10 KB less compressed dex, two of the APK's 4 KB pages.
 SOURCES=(src build/gen)
 if [ "${BROADY_DEBUG:-0}" = "1" ]; then
-    DEBUG_INFO=-g:source,lines
     SOURCES+=(debug)
     cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
 package $PKG;
@@ -127,7 +123,6 @@ public final class DebugStrict {
 }
 EOF
 else
-    DEBUG_INFO=-g:none
     cat > "build/gen/$(tr . / <<<"$PKG")/DebugStrict.java" <<EOF
 package $PKG;
 
@@ -151,19 +146,20 @@ public final class HomeSizeCheck {
 EOF
 fi
 
-javac --release 8 "$DEBUG_INFO" -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
+javac --release 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" \
     -d build/classes $(find "${SOURCES[@]}" -name '*.java')
-# What javac writes about generic types, throws clauses, nested and enclosing classes and parameters is read by reflection
-# alone. A release build reads none of it; a debug build's size check may log a nested view as Outer$Inner. Under a name
-# d8 does not know, of the same length, d8 leaves it out: about 4.3 KB less compressed dex. Each file is read whole
-# (-0777), since the length before "Exceptions" is a line break.
-find build/classes -name '*.class' -exec perl -0777 -pi -e 's/\x01\x00(?:\x09Signature|\x0aExceptions|\x0cInnerClasses|\x0fEnclosingMethod|\x10MethodParameters)/substr($&, 0, -1) . "_"/ge' {} +
-# The R classes stay out: javac has already written each resource's ID where the code names it, and nothing reads them
-# while Broady runs. Code that does, such as R.string.class.getFields(), needs its class kept here. d8 does not warn.
-"$BT/d8" --release --min-api 24 --lib "$JAR" --output build/dex \
-    $(find build/classes -name '*.class' ! -path "*/${PKG//.//}/R.class" ! -path "*/${PKG//.//}/R\$*.class")
+# R8, which comes with the build-tools, makes the dex: it leaves out what nothing uses, the R classes too, as javac has
+# already written each resource's ID where the code names it, and simplifies the rest. shrink.pro has what it must keep.
+# Any warning stops the build, and so does a rule that fits nothing. mapping.txt turns the lines of a stack trace back
+# into those of the source; the same source gives the same file again.
+java -cp "$BT/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 24 --lib "$JAR" --output build/dex \
+    --map-diagnostics warning error --map-diagnostics:UnusedProguardKeepRuleDiagnostic info error \
+    --pg-conf shrink.pro --pg-conf build/manifest.pro --pg-map-output build/mapping.txt \
+    $(find build/classes -name '*.class')
 
 cp build/base.apk build/unaligned.apk
+# The date aapt2 gives the other files, so the same source gives the same APK at any time.
+touch -t 198001010000 build/dex/classes.dex
 (cd build/dex && zip -qX ../unaligned.apk classes.dex)
 # -z recompresses every deflated entry with Zopfli: about 9 KB smaller than zip's and aapt2's own deflate, with
 # the same files inside. apksigner pads the APK to whole 4 KB pages, so a few bytes can cost a whole page.

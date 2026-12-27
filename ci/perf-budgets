@@ -52,8 +52,9 @@
 # report-only.
 #
 # apk_kb is now set just above the real size, and not by that rule: build.sh makes
-# an APK of 210.9 KB (210,895 bytes). apksigner pads the APK to whole 4 KB pages,
-# so one page more, 215.0 KB, is over the limit.
+# an APK of 190.4 KB (190,415 bytes), and of 210.9 KB (210,895 bytes) before R8
+# left out what nothing uses. apksigner pads the APK to whole 4 KB pages, so one
+# page more, 194.5 KB, is over the limit.
 #
 # views_drawer and views_drawer_two_pages are the view counts ci/drawer.sh
 # takes with All Apps open on its first page, and after a swipe to the
@@ -81,4 +82,4 @@ views=86
 views_drawer=182
 views_drawer_two_pages=203
 map_frames_parked=0
-apk_kb=212
+apk_kb=191
