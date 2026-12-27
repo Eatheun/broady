@@ -79,6 +79,10 @@ tap_text "$(label settings_layout_title), Solid" --exact
 sleep 3
 logged "layouts/broken.json is not offered: it is not a JSON object" ||
     fail "the broken file in the layouts folder was not reported in the log"
+# Three tiles fill the width, so this one is scrolled to.
+once "swipe to the layouts of the folder" adb shell input swipe 1100 300 200 300 300
+sleep 2
+shot settings-layout-folder-tiles action_go_back
 tap_text "$(label settings_layout_title), Errands" --exact
 sleep 3
 logged "Home layout Errands, variant 0, at " || fail "a tap on a layout in the layouts folder did not put it on Home"

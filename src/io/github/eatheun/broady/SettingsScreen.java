@@ -226,10 +226,9 @@ final class SettingsScreen extends ScrollView {
      */
     private float layout() {
         float around = LayoutPicker.AROUND, tileW = LayoutPicker.tileWidth(rowW, 3), h = LayoutPicker.height(tileW);
-        // First, as its room for shadows reaches under the button back.
         Stage.add(content, act.layoutPicker(tileW), edge - around, TOP - around, rowW + 2 * around, h);
         page(R.string.settings_layout_title);
-        float y = TOP - around + h;
+        float y = TOP + h - 2 * around + 2 * GAP;
         LayoutFile used = act.layoutUsed();
         if (used == null || used.format != LayoutFile.GRID || !LayoutFile.START.equals(used.shell.id)) return y;
         sideBtns = choices(rowBox(y, R.string.settings_menu_pos_title, R.string.settings_menu_pos_desc,

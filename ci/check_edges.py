@@ -4,8 +4,9 @@
 First, on Home, --card prints where the card with this text starts and ends, in pixels. A card is the
 outermost view around the text that does not fill the whole width.
 
-Then, on another screen, the widest part of it that does not fill the whole width, such as the card of
-All Apps or a row of Settings, must start and end at the pixels measured on Home, but for one of rounding.
+Then, on another screen, the widest line of it that does not fill the whole width, such as the card of
+All Apps or two rows of Settings side by side, must start and end at the pixels measured on Home, but for
+one of rounding. Parts are on one line when they share their top and their bottom.
 
 Use: python3 ci/check_edges.py <screen width> --card <text>
      python3 ci/check_edges.py <screen width> <start> <end>
@@ -32,23 +33,29 @@ def around(node, text):
 def main():
     width = int(sys.argv[1])
 
-    def narrower(bounds):
-        return 0 < bounds[2] - bounds[0] < 0.99 * width
+    def narrower(left, right):
+        return 0 < right - left < 0.99 * width
 
     if sys.argv[2] == "--card":
         text = norm(sys.argv[3])
-        card = next((box(v) for v in around(ET.fromstring(dump()), text) if narrower(box(v))), None)
+        path = [box(v) for v in around(ET.fromstring(dump()), text)]
+        card = next((b for b in path if narrower(b[0], b[2])), None)
         if card is None:
             sys.exit("FAIL: no card with %r is on screen" % text)
         print(card[0], card[2])
         return
     start, end = int(sys.argv[2]), int(sys.argv[3])
-    parts = [v["bounds"] for v in nodes(dump()) if v.get("package") == PKG and narrower(v["bounds"])]
-    if not parts:
+    lines = {}
+    for left, top, right, bottom in (v["bounds"] for v in nodes(dump()) if v.get("package") == PKG):
+        if narrower(left, right):
+            first, last = lines.get((top, bottom), (left, right))
+            lines[top, bottom] = min(first, left), max(last, right)
+    spans = [line for line in lines.values() if narrower(*line)]
+    if not spans:
         sys.exit("FAIL: nothing of Broady's is on screen")
-    widest = max(parts, key=lambda b: b[2] - b[0])
-    said = "the content spans x=%d..%d, Home's cards x=%d..%d" % (widest[0], widest[2], start, end)
-    if abs(widest[0] - start) > 1 or abs(widest[2] - end) > 1:
+    left, right = max(spans, key=lambda line: line[1] - line[0])
+    said = "the content spans x=%d..%d, Home's cards x=%d..%d" % (left, right, start, end)
+    if abs(left - start) > 1 or abs(right - end) > 1:
         sys.exit("FAIL: " + said)
     print("OK: " + said)
 

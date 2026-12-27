@@ -22,8 +22,11 @@ import io.github.eatheun.broady.ui.Stage;
  */
 final class LayoutPicker extends HorizontalScrollView implements Runnable {
     private static final float GAP = 16;
-    /** Room around the tiles for their shadows, in units: the picker reaches this far past them on every side. */
-    static final float AROUND = 16;
+    /**
+     * Room around the tiles for their shadows, in units: the picker reaches this far past them on every side. What it
+     * reaches under goes on top of it, as the picker takes every touch in this room.
+     */
+    static final float AROUND = 32;
 
     private final HomeActivity act;
     private final FrameLayout tiles;
@@ -57,6 +60,7 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
         scale = Env.s;
         tiles = new FrameLayout(a);
         tiles.setClipChildren(false);
+        tiles.setClipToPadding(false);
         // So that the last tile has its room too.
         tiles.setPaddingRelative(0, 0, Env.px(AROUND), 0);
         addView(tiles);

@@ -61,7 +61,7 @@ one to the other; give both the same colour and it is flat.
 | `well` | `#DEDBD6` | `#161512` | A groove: a slider, a search field, the part of a ring or a progress line that is not filled. Its top. |
 | `well-2` | `#E6E3DF` | `#1C1A18` | The foot of the same; and what lies on a card and does not stand out: a choice that is not picked, an empty shortcut. |
 | `soft` | `#DFDCD7` | `#43413C` | The mark behind the chosen one of several: the current screen in the shell, the tile of the palette in use. |
-| `shadow` | `#3F3320` | `#000000` | Every shadow. How strong it is does not change. |
+| `shadow` | `#3F3320` | `#000000` | Every shadow, and the dimming behind a dialog by day. How strong they are does not change. |
 
 ### Text and accent
 

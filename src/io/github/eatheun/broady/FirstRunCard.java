@@ -66,9 +66,10 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
         setBackgroundColor(Theme.alpha(Theme.GROUND, 0xE0));
         // The card ends under the layout tiles, whose height follows the shape of the screen.
         float around = LayoutPicker.AROUND, tilesH = LayoutPicker.height(TILE_W);
-        float h = Math.min(MAX_H, TILE_Y - around + tilesH + PAD);
+        float h = Math.min(MAX_H, TILE_Y - around + tilesH);
         FrameLayout card = Stage.add(Stage.on(this, Stage.W), new FrameLayout(a), X, (Stage.H - h) / 2, W, h);
         card.setBackground(Shapes.card());
+        Stage.add(card, a.layoutPicker(TILE_W), PAD - around, TILE_Y - around, ROW_W - BTN_W - 16 + 2 * around, tilesH);
         TextView title = Stage.add(card, Words.text(a, 36, Words.bold, Theme.INK), PAD + 8, 24, ROW_W - 16, 44);
         Words.textIn(title, a.getString(R.string.firstrun_title), 36, ROW_W - 16);
 
@@ -82,9 +83,7 @@ final class FirstRunCard extends FrameLayout implements View.OnClickListener {
             buttons[i] = button(row, BTN_X, (ROW_H - BTN_H) / 2, i);
         }
 
-        Stage.add(card, a.layoutPicker(TILE_W), PAD - around, TILE_Y - around, ROW_W - BTN_W - 16 + 2 * around, tilesH);
-
-        TextView done = button(card, W - PAD - BTN_W, h - PAD - around - BTN_H, -1);
+        TextView done = button(card, W - PAD - BTN_W, h - around - BTN_H, -1);
         Words.textIn(done, a.getString(R.string.action_done), 24, BTN_W - 16);
         done.setBackground(Shapes.accent(26));
     }
