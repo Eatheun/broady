@@ -72,4 +72,5 @@ export KS_PASS
 "$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS \
     --out build/entries.apk build/entries-aligned.apk
 unset KS_PASS
-ls -lh build/sim.apk build/entries.apk
+wc -c build/sim.apk
+wc -c build/entries.apk

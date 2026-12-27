@@ -203,6 +203,8 @@ that key cannot update an app installed with the release key.
 Back up your release keystore. Without the same key, a new APK cannot update an app that is already
 installed.
 
+The version is in the file `version`. [docs/RELEASING.md](docs/RELEASING.md) says how a release is made and published.
+
 ## Install
 
 From a USB stick, without a computer:

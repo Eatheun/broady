@@ -218,6 +218,9 @@ dengan kunci rilis.
 Cadangkan keystore rilis Anda. Tanpa kunci yang sama, APK baru tidak bisa memperbarui aplikasi yang
 sudah terpasang.
 
+Versinya ada di berkas `version`. [docs/RELEASING.md](docs/RELEASING.md) (dalam bahasa Inggris) menjelaskan cara membuat
+dan memublikasikan rilis.
+
 ## Pasang
 
 Dari USB stick, tanpa komputer:

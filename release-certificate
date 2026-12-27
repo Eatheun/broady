@@ -1,0 +1,4 @@
+# The SHA-256 fingerprint of the certificate every release of Broady is signed with. It is public: every APK carries it.
+# release.sh refuses an APK signed with any other key. docs/RELEASING.md says how to read it from the key.
+# NOT FILLED IN YET: put the 64 hex digits, with or without colons, in place of the line below.
+NOT-FILLED-IN-YET
