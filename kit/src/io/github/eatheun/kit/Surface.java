@@ -32,6 +32,8 @@ final class Surface extends Drawn {
     private int head, foot;
     private Skin skin;
     private boolean pressed, focused, enabled = true;
+    /** Whether its view draws the {@link #lines} itself, after what it draws on the surface. */
+    boolean linesLast;
     private Path[] edges = {};
 
     /**
@@ -130,7 +132,7 @@ final class Surface extends Drawn {
         if (shadow != null) shadow.draw(c, shape);
         c.drawRoundRect(shape, r, r, fill);
         for (Path p : edges) c.drawPath(p, edge);
-        lines(c);
+        if (!linesLast) lines(c);
     }
 
     /**
@@ -142,19 +144,10 @@ final class Surface extends Drawn {
         float down = (bounds.centerY() - shape.top) / shape.height();
         plain.setColor((Integer) new ArgbEvaluator().evaluate(down, head, foot));
         c.drawPath(part, plain);
-        if (lineColour() == 0 && !focused) return;
-        c.save();
-        c.clipPath(part);
-        lines(c);
-        c.restore();
     }
 
-    private int lineColour() {
-        return enabled ? skin.line : skin.unavailableLine;
-    }
-
-    private void lines(Canvas c) {
-        line(c, 0, lineColour());
+    void lines(Canvas c) {
+        line(c, 0, enabled ? skin.line : skin.unavailableLine);
         if (focused) line(c, FOCUS_INSIDE, skin.focusLine);
     }
 
