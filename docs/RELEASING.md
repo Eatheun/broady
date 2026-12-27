@@ -1,7 +1,7 @@
 # Making a release
 
-From a green `main` to an APK, and the custom cards that go with it, that everyone can download. `release.sh` does it in two steps, and the test in the car comes
-between them:
+From a green `main` to an APK, and the custom cards that go with it, that everyone can download. `release.sh` does it in
+two steps, and the test in the car comes between them:
 
 ```
 ./release.sh prepare 0.4.0     checks, builds, signs and checks again; the result stays on this computer
@@ -98,8 +98,9 @@ because nobody has them yet.
 ./release.sh publish 0.4.0
 ```
 
-It checks the commit, the APK and the cards once more, shows the tag, the files and the notes, and goes on only when you type the
-version. Then it makes the tag and the release on GitHub. This cannot be taken back: people may have the APK a minute later.
+It checks the commit, the APK and the cards once more, shows the tag, the files and the notes, and goes on only when you
+type the version. Then it makes the tag and the release on GitHub. This cannot be taken back: people may have the APK a
+minute later.
 
 Afterwards:
 
