@@ -1,6 +1,7 @@
 package io.github.eatheun.kit;
 
 import android.content.Context;
+import android.text.Layout;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -20,7 +21,7 @@ public final class Label extends TextView {
     private final Style style;
     private final Kind kind;
     private final float units;
-    private boolean whole;
+    private boolean whole, breaks;
 
     /** @param units {@link Style#TEXT}, {@link Style#LARGE} or {@link Style#TITLE} */
     public Label(Context c, Style style, Kind kind, float units, CharSequence text) {
@@ -49,8 +50,10 @@ public final class Label extends TextView {
         return this;
     }
 
-    /** Break onto more lines too, but only when it does not fit in one at the normal text size. Never cut. */
+    /** Break onto lines about as long as each other, but only when it does not fit in one at the normal size. Never cut. */
     Label breaks() {
+        breaks = true;
+        setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         setMaxLines(Integer.MAX_VALUE);
         setEllipsize(null);
         return this;
@@ -66,10 +69,15 @@ public final class Label extends TextView {
     /** How wide it is in one line at the normal text size, in pixels. */
     int least() {
         float now = getTextSize();
-        getPaint().setTextSize(style.exact(units));
-        float wide = getPaint().measureText(getText().toString());
+        int wide = wide(style.exact(units));
         getPaint().setTextSize(now);
-        return (int) Math.ceil(wide);
+        return wide;
+    }
+
+    /** How wide it is in one line at this size in pixels, which its paint then has. */
+    private int wide(float size) {
+        getPaint().setTextSize(size);
+        return (int) Math.ceil(getPaint().measureText(getText(), 0, length()));
     }
 
     /** What is not available is written in the one colour for that. */
@@ -89,10 +97,10 @@ public final class Label extends TextView {
 
     @Override protected void onMeasure(int w, int h) {
         if (!whole && MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) {
-            float large = style.text(units), room = MeasureSpec.getSize(w) - getCompoundPaddingLeft() - getCompoundPaddingRight();
-            float now = getTextSize();
-            getPaint().setTextSize(large);
-            float held = TextFit.size(style.exact(units), large, getPaint().measureText(getText().toString()), room);
+            float now = getTextSize(), room = MeasureSpec.getSize(w) - getCompoundPaddingLeft() - getCompoundPaddingRight();
+            float held = style.fit(getPaint(), getText(), units, room);
+            // What has to break anyway need not be held back.
+            if (breaks && wide(held) > room) held = style.text(units);
             getPaint().setTextSize(now);
             size(held);
         }

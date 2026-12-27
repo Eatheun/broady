@@ -1,5 +1,6 @@
 package io.github.eatheun.kit;
 
+import android.graphics.Paint;
 import android.graphics.Typeface;
 
 import java.util.function.ToIntFunction;
@@ -130,6 +131,18 @@ public final class Style {
     /** The size of a text in pixels at the chosen text size, before {@link TextFit} holds it back. */
     float text(float units) {
         return units * unit * textScale;
+    }
+
+    /**
+     * The size in pixels for words in one line: a larger text size is held back as far as they need to fit in {@code room}
+     * pixels, never under normal. They are measured at each size, as they are not narrower by the same share as a smaller
+     * size is. The paint keeps the last size that was measured.
+     */
+    float fit(Paint paint, CharSequence words, float units, float room) {
+        return TextFit.size(exact(units), text(units), size -> {
+            paint.setTextSize((float) size);
+            return paint.measureText(words, 0, words.length()) <= room;
+        });
     }
 
     /** A colour at a strength from 0 to 1. */
