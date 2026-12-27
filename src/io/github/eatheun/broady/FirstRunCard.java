@@ -1,9 +1,7 @@
 package io.github.eatheun.broady;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.provider.Settings;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
 
@@ -69,7 +67,7 @@ final class FirstRunCard extends FrameLayout {
                 room.side, room.title, room.wide, ScreenRoom.TITLE_H);
 
         Runnable[] asks = {a::setupHome, a::askLocation,
-            () -> Env.start(a, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))};
+            () -> Grants.open(a, FirstRun.NOTIFICATIONS)};
         Row[] rows = new Row[GRANTS.length];
         for (int i = 0; i < rows.length; i++) {
             Runnable does = asks[i];

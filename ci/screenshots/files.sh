@@ -41,15 +41,15 @@ log "custom files switched off and on while shared storage is gone are read once
 apply_prefs lang=en theme=light advanced=true
 open_app
 open_settings
-off_at=$(python3 "$HERE/tapbytext.py" "$(label settings_custom_cards_title), $(label toggle_off)" --exact --where) &&
-    on_at=$(python3 "$HERE/tapbytext.py" "$(label settings_custom_cards_title), $(label toggle_on)" --exact --where) ||
+open_advanced
+switch_at=$(python3 "$HERE/tapbytext.py" "$(advanced_row custom_cards)" --exact --desc --where) ||
     fail "the Custom cards row is not on screen"
 retry adb shell sm unmount emulated >/dev/null || fail "could not unmount shared storage"
 sleep 3
 mark_log
-for to in "$off_at" "$on_at"; do
+for to in off on; do
     # shellcheck disable=SC2086
-    once "switch custom files" adb shell input tap $to
+    once "switch custom files $to" adb shell input tap $switch_at
     sleep 3
 done
 missed=
@@ -587,6 +587,7 @@ sleep 4
 # at the next start too, with its files and approval kept.
 log "Advanced off: no custom card loads"
 open_settings
+open_advanced
 mark_log
 set_advanced off
 tap_key nav_home --exact
@@ -671,10 +672,10 @@ check_alive
 on_screen shortcuts_title || fail "recovery mode still used the layout file in Broady's folder"
 logged "recovery mode is on: layout.json is not read" || fail "recovery mode did not report the layout file it left off"
 open_settings
-check_settings off "$(label settings_custom_cards_title)"
-tap_text "$(label settings_custom_cards_title), $(label toggle_on)" --exact
-sleep 4
-check_settings off
+open_advanced
+check_settings advanced off "$(label settings_custom_cards_title)" "$(label settings_usb_title)"
+turn "$(advanced_row custom_cards)" on
+check_settings advanced off "$(label settings_usb_title)"
 tap_key nav_home --exact
 sleep 4
 check_alive

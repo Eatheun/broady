@@ -37,6 +37,16 @@ public final class Steps {
     }
 
     /**
+     * How much of a bar is filled at a level, from its low end, in pixels. The thumb stands inside the end of the fill, so
+     * the fill is never shorter than {@code least}: what the thumb takes now, which can be more than it takes at rest.
+     *
+     * @param thumb what the thumb takes of the {@code length} at rest
+     */
+    static int filled(float level, int length, int thumb, int least) {
+        return Math.max(least, thumb + Math.round((length - thumb) * level));
+    }
+
+    /**
      * Whether a press has become a drag: the finger moved more than {@code slop} along the bar from where it went down.
      * Within that it is still a tap, so the small wobble of a tapping finger is not a drag.
      */

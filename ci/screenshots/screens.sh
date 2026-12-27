@@ -64,13 +64,13 @@ for key in unit_kmh unit_mph toggle_off unit_kmh; do
 done
 
 log "choosing the language"
-tap_key lang_follow --exact
+tap_key settings_lang_title --exact
 sleep 2
+tap_text "$(python3 "$HERE/strkey.py" "$ID" language_name), $(label action_use)" --exact
 STRINGS=$ID
-tap_key language_name --exact
 check_pref lang in
 sleep 4
-python3 "$HERE/expecttext.py" "$(label settings_layout_title)" || fail "the Language row did not change the language"
+on_screen lang_in_use || fail "a tap on a language did not change the language"
 check_alive
 
 # ---------- passes ----------

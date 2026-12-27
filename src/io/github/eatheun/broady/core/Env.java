@@ -69,14 +69,18 @@ public final class Env {
         return Arrays.asList(Languages.TAGS).contains(lang) ? lang : LANG_FOLLOW;
     }
 
-    public static boolean start(Context c, Intent i) {
-        try {
-            if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            c.startActivity(i);
-            return true;
-        } catch (RuntimeException e) {
-            Messages.say(c, c.getString(R.string.toast_cannot_open));
-            return false;
+    /** Open the first of these that this unit has and lets Broady open, or say that none can be opened. */
+    public static boolean start(Context c, Intent... ways) {
+        for (Intent i : ways) {
+            try {
+                if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(i);
+                return true;
+            } catch (RuntimeException e) {
+                // Not on this unit: the next one.
+            }
         }
+        Messages.say(c, c.getString(R.string.toast_cannot_open));
+        return false;
     }
 }

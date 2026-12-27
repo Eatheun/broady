@@ -12,7 +12,8 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+
+import java.util.function.IntSupplier;
 
 /**
  * Everything that opens over a screen: one card on a plain tint, and no button outside the card. A tap beside the card and
@@ -116,7 +117,8 @@ public class Popup extends Dialog {
 
     /** Add something that scrolls when it is too high, and starts with {@code first} in sight if that is not null. */
     final Popup scrolls(View v, View first) {
-        fills(new Scroll(getContext(), v, first));
+        fills(new Inside(v, () -> first == null ? 0
+                : first.getTop() - (((View) v.getParent()).getHeight() - first.getHeight()) / 2));
         return this;
     }
 
@@ -198,31 +200,14 @@ public class Popup extends Dialog {
         }
     }
 
-    /** A list that scrolls, with a mark when there is more of it. */
-    private final class Scroll extends ScrollView {
-        private final ScrollMark mark = new ScrollMark(style);
-        private View first;
-
-        Scroll(Context c, View all, View first) {
-            super(c);
-            this.first = first;
-            setVerticalScrollBarEnabled(false);
-            setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
-            addView(all);
+    /** What scrolls in the card, with a line where it goes on under what stands below it. */
+    private final class Inside extends Scroll {
+        Inside(View all, IntSupplier start) {
+            super(card.getContext(), style, all, start);
         }
 
-        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            super.onLayout(changed, l, t, r, b);
-            if (first == null) return;
-            scrollTo(0, first.getTop() - (getHeight() - first.getHeight()) / 2);
-            first = null;
-        }
-
-        /** The card does not clip what is in it, as the shadow of a button may go past it, so the list ends here. */
         @Override protected void dispatchDraw(Canvas c) {
-            c.clipRect(0, getScrollY(), getWidth(), getScrollY() + getHeight());
             super.dispatchDraw(c);
-            mark.draw(c, this, computeVerticalScrollRange(), getHeight(), getScrollY(), getScrollY());
             boolean last = card.indexOfChild(this) == card.getChildCount() - 1;
             if (!last && canScrollVertically(1)) mark.goesOn(c, this, getScrollY() + getHeight());
         }

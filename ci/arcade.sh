@@ -105,7 +105,7 @@ logged() { grep -qF "$1" <<<"$(since_mark Broady:I)"; }
 # ---------- what is on screen ----------
 on_screen() { python3 "$HERE/expecttext.py" "$@" 2>/dev/null; }
 off_screen() { python3 "$HERE/expecttext.py" "$@" --gone; } # fails too when the screen cannot be read
-tap() { once "tap: $1" python3 "$HERE/tapbytext.py" "$1" --exact; }
+tap() { once "tap: $1" python3 "$HERE/tapbytext.py" "$@" --exact; } # tap <text> [--desc]
 in_front() { grep -qE "mCurrentFocus=.* $PKG/" <<<"$(retry adb shell dumpsys window)"; }
 
 # Broady's window, whose bar shows that it was read, holds no view of the arcade's, shown or not.
@@ -277,16 +277,13 @@ log "the switch in Settings"
 tap "$(label nav_settings)"
 sleep 2
 # A slow page is waited for; the tap is not made again.
-wait_for on_screen "$(label settings_advanced_title)" || fail "Settings did not open"
-tap "$(label settings_advanced_title), $(label toggle_on)"
+wait_for on_screen "$(label settings_theme_title)" || fail "Settings did not open"
+tap "$(label settings_advanced_title)"
+wait_for on_screen "$(label settings_arcade_desc)" || fail "the Advanced page did not open"
+tap "$(label settings_advanced_title)" --desc
 sleep 2
-for _ in 1 2 3; do
-    once "swipe" adb shell input swipe 640 600 640 250 300
-    sleep 1
-    if on_screen "$(label settings_arcade_desc)"; then break; fi
-done
 picture settings
-tap "$(label settings_arcade_title), $(label toggle_on)"
+tap "$(label settings_arcade_title), $(label settings_arcade_desc)" --desc
 sleep 2
 on_screen "$(label nav_arcade)" --desc || fail "the bar has no Arcade button once the arcade is on"
 tap "$(label nav_home)"
@@ -450,15 +447,15 @@ sleep 1
 on_screen "$(label match3_line)" || fail "the list of games did not come up at ${W}x$H"
 on_screen "$(label media_nothing_playing)" || fail "the list of games at ${W}x$H does not show its mini player"
 shot wide-list
-python3 "$HERE/check_edges.py" "$W" "${speed% *}" "${media#* }" || fail "the list of games at ${W}x$H does not have the edges of Home"
+python3 "$HERE/check_edges.py" "$W" "${speed% *}" "${media#* }" "$(label nav_home)" || fail "the list of games at ${W}x$H does not have the edges of Home"
 
 # ---------- 1024x600 ----------
 log "a small screen, where the way in is a tile in All Apps"
 W=1024 H=600
 retry adb shell wm size "${W}x${H}" || fail "could not set the screen size"
-small_arcade() { # small_arcade <pass> <layout> <its name>: the arcade of a layout, opened from All Apps
+small_arcade() { # small_arcade <pass> <layout> <its name> <its variant>: the arcade of a layout, opened from All Apps
     start_with "$SMALL_BOARD" lang=en layout="$2"
-    logged "Home layout $3, variant 1, at ${W}x$H units" || fail "$1: Home does not use $3"
+    logged "Home layout $3, variant $4, at ${W}x$H units" || fail "$1: Home does not use $3"
     off_screen "$(label nav_arcade)" --desc || fail "$1: the bar has an Arcade button it has no room for"
     tap "$(label nav_apps)"
     sleep 2
@@ -466,9 +463,9 @@ small_arcade() { # small_arcade <pass> <layout> <its name>: the arcade of a layo
     tap "$(label nav_arcade)"
     sleep 1
 }
-small_arcade small column Column
+small_arcade small column Column 1
 arcade_shots small 8
-small_arcade small-solid solid Solid
+small_arcade small-solid solid Solid 0
 arcade_shots small-solid 9 breakout tubes
 
 # The stage is scaled on this screen and the arcade is not, so a gap in the wrong units shows.
@@ -486,11 +483,11 @@ tap "$(label nav_arcade)"
 sleep 1
 on_screen "$(label match3_line)" || fail "the list of games did not come up under a format 1 Home"
 shot format-1-list
-python3 "$HERE/check_edges.py" "$W" $edges || fail "under a format 1 Home the list of games does not have the edges of All Apps"
+python3 "$HERE/check_edges.py" "$W" $edges "$(label nav_home)" || fail "under a format 1 Home the list of games does not have the edges of All Apps"
 tap "$(label nav_settings)"
 sleep 2
-on_screen "$(label settings_advanced_title)" || fail "Settings did not come up under a format 1 Home"
-python3 "$HERE/check_edges.py" "$W" $edges || fail "under a format 1 Home Settings does not have the edges of All Apps"
+on_screen "$(label settings_theme_title)" || fail "Settings did not come up under a format 1 Home"
+python3 "$HERE/check_edges.py" "$W" $edges "$(label nav_home)" || fail "under a format 1 Home Settings does not have the edges of All Apps"
 retry adb shell rm -f "$LOOK/layout.json" || fail "could not remove layout.json"
 
 # ---------- StrictMode ----------

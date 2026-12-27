@@ -1,5 +1,6 @@
 package io.github.eatheun.kit;
 
+import android.graphics.Paint;
 import android.graphics.Typeface;
 
 import java.util.function.ToIntFunction;
@@ -23,15 +24,23 @@ public final class Style {
     /** How strong the shade in a groove is by day and by night. */
     private static final float GROOVE_DAY = .20f, GROOVE_NIGHT = .45f;
 
-    /** For what the app draws itself: the colour behind everything, of text, of quiet text, and of what is chosen. */
-    public final int ground, ink, quiet, accent;
-    final int onAccent, off, well, onInk;
+    /**
+     * For what the app draws itself: the colour behind everything, of text, of quiet text, of what is chosen, and of what
+     * lies on that.
+     */
+    public final int ground, ink, quiet, accent, onAccent;
+    final int off, well, onInk;
     /** What lies over the screen behind a popup. */
     final int behind;
-    /** Raised: a sheet, what opens over a screen, a button, a strong button, and a thumb. */
-    final Skin card, popup, raised, main, thumb;
-    /** Flat: the chosen one of several, a quiet button, a message, and what is only seen while it is pressed. */
-    final Skin chosen, faint, message, bare;
+    /**
+     * Raised: a sheet, what opens over a screen, a small sheet, a button, a strong button, a thumb, and that of a switch
+     * that is off.
+     */
+    final Skin card, popup, plate, raised, main, thumb, offThumb;
+    /** The colours of a {@link Swatch}. */
+    final Skin[] swatch;
+    /** Flat: the chosen one of several, a quiet button, a message, where a picture is missing, and what only a press shows. */
+    final Skin chosen, faint, message, empty, bare;
     /** A groove, one to type in, what fills one, and the track of a switch. */
     final Skin groove, field, fill, on, offTrack;
     final boolean contrast, motion;
@@ -67,24 +76,30 @@ public final class Style {
         int edge = fade(WHITE, night ? .075f : .95f);
         card = skin(card1, card2, press);
         popup = skin(card1, card2, 0);
+        plate = skin(card1, card2, press);
         raised = skin(colour.applyAsInt(Colours.RAISED), colour.applyAsInt(Colours.RAISED_2), press);
         main = skin(accent1, accent2, accent2);
         main.focusLine = onAccent;
-        thumb = skin(night ? onAccent : WHITE, night ? onAccent : WHITE_FOOT, 0);
-        thumb.unavailable = well2;
-        thumb.unavailableLine = off;
-        thumb.raise(0, BLACK, 1, 2, .25f, 4, 10, .25f);
-        thumb.line = 0;
+        offThumb = skin(WHITE, WHITE_FOOT, 0);
+        thumb = night ? skin(onAccent, onAccent, 0) : offThumb;
+        for (Skin s : new Skin[] {thumb, offThumb}) {
+            s.unavailable = well2;
+            s.unavailableLine = off;
+            s.raise(0, BLACK, 1, 2, .25f, 4, 10, .25f);
+            s.line = 0;
+        }
+        swatch = new Skin[] {skin(ground, ground, 0), skin(card1, card1, 0), skin(accent, accent, 0)};
+        Skin[] small = {plate, raised, swatch[0], swatch[1], swatch[2]};
         // High contrast has a line in place of light and shadow.
         if (night && !contrast) {
             card.raise(edge, shadow, 2, 5, .35f, 12, 28, .42f);
             popup.raise(edge, shadow, 2, 5, .35f, 12, 28, .42f, 24, 70, .35f);
-            raised.raise(fade(WHITE, .10f), shadow, 1, 2, .40f, 5, 12, .34f);
+            for (Skin s : small) s.raise(fade(WHITE, .10f), shadow, 1, 2, .40f, 5, 12, .34f);
             main.raise(fade(WHITE, .35f), shadow, 1, 2, .40f, 6, 14, .36f);
         } else if (!contrast) {
             card.raise(edge, shadow, 1, 3, .14f, 10, 26, .17f);
             popup.raise(edge, shadow, 1, 3, .14f, 10, 26, .17f, 24, 70, .35f);
-            raised.raise(edge, shadow, 1, 2, .22f, 5, 12, .16f);
+            for (Skin s : small) s.raise(edge, shadow, 1, 2, .22f, 5, 12, .16f);
             main.raise(fade(WHITE, .28f), accent2, 1, 2, .28f, 6, 14, .32f);
         }
 
@@ -93,6 +108,7 @@ public final class Style {
         faint = skin(well2, well2, press);
         message = skin(ink, ink, 0);
         message.line = 0;
+        empty = skin(soft, well2, 0);
         bare = skin(0, 0, press);
         bare.line = bare.unavailable = 0;
 
@@ -105,7 +121,7 @@ public final class Style {
         fill.unavailable = off;
         on = skin(accent2, accent1, 0);
         offTrack = skin(off, off, 0);
-        for (Skin s : new Skin[] {card, raised, main, chosen, faint, bare}) s.pressedShade = groove.shade;
+        for (Skin s : new Skin[] {card, plate, raised, main, chosen, faint, bare}) s.pressedShade = groove.shade;
     }
 
     private Skin skin(int head, int foot, int pressed) {
@@ -134,6 +150,18 @@ public final class Style {
     /** The size of a text in pixels at the chosen text size, before {@link TextFit} holds it back. */
     float text(float units) {
         return units * unit * textScale;
+    }
+
+    /**
+     * The size in pixels for words in one line: a larger text size is held back as far as they need to fit in {@code room}
+     * pixels, never under normal. They are measured at each size, as they are not narrower by the same share as a smaller
+     * size is. The paint keeps the last size that was measured.
+     */
+    float fit(Paint paint, CharSequence words, float units, float room) {
+        return TextFit.size(exact(units), text(units), size -> {
+            paint.setTextSize((float) size);
+            return paint.measureText(words, 0, words.length()) <= room;
+        });
     }
 
     /** A colour at a strength from 0 to 1. */

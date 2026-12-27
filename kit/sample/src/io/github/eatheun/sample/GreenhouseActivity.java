@@ -26,11 +26,15 @@ import io.github.eatheun.kit.Label;
 import io.github.eatheun.kit.Level;
 import io.github.eatheun.kit.Message;
 import io.github.eatheun.kit.Pages;
+import io.github.eatheun.kit.Picture;
 import io.github.eatheun.kit.Plate;
 import io.github.eatheun.kit.Question;
+import io.github.eatheun.kit.Reading;
 import io.github.eatheun.kit.Row;
+import io.github.eatheun.kit.Scroll;
 import io.github.eatheun.kit.Slider;
 import io.github.eatheun.kit.Style;
+import io.github.eatheun.kit.Swatch;
 import io.github.eatheun.kit.Switch;
 import io.github.eatheun.kit.TickBox;
 import io.github.eatheun.kit.Tile;
@@ -76,9 +80,37 @@ public final class GreenhouseActivity extends Activity {
         Button alerts = Button.icon(this, style, Button.Kind.BARE, new Icon(Icon.BELL), "Alerts");
         alerts.setSelected(true);
         l.addView(alerts);
+        l.addView(fan());
         Button water = Button.words(this, style, Button.Kind.MAIN, "Water now").icon(new Icon(Icon.DROP)).drawn(Style.MID);
         water.setOnClickListener(v -> askToWater());
         l.addView(water);
+        return l;
+    }
+
+    /** The fan's speed between a minus and a plus, joined by a groove. */
+    private View fan() {
+        LinearLayout l = across(0);
+        l.setBackground(Plate.groove(style, false));
+        Reading speed = new Reading(this, style, new Icon(Icon.LEAF), "Fan", true);
+        speed.show(.4f);
+        l.addView(Button.icon(this, style, Button.Kind.BARE, new Icon(Icon.LESS), "Slower").drawn(Style.MID));
+        l.addView(speed);
+        l.addView(Button.icon(this, style, Button.Kind.BARE, new Icon(Icon.MORE), "Faster").drawn(Style.MID));
+        return l;
+    }
+
+    /** What the sun does now, on a disc, a small card and a strong plate: the surfaces for views an app makes itself. */
+    private View weather() {
+        LinearLayout l = across(12);
+        Drawable[] plates = {Plate.disc(style, 0), Plate.small(style), Plate.main(style), Plate.raised(style, Style.BUTTON_CORNER)};
+        for (Drawable plate : plates) {
+            View v = new View(this);
+            v.setBackground(plate);
+            l.addView(v, new LinearLayout.LayoutParams(style.px(Style.LOW), style.px(Style.LOW)));
+        }
+        Button more = Button.icon(this, style, Button.Kind.BARE, new Icon(Icon.SUN), "The next days").quiet();
+        l.addView(more);
+        l.setGravity(Gravity.CENTER_VERTICAL);
         return l;
     }
 
@@ -99,9 +131,20 @@ public final class GreenhouseActivity extends Activity {
                 new Row(this, style, "Lamps", null).end(Slider.toTheSide(this, style, "Lamps", new Lamps())),
                 new Row(this, style, "Season", null).end(new Choice(this, style, Style.LOW, 1, i -> { }, "Spring", "Summer", "Autumn")),
                 new Row(this, style, "Door", null).opens("Closed", () -> new Message(this, style, "The door is closed").show()),
-                new Row(this, style, "Camera", null).end(
-                        Button.words(this, style, Button.Kind.FAINT, "Allowed").icon(new Icon(Icon.LEAF)).drawn(Style.LOW)));
-        return down(16, settings, plants());
+                new Row(this, style, "Colours", null).opens(new Swatch(style), "Fern",
+                        () -> new Message(this, style, "There is only one").show()));
+        Row heater = new Row(this, style, "Heater", "Not connected").toggles(new Switch(this, style, "Heater"));
+        heater.setEnabled(false);
+        Card access = new Card(this, style).with(
+                new Row(this, style, "Camera", "It looks at the leaves, and it is on for as long as the door is open. Nobody else "
+                        + "sees its pictures.").end(Button.words(this, style, Button.Kind.FAINT, "Allowed").drawn(Style.LOW)),
+                new Row(this, style, "Microphone", "It hears the pump. The pump is loud.").warns().end(
+                        Button.words(this, style, Button.Kind.FAINT, "Allowed").tight().drawn(Style.LOW)),
+                new Row(this, style, "Names of plants", "Latin").end(
+                        new Label(this, style, Label.Kind.QUIET, Style.TEXT, "In use").ticked()),
+                heater);
+        // The lists go on under the edge of the screen.
+        return new Scroll(this, style, down(16, settings, plants(), access), () -> 0);
     }
 
     /** The plants there are, as pictures with names, one empty, a sign to add one, and the first of three pages of them. */
@@ -135,9 +178,11 @@ public final class GreenhouseActivity extends Activity {
         soil.setGravity(Gravity.CENTER_VERTICAL);
         int side = style.px(24);
         soil.setPadding(side, side / 2, side, side / 2);
-        Level ring = Level.ring(this, style);
+        Level ring = Level.ring(this, style, 8);
         ring.show(.62f);
         ring.setBackground(Plate.well(style));
+        Picture leaf = new Picture(this, style, new Icon(Icon.LEAF));
+        soil.addView(leaf, new LinearLayout.LayoutParams(style.px(Style.TOUCH), style.px(Style.TOUCH)));
         soil.addView(ring, new LinearLayout.LayoutParams(style.px(108), style.px(108)));
         LinearLayout words = down(10);
         words.addView(new Label(this, style, Label.Kind.STRONG, Style.LARGE, "Soil 62% wet"));
@@ -148,7 +193,7 @@ public final class GreenhouseActivity extends Activity {
         soil.addView(words, share(1));
         soil.addView(Button.icon(this, style, Button.Kind.ROUND, new Icon(Icon.DROP), "Water this bed"));
 
-        Row sun = new Row(this, style, "Sun until 17:40", null).picture(tinted(Icon.SUN), 32);
+        Row sun = new Row(this, style, "Sun until 17:40", null).picture(tinted(Icon.SUN), 32).end(weather());
         LinearLayout keys = across(16);
         keys.setPadding(side, 0, side, side / 2);
         keys.addView(Button.words(this, style, Button.Kind.PLAIN, "Open roof"));

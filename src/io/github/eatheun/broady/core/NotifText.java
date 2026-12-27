@@ -11,6 +11,9 @@ public final class NotifText {
     /** What is between the parts of a trip text. */
     private static final String PARTS = "\\s*[·•\n]\\s*|\\s+[-|]\\s+";
 
+    /** The space between the parts of a trip that is one line. */
+    public static final String WIDE = "  ";
+
     private NotifText() { }
 
     /**
@@ -71,6 +74,11 @@ public final class NotifText {
      */
     public static String trip(String text, Predicate<String> fits) {
         return trip(text, " · ", fits);
+    }
+
+    /** The same with only a wide space between the parts. */
+    public static String tripLine(String text, Predicate<String> fits) {
+        return tripLines(text, t -> fits.test(t.replace("\n", WIDE))).replace("\n", WIDE);
     }
 
     /** The same with each part on a line of its own, and no dots. */

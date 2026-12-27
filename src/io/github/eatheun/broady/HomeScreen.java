@@ -80,12 +80,19 @@ final class HomeScreen extends FrameLayout {
         this.width = width;
         this.checked = checked;
         mirror = layout != null && layout.mirrored(menuAtEnd);
+        // The cards have shadows, which reach past them.
+        setClipChildren(false);
+    }
+
+    /** The shell that goes with this layout: its own, or design A's across the top of the stage. */
+    static LayoutFile.Card shell(LayoutFile f) {
+        return f != null && f.format == LayoutFile.GRID ? f.shell : LayoutFile.topShell(Stage.W);
     }
 
     /** The items of the shell that goes with this layout, on Home and on every other screen. */
     static List<String> shellItems(Context c, LayoutFile f) {
         boolean arcade = Choices.arcade(c);
-        return f != null && f.format == LayoutFile.GRID ? f.shown(arcade) : LayoutFile.shown(MENU, arcade, true, Stage.W);
+        return f != null && f.format == LayoutFile.GRID ? f.shown(arcade) : LayoutFile.shown(MENU, arcade, true, shell(f).w);
     }
 
     /**
@@ -115,11 +122,10 @@ final class HomeScreen extends FrameLayout {
         LayoutFile f = layout;
         if (f == null) return;
         boolean grid = f.format == LayoutFile.GRID;
-        if (grid && f.map) put("map", f.area);
-        for (LayoutFile.Card panel : f.panels) put(panel.id, panel);
+        if (grid && f.map) put("map", f.mapPlace());
+        if (f.mapCard() == null) for (LayoutFile.Card panel : f.panels) put(panel.id, panel);
         for (LayoutFile.Card card : f.cards()) put(card.id, card);
-        if (grid) put("shell", f.shell);
-        else put("shell", 0, 0, Stage.W, LayoutFile.TOP_DEPTH);
+        put("shell", shell(f));
         // In a debug build, the F13 lint judges the target and text sizes on Home from its next layout on.
         HomeSizeCheck.watch(this);
     }
@@ -160,8 +166,7 @@ final class HomeScreen extends FrameLayout {
         }
         boolean grid = layout.format == LayoutFile.GRID;
         if ("shell".equals(id)) {
-            return new Shell(a, nav, grid ? layout.shell.id : LayoutFile.TOP, shellItems(a, layout),
-                    mirror != Stage.rtl, w, h);
+            return new Shell(a, nav, shell(layout).id, shellItems(a, layout), w, h);
         }
         if ("panel".equals(id)) {
             View panel = new View(a);
@@ -175,7 +180,7 @@ final class HomeScreen extends FrameLayout {
         }
         // In the order of LayoutFile.CARDS.
         switch (Arrays.asList(LayoutFile.CARDS).indexOf(id)) {
-            case 0: return new MapBackdrop(a, grid ? layout.car(mirror) : null);
+            case 0: return new MapBackdrop(a, grid ? layout.car(mirror) : null, grid && layout.mapCard() != null);
             case 1: return new ClockCard(a);
             case 2: return new DriveCard(a, w, h);
             case 3: return new TurnCard(a, w, h);

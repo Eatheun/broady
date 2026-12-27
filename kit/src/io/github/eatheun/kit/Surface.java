@@ -21,6 +21,11 @@ final class Surface extends Drawn {
     private static final float[] LIGHT = {1.5f}, SHADE = {1.5f, 3, 5};
     /** How wide a line is, and how far inside the edge the one of the keys is, in units. */
     private static final int LINE = 3, FOCUS_INSIDE = 5;
+    /**
+     * How much less than a half circle a round end is filled with, in pixels. It cannot be seen, but a full half circle in
+     * two colours needs a program of its own on the graphics chip, and the first screen with one came 50 ms later.
+     */
+    private static final float HAIR = .02f;
 
     private final Style style;
     private final int corner, insetX, insetY;
@@ -131,10 +136,10 @@ final class Surface extends Drawn {
     }
 
     @Override public void draw(Canvas c) {
-        float r = radius();
+        float r = radius(), filled = Math.min(r, Math.min(shape.width(), shape.height()) / 2 - HAIR);
         Shadow shadow = !off() && !down() ? skin.shadow(style, Math.round(r)) : null;
         if (shadow != null) shadow.draw(c, shape);
-        c.drawRoundRect(shape, r, r, fill);
+        c.drawRoundRect(shape, filled, filled, fill);
         for (Path p : edges) c.drawPath(p, edge);
         if (!linesLast) lines(c);
     }

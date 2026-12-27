@@ -126,6 +126,24 @@ public class StepsTest {
         assertEquals(0.9f, Steps.drag(1f, from, now), DELTA);
     }
 
+    /** The fill ends where the thumb does, from a thumb's length when there is no level to the whole bar. */
+    @Test public void theFillGoesFromOneThumbToTheWholeBar() {
+        assertEquals(52, Steps.filled(0f, 236, 52, 52));
+        assertEquals(144, Steps.filled(0.5f, 236, 52, 52));
+        assertEquals(236, Steps.filled(1f, 236, 52, 52));
+    }
+
+    /** A dragged thumb is longer than one at rest. It stays inside its bar at every level, the lowest ones too. */
+    @Test public void aLongerThumbStaysInsideTheBar() {
+        int gap = 4, wide = 52;
+        for (int percent = 0; percent <= 100; percent++) {
+            int filled = Steps.filled(percent / 100f, 236, 52, wide + 2 * gap), start = filled - gap - wide;
+            assertTrue("starts at " + start + " at " + percent + "%", start >= gap);
+            assertTrue("ends at " + filled + " at " + percent + "%", filled <= 236);
+        }
+        assertEquals("above that it changes nothing", 144, Steps.filled(0.5f, 236, 52, wide + 2 * gap));
+    }
+
     /** A bar no longer than its thumb has nowhere to go, and does not divide by nothing. */
     @Test public void aBarAsLongAsItsThumbIsSafe() {
         assertEquals(0f, Steps.place(58, 116, 116), DELTA);

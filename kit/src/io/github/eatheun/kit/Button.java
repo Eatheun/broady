@@ -13,7 +13,7 @@ public final class Button extends Part {
         /** The one strong button of a screen. */
         MAIN,
         PLAIN,
-        /** For something that is already so, and can be taken back. */
+        /** For something that is already so, and can be taken back: it has a tick before its words. */
         FAINT,
         /** An icon with nothing around it until it is pressed or chosen. */
         BARE,
@@ -27,7 +27,9 @@ public final class Button extends Part {
     private final CharSequence text;
     private Drawable icon;
     private Surface surface;
+    private boolean quiet;
     private int drawn = Style.TOUCH;
+    private boolean tight;
 
     private Button(Context c, Style style, Kind kind, CharSequence text) {
         super(c, style);
@@ -35,6 +37,7 @@ public final class Button extends Part {
         this.text = text;
         setClickable(true);
         setFocusable(true);
+        if (kind == Kind.FAINT) icon = new Mark(Mark.TICK, style.accent);
         if (kind != Kind.OPTION) shrinkWhenPressed();
         surround();
     }
@@ -52,8 +55,16 @@ public final class Button extends Part {
 
     /** The icon, which stands before the words if there are any, or another one than before, such as pause for play. */
     public Button icon(Drawable d) {
+        // Beside words an icon takes room of its own; alone it changes nothing but the picture.
+        if (icon == null && text.length() > 0) requestLayout();
         icon = d.mutate();
-        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    /** Its icon is in the quiet colour until it is chosen, for one of many that stand side by side. */
+    public Button quiet() {
+        quiet = true;
         invalidate();
         return this;
     }
@@ -63,6 +74,18 @@ public final class Button extends Part {
         drawn = units;
         surround();
         return this;
+    }
+
+    /** Give a faint button less air, for a list too narrow for its lines otherwise. */
+    public Button tight() {
+        tight = true;
+        requestLayout();
+        return this;
+    }
+
+    /** Say first what it belongs to, such as the name of its row. */
+    void of(CharSequence name) {
+        setContentDescription(name + ", " + text);
     }
 
     private void surround() {
@@ -102,22 +125,30 @@ public final class Button extends Part {
         if (!isEnabled()) return style.off;
         if (skin() == style.main) return style.onAccent;
         if (kind == Kind.BARE && isSelected()) return style.accent;
-        return kind == Kind.FAINT || kind == Kind.OPTION ? style.quiet : style.ink;
+        return quiet || kind == Kind.FAINT || kind == Kind.OPTION ? style.quiet : style.ink;
     }
 
     private int iconSize() {
-        return style.px(kind == Kind.ROUND ? 40 : kind == Kind.FAINT ? 26 : 32);
+        return style.px(kind == Kind.ROUND ? 40 : kind != Kind.FAINT ? 32 : tight ? 22 : 26);
     }
 
     /** What the icon takes of the width before the words. */
     private int lead() {
-        return icon == null || text.length() == 0 ? 0 : iconSize() + style.px(kind == Kind.FAINT ? 8 : 12);
+        return icon == null || text.length() == 0 ? 0 : iconSize() + style.px(kind != Kind.FAINT ? 12 : tight ? 4 : 8);
+    }
+
+    /** The air before what is in it, and after it. */
+    private int before() {
+        return style.px(kind == Kind.OPTION ? 20 : kind != Kind.FAINT ? 24 : tight ? 8 : 14);
+    }
+
+    private int after() {
+        return kind == Kind.FAINT ? style.px(tight ? 12 : 20) : before();
     }
 
     @Override protected int getSuggestedMinimumWidth() {
         if (text.length() == 0) return style.px(Style.TOUCH);
-        int sides = 2 * style.px(kind == Kind.OPTION ? 20 : 24);
-        return Math.max(style.px(Style.TOUCH), (int) Math.ceil(lead() + wide(text, Style.TEXT) + sides));
+        return Math.max(style.px(Style.TOUCH), (int) Math.ceil(before() + lead() + wide(text, Style.TEXT) + after()));
     }
 
     @Override protected int getSuggestedMinimumHeight() {
@@ -131,8 +162,10 @@ public final class Button extends Part {
             return;
         }
         // Words that need it may come nearer to the ends than a button with room for them has it.
-        CharSequence shown = fit(text, Style.TEXT, getWidth() - lead() - 2 * style.px(12));
-        float wide = lead() + wideNow(shown), left = centre - wide / 2;
+        int least = Math.min(before() + after(), 2 * style.px(kind == Kind.OPTION ? 8 : 12));
+        CharSequence shown = fit(text, Style.TEXT, getWidth() - lead() - least);
+        float wide = lead() + wideNow(shown), aside = (before() - after()) / 2f;
+        float left = centre - wide / 2 + (reversed() ? -aside : aside);
         write(c, shown, reversed() ? left : left + lead(), middle, ink());
         float half = iconSize() / 2f;
         if (icon != null) drawIcon(c, reversed() ? left + wide - half : left + half, middle);

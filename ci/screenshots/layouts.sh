@@ -8,7 +8,7 @@ save_position
 # (Broady is preconfirmed, so Android's immersive-mode confirmation does not cover it),
 # and of 1280x720 with the bar, a 1280x672 window. At 160 dpi a unit is a pixel. Home logs
 # the layout it used, its variant and the size in units; at 1024x600 that is the small-screen
-# variant of each. At 1280x720 each is shown by night too, and All Apps with its shell by day
+# variant of Dock and Column. At 1280x720 each is shown by night too, and All Apps with its shell by day
 # and by night; at 1024x600 Solid and Dock are, and the Layout page, which must offer all three.
 # The screen size and the bar are put back after.
 log "the curated layouts at the plan's sizes"
@@ -44,10 +44,10 @@ for size in "1280 720 bar" "1920 720 nobar"; do
         sleep 4
         WANT_W=$1 WANT_H=$2 shot "edges-apps-$layout-$1" tab_nav
         on_screen media_nothing_playing || fail "All Apps at $1x$2 does not show its mini player"
-        python3 "$HERE/check_edges.py" "$1" "$start" "$end" || fail "All Apps at $1x$2 in $layout does not have the edges of Home"
+        python3 "$HERE/check_edges.py" "$1" "$start" "$end" "$(label nav_home)" || fail "All Apps at $1x$2 in $layout does not have the edges of Home"
         open_settings
-        WANT_W=$1 WANT_H=$2 shot "edges-settings-$layout-$1" settings_advanced_title
-        python3 "$HERE/check_edges.py" "$1" "$start" "$end" || fail "Settings at $1x$2 in $layout does not have the edges of Home"
+        WANT_W=$1 WANT_H=$2 shot "edges-settings-$layout-$1" settings_theme_title
+        python3 "$HERE/check_edges.py" "$1" "$start" "$end" "$(label nav_home)" || fail "Settings at $1x$2 in $layout does not have the edges of Home"
     done
 done
 screen_size 1280 720 nobar
@@ -62,6 +62,9 @@ for layout in "solid yes Solid" "dock no Dock" "column no Column"; do
     tap_key nav_apps --exact
     sleep 4
     shot "layout-$1-day-apps" tab_nav
+    open_settings
+    check_settings first "$(label settings_advanced_title)" whole
+    shot "layout-$1-day-settings" settings_advanced_title
 done
 screen_size 1024 600 nobar
 layout_shot column-1024x600 column 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from the built-in column.json"

@@ -158,6 +158,6 @@ public final class HomeSwitch {
 
     /** The Android "Home app" settings, or the main settings when that screen does not exist. */
     static void openHomeSettings(Context c) {
-        if (!Env.start(c, new Intent(Settings.ACTION_HOME_SETTINGS))) Env.start(c, new Intent(Settings.ACTION_SETTINGS));
+        Env.start(c, new Intent(Settings.ACTION_HOME_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
     }
 }

@@ -12,9 +12,9 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 211 KB.
-- Butuh Android 7.0 atau lebih baru. Home memenuhi layar landscape apa pun, tanpa letterbox; Semua
-  Aplikasi dan Pengaturan dirancang untuk layar 1280x720, terskala, dan memakai seluruh lebar layar
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 215 KB.
+- Butuh Android 7.0 atau lebih baru. Home dan Pengaturan memenuhi layar landscape apa pun, tanpa
+  letterbox; Semua Aplikasi dirancang untuk layar 1280x720, terskala, dan memakai seluruh lebar layar
   yang lebih lebar.
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server sendiri.
 - Berlisensi MIT.
@@ -45,9 +45,9 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 |---|---|
 | Bilah | Satu-satunya bilah Home, di tepi yang disebut tata letaknya, di bagian atas pada tata letak bawaan: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon, jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Tata letak juga boleh memberinya favorit, aplikasi yang sama dengan urutan yang sama seperti kartu Pintasan, serta tombol minus dan plus untuk volume, seperti pada Dock. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km, dan tidak lagi ditampilkan setelah berumur 3 jam. |
 | Volume dan kecerahan | Tombol Volume dan Kecerahan di bilah masing-masing menampilkan levelnya dan membuka slider tinggi untuk digeser. Ketukan di sampingnya menutupnya. Ketukan pada slider menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Tombol minus dan plus di bilah menggeser volume selangkah yang sama untuk setiap ketukan. Di head unit NWD, Broady meminta volume asli ke firmware, seperti slider bawaan unit, satu level demi satu level, dan tidak mengubahnya selama panggilan. Ini belum diuji di unitnya. |
-| Peta | Peta memenuhi layar, tanpa bingkai kartu; panel-panel di bawah ini melayang di atasnya. Peta berpusat di posisi Anda, dengan penanda mobil, dan posisi terakhir disimpan, sehingga peta menampilkannya begitu unit menyala, bahkan saat GPS mati. Broady tidak membawa tile peta: tanpa sumber tile, peta berupa latar polos dengan warna peta dari tema dan penanda mobil. Dengan sumber yang Anda atur di `tiles.json` (lihat di bawah), peta menampilkan tile itu, diredam dengan warna tema. Peta hanya digambar ulang saat gambarnya berubah, jadi mobil yang parkir tidak memakan frame peta. |
+| Peta | Peta memenuhi layar dan kartu-kartu melayang di atasnya; di Column peta menjadi kartu sendiri di samping kartu lain. Peta berpusat di posisi Anda, dengan penanda mobil, dan posisi terakhir disimpan, sehingga peta menampilkannya begitu unit menyala, bahkan saat GPS mati. Broady tidak membawa tile peta: tanpa sumber tile, peta berupa latar polos dengan warna peta dari tema dan penanda mobil. Dengan sumber yang Anda atur di `tiles.json` (lihat di bawah), peta menampilkan tile itu, diredam dengan warna tema. Peta hanya digambar ulang saat gambarnya berubah, jadi mobil yang parkir tidak memakan frame peta. |
 | Belokan | Petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd, tampil selama navigasi berjalan. Ketuk untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
-| Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Bila sinyal GPS hilang (terowongan, basement), yang tampil adalah tanda pisah di cincin kosong, bukan 0 atau angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi. |
+| Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Bila sinyal GPS hilang (terowongan, basement), yang tampil adalah tanda pisah di cincin kosong, bukan 0 atau angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi, atau, tanpa akses notifikasi, halaman Android untuk mengizinkannya. |
 | Pintasan | Empat ikon aplikasi dalam grid 2x2 selebar kartunya, dengan ruang untuk namanya. Ketuk bilah judulnya untuk melipat atau membukanya lagi. Ketuk pensil, atau tekan lama sebuah ikon, untuk menggantinya. Slot yang belum terisi jatuh ke aplikasi yang cocok di unit. Enam bisa disimpan: aplikasi yang Anda pilih ditampilkan lebih dulu dari slot yang belum terisi, sesuai urutan penyimpanannya, dan yang tidak muat tetap tersimpan. Kosongkan salah satu yang tampil untuk memunculkannya, atau lihat keenamnya lewat Tambahkan ke Pintasan di Semua Aplikasi, yang menandai pintasan yang tidak ada di kartu Pintasan. |
 | Pemutar | Sampul album, judul, artis, progres, dan tombol sebelumnya/putar/berikutnya untuk aplikasi apa pun yang memuat media session (Spotify, YouTube Music, radio, dan sebagainya). Tombol suka muncul bila aplikasi pemutarnya menyediakannya. Saat tidak ada pemutar yang terbuka, tombol sebelumnya, putar, berikutnya, dan Musik masing-masing membuka aplikasi yang terakhir memutar musik, atau pemutar cadangan bila tidak ada yang tercatat. |
 
@@ -70,13 +70,14 @@ juga memuat tata letak Home, di satu halaman dengan pratinjau masing-masing dan 
 kanan) untuk tata letak dengan bilah di samping, speedometer (km/h, mph, atau mati), pilihan ukuran teks,
 kontras tinggi, kurangi gerakan, dan bahasa yang dijelaskan di [Bahasa dan
 aksesibilitas](#bahasa-dan-aksesibilitas), serta Izin, yang membuka halaman dengan satu baris untuk
-setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikannya. Semuanya muat di
-satu layar.
+setiap izin yang Anda berikan sendiri, statusnya, dan tombol untuk memberikan atau mencabutnya. Di layar
+1280x720 tiap halaman muat tanpa digulir.
 
-Sakelar Lanjutan, yang terakhir, mati secara bawaan. Bila menyala, ia menampilkan baris Kartu kustom,
+Sakelar Lanjutan, di halaman terakhir, mati secara bawaan. Halaman itu punya baris Kartu kustom,
 yang bila ditekan lama mematikan semua berkas kustom, baris Arcade, baris Mode pengembang yang melewati persetujuan
 kartu sampai mulai ulang berikutnya, baris Debugging USB yang memberi peringatan selama USB debugging
-menyala, dan laporan unit. Selama mati, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
+menyala, dan laporan unit. Selama sakelar itu mati, baris-barisnya bisa dibaca tetapi tidak bisa dipakai, kecuali
+Debugging USB selama masih menyala, supaya selalu bisa dimatikan. Selama mati juga, tidak ada [kartu kustom](docs/CUSTOM_CARDS.md) yang dimuat;
 berkas dan persetujuannya tetap disimpan. Unit yang sudah punya kartu yang disetujui atau folder kartu
 sebelum sakelar ini ada mulai dengan sakelar menyala.
 
@@ -87,9 +88,9 @@ berapa pun, dengan belokan berikutnya di sampingnya selama rute menyala. Pengemu
 periksa aturan tentang gim di dalam mobil di tempat Anda berkendara. Tidak ada bagian arcade yang dimuat sebelum
 dibuka; [docs/ARCADE.md](docs/ARCADE.md) menjelaskan cara kerjanya dan cara menambah gim.
 
-Baris Kartu kustom juga tampil, dengan Lanjutan mati, selama mode pemulihan menyala: setelah tiga kali
+Baris Kartu kustom juga bisa dipakai, dengan Lanjutan mati, selama mode pemulihan menyala: setelah tiga kali
 crash dalam sepuluh menit, Broady mematikan semua berkas kustom, termasuk tema, tata letak, dan tile
-peta Anda, dan Aktif di baris itu menyalakannya lagi.
+peta Anda, dan sakelar di baris itu menyalakannya lagi.
 
 Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
 tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
@@ -123,7 +124,7 @@ berkas itu.
 ## Bahasa dan aksesibilitas
 
 Aplikasi ini membawa dua bahasa: English (default) dan Bahasa Indonesia. Di Pengaturan, baris
-Bahasa membuka daftarnya: ikuti locale unit itu sendiri, atau pilih satu bahasa menurut namanya
+Bahasa membuka sebuah halaman: ikuti locale unit itu sendiri, atau pilih satu bahasa menurut namanya
 sendiri. Tanggal dan pengurutan aplikasi mengikuti locale yang dipilih. Format waktu, 12 atau 24 jam,
 mengikuti unit. Satuan kecepatan mulai dari wilayah yang diatur di unit itu sendiri - mph di Amerika
 Serikat, Britania Raya, Liberia, dan Myanmar, km/j di tempat lain - dan pilihan di Pengaturan selalu
@@ -137,10 +138,11 @@ terbaca membawa deskripsi lisan, jalur level volume dan kecerahan dikenali sebag
 adjustable yang benar beserta nilainya, dan Broady menata layarnya sendiri dengan teks minimal 24 unit
 serta target sentuh minimal 76 unit, termasuk dialog dan pesannya (pertanyaan yang terlalu panjang untuk layar memakai
 teks lebih kecil, minimal 16 unit, dan baris kredit penyedia ubin peta tetap berupa tulisan kecil), satu unit adalah satu piksel pada layar 1280x720 dengan 160 dpi. Dengan tata letak format 2, seperti semua tata letak
-bawaan Broady, Home dan bilahnya mempertahankan ukuran itu di layar mana pun. Semua Aplikasi,
-Pengaturan, dan Home format 1 ditata untuk 1280x720 lalu diskalakan agar muat, jadi di layar dengan
-unit lebih sedikit, misalnya 1024x600, ketiganya tampil lebih kecil. Pemeriksaan otomatis hanya mencakup
-terjemahan, deskripsi lisan, dan ukuran teks serta target di Home. Pemeriksaan ukuran Home mengukur
+bawaan Broady, Home dan bilahnya mempertahankan ukuran itu di layar mana pun, begitu juga Pengaturan. Semua Aplikasi
+dan Home format 1 ditata untuk 1280x720 lalu diskalakan agar muat, jadi di layar dengan
+unit lebih sedikit, misalnya 1024x600, keduanya tampil lebih kecil. Pemeriksaan otomatis mencakup
+terjemahan, deskripsi lisan, ukuran teks serta target di Home, dan ukuran target di dua halaman Pengaturan,
+yang pertama dan Lanjutan. Pemeriksaan ukuran Home mengukur
 Home format 1 dalam unit panggung 1280x720, sebelum diskalakan, jadi Home format 1 yang tampil lebih
 kecil di layar seperti itu tetap lolos. Pemeriksaan dengan pembaca layar
 di head unit nyata masih harus dilakukan, jadi anggap aksesibilitas belum diperiksa sepenuhnya.
@@ -155,7 +157,7 @@ langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan d
 Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Posisi
 ditulis dalam unit, masing-masing satu piksel independen-kerapatan kecuali layar jadi lebih kecil dari
 1024x600 unit, atau lebih besar dari 1600x900 di kedua arah. Tata letak Home memenuhi layar pada sebuah
-grid; Semua Aplikasi dan Pengaturan ditulis untuk 1280x720 unit dan diskalakan agar muat, selebar seluruh layar.
+grid, dan Pengaturan juga memenuhinya; Semua Aplikasi ditulis untuk 1280x720 unit dan diskalakan agar muat, selebar seluruh layar.
 
 | Unit | Status |
 |---|---|
@@ -177,7 +179,7 @@ lewat permintaan volume milik firmware. Kode khusus head unit berada di satu pak
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#units) menyebut di mana masing-masing bagian berada;
 [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) adalah panduan untuk unit lain.
 
-Laporan dari head unit lain diterima. Pengaturan, Lanjutan punya tombol "Salin laporan unit" yang menaruh
+Laporan dari head unit lain diterima. Pengaturan, Lanjutan punya baris Laporan unit dengan tombol Salin yang menaruh
 ringkasan headunit sebagai teks biasa di papan klip, tanpa lokasi, akun, atau detail jaringan di
 dalamnya. [Buka issue](https://github.com/Eatheun/broady/issues) dengan laporan itu, model unit,
 ukuran layar, dan versi Android, dan keluarkan apa pun yang privat - lihat
@@ -323,8 +325,9 @@ adb uninstall io.github.eatheun.broady
 
 Ketiga izin ini Anda berikan sendiri: lokasi, ubah setelan sistem, dan akses notifikasi. Masing-
 masing opsional: layar tetap berfungsi tanpanya, dan hanya fitur yang membutuhkannya yang terbatas
-atau tidak tersedia. Pengaturan, Izin punya satu baris untuk masing-masing, dengan statusnya dan tombol
-untuk memberikannya: Lokasi (GPS), Ubah kecerahan layar, dan Akses notifikasi. Android memberi
+atau tidak tersedia. Pengaturan, Izin punya satu baris untuk masing-masing: Lokasi (GPS), Ubah kecerahan
+layar, dan Akses notifikasi. Tombolnya bertuliskan Izinkan selama izin itu belum ada, dan Diizinkan setelah ada. Hanya
+Android yang bisa memberi atau mencabut izin, jadi keduanya membawa ke pertanyaan atau halaman Android sendiri. Android memberi
 Internet, status jaringan, dan Bluetooth saat Broady terpasang, jadi ketiganya tidak punya baris di
 sana.
 

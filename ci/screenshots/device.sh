@@ -372,6 +372,40 @@ retry adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" || 
 sleep 4
 shows "$(label media_allow_notif_short)" "the card does not ask for the notification access that was taken away"
 shot player-no-access shortcuts_title
+# Without the access, a tap on the speed card or on the drive card's map asks for it, as one on the player does. Broady is
+# not opened again for this, as it has to notice by itself that the access is back.
+opens_page() { # opens_page <what to tap> <page of Android's settings> <what it is>: the tap opens that page, and Back leaves it
+    local window
+    tap_text "$1" --exact
+    sleep 4
+    window=$(retry adb shell dumpsys window) || fail "could not read which app is in front"
+    if ! grep -qE "mCurrentFocus=.* com\.android\.settings/[^ }]*$2" <<<"$window"; then
+        grep 'mCurrentFocus' <<<"$window" >&2 || true
+        fail "a tap on $3 does not open Android's page $2"
+    fi
+    once "press Back" adb shell input keyevent KEYCODE_BACK
+    sleep 4
+    check_alive
+}
+change_layout() { # change_layout <the one in use> <the one to pick>: in Settings, and back to Home
+    open_settings
+    tap_text "$(label settings_layout_title), $1" --exact
+    sleep 3
+    tap_text "$(label settings_layout_title), $2" --exact
+    sleep 3
+    check_pref layout "$(tr '[:upper:]' '[:lower:]' <<<"$2")"
+    tap_key nav_home --exact
+    sleep 4
+}
+opens_page "$(label nav_need_notif)" NotificationAccessSettings "the speed card without notification access"
+# The access that is gone brings the first-run card up once Broady comes back.
+tap_key action_done --exact
+sleep 2
+change_layout Solid Dock
+opens_page "$(label nav_need_notif)" NotificationAccessSettings "the drive card's map without notification access"
+change_layout Dock Solid
+check_alive
+on_screen shortcuts_title || fail "Home is not back in Solid"
 retry adb shell am force-stop "$SIM_PKG" || fail "could not close the players"
 retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not give notification access back"
 sleep 5
@@ -415,7 +449,7 @@ log "a new arrow is drawn when the words stay the same, and the trip text is sho
 signal turn-right
 shot nav-turn-right shortcuts_title
 shows "Turn at Example Street" "the turn is not shown"
-shows "Arrive 10:42 PM" "a trip text split by hyphens is not shortened by its parts"
+shows "Arrive 10:42 PM 1 hr 12 min" "a trip text split by hyphens is not shortened by its parts"
 signal turn-right
 shot nav-turn-right-again shortcuts_title
 python3 "$HERE/samepng.py" "$SHOTS/nav-turn-right.png" "$SHOTS/nav-turn-right-again.png" 100 ||
@@ -566,6 +600,33 @@ on_screen shortcuts_title || fail "Home is not up after Done on the first-run ca
 log "first run: Home after $BROADY_TAPS taps in Broady and $ANDROID_TAPS in Android's own screens"
 back_home
 ! on_screen firstrun_title || fail "the first-run card came back with every grant in place"
+
+# Nothing is taken back on Android's pages, as the checks after this one need every grant.
+log "what is allowed opens Android's page for it in Settings, and the home screen is asked about first"
+retry adb shell appops set "$PKG" WRITE_SETTINGS allow || fail "could not allow WRITE_SETTINGS"
+open_settings
+# With every grant in place the row on the first page says so.
+tap_text "$(label settings_permissions_title), $(label status_allowed)" --exact
+sleep 3
+allowed_opens() { # allowed_opens <row title key> <page of Android's settings>
+    opens_page "$(label "$1"), $(label status_allowed)" "$2" "Allowed for '$(label "$1")'"
+}
+allowed_opens settings_location_title InstalledAppDetails
+allowed_opens settings_notif_title NotificationAccessSettings
+allowed_opens settings_brightness_title AppWriteSettings
+home_active="$(label settings_make_home_title), $(label status_active)"
+tap_text "$home_active" --exact
+sleep 3
+shows "$(label homeswitch_restore_message)" "a tap on Active does not ask before the home screen is given back"
+# The space around the card is described as Cancel too, and its centre lies under the card.
+tap_key action_cancel --exact --text
+sleep 3
+check_alive
+python3 "$HERE/expecttext.py" "$(label homeswitch_restore_message)" --gone || fail "Cancel did not close the question"
+shows "$home_active" "Broady is not the home screen any more after Cancel" --desc
+back_home
+on_screen shortcuts_title || fail "the Home key does not lead to Home after Cancel"
+! on_screen firstrun_title || fail "the first-run card came up with every grant still in place"
 
 log "a grant taken back brings the first-run card back"
 retry adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" ||

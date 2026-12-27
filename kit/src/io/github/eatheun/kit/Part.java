@@ -54,7 +54,7 @@ abstract class Part extends View {
      * end is cut. {@link #wideNow} and {@link #write} are about the last words fitted.
      */
     final CharSequence fit(CharSequence text, float units, float room) {
-        words.setTextSize(TextFit.size(style.exact(units), style.text(units), wide(text, units), room));
+        words.setTextSize(style.fit(words, text, units, room));
         return TextUtils.ellipsize(text, words, room, TextUtils.TruncateAt.END);
     }
 
