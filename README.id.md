@@ -188,7 +188,7 @@ ke SDK.
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 ./build.sh          # -> build/broady.apk
-./test.sh           # jalankan pemeriksaan string dan warna, unduh JUnit yang dipin, lalu jalankan uji unit
+./test.sh           # jalankan pemeriksaan kode sumber, unduh JUnit yang dipin, lalu jalankan uji unit
 ```
 
 `build.sh` menjalankan aapt2, javac, R8, zip, zipalign, dan apksigner langsung. Tanpa Gradle dan

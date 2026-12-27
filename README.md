@@ -175,7 +175,7 @@ installed, the `zip`, `openssl` and `perl` commands, and `adb` on the PATH for i
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
 ./build.sh          # -> build/broady.apk
-./test.sh           # run the string and colour checks, download pinned JUnit, then run the unit tests
+./test.sh           # run the source checks, download pinned JUnit, then run the unit tests
 ```
 
 `build.sh` runs aapt2, javac, R8, zip, zipalign and apksigner directly. There is no Gradle and no

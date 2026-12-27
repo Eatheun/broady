@@ -34,7 +34,7 @@ launcher. Use `DEVICE=<unit>:5555` when more than one ADB device is attached.
 
 R8, which comes with the build-tools, leaves out of the APK what no code uses. It does not see what is found by a name
 in a text (reflection, a method a web page calls), so that needs a rule in [`shrink.pro`](shrink.pro);
-`ci/check_by_name.py` fails when such code comes in.
+`ci/check_by_name.py` fails on the usual forms of reflection, but does not know every one.
 
 R8 also puts small methods into the ones that call them. A stack trace names Broady's own classes and methods, but some
 may be missing and the lines are not those of the source. `build/mapping.txt` puts both right. The same source gives the
