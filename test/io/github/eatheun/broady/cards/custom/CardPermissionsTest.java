@@ -11,28 +11,29 @@ import org.junit.Test;
  * driver is doing must say, before it is allowed, that it could still send that off the unit.
  */
 public class CardPermissionsTest {
-    private static final String WARNING = "could still send it off the unit";
+    private static CardFile card(String permissions, String internet) {
+        return CardFile.parse("{\"format\": 1, \"id\": \"c\", \"title\": \"My card\", \"permissions\": ["
+                + permissions + "], \"internet\": [" + internet + "]}");
+    }
 
     private static String prompt(String permissions, String internet) {
-        CardFile card = CardFile.parse("{\"format\": 1, \"id\": \"c\", \"title\": \"My card\", \"permissions\": ["
-                + permissions + "], \"internet\": [" + internet + "]}");
-        return CardPermissions.approvalText(card, perm -> "<" + perm + ">", "Needs:", "Internet:", WARNING);
+        return CardPermissions.approvalText(card(permissions, internet), perm -> "<" + perm + ">", "Needs:", "Internet:");
     }
 
     @Test public void aCardThatReadsDrivingDataCarriesTheWarning() {
         for (String perm : new String[] {"speed", "music", "weather", "navigation"}) {
-            assertTrue(perm, prompt("\"theme\", \"" + perm + "\"", "").contains(WARNING));
+            assertTrue(perm, CardPermissions.readsDrivingData(card("\"theme\", \"" + perm + "\"", "").permissions));
         }
     }
 
     @Test public void aCardThatReadsNoDrivingDataHasNoWarning() {
-        assertFalse(prompt("\"theme\", \"volume\", \"brightness\", \"music-control\", \"open-apps\"", "\"example.com\"")
-                .contains(WARNING));
-        assertFalse(prompt("", "").contains(WARNING));
+        assertFalse(CardPermissions.readsDrivingData(
+                card("\"theme\", \"volume\", \"brightness\", \"music-control\", \"open-apps\"", "\"example.com\"").permissions));
+        assertFalse(CardPermissions.readsDrivingData(card("", "").permissions));
     }
 
     @Test public void thePromptNamesTheCardWhatItNeedsAndWhereItGoes() {
-        assertEquals("My card\n\nNeeds:\n- <speed>\n- <theme>\n\nInternet:\n- example.com\n\n" + WARNING + "\n",
+        assertEquals("My card\n\nNeeds:\n- <speed>\n- <theme>\n\nInternet:\n- example.com\n",
                 prompt("\"speed\", \"theme\"", "\"example.com\""));
         assertEquals("My card\n\n", prompt("", ""));
     }

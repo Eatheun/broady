@@ -208,13 +208,15 @@ public final class CustomCard extends FrameLayout {
 
     private void askApproval() {
         String message = CardPermissions.approvalText(loaded.card, this::permissionName,
-                activity.getString(R.string.card_approve_needs), activity.getString(R.string.card_approve_internet),
-                activity.getString(R.string.card_approve_data_warning));
-        ask(new Question(activity, Ui.style, activity.getString(R.string.card_approve_title), message.trim()),
-                R.string.card_approve_button, () -> {
-                    if (CardPermissions.wantsSystemCommands(loaded.card.permissions)) askSystemApproval();
-                    else approve(false);
-                });
+                activity.getString(R.string.card_approve_needs), activity.getString(R.string.card_approve_internet));
+        Question prompt = new Question(activity, Ui.style, activity.getString(R.string.card_approve_title), message.trim());
+        if (CardPermissions.readsDrivingData(loaded.card.permissions)) {
+            prompt.always(activity.getString(R.string.card_approve_data_warning));
+        }
+        ask(prompt, R.string.card_approve_button, () -> {
+            if (CardPermissions.wantsSystemCommands(loaded.card.permissions)) askSystemApproval();
+            else approve(false);
+        });
     }
 
     /**

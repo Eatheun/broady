@@ -47,14 +47,20 @@ public final class CardPermissions {
     }
 
     /**
-     * The text of the approval prompt: the card's title, the plain name of each permission it needs ({@code name}
-     * gives it), and the sites it may reach, under the {@code needs} and {@code internet} headings. When the card can
-     * read the speed, music, weather or navigation, {@code dataWarning} follows: the site list holds what the page
-     * loads and fetches, but not every way a web page can connect - WebRTC goes around it - so such a card could
-     * still send what it reads off the unit.
+     * Whether the list lets a card read the speed, music, weather or navigation, which needs a warning in the approval
+     * prompt: the site list holds what the page loads and fetches, but not every way a web page can connect - WebRTC
+     * goes around it - so such a card could still send what it reads off the unit.
      */
-    public static String approvalText(CardFile card, Function<String, String> name, String needs, String internet,
-                                      String dataWarning) {
+    public static boolean readsDrivingData(List<String> permissions) {
+        return has(permissions, SPEED) || has(permissions, MUSIC) || has(permissions, WEATHER) || has(permissions, NAVIGATION);
+    }
+
+    /**
+     * The text of the approval prompt: the card's title, the plain name of each permission it needs ({@code name}
+     * gives it), and the sites it may reach, under the {@code needs} and {@code internet} headings.
+     */
+    public static String approvalText(CardFile card, Function<String, String> name, String needs,
+                                      String internet) {
         StringBuilder message = new StringBuilder(card.title).append("\n\n");
         if (!card.permissions.isEmpty()) {
             message.append(needs).append("\n");
@@ -64,8 +70,6 @@ public final class CardPermissions {
             message.append("\n").append(internet).append("\n");
             for (String host : card.internet) message.append("- ").append(host).append("\n");
         }
-        if (has(card.permissions, SPEED) || has(card.permissions, MUSIC) || has(card.permissions, WEATHER)
-                || has(card.permissions, NAVIGATION)) message.append("\n").append(dataWarning).append("\n");
         return message.toString();
     }
 }
