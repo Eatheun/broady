@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 190 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 207 KB.
 - Needs Android 7.0 or newer. Home fills any landscape screen, with no letterbox; All Apps and
   Settings are designed for a 1280x720 screen, scale, and take the whole width of a wider one.
 - No account, no ads, no analytics, and no server of its own.
@@ -26,7 +26,7 @@ screenshots taken on an Android 10 emulator in CI. The interface is English by d
 Indonesia is the first translation; see [Languages and accessibility](#languages-and-accessibility)
 below. There is no published release yet, so build the APK from source.
 
-The code is split into `core`, `ui`, `cards`, `units` and `arcade`, and unit-specific code has one home in
+The code is split into `core`, `ui`, `cards`, `units` and `arcade`, beside the parts kit in `kit/`, and unit-specific code has one home in
 `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Themes and
 custom cards are built: the theme and Home layout come from files, and a custom card is HTML, CSS and
 JavaScript in one folder, with the format in [docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md). The vision,
@@ -118,8 +118,8 @@ Settings also holds the accessibility choices: text size (normal or larger), a h
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a
 spoken description, the volume and brightness level tracks are exposed as proper adjustable
 controls with their value, and Broady lays its own screens out with text of at least 24 units and
-touch targets of at least 76 units, its dialogs and messages too (the map's credit line for its tile
-provider stays small fine print), a unit being a pixel on a 1280x720 screen at
+touch targets of at least 76 units, its dialogs and messages too (a question too long for the screen gets
+smaller text, of at least 16 units, and the map's credit line for its tile provider stays small fine print), a unit being a pixel on a 1280x720 screen at
 160 dpi. With a format 2 layout, as every layout Broady ships is, Home and
 its shell keep those sizes on any screen. All Apps, Settings and a format 1 Home are laid out for
 1280x720 and scaled to fit, so on a screen of fewer units, such as 1024x600, they come out smaller.

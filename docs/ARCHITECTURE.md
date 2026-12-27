@@ -57,7 +57,7 @@ another app. R8 leaves a part that Broady does not use yet out of the APK.
 - `Surface` is the one drawing behind every part, and a `Skin` says how a kind of it looks: its colours, the light along its
   top edge or the shade under it, its line and its `Shadow`. A shadow is drawn once for a corner, as a small picture whose
   edges stretch; in high contrast there is none, and a line around the part instead.
-- `Popup` is everything that opens over a screen: a dialog as large as the window, with one card in it. Nothing floats
+- `Popup` is everything that opens over a screen: a dialog as large as the window, with one card in it. No button floats
   outside the card. A tap beside it and the back key cancel it, which for a question is the safe answer, and a screen
   reader finds that space as a control named Cancel. `dismiss` closes it without an answer.
 - `Steps`, `TextFit` and `GridFit` are its rules without Android: how a tap and a drag move a level, how a larger text size
@@ -213,9 +213,9 @@ only the one with the SHA-256 the caller names, and gives no file when the kept 
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
 and the speed are 32 or more in every curated layout. The dialogs and the short messages have these sizes on
-every screen, as they are drawn in window units. The one smaller text Broady draws is
-the map's attribution, the tile provider's credit line: it stays small fine print, a legal line
-rather than text to read while driving. The sizes hold on screen on a format 2
+every screen, as they are drawn in window units, but for a `Question` too long for the window, whose text goes down to
+16 units at the least. The one other smaller text Broady draws is the map's attribution, the tile provider's credit
+line: it stays small fine print, a legal line rather than text to read while driving. The sizes hold on screen on a format 2
 Home, in its shell and in the arcade, which are drawn unscaled. All Apps, Settings and a format 1 Home are laid out on
 the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size

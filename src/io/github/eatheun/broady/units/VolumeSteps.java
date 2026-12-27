@@ -5,7 +5,7 @@ package io.github.eatheun.broady.units;
  * the real one, so the slider asks that service for a level: always one up or one down from the stored level, until it
  * reaches the target, so the sound can never jump. A change made elsewhere on the way, such as a turn of the knob,
  * ends the target, and so does a request the firmware has not answered by the check; the next target tries again. Pure
- * rules with no Android so they can be tested; NwdUnit runs their effects (the broadcast, SharedPreferences, Toast).
+ * rules with no Android so they can be tested; NwdUnit runs their effects (the broadcast, SharedPreferences, the message).
  */
 public final class VolumeSteps {
     /**

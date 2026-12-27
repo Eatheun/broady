@@ -15,7 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 /**
- * Everything that opens over a screen: one card on a plain tint, and nothing outside the card. A tap beside the card and
+ * Everything that opens over a screen: one card on a plain tint, and no button outside the card. A tap beside the card and
  * the back key cancel it, which for a question is the safe answer, and a screen reader finds that space as a control.
  * {@link #dismiss} closes it without an answer.
  *

@@ -53,7 +53,7 @@ public final class CustomCards {
     /** Unknown {@code card.json} keys already logged, so a file is reported once per process. */
     private static final Set<String> loggedUnknown = new HashSet<String>();
     /** The broken file and line, or the file or folder over its limit, last shown for each card, so a hot reload does
-     *  not toast on every pass. Cleared when the card loads clean, so the same break made again is told again. */
+     *  not tell it on every pass. Cleared when the card loads clean, so the same break made again is told again. */
     private static final Map<String, String> shownBroken = new HashMap<String, String>();
     /** What a file change should do: HomeActivity rebuilds Home. Null when there is no activity. */
     public static Runnable hotReload;

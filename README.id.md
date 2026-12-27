@@ -12,7 +12,7 @@ Awalnya ini adalah fork dari [GoldenDash](https://github.com/agungpmbd/goldendas
 Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru, bukan penulisan
 ulang.
 
-- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 190 KB.
+- Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 207 KB.
 - Butuh Android 7.0 atau lebih baru. Home memenuhi layar landscape apa pun, tanpa letterbox; Semua
   Aplikasi dan Pengaturan dirancang untuk layar 1280x720, terskala, dan memakai seluruh lebar layar
   yang lebih lebar.
@@ -29,7 +29,7 @@ adalah terjemahan pertamanya; lihat
 [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas) di bawah. Belum ada rilis yang dipublikasikan,
 jadi build APK dari sumbernya.
 
-Kode sudah dipecah menjadi `core`, `ui`, `cards`, `units`, dan `arcade`, dan kode khusus head unit berada di
+Kode sudah dipecah menjadi `core`, `ui`, `cards`, `units`, dan `arcade`, di samping kit komponen di `kit/`, dan kode khusus head unit berada di
 satu tempat, yaitu `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) menjelaskan cara menambah
 head unit lain. Tema dan kartu khusus sudah dibangun: tema dan tata letak Home berasal dari berkas, dan
 kartu khusus adalah HTML, CSS, dan JavaScript dalam satu folder, dengan formatnya di
@@ -44,7 +44,7 @@ seperti dijelaskan di [Bahasa dan aksesibilitas](#bahasa-dan-aksesibilitas).
 | Kartu | Fungsinya |
 |---|---|
 | Bilah | Satu-satunya bilah Home, di tepi yang disebut tata letaknya, di bagian atas pada tata letak bawaan: Home, Maps, musik, Semua Aplikasi, dan Pengaturan sebagai ikon, jam dan tanggal, cuaca saat ini, tombol Volume dan Kecerahan, serta status WiFi dan Bluetooth. Tata letak juga boleh memberinya favorit, aplikasi yang sama dengan urutan yang sama seperti kartu Pintasan, serta tombol minus dan plus untuk volume, seperti pada Dock. Cuaca dari [Open-Meteo](https://open-meteo.com) (gratis, tanpa API key), diperbarui paling sering setiap 30 menit atau saat Anda bergerak lebih dari 10 km, dan tidak lagi ditampilkan setelah berumur 3 jam. |
-| Volume dan kecerahan | Tombol Volume dan Kecerahan di bilah masing-masing menampilkan levelnya dan membuka dialog dengan jalur tegak untuk digeser. Ketukan pada jalur menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Tombol minus dan plus di bilah menggeser volume selangkah yang sama untuk setiap ketukan. Di head unit NWD, Broady meminta volume asli ke firmware, seperti slider bawaan unit, satu level demi satu level, dan tidak mengubahnya selama panggilan. Ini belum diuji di unitnya. |
+| Volume dan kecerahan | Tombol Volume dan Kecerahan di bilah masing-masing menampilkan levelnya dan membuka slider tinggi untuk digeser. Ketukan di sampingnya menutupnya. Ketukan pada slider menggeser level selangkah ke arah ketukan, dan geseran dimulai dari level saat ini, jadi level tidak pernah melompat. Keduanya ikut berubah bila diatur dari tempat lain, dari knob, tombol setir, atau sistem. Tombol minus dan plus di bilah menggeser volume selangkah yang sama untuk setiap ketukan. Di head unit NWD, Broady meminta volume asli ke firmware, seperti slider bawaan unit, satu level demi satu level, dan tidak mengubahnya selama panggilan. Ini belum diuji di unitnya. |
 | Peta | Peta memenuhi layar, tanpa bingkai kartu; panel-panel di bawah ini melayang di atasnya. Peta berpusat di posisi Anda, dengan penanda mobil, dan posisi terakhir disimpan, sehingga peta menampilkannya begitu unit menyala, bahkan saat GPS mati. Broady tidak membawa tile peta: tanpa sumber tile, peta berupa latar polos dengan warna peta dari tema dan penanda mobil. Dengan sumber yang Anda atur di `tiles.json` (lihat di bawah), peta menampilkan tile itu, diredam dengan warna tema. Peta hanya digambar ulang saat gambarnya berubah, jadi mobil yang parkir tidak memakan frame peta. |
 | Belokan | Petunjuk belokan dari notifikasi Google Maps, Waze, Sygic, atau OsmAnd, tampil selama navigasi berjalan. Ketuk untuk membuka aplikasi navigasi. Garis rute Google Maps tidak bisa digambar: Android tidak mengizinkan launcher menampilkan layar aplikasi lain. |
 | Kecepatan | Kecepatan dari GPS pada cincin 0-140 km/j, dengan angkanya dalam km/j atau mph sesuai pilihan di Pengaturan. Bila sinyal GPS hilang (terowongan, basement), yang tampil adalah tanda pisah di cincin kosong, bukan 0 atau angka lama. Di sebelahnya ada keterangan perjalanan dari aplikasi navigasi. Ketuk untuk membuka aplikasi navigasi. |
@@ -131,8 +131,8 @@ Pengaturan juga memuat pilihan aksesibilitas: ukuran teks (normal atau lebih bes
 tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tidak punya teks yang
 terbaca membawa deskripsi lisan, jalur level volume dan kecerahan dikenali sebagai kontrol
 adjustable yang benar beserta nilainya, dan Broady menata layarnya sendiri dengan teks minimal 24 unit
-serta target sentuh minimal 76 unit (judul, pesan, dan tombol dialog Android memakai ukuran sistem, dan baris kredit penyedia
-ubin peta tetap berupa tulisan kecil), satu unit adalah satu piksel pada layar 1280x720 dengan 160 dpi. Dengan tata letak format 2, seperti semua tata letak
+serta target sentuh minimal 76 unit, termasuk dialog dan pesannya (pertanyaan yang terlalu panjang untuk layar memakai
+teks lebih kecil, minimal 16 unit, dan baris kredit penyedia ubin peta tetap berupa tulisan kecil), satu unit adalah satu piksel pada layar 1280x720 dengan 160 dpi. Dengan tata letak format 2, seperti semua tata letak
 bawaan Broady, Home dan bilahnya mempertahankan ukuran itu di layar mana pun. Semua Aplikasi,
 Pengaturan, dan Home format 1 ditata untuk 1280x720 lalu diskalakan agar muat, jadi di layar dengan
 unit lebih sedikit, misalnya 1024x600, ketiganya tampil lebih kecil. Pemeriksaan otomatis hanya mencakup
