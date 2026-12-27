@@ -1,4 +1,6 @@
 build/
+# What release.sh prepare makes
+/release/
 .keys/
 goldendash.keystore
 .keystore-pass

@@ -38,8 +38,9 @@ in a text (reflection, a method a web page calls), so that needs a rule in [`shr
 
 R8 also puts small methods into the ones that call them. A stack trace names Broady's own classes and methods, but some
 may be missing and the lines are not those of the source. `build/mapping.txt` puts both right. The same source gives the
-same file, so for a crash report check out its version, run `./build.sh` with the build-tools and platform CI pins, and
-then:
+same file, so for a crash report check out the tag of its version and run `./build.sh` with the build-tools and platform
+CI pins. The owner also has the file in the release folder ([docs/RELEASING.md](docs/RELEASING.md)); it is not on GitHub.
+Then:
 
 ```bash
 java -cp $ANDROID_HOME/build-tools/35.0.0/lib/d8.jar com.android.tools.r8.retrace.Retrace \
@@ -81,6 +82,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
 - Check `languages.list` (`ci/language_list.py check`): its signature is good for the public key in the app, it names
   exactly the language files at its commit of main, and its number is higher than the one on main when it changed.
 - Fail if the APK contains any test class.
+- Check `release.sh` with `ci/check_release.sh`: each reason to refuse a release, and one made with a key that is thrown
+  away. A stand-in takes the calls to GitHub, so nothing is published.
 - Take screenshots of Home, All Apps, Settings and the first-run card on an Android 10 emulator at
   1280x720, upload them as artifacts, and check on the way that Broady works there. Six jobs share the work, each on
   an emulator of its own. The header of
