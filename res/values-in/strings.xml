@@ -133,7 +133,6 @@
     <string name="palette_dusk">Senja</string>
     <string name="palette_wattle">Ceri</string>
     <string name="settings_menu_pos_title">Posisi menu</string>
-    <string name="settings_menu_pos_desc">Untuk tata letak dengan bilah di sisi</string>
     <string name="settings_speedo_title">Speedometer</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
     <string name="firstrun_title">Siapkan Broady</string>
@@ -149,12 +148,14 @@
     <string name="settings_android_desc">Buka pengaturan sistem headunit.</string>
     <string name="settings_report_title">Laporan unit</string>
     <string name="settings_report_desc">Ringkasan teks headunit ini di papan klip. Tidak ada yang dikirim.</string>
-    <string name="action_copy_unit_report">Salin laporan unit</string>
+    <string name="action_copy">Salin</string>
     <string name="toast_report_copied">Laporan unit disalin</string>
 
     <!-- Settings screen: language, accessibility, Permissions, Advanced -->
     <string name="settings_lang_title">Bahasa</string>
     <string name="lang_follow">Ikuti headunit</string>
+    <string name="action_use">Pakai</string>
+    <string name="lang_in_use">Dipakai</string>
     <string name="settings_textsize_title">Ukuran teks</string>
     <string name="text_normal">Normal</string>
     <string name="text_large">Besar</string>

@@ -39,7 +39,7 @@ public interface Unit {
      */
     void makeDefaultHome(HomeActivity a, Runnable done);
 
-    /** Go back to the unit's built-in launcher; Broady stays installed. */
+    /** Go back to the unit's built-in launcher; Broady stays installed. The driver was asked before this. */
     void restoreHome(HomeActivity a, Runnable done);
 
     /**

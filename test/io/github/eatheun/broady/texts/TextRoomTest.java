@@ -49,6 +49,8 @@ public class TextRoomTest {
     private static final String[] LAYOUTS = {"solid", "dock", "column"};
     /** The size of the text in every part of the kit but its titles. */
     private static final float TEXT = 24;
+    /** The least width and height of what a finger taps. */
+    private static final float TOUCH = 76;
 
     private static final String[] CONDITIONS = {"weather_allow_location", "weather_clear", "weather_cloudy",
         "weather_drizzle", "weather_fog", "weather_none", "weather_partly", "weather_rain", "weather_rain_heavy",
@@ -107,7 +109,7 @@ public class TextRoomTest {
         where = "any screen";
         scale = 1;
         texts.put("toggle_on", "Eingeschaltet");
-        button(LayoutCode.of("SettingsScreen"), "SWITCH_W", "toggle_on", "toggle_off");
+        line(100, "toggle_on", "toggle_off");
         assertEquals(1, wrong.size());
         String said = wrong.values().iterator().next();
         assertTrue(said, said.startsWith("languages/xx.properties toggle_on \"Eingeschaltet\" is "));
@@ -168,7 +170,7 @@ public class TextRoomTest {
                 .with("Look.theme(this).contentEdge", 0);
         home = home.with("far", home.value("; far = "));
         float stageW = home.name("stageW"), far = home.name("far"), edge = home.name("contentEdge");
-        settings(LayoutCode.of("SettingsScreen").with("w", stageW).with("edge", edge).with("far", far));
+        settings(f.area.w - 2 * LayoutFile.GAP);
         apps(LayoutCode.of("AppsScreen").with("w", stageW).with("edge", edge).with("far", far));
         arcade(f.area.w, f.area.h, w);
         popups(w);
@@ -240,67 +242,117 @@ public class TextRoomTest {
         return keys;
     }
 
-    /** Settings with its Advanced rows, and its pages. */
-    private void settings(LayoutCode c) {
-        put(c, "TextView t = Stage.add(content, ", "t.setText(act.getString(text))", "settings_title",
-                "settings_permissions_title", "settings_layout_title", "settings_colours_title");
-        held(c, "TextView back = Stage.add(content, ", "Words.textIn(back, act.getString(R.string.action_go_back), ",
-                "action_go_back");
-
-        // In the rows w is the width of a button.
-        c = c.with("rowW", c.name("rowW")).with("end", c.name("end"));
-        for (String row : new String[] {"theme", "layout", "speedo", "textsize", "contrast", "motion", "lang", "permissions",
-            "colours", "advanced"}) {
-            String title = "settings_" + row + "_title";
-            List<String> room = c.args("everyday(i++, R.string." + title + ", ");
-            held(c.with("n", c.eval(room.get(0))).with("w", c.eval(room.get(1))),
-                    "line * step, colW, title); TextView t = Stage.add(r, ",
-                    "t.setGravity(Stage.start() | Gravity.CENTER_VERTICAL); Words.textIn(t, act.getString(title), ", title);
+    /** The pages of Settings, with cards {@code w} units wide. They scroll, so a line may break as often as it needs. */
+    private void settings(float w) {
+        LayoutCode first = LayoutCode.of("EverydayPage");
+        float side = card(w, first);
+        for (String row : new String[] {"theme", "textsize", "speedo"}) {
+            choices(side, "settings_" + row + "_title", first.args("row(R.string.settings_" + row + "_title).end(choice("));
         }
-        LayoutCode picker = LayoutCode.of("PalettePicker").with("w", c.name("rowW"));
+        for (String row : new String[] {"contrast", "motion"}) row(side, SWITCH, "settings_" + row + "_title", null);
+        opens(side, 0, "settings_lang_title", null, "lang_follow", "language_name");
+        opens(side, 0, "settings_permissions_title", null, "status_allowed", "action_open");
+        for (String layout : LAYOUTS) {
+            opens(side, text(layout.substring(0, 1).toUpperCase(Locale.ROOT) + layout.substring(1), scale), "settings_layout_title", null);
+        }
+        LayoutCode picker = LayoutCode.of("PalettePicker").with("w", w), tile = LayoutCode.of("Tile"), swatch = LayoutCode.of("Swatch");
         String[] palettes = keys(picker, "TITLES = {");
-        button(c, "LANG_W", palettes);
+        opens(w, 3 * swatch.name("SIZE") - 2 * swatch.name("OVER") + 12, "settings_colours_title", null, palettes);
         // The chosen tile has a tick beside its name.
-        LayoutCode tile = LayoutCode.of("Tile");
-        line(picker.value("float tileW = ") - 3 * tile.name("SIDE") - LayoutCode.of("TickMark").name("SIZE"), palettes);
-        button(c, "SWITCH_W", "theme_light", "theme_dark", "theme_auto", "text_normal", "text_large", "toggle_on",
-                "toggle_off", "side_left", "side_right");
-        button(c, "SPEED_W", "unit_kmh", "unit_mph", "toggle_off");
-        held(c, "TextView b = Stage.add(row, ", "Words.textIn(langBtn, languageName(Env.langPref(act)), ", "lang_follow",
-                "language_name");
+        float tileW = picker.value("float tileW = "), air = tile.name(tileW < tile.name("NARROW") ? "LEAST_SIDE" : "SIDE");
+        line(tileW - 3 * air - LayoutCode.of("TickMark").name("SIZE"), palettes);
+        opens(w, 0, "settings_advanced_title", "settings_advanced_desc", "toggle_on", "toggle_off");
 
-        for (String row : new String[] {"custom_cards", "arcade", "devmode", "usb", "android", "menu_pos"}) {
-            row(c, c.args("R.string.settings_" + row + "_title, R.string.settings_" + row + "_desc, ").get(0), row);
+        LayoutCode grants = LayoutCode.of("PermissionsPage");
+        String[] titles = keys(grants, "TITLES = {"), lines = keys(grants, "LINES = {");
+        grants.has("return room.w < NARROW ? b.tight() : b;");
+        boolean tight = w < grants.name("NARROW");
+        for (int i = 0; i < titles.length; i++) {
+            row(w, faint(i == 0 ? "status_active" : "status_allowed", tight), titles[i], lines[i]);
+            row(w, plain(i == 0 ? "action_make_default" : "action_allow"), titles[i], lines[i]);
         }
-        held(c, "TextView d = Stage.add(content, ", "R.string.settings_advanced_desc), ", "settings_advanced_desc");
-        String state = c.args("return button(rowBox(y, title, desc, ").get(0);
-        String report = c.args("value(button(rowBox(y, title, desc, ").get(0);
-        for (String row : new String[] {"make_home", "location", "notif", "brightness"}) row(c, state, row);
-        row(c, report, "report");
-        button(c, report, "action_copy_unit_report");
-        held(c.with("b.getLayoutParams().width / Env.s", c.eval(state)), "TextView b = Stage.add(row, ",
-                "Words.textIn(b, ok ? on : off, ", "status_active", "status_allowed", "action_make_default", "action_allow",
-                "action_open");
-        held(c, "TextView b = Stage.add(row, ",
-                "Words.textIn(usbBtn, act.getString(usbOn ? R.string.toggle_on : R.string.action_open), ", "toggle_on",
-                "action_open");
-        held(c, "TextView d = Stage.add(r, ", "R.string.settings_usb_warning : R.string.settings_usb_desc), ",
-                "settings_usb_warning");
-        // What the permission for the location is for is not even held back at the large text size.
-        in(c.with("buttons", c.eval(state)), "TextView d = Stage.add(r, Words.text(", "Words.textIn(d, act.getString(desc), ", false,
-                "settings_location_desc");
+        row(w, plain("action_open"), "settings_android_title", "settings_android_desc");
+
+        for (String row : new String[] {"custom_cards", "arcade", "devmode"}) {
+            row(w, SWITCH, "settings_" + row + "_title", "settings_" + row + "_desc");
+        }
+        row(w, plain("action_open"), "settings_usb_title", "settings_usb_desc");
+        row(w, plain("toggle_on"), "settings_usb_title", "settings_usb_warning");
+        row(w, plain("action_copy"), "settings_report_title", "settings_report_desc");
+        choices(w, "settings_menu_pos_title", LayoutCode.of("LayoutPage").args("row(R.string.settings_menu_pos_title).end(choice("));
+
+        float list = card(w, LayoutCode.of("LanguagePage"));
+        for (String name : new String[] {"lang_follow", "language_name"}) {
+            row(list, plain("action_use"), name, "language_name");
+            row(list, 26 + 8 + Letters.width(texts.get("lang_in_use"), REGULAR, TEXT * scale), name, null);
+        }
+        checked.add("lang_in_use");
+
+        title(w, 16 + Letters.width("Broady 10.10.10", REGULAR, TEXT * scale), "settings_title");
+        title(w, plain("action_go_back"), "settings_permissions_title", "settings_layout_title", "settings_colours_title",
+                "settings_lang_title");
+        title(w, plain("action_go_back") + SWITCH, "settings_advanced_title");
     }
 
-    /** A row across the screen with {@code buttons} units of buttons at its end. */
-    private void row(LayoutCode c, String buttons, String row) {
-        c = c.with("buttons", c.eval(buttons));
-        held(c, "box(edge, y, rowW, title); TextView t = Stage.add(r, ",
-                "PAD, 6 + BTN_Y, textW, 32); Words.textIn(t, act.getString(title), ", "settings_" + row + "_title");
-        held(c, "TextView d = Stage.add(r, ", "Words.textIn(d, act.getString(desc), ", "settings_" + row + "_desc");
+    /** How wide a switch is in the kit. */
+    private static final float SWITCH = LayoutCode.of("Switch").name("WIDTH");
+
+    /** How wide a card of a page {@code w} units wide is, where two stand side by side if there is room for them. */
+    private static float card(float w, LayoutCode page) {
+        LayoutCode room = LayoutCode.of("SettingsRoom").with("w", w).with("wide", page.name("CARD"));
+        return room.value("boolean two(int wide) { return ") != 0 ? (w - room.name("GAP")) / 2 : w;
     }
 
-    private void button(LayoutCode c, String w, String... keys) {
-        held(c.with("w", c.eval(w)), "TextView b = Stage.add(row, ", "Words.textIn(b, label, ", keys);
+    /** Titles before something {@code end} units wide at the end of the title row. */
+    private void title(float w, float end, String... keys) {
+        for (String key : keys) fit(key, MEDIUM, 40, w - 8 - 24 - end, 0, true);
+    }
+
+    /** The air at the two sides of a row, and before what stands at its end. */
+    private static float air() {
+        LayoutCode row = LayoutCode.of("Row");
+        return 2 * row.name("SIDE") + row.name("GAP");
+    }
+
+    /** A row of a card: a title, and a line under it or null, before something {@code end} units wide. */
+    private void row(float card, float end, String title, String under) {
+        line(card - air() - end, title);
+        if (under != null) fit(under, REGULAR, TEXT, card - air() - end, 1000, true);
+    }
+
+    /** A row that opens something: what is there now, after a picture this wide, or none of the keys and all of that. */
+    private void opens(float card, float before, String title, String under, String... now) {
+        float arrow = 28 + 12 - 8;
+        if (now.length == 0) row(card, before + arrow, title, under);
+        for (String key : now) {
+            row(card, before + Letters.width(shown(texts, key), REGULAR, TEXT * scale) + arrow, title, under);
+            checked.add(key);
+        }
+    }
+
+    /** A row with a joined bar, which gives way to the title. {@code args} are those of its call in the source. */
+    private void choices(float card, String title, List<String> args) {
+        String[] keys = args.stream().filter(a -> a.startsWith("R.string.")).map(a -> a.substring(9)).toArray(String[]::new);
+        assertTrue(title + " has no options", keys.length > 1);
+        float bar = 2 * LayoutCode.of("Choice").name("INSIDE");
+        for (String key : keys) bar += option(key);
+        float room = card - air() - Letters.width(shown(texts, title), MEDIUM, TEXT);
+        choice(Math.min(bar, room), keys);
+        line(card - air() - Math.min(bar, room), title);
+    }
+
+    /** How wide a button of the kit is, which is never less than a finger needs. */
+    private float plain(String key) {
+        checked.add(key);
+        return Math.max(TOUCH, text(texts.get(key), scale) + sides(false));
+    }
+
+    private float faint(String key, boolean tight) {
+        LayoutCode c = button(FAINT).with("tight", tight);
+        checked.add(key);
+        return Math.max(TOUCH, text(texts.get(key), scale) + c.value("private int before() { return style.px(")
+                + c.value("return kind == Kind.FAINT ? style.px(") + c.value("private int iconSize() { return style.px(")
+                + c.value("? 0 : iconSize() + style.px("));
     }
 
     private void apps(LayoutCode c) {
@@ -461,10 +513,11 @@ public class TextRoomTest {
     }
 
     /** The kinds of the kit's buttons whose air differs, as numbers for the reader of its code. */
-    private static final int PLAIN = 0, OPTION = 1, FAINT = 2;
+    private static final int PLAIN = 0, OPTION = 1, FAINT = 2, ROUND = 3;
 
     private static LayoutCode button(int kind) {
-        return LayoutCode.of("Button").with("kind", kind).with("Kind.OPTION", OPTION).with("Kind.FAINT", FAINT);
+        return LayoutCode.of("Button").with("kind", kind).with("Kind.OPTION", OPTION).with("Kind.FAINT", FAINT)
+                .with("Kind.ROUND", ROUND);
     }
 
     /** What a button of the kit has beside its words, at both ends together. */
@@ -477,12 +530,16 @@ public class TextRoomTest {
         return 2 * button(option ? OPTION : PLAIN).value("Math.min(before() + after(), 2 * style.px(");
     }
 
-    /** The two options of a joined bar, which share what is left, or what is lacking, evenly. */
+    /** The options of a joined bar, which share what is left, or what is lacking, evenly. */
     private void choice(float bar, String... keys) {
-        float sides = sides(true);
         float share = bar - 2 * LayoutCode.of("Choice").name("INSIDE");
-        for (String key : keys) share -= text(texts.get(key), scale) + sides;
-        for (String key : keys) line(text(texts.get(key), scale) + sides + share / 2 - least(true), key);
+        for (String key : keys) share -= option(key);
+        for (String key : keys) line(option(key) + share / keys.length - least(true), key);
+    }
+
+    /** How wide an option of a joined bar is when nothing holds it back. */
+    private float option(String key) {
+        return Math.max(TOUCH, text(texts.get(key), scale) + sides(true));
     }
 
     // ---------- one text ----------
@@ -522,8 +579,6 @@ public class TextRoomTest {
     /** Check one text, of one line in a room {@code w} wide, or of as many as are in a height {@code h} that is not 0. */
     private void fit(String key, int weight, float size, float w, float h, boolean held) {
         String text = shown(texts, key);
-        // Shipped before there was this check: whole in its button, but nearer to the edges than all others.
-        if (key.equals("toggle_off") && text.equals("Nonaktif")) w = Math.max(w, LayoutCode.of("SettingsScreen").name("SPEED_W"));
         Predicate<Float> fits = fits(text, weight, w, h);
         float at = held ? TextFit.size(size, scale, fits) : size * scale;
         checked.add(key);

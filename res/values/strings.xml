@@ -136,7 +136,6 @@
     <string name="palette_dusk">Dusk</string>
     <string name="palette_wattle">Wattle</string>
     <string name="settings_menu_pos_title">Menu position</string>
-    <string name="settings_menu_pos_desc">For a layout with its bar down the side</string>
     <string name="settings_speedo_title">Speedometer</string>
     <!-- First-run card: over Home after a fresh install, and again when Android takes back a grant -->
     <string name="firstrun_title">Set up Broady</string>
@@ -152,12 +151,14 @@
     <string name="settings_android_desc">Open the head unit system settings.</string>
     <string name="settings_report_title">Unit report</string>
     <string name="settings_report_desc">A plain-text summary of this unit on the clipboard. Nothing is sent.</string>
-    <string name="action_copy_unit_report">Copy unit report</string>
+    <string name="action_copy">Copy</string>
     <string name="toast_report_copied">Unit report copied</string>
 
     <!-- Settings screen: language, accessibility, Permissions, Advanced -->
     <string name="settings_lang_title">Language</string>
     <string name="lang_follow">Follow unit</string>
+    <string name="action_use">Use</string>
+    <string name="lang_in_use">In use</string>
     <string name="settings_textsize_title">Text size</string>
     <string name="text_normal">Normal</string>
     <string name="text_large">Large</string>

@@ -13,13 +13,13 @@ import io.github.eatheun.broady.core.Env;
  * Where things go. Every position is written in units: one unit is one density-independent pixel, unless the screen
  * would then be less than 1024x600 units, or more than 1600x900 in both directions; then the screen is that many units
  * in its tighter direction ({@link LayoutFile#scale}). Home's format 2 layout, and the shell the other screens carry
- * with it, fill the whole screen in units ({@link #screenW} by {@link #screenH}), and the arcade fills what the shell
- * leaves of it; All Apps, Settings, the first-run card and a format 1 Home, with its shell, are written for a 1280x720
- * stage ({@link #W} by {@link #H}) that is scaled to fit the screen ({@link #scale}). All Apps and Settings take the
- * whole width of a screen that is wider than that.
+ * with it, fill the whole screen in units ({@link #screenW} by {@link #screenH}), and Settings and the arcade fill what
+ * the shell leaves of it; All Apps, the first-run card and a format 1 Home, with its shell, are written for a 1280x720
+ * stage ({@link #W} by {@link #H}) that is scaled to fit the screen ({@link #scale}). All Apps takes the whole width of a
+ * screen that is wider than that.
  */
 public final class Stage {
-    /** The stage All Apps, Settings, the first-run card and a format 1 Home are written for, in units. */
+    /** The stage All Apps, the first-run card and a format 1 Home are written for, in units. */
     public static final float W = 1280f, H = 720f;
     /** The whole screen in units, set by {@link #init}. */
     public static float screenW = W, screenH = H;
