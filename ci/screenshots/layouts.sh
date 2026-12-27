@@ -44,10 +44,10 @@ for size in "1280 720 bar" "1920 720 nobar"; do
         sleep 4
         WANT_W=$1 WANT_H=$2 shot "edges-apps-$layout-$1" tab_nav
         on_screen media_nothing_playing || fail "All Apps at $1x$2 does not show its mini player"
-        python3 "$HERE/check_edges.py" "$1" "$start" "$end" || fail "All Apps at $1x$2 in $layout does not have the edges of Home"
+        python3 "$HERE/check_edges.py" "$1" "$start" "$end" "$(label nav_home)" || fail "All Apps at $1x$2 in $layout does not have the edges of Home"
         open_settings
         WANT_W=$1 WANT_H=$2 shot "edges-settings-$layout-$1" settings_theme_title
-        python3 "$HERE/check_edges.py" "$1" "$start" "$end" || fail "Settings at $1x$2 in $layout does not have the edges of Home"
+        python3 "$HERE/check_edges.py" "$1" "$start" "$end" "$(label nav_home)" || fail "Settings at $1x$2 in $layout does not have the edges of Home"
     done
 done
 screen_size 1280 720 nobar

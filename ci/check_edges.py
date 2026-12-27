@@ -7,10 +7,11 @@ outermost view around the text that does not fill the whole width.
 Then, on another screen, the widest line of it that does not fill the whole width, such as the card of
 All Apps or two rows of Settings side by side, must start and end at the pixels measured on Home, but for
 one of rounding. Parts are on one line when they share their top and their bottom and only a gap is
-between them; the buttons of the shell, which are further apart, are not.
+between them. The bar, which is a card with the edges of Home's cards on every screen, is left out: it is
+the outermost view around the button named last that does not fill the whole width.
 
 Use: python3 ci/check_edges.py <screen width> --card <text>
-     python3 ci/check_edges.py <screen width> <start> <end>
+     python3 ci/check_edges.py <screen width> <start> <end> <a button of the bar>
 """
 import sys
 import xml.etree.ElementTree as ET
@@ -21,8 +22,8 @@ PKG = "io.github.eatheun.broady"
 
 
 def around(node, text):
-    """The views from this one down to the one with the text, or none."""
-    if norm(node.get("text", "")) == text:
+    """The views from this one down to the one with the text or the description, or none."""
+    if text in (norm(node.get("text", "")), norm(node.get("content-desc", ""))):
         return [node]
     for child in node:
         path = around(child, text)
@@ -37,16 +38,19 @@ def main():
     def narrower(left, right):
         return 0 < right - left < 0.99 * width
 
+    def card(screen, text):
+        """Where the card with this text or button is."""
+        path = [box(v) for v in around(ET.fromstring(screen), norm(text))]
+        found = next((b for b in path if narrower(b[0], b[2])), None)
+        return found or sys.exit("FAIL: no card with %r is on screen" % text)
+
+    screen = dump()
     if sys.argv[2] == "--card":
-        text = norm(sys.argv[3])
-        path = [box(v) for v in around(ET.fromstring(dump()), text)]
-        card = next((b for b in path if narrower(b[0], b[2])), None)
-        if card is None:
-            sys.exit("FAIL: no card with %r is on screen" % text)
-        print(card[0], card[2])
+        left, _, right, _ = card(screen, sys.argv[3])
+        print(left, right)
         return
-    start, end = int(sys.argv[2]), int(sys.argv[3])
-    parts = [v["bounds"] for v in nodes(dump()) if v.get("package") == PKG]
+    start, end, bar = int(sys.argv[2]), int(sys.argv[3]), card(screen, sys.argv[4])
+    parts = [v["bounds"] for v in nodes(screen) if v.get("package") == PKG and v["bounds"] != bar]
     spans = []
     line = None
     for top, bottom, left, right in sorted((t, b, l, r) for l, t, r, b in parts if narrower(l, r)):
