@@ -20,8 +20,8 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 
 /**
- * The words on the screens that are not made of the kit's parts yet: their fonts, their size, and how they fit their
- * room.
+ * The words Broady places itself, such as those on Home's cards and in the shell: their fonts, their size, and how they
+ * fit their room. The kit's parts write their own.
  */
 public final class Words {
     /** The fonts of the theme, set by {@link #fonts} before a screen is built. */

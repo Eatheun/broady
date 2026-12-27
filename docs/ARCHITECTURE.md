@@ -481,8 +481,10 @@ and `Env.start` opens the first one the unit has; the last is always Android's p
 - On Home a new number, a new second of a song or a new speed draws only itself again, and so do a new score in a game and
   the caret in the search of All Apps. Android limits what it draws to a
   view only when the view's parent clips its children, and a shadow needs a parent that does not. So the parts with a
-  shadow stand in a layer of their own (`Stage.raised`), and what changes often stays out of it. The debug build's size
-  check (`HomeSizeCheck`) fails on a level whose parent does not clip it.
+  shadow stand in a layer of their own (`Stage.raised`), and what changes often stays out of it. All Apps
+  has no such layer, as a screen reader would then read the filter and Manage before the title: there the search field
+  stands in a frame that clips it. The debug build's size check (`HomeSizeCheck`) fails on a level whose parent does not
+  clip it.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
   and `DayNight.dark` makes the theme dark from sunset to sunrise. Until the first fix it falls back to
   dark from 18:00 to 06:00 by the unit's clock. Before either, Auto is dark whenever Android's night
