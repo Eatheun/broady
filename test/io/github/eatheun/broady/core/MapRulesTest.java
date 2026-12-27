@@ -176,17 +176,17 @@ public class MapRulesTest {
     @Test public void theCreditKeepsClearOfTheCards() {
         float[] cards = {16, 16, 316, 206, 16, 222, 316, 412, 859, 16, 1264, 309, 859, 325, 1264, 618};
         assertClear(1280, 634, 230, 14, cards, 16);
-        assertEquals(6, MapRules.credit(1280, 634, 230, 14, 6, false, cards)[0], 0);
+        assertEquals(6, MapRules.credit(1280, 634, 230, 14, 6, 6, false, cards)[0], 0);
     }
 
     /** Solid at 1024x600: cards in both bottom corners, so the credit goes between them. */
     @Test public void theCreditGoesBetweenTwoCards() {
         float[] cards = {16, 16, 336, 170, 688, 350, 1008, 498, 604, 16, 1008, 334, 16, 186, 336, 498};
-        float[] at = MapRules.credit(1024, 514, 230, 14, 6, false, cards);
+        float[] at = MapRules.credit(1024, 514, 230, 14, 6, 6, false, cards);
         assertClear(1024, 514, 230, 14, cards, 16);
         assertEquals(688 - 6 - 230, at[0], 0);
         // The turn card is there only on a route; the credit stays where it was.
-        assertArrayEquals(at, MapRules.credit(1024, 514, 230, 14, 6, false, java.util.Arrays.copyOfRange(cards, 4, 16)), 0);
+        assertArrayEquals(at, MapRules.credit(1024, 514, 230, 14, 6, 6, false, java.util.Arrays.copyOfRange(cards, 4, 16)), 0);
         assertEquals(514 - 6 - 14, at[1], 0);
     }
 
@@ -201,20 +201,20 @@ public class MapRulesTest {
     }
 
     @Test public void theCreditStartsInTheEndCornerOfAnOpenMap() {
-        assertArrayEquals(new float[] {1044, 614}, MapRules.credit(1280, 634, 230, 14, 6, false, new float[0]), 0);
-        assertArrayEquals(new float[] {6, 614}, MapRules.credit(1280, 634, 230, 14, 6, true, new float[0]), 0);
+        assertArrayEquals(new float[] {1044, 614}, MapRules.credit(1280, 634, 230, 14, 6, 6, false, new float[0]), 0);
+        assertArrayEquals(new float[] {6, 614}, MapRules.credit(1280, 634, 230, 14, 6, 6, true, new float[0]), 0);
     }
 
     /** Nowhere is free: it is on the map all the same. */
     @Test public void theCreditOfACoveredMapStaysOnIt() {
-        float[] at = MapRules.credit(300, 200, 230, 14, 6, false, new float[] {0, 0, 300, 150, 0, 150, 300, 200});
+        float[] at = MapRules.credit(300, 200, 230, 14, 6, 6, false, new float[] {0, 0, 300, 150, 0, 150, 300, 200});
         assertTrue(at[0] >= 0 && at[0] + 230 <= 300 && at[1] >= 0 && at[1] + 14 <= 200);
-        assertEquals(0, MapRules.credit(100, 50, 230, 14, 6, false, new float[0])[0], 0);
+        assertEquals(0, MapRules.credit(100, 50, 230, 14, 6, 6, false, new float[0])[0], 0);
     }
 
     private static void assertClear(float w, float h, float tw, float th, float[] over, int values) {
         for (boolean rtl : new boolean[] {false, true}) {
-            float[] at = MapRules.credit(w, h, tw, th, 6, rtl, over);
+            float[] at = MapRules.credit(w, h, tw, th, 6, 6, rtl, over);
             assertTrue(at[0] >= 0 && at[0] + tw <= w && at[1] >= 0 && at[1] + th <= h);
             for (int i = 0; i < values; i += 4) {
                 assertTrue("covered by " + i / 4, at[0] + tw <= over[i] || at[0] >= over[i + 2]

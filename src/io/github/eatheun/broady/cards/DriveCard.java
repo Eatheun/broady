@@ -16,10 +16,13 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.core.NotifText;
+import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Plate;
+import io.github.eatheun.kit.Style;
 
 /**
  * The drive card: the GPS speedometer (which can be hidden in Settings) and the navigation panel. The panel shows a live map (LiveMap) at the GPS
@@ -30,11 +33,11 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     private final SpeedGauge gauge;
     private final LiveMap map;
     private final TurnPanel turn;
-    private final FrameLayout footer;
-    private final TextView footText;
-    private final float footY, footW;
-    /** Where the car is on the card's map while the turn is on it too. */
-    private final float[] car;
+    /** The line at the foot of the map: the trip, or that there is no route. */
+    private final TextView foot;
+    private final float footW, footH;
+    /** Where the car is on the card's map, and where while the turn is on it too. */
+    private final float[] car, carByTurn;
     /** The navigation panel: the map with the turn instruction, which is tapped to open the navigation app. */
     private final FrameLayout navPanel;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -53,39 +56,39 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     /** A drive card of {@code w} by {@code h} units; the layout check keeps it at least 518 by 200. */
     public DriveCard(Context c, float w, float h) {
         super(c);
-        setBackground(Shapes.card());
+        setBackground(Plate.card(Theme.style));
+        setClipChildren(false);
         // Without the speedometer the map takes the whole width of the card.
-        float mapX = 184;
+        float mapX = LayoutFile.GAP, mapH = h - 2 * LayoutFile.GAP;
         if (Choices.showSpeed(c)) {
-            gauge = Stage.add(this, new SpeedGauge(c), 10, 10, 164, h - 20);
+            float box = Dial.onDriveCard(w, h);
+            gauge = Stage.add(this, new SpeedGauge(c, box), mapX, (h - box) / 2, box, box);
+            mapX += box + LayoutFile.GAP;
         } else {
             gauge = null;
-            mapX = 10;
         }
-        float mapW = w - 10 - mapX, mapH = h - 20;
+        float mapW = w - LayoutFile.GAP - mapX;
 
-        navPanel = Stage.add(this, new FrameLayout(c), mapX, 10, mapW, mapH);
-        Shapes.clip(navPanel, 20);
+        navPanel = Stage.add(this, new FrameLayout(c), mapX, LayoutFile.GAP, mapW, mapH);
+        Shapes.clip(navPanel, Style.BUTTON_CORNER);
         // The live map shows the theme's map colour until there is a position.
         map = new LiveMap(c);
         navPanel.addView(map, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        turn = new TurnPanel(c, TurnBox.onMap(mapW, mapH), true);
+        navPanel.addView(turn, Stage.at(TurnBox.AT, TurnBox.AT, 1, 1));
+        car = TurnBox.car(mapW, mapH, false);
+        carByTurn = TurnBox.car(mapW, mapH, true);
 
-        float turnW = TurnBox.width(mapW), turnH = TurnBox.height(mapH);
-        turn = Stage.add(navPanel, new TurnPanel(c, turnW, turnH), TurnBox.AT, TurnBox.AT, turnW, turnH);
-        car = TurnBox.car(mapW, mapH);
+        foot = Words.text(c, TurnBox.OTHER, Words.medium, Theme.INK);
+        foot.setBackground(Plate.small(Theme.style));
+        foot.setPadding(Env.px(TurnBox.TRIP_EDGE), 0, Env.px(TurnBox.TRIP_EDGE), 0);
+        SpeedCard.pinned(foot);
+        footW = TurnBox.tripW(mapW);
+        footH = TurnBox.tripH(mapH);
+        navPanel.addView(foot, Stage.at(TurnBox.AT, TurnBox.tripY(mapH), mapW - 2 * TurnBox.AT, footH));
+        foot.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
 
-        footY = mapH - TurnBox.TRIP_UP;
-        footer = Stage.add(navPanel, new FrameLayout(c), 12, footY, mapW - 24, TurnBox.TRIP_H);
-        footer.setBackground(Shapes.card(TurnBox.TRIP_H / 2));
-        Stage.add(footer, Shapes.icon(c, R.drawable.ic_pin, Theme.INK), 14, 0, 22, TurnBox.TRIP_H).getLayoutParams().height =
-                ViewGroup.LayoutParams.MATCH_PARENT;
-        footW = mapW - 80;
-        footText = Words.text(c, TurnBox.OTHER, Words.medium, Theme.INK);
-        footer.addView(footText, Stage.at(44, 0, footW, TurnBox.TRIP_H));
-        footText.getLayoutParams().height = ViewGroup.LayoutParams.MATCH_PARENT;
-        footText.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
-
-        Shapes.pressable(navPanel, 20);
+        Shapes.pressable(navPanel, Style.BUTTON_CORNER);
         navPanel.setOnClickListener(v -> TurnCard.open(getContext()));
     }
 
@@ -97,28 +100,30 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     private void showNav() {
         if (!visible) return;
         Context c = getContext();
-        String foot, spoken;
+        String text, spoken;
         boolean trip = Nav.active && Nav.footer != null;
         turn.setVisibility(Nav.active ? VISIBLE : GONE);
-        map.carAt(Nav.active ? car : null);
+        map.carAt(Nav.active ? carByTurn : car);
         if (Nav.active) {
             turn.showTurn();
             if (trip && !Nav.footer.equals(tripOf)) {
                 tripOf = Nav.footer;
-                tripFits = NotifText.trip(tripOf, t -> Words.lineH(footText, t, TurnBox.DRIVING, footW) > 0);
+                tripFits = NotifText.tripLine(tripOf, t -> Words.lineH(foot, led(t), TurnBox.DRIVING, footW) > 0);
             }
-            foot = trip ? tripFits : c.getString(R.string.nav_active_short);
+            text = trip ? tripFits : c.getString(R.string.nav_active_short);
             spoken = Words.spoken(Nav.primary, Nav.secondary, Nav.footer, c.getString(R.string.nav_active_footer));
         } else {
             boolean allowed = Media.allowed(c);
-            foot = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
+            text = c.getString(allowed ? R.string.nav_off_short : R.string.nav_need_notif_short);
             spoken = c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif);
         }
-        if (Words.textIn(footText, foot, trip ? TurnBox.DRIVING : TurnBox.OTHER, footW)) {
-            float line = Words.lineH(footText, foot, footText.getTextSize() / Env.s, footW);
-            TurnPanel.place(footer, footY, TurnBox.tripH(line));
-        }
+        Words.textIn(foot, trip ? led(text) : text, trip ? TurnBox.DRIVING : TurnBox.OTHER, footW, footH);
         navPanel.setContentDescription(spoken);
+    }
+
+    /** The trip with its first part, the time it takes, before the rest. */
+    private static CharSequence led(String trip) {
+        return Words.led(trip, NotifText.WIDE, Theme.INK_2);
     }
 
     @Override public void onLocation(Location l) {

@@ -83,10 +83,11 @@ public final class Sample extends Drawable {
         c.clipRect(getBounds());
         c.translate(getBounds().left, getBounds().top);
         c.scale(unit, unit);
-        box(c, 0, 0, wide * across, high * down, 0, map ? Palette.MAP : Colours.GROUND);
-        if (map) roads(c);
+        boolean own = map && layout.mapCard() != null;
+        box(c, 0, 0, wide * across, high * down, 0, map && !own ? Palette.MAP : Colours.GROUND);
+        if (map) roads(c, place(layout.mapPlace()), own);
         if (layout != null) {
-            for (LayoutFile.Card panel : layout.panels) plain(c, panel, Colours.GROUND);
+            if (!own) for (LayoutFile.Card panel : layout.panels) plain(c, panel, Colours.GROUND);
             for (LayoutFile.Card card : layout.cards()) {
                 if (card.id.equals("map")) plain(c, card, Palette.MAP);
                 else card(c, card);
@@ -115,13 +116,14 @@ public final class Sample extends Drawable {
         box(c, r.left, r.top, r.width(), r.height(), 0, colour);
     }
 
-    /** Three roads, in the widest part the panels leave of the map. */
-    private void roads(Canvas c) {
-        float[] free = layout.free(wide);
-        float from = free[0], room = free[1];
+    /** Three roads on the map at {@code r}, which is a card of its own or lies under everything. */
+    private void roads(Canvas c, RectF r, boolean card) {
+        if (card) plate(c, r, Palette.MAP);
+        c.save();
+        c.clipRect(r);
         Matrix m = new Matrix();
-        m.setScale(room / Stage.W * across, high / Stage.H * down);
-        m.postTranslate((mirrored ? wide - from - room : from) * across, 0);
+        m.setScale(r.width() / Stage.W, r.height() / Stage.H);
+        m.postTranslate(r.left, r.top);
         stroke.setColor(in(Colours.WELL));
         Path road = new Path();
         road.moveTo(480, -20);
@@ -133,6 +135,7 @@ public final class Sample extends Drawable {
         road.moveTo(900, -20);
         road.lineTo(1010, 740);
         road(c, road, m, 14);
+        c.restore();
     }
 
     private void road(Canvas c, Path road, Matrix m, float width) {
@@ -142,26 +145,19 @@ public final class Sample extends Drawable {
         road.rewind();
     }
 
-    /** The shell as a card with a gap to the edges of the screen, and the mark behind its first button. */
+    /** The shell, and the mark behind its first button. */
     private void shell(Canvas c) {
-        LayoutFile.Card at = layout.shell != null ? layout.shell
-                : new LayoutFile.Card(LayoutFile.TOP, 0, 0, wide, LayoutFile.TOP_DEPTH);
-        float gap = LayoutFile.GAP;
+        LayoutFile.Card at = layout.shell != null ? layout.shell : LayoutFile.topShell(wide);
         RectF r = place(at);
+        plate(c, r, Colours.CARD);
         boolean start = LayoutFile.START.equals(at.id);
-        // Only the side to the cards has no gap of its own: the cards keep one to it.
-        if (!LayoutFile.BOTTOM.equals(at.id)) r.top += gap;
-        if (!LayoutFile.TOP.equals(at.id)) r.bottom -= gap;
-        if (!start || !mirrored) r.left += gap;
-        if (!start || mirrored) r.right -= gap;
-        plate(c, r);
-        float in = (Math.min(r.width(), r.height()) - MARK) / 2, first = mirrored ? r.right - gap - MARK : r.left + gap;
-        box(c, start ? r.left + in : first, r.top + (start ? gap : in), MARK, MARK, PLATE, Colours.SOFT);
+        float in = (Math.min(r.width(), r.height()) - MARK) / 2, first = mirrored ? r.right - in - MARK : r.left + in;
+        box(c, start ? r.left + in : first, r.top + in, MARK, MARK, PLATE, Colours.SOFT);
     }
 
     private void card(Canvas c, LayoutFile.Card at) {
         RectF r = place(at);
-        plate(c, r);
+        plate(c, r, Colours.CARD);
         c.save();
         c.translate(r.left, r.top);
         float w = r.width(), h = r.height(), middle = h / 2;
@@ -195,15 +191,15 @@ public final class Sample extends Drawable {
     }
 
     /** An empty card: with its shadow, or in high contrast with a line around it. */
-    private void plate(Canvas c, RectF r) {
+    private void plate(Canvas c, RectF r, String colour) {
         float w = r.width(), h = r.height(), corner = Style.CARD_CORNER;
         if (Theme.contrast) {
-            pen.framed(c, r.left, r.top, w, h, corner, in(Colours.CARD), in(Colours.LINE), LINE);
+            pen.framed(c, r.left, r.top, w, h, corner, in(colour), in(Colours.LINE), LINE);
             return;
         }
         int shadow = Theme.alpha(in(Colours.SHADOW), Theme.dark ? SHADOW_NIGHT : SHADOW_DAY);
         pen.box(c, r.left, r.top + SHADOW, w, h, corner, shadow);
-        pen.box(c, r.left, r.top, w, h, corner, in(Colours.CARD));
+        pen.box(c, r.left, r.top, w, h, corner, in(colour));
     }
 
     /**

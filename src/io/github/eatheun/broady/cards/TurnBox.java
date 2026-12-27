@@ -1,77 +1,104 @@
 package io.github.eatheun.broady.cards;
 
 /**
- * Where the next turn's arrow and texts sit in a box {@code w} by {@code h} units: the arrow with the distance beside
- * it on top, and the instruction under them across the whole width. Driving text is {@link #DRIVING} units; only a box
- * too low for two lines of that shows the instruction smaller, so its street name still shows. Also where the car goes
- * on a map that has such a box on it. A pure rule with no Android, so it is unit-tested.
+ * Where the next turn's plate and texts go in a box of a size, in units: the plate with the arrow, the distance beside it,
+ * and the instruction beside it too, under the distance, or {@code over}, across the whole width under both. Driving text is
+ * {@link #DRIVING} units or more; only a box too low for two lines of that shows the instruction smaller, so its street
+ * name still shows. Also where the car goes on a map that has such a box on it. A pure rule with no Android, so it is
+ * unit-tested.
  */
 final class TurnBox {
-    /** The size of driving text, and of all other text; and the height two lines of each take. */
-    static final float DRIVING = 32, OTHER = 24;
-    private static final float TWO_DRIVING = 76, TWO_OTHER = 57;
-    /** The start of the arrow, the gap after it, and the least and the most room it gets. */
-    private static final float X = 14, GAP = 10, LEAST = 42, MOST = 56;
-    /** Where the drive card's box starts on its map, and its largest size. */
-    static final float AT = 12, W = 300, H = 170;
-    /** The drive card's trip line: its height, and how far its top is from the foot of the map. */
-    static final float TRIP_H = 48, TRIP_UP = TRIP_H + 12;
-    /** The room the car and the circle around it need on the map. */
-    static final float CAR = 48;
+    /** The size of driving text, of the distance where there is room, and of all other text. */
+    static final float DRIVING = 32, FAR = 40, OTHER = 24;
+    /** The height of a line of size 1, and what two lines of driving text take. */
+    static final float LINE = 1.172f, TWO = 2 * DRIVING * LINE;
+    /** The least plate, and the gap over an instruction that is under it. */
+    private static final float LEAST = 42, UNDER = 8;
+    /** Where the box on a drive card's map starts, and the most it is wide. */
+    static final float AT = 8;
+    private static final float WIDEST = 300;
+    /** A drive card's map lower than this has a small box and a low trip line. */
+    private static final float LOW = 230;
+    /** What is free under the trip line, where the provider's credit goes, and the room the car needs beside the box. */
+    static final float FOOT = 16, CAR = 52;
 
-    /** The top of the arrow and the distance, and the size of the arrow, which the distance is as high as. */
-    final float y, arrow;
-    /** The start and the width of the distance, and of the instruction. */
-    final float bigX, bigW, textX, textW;
-    /** The top, the height and the text size of the instruction. */
-    final float textY, textH, size;
-    /** The height of a text that stands alone beside the arrow. */
-    final float allH;
+    /** The free edge at the sides of the trip line, and the pin before its text and the gap after that. */
+    static final float TRIP_EDGE = 12, PIN = 26, PIN_GAP = 8;
 
-    TurnBox(float w, float h) {
-        size = h >= LEAST + TWO_DRIVING ? DRIVING : OTHER;
-        float two = size == DRIVING ? TWO_DRIVING : TWO_OTHER, spare = h - LEAST - two;
-        y = Math.max(0, Math.min(8, spare / 2));
-        arrow = Math.min(MOST, h - two - 2 * y);
-        bigX = X + arrow + GAP;
-        bigW = w - bigX - X;
-        textX = X;
-        textW = w - 2 * X;
-        textY = y + arrow;
-        textH = h - y - textY;
-        allH = h - 2 * y;
+    /** The size of the box, and whether it may be drawn smaller, as the texts need it. */
+    final float w, h;
+    final boolean over;
+    /** The free edge at its sides, the size of the plate, and the start and the width of the texts. */
+    final float side, plate, bigX, bigW, textX, textW;
+
+    private TurnBox(float w, float h, boolean over, float side, float plate, float gap) {
+        this.w = w;
+        this.h = h;
+        this.over = over;
+        this.side = side;
+        this.plate = plate;
+        bigX = side + plate + gap;
+        bigW = w - bigX - side;
+        textX = over ? side : bigX;
+        textW = w - side - textX;
+    }
+
+    /** The ways to fill a turn card, the best one first. */
+    static TurnBox[] card(float w, float h) {
+        boolean high = h > 160;
+        float side = high ? 24 : 16;
+        return new TurnBox[] {new TurnBox(w, h, false, side, high ? 88 : 76, high ? 20 : 16), over(w, h, side)};
+    }
+
+    /** The same for the box on a drive card's map, which is {@code mapW} by {@code mapH}. */
+    static TurnBox[] onMap(float mapW, float mapH) {
+        float w = Math.min(WIDEST, mapW - AT - CAR), h = tripY(mapH) - 2 - AT;
+        TurnBox over = over(w, mapH > LOW ? h - 6 : h, 12);
+        return mapH > LOW ? new TurnBox[] {over} : new TurnBox[] {new TurnBox(w, h, false, 12, 52, 10), over};
+    }
+
+    /** The instruction under the plate, which is as large as two lines of driving text leave it. */
+    private static TurnBox over(float w, float h, float side) {
+        float two = h >= LEAST + TWO ? TWO : 2 * OTHER * LINE;
+        return new TurnBox(w, h, true, side, Math.max(32, Math.min(56, h - two - 1)), 12);
+    }
+
+    /** The height left for the instruction when the line of the distance is {@code line} high. */
+    float under(float line) {
+        return h - (over ? Math.max(plate, line) : line);
     }
 
     /**
-     * The top and the height of the distance when its line is {@code line} units high; the instruction starts at its
-     * foot. Tall letters, which make a line higher than the arrow, take the margin over it too, and more if they need it.
+     * The tops of the plate, of the distance and of the instruction, and the least height of the box that holds them, for
+     * lines of these heights: all of it is in the middle of a box {@code h} high.
      */
-    float[] big(float line) {
-        return line <= arrow ? new float[] {y, arrow} : new float[] {0, Math.max(line, textY)};
+    float[] tops(float h, float line, float text) {
+        float head = over ? Math.max(plate, line) : line;
+        float free = Math.max(0, h - head - text), gap = over ? Math.min(UNDER, free / 3) : 0;
+        float top = (free - gap) / 2, all = Math.max(over ? 0 : plate, head + gap + text);
+        return new float[] {over ? top + (head - plate) / 2 : (h - plate) / 2, top + (over ? (head - line) / 2 : 0),
+            top + head + gap, Math.min(h, all + 2 * Math.min(12, top))};
     }
 
-    /** The height of the trip line's box for a line {@code line} units high: tall letters take the room under it. */
-    static float tripH(float line) {
-        return Math.max(TRIP_H, Math.min(TRIP_UP, line));
+    /** The height of the trip line on a map {@code mapH} units high, and its top. */
+    static float tripH(float mapH) {
+        return mapH > LOW ? 52 : 48;
     }
 
-    /** The width of the box on a drive card's map {@code mapW} units wide: it leaves room for the car beside it. */
-    static float width(float mapW) {
-        return Math.min(W, mapW - AT - CAR - 8);
+    static float tripY(float mapH) {
+        return mapH - FOOT - tripH(mapH);
     }
 
-    /** The height of the box on a drive card's map {@code mapH} units high: it ends over the trip line. */
-    static float height(float mapH) {
-        return Math.min(H, mapH - TRIP_UP - AT - 4);
+    /** The room for its text on a map {@code mapW} units wide. */
+    static float tripW(float mapW) {
+        return mapW - 2 * (AT + TRIP_EDGE) - PIN - PIN_GAP;
     }
 
     /**
-     * The car's place on a drive card's map while the box and the trip line are on it, from the start edge and the top:
-     * the middle of what they leave free, beside the box or between it and the trip line, whichever is roomier.
+     * The car's place on a drive card's map, from the start edge and the top, over the trip line: beside the box while a
+     * turn is on it, else a little after the middle.
      */
-    static float[] car(float mapW, float mapH) {
-        float right = AT + width(mapW), bottom = AT + height(mapH), trip = mapH - TRIP_UP;
-        return mapW - right >= trip - bottom ? new float[] {(right + mapW) / 2, trip / 2}
-                : new float[] {mapW / 2, (bottom + trip) / 2};
+    static float[] car(float mapW, float mapH, boolean turn) {
+        return turn ? new float[] {mapW - CAR / 2, mapH / 2} : new float[] {mapW * .58f, mapH * .42f};
     }
 }

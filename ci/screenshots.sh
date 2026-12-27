@@ -605,7 +605,7 @@ save_position() { # for the parts whose pictures show Home with the car on the m
     [ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
 }
 
-SOLID="Home layout Solid, variant 1, at 1024x600 units, from the built-in solid.json"
+SOLID="Home layout Solid, variant 0, at 1024x600 units, from the built-in solid.json"
 DOCK="Home layout Dock, variant 1, at 1024x600 units, from the built-in dock.json"
 # [TEXT_SIZE=large] [THEME=dark] [SHARED_PX=1] layout_shot <name> <curated layout, or a file for layout.json> <screen width> <screen height> <shortcuts: yes|no> <log line>...
 layout_shot() {

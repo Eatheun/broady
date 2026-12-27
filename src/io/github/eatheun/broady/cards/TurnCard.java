@@ -8,7 +8,6 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Nav;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Words;
 
 /**
@@ -20,8 +19,7 @@ public final class TurnCard extends TurnPanel implements Nav.Listener {
 
     /** A turn card of {@code w} by {@code h} units; the layout check keeps it at least 264 by 100. */
     public TurnCard(Context c, float w, float h) {
-        super(c, w, h);
-        Shapes.pressable(this, 18);
+        super(c, TurnBox.card(w, h), false);
         setOnClickListener(v -> open(getContext()));
         show();
     }

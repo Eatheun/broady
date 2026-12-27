@@ -62,7 +62,10 @@ public final class LayoutFile {
     /** Format 2: the grid's columns and rows, its margin and gutter in units, and the most cards Home holds. */
     public static final int COLS = 12, ROWS = 6, MAX_CARDS = 6;
     public static final float GAP = 16;
-    /** The shell's edges, and how deep it is on each, in units. */
+    /**
+     * The shell's edges, and how deep a strip of the screen it takes on each, in units. In that strip it is a card with a
+     * {@link #GAP} to the edges of the screen and none to the grid, whose own margin is there.
+     */
     public static final String TOP = "top", BOTTOM = "bottom", START = "start";
     public static final float TOP_DEPTH = 96;
     private static final float DEPTH = 104;
@@ -73,7 +76,7 @@ public final class LayoutFile {
      * cards, which fill theirs.
      */
     private static final String[] GRID_CARDS = {"turn", "speed", "drive", "media", "shortcuts", "clock", "volume", "brightness"};
-    private static final float[] MIN = {264, 100, 264, 140, 518, 200, 330, 220, 264, 248, 410, 280, 340, 90, 340, 90};
+    private static final float[] MIN = {264, 100, 264, 140, 518, 200, 320, 220, 264, 228, 410, 280, 340, 90, 340, 90};
 
     /** The item that opens the arcade. */
     public static final String ARCADE = "arcade";
@@ -88,12 +91,12 @@ public final class LayoutFile {
     public static final String[] ITEMS = {"home", "maps", "music", "apps", "arcade", "settings", "clock", "weather", "volume",
         "brightness", "links", "favourites", "volume-down", "volume-up"};
     /**
-     * One item's length along the shell; the clock's along a top or bottom shell and down a start one; the weather's
-     * along a top or bottom shell; and the gap at the ends.
+     * One item's length along the shell; the clock's along a top or bottom shell, at the least, and down a start one; and
+     * the weather's along a top or bottom shell.
      */
-    public static final float SLOT = 76, CLOCK_WIDE = 180, CLOCK_TALL = 64, WEATHER_WIDE = 200, SHELL_PAD = 16;
-    /** Room for "100%" at 24 units, the least a level's text gets. */
-    private static final float LEVEL_W = 64;
+    public static final float SLOT = 76, CLOCK_WIDE = 180, CLOCK_TALL = 64, WEATHER_WIDE = 184;
+    /** What stays free at the start of a shell, and at the end of one along the top or bottom, when there is room for it. */
+    private static final float LEAD = 4, TAIL = 16;
 
     /** The smallest screen Broady supports, in units. The built-in fallback must load on it and on every larger one. */
     public static final float SMALLEST_W = 1024, SMALLEST_H = 600;
@@ -227,43 +230,42 @@ public final class LayoutFile {
 
     /**
      * Where each of {@code items} starts along a shell {@code room} units long. What stands last and only shows how
-     * things are, from the clock to the levels, goes to the end of the shell, with a gap before each of {@link #GAP}, or
-     * an equal share of the room when that is less; the rest is packed from the start. Along a top or bottom shell a clock
-     * right after a level gets its gap first, wherever the two stand, so the level does not run into it.
+     * things are, from the clock to the levels, goes to the end of the shell, and the rest is packed from the start. Along a
+     * top or bottom shell a clock that comes first of those has all the room up to the next one ({@link #clockW}), and one
+     * right after a level gets a gap of {@link #GAP} first, so the level does not run into it: half of that before anything
+     * else gets room ({@link #shown}).
      */
     public static float[] places(List<String> items, boolean wide, float room) {
-        int n = items.size(), first = n, clocks = wide ? clocksAfterLevel(items) : 0, others = 0;
+        int n = items.size(), first = n, clocks = wide ? clocksAfterLevel(items) : 0;
         while (first > 0 && shows(items.get(first - 1))) first--;
-        for (int i = first; i < n; i++) if (!wide || !clockAfterLevel(items, i)) others++;
-        float spare = Math.max(0, room - need(items, wide)), clockGap = Math.min(GAP, spare / Math.max(1, clocks));
-        spare -= clockGap * clocks;
-        float gap = Math.min(GAP, spare / Math.max(1, others));
+        float spare = Math.max(0, room - need(items, wide)), gap = clocks == 0 ? 0 : Math.min(GAP / 2, spare / clocks);
+        spare -= gap * clocks;
+        float lead = Math.min(LEAD, spare);
+        spare -= lead + Math.min(wide ? TAIL : LEAD, spare - lead);
+        float more = clocks == 0 ? 0 : Math.min(GAP - gap, spare / clocks);
+        gap += more;
+        spare -= more * clocks;
         float[] at = new float[n];
-        float next = SHELL_PAD;
+        float next = lead;
+        // The room between the two ends goes before what is at the end, or to the clock that is first there.
+        int after = wide && first < n - 1 && "clock".equals(items.get(first)) ? first + 1 : first;
         for (int i = 0; i < n; i++) {
-            if (i == first) next += spare - gap * others;
-            if (wide && clockAfterLevel(items, i)) next += clockGap;
-            else if (i >= first) next += gap;
+            if (i == after) next += spare;
+            if (wide && clockAfterLevel(items, i)) next += gap;
             at[i] = next;
             next += length(items.get(i), wide);
         }
         return at;
     }
 
-    /**
-     * The width the text of the level at {@code i} gets along a top or bottom shell with its items at {@code places}: its
-     * slot less {@link #GAP}, plus the smaller of the gaps beside it, and at least room for "100%" at 24 units. So two
-     * levels side by side stay 12 units or more apart, and so do a level and a clock with half a {@link #GAP} between.
-     */
-    public static float levelW(List<String> items, float[] places, int i) {
-        float before = i == 0 ? places[i] : places[i] - places[i - 1] - length(items.get(i - 1), true);
-        float after = i == places.length - 1 ? GAP : places[i + 1] - places[i] - SLOT;
-        return Math.max(LEVEL_W, SLOT - GAP + Math.min(GAP, Math.min(before, after)));
+    /** The room of the clock at {@code i} along a top or bottom shell with its items at {@code places}: up to the next one. */
+    public static float clockW(float[] places, int i) {
+        return i == places.length - 1 ? CLOCK_WIDE : places[i + 1] - places[i];
     }
 
     /** The length of a shell with these items, in units. */
     private static float need(List<String> items, boolean wide) {
-        float need = 2 * SHELL_PAD;
+        float need = 0;
         for (String item : items) need += length(item, wide);
         return need;
     }
@@ -291,7 +293,7 @@ public final class LayoutFile {
     public final String error;
     /** Format 2: the variant in use, counted from 1 in the file, or 0 for the layout itself. */
     public final int variant;
-    /** Format 2: the shell, with its edge as the id, and its items; the backdrop is the map; the grid's area. */
+    /** Format 2: the card the shell is, with its edge as the id, and its items; the backdrop is the map; the grid's area. */
     public final Card shell, area;
     public final List<String> items;
     public final boolean map;
@@ -331,54 +333,76 @@ public final class LayoutFile {
         return menuAtEnd && format == GRID && START.equals(shell.id);
     }
 
+    /** The shell of a format 1 layout: the same card, across the top of a stage or a screen {@code wide} units wide. */
+    public static Card topShell(float wide) {
+        return new Card(TOP, GAP, GAP, wide - 2 * GAP, TOP_DEPTH - GAP);
+    }
+
+    /** Format 2: how deep a strip of the screen the shell takes, with its gap to the edge. */
+    public float shellDepth() {
+        return GAP + (START.equals(shell.id) ? shell.w : shell.h);
+    }
+
     /**
-     * Format 2: the widest part of a screen {@code wide} units across that has no panel at any height, from side to side:
-     * where it starts and how wide it is. All of the screen when the panels leave nothing beside the shell.
+     * Format 2: the card the backdrop's map is, where the panels cover all but one part of the screen beside the shell from
+     * its top to its foot. It lies on the ground like the other cards then, and no panel is to be seen. Null where the map
+     * lies under everything.
      */
-    float[] free(float wide) {
-        float from = 0, room = 1;
-        for (int i = -1; i < panels.size(); i++) {
-            float start = i < 0 ? 0 : panels.get(i).x + panels.get(i).w, end = wide;
-            for (Card p : panels) if (p.x + p.w > start) end = Math.min(end, p.x);
-            if (end > area.x && end - start > room) {
-                from = start;
-                room = end - start;
-            }
+    public Card mapCard() {
+        if (!map || panels.isEmpty()) return null;
+        float from = area.x, end = area.x + area.w;
+        for (Card p : panels) {
+            if (p.y > area.y || p.y + p.h < area.y + area.h) return null;
+            // A panel at the start or at the end of what is left makes it narrower, and any other cuts it in two.
+            if (p.x <= from) from = Math.max(from, p.x + p.w);
+            else if (p.x + p.w >= end) end = Math.min(end, p.x);
+            else return null;
         }
-        return new float[] {from, room > 1 ? room : wide};
+        if (from == area.x) from += GAP;
+        if (end == area.x + area.w) end -= GAP;
+        return end - from < SLOT ? null : new Card("map", from, area.y + GAP, end - from, area.h - 2 * GAP);
+    }
+
+    /** Format 2: where the backdrop's map is: {@link #mapCard}, or under everything on the whole screen. */
+    public Card mapPlace() {
+        Card own = mapCard();
+        return own != null ? own : new Card("map", 0, 0, area.x + area.w,
+                BOTTOM.equals(shell.id) ? area.h + DEPTH : area.y + area.h);
     }
 
     /**
      * Where the car is drawn on the backdrop's map, in units from the map's start edge and top, on a Home that is
-     * {@code mirror}ed or not: the middle of the widest part beside the cards and panels at its height. Null, for its
-     * usual place, when none of them covers it there or nothing beside them is wide enough.
+     * {@code mirror}ed or not: in the middle of the widest part from top to foot that has nothing on it, or, when there is
+     * none, of the widest part that is free at the car's height. Null, for its usual place, when that has no room either.
      */
     public float[] car(boolean mirror) {
-        float r = MapRules.CAR_RADIUS, usual = area.w * MapRules.CAR_X, y = area.h * MapRules.CAR_Y;
-        // All of it is measured from the shell's side, as the cards are, and turned round at the end when mirrored.
-        if (mirror) usual = area.w - usual;
-        List<Card> over = new ArrayList<Card>(panels);
-        over.addAll(cards);
-        // The start and end of each on the map; first the map's own edge, which covers nothing.
+        Card on = mapPlace();
+        float y = area.y + area.h * MapRules.CAR_Y;
+        float at = middle(on, -Float.MAX_VALUE, Float.MAX_VALUE);
+        if (at == 0) at = middle(on, y - MapRules.CAR_RADIUS, y + MapRules.CAR_RADIUS);
+        return at == 0 ? null : new float[] {mirror ? on.w - at : at, y - on.y};
+    }
+
+    /** The middle of the widest part of {@code on} with nothing on it between two heights, or 0 when none fits the car. */
+    private float middle(Card on, float top, float foot) {
+        List<Card> over = new ArrayList<Card>(cards);
+        if (START.equals(shell.id)) over.add(shell);
+        if (mapCard() == null) over.addAll(panels);
+        // A free part starts at the edge of the map or where something on it ends.
         List<float[]> spans = new ArrayList<float[]>();
         spans.add(new float[2]);
-        boolean covered = false;
         for (Card c : over) {
-            float x = c.x - area.x, top = c.y - area.y;
-            if (y + r <= top || y - r >= top + c.h) continue;
-            spans.add(new float[] {x, x + c.w});
-            covered |= usual + r > x && usual - r < x + c.w;
+            if (foot > c.y && top < c.y + c.h) spans.add(new float[] {c.x - on.x, c.x + c.w - on.x});
         }
-        float widest = 2 * r, at = 0;
+        float widest = 2 * MapRules.CAR_RADIUS, at = 0;
         for (float[] from : spans) {
-            float free = area.w - from[1];
+            float free = on.w - from[1];
             for (float[] s : spans) if (s[1] > from[1]) free = Math.min(free, s[0] - from[1]);
-            if (free > widest) {
-                widest = free;
-                at = from[1] + free / 2;
-            }
+            if (from[1] < 0 || free <= widest) continue;
+            widest = free;
+            at = from[1] + free / 2;
         }
-        return covered && at > 0 ? new float[] {mirror ? area.w - at : at, y} : null;
+        return at;
     }
 
     /**
@@ -580,8 +604,8 @@ public final class LayoutFile {
         String edge = p.shell.id;
         boolean top = TOP.equals(edge), wide = top || BOTTOM.equals(edge);
         float d = top ? TOP_DEPTH : DEPTH;
-        Card shell = top ? new Card(edge, 0, 0, w, d)
-                : wide ? new Card(edge, 0, h - d, w, d) : new Card(edge, 0, 0, d, h);
+        Card shell = top ? topShell(w) : wide ? new Card(edge, GAP, h - d, w - 2 * GAP, d - GAP)
+                : new Card(edge, GAP, GAP, d - GAP, h - 2 * GAP);
         Card area = top ? new Card("area", 0, d, w, h - d)
                 : wide ? new Card("area", 0, 0, w, h - d) : new Card("area", d, 0, w - d, h);
         List<Card> panels = new ArrayList<Card>(), cards = new ArrayList<Card>();
@@ -601,7 +625,7 @@ public final class LayoutFile {
             }
             cards.add(c);
         }
-        float need = need(shown(p.items, false, wide, 0), wide), room = wide ? w : h;
+        float need = need(shown(p.items, false, wide, 0), wide), room = wide ? shell.w : shell.h;
         if (Math.round(need) > Math.round(room)) {
             throw no("needs " + Math.round(need) + " units for its shell items, more than " + Math.round(room));
         }

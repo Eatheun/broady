@@ -9,8 +9,10 @@ import java.util.Arrays;
 public final class ShortcutSlots {
     /** The card's columns, and how many shortcuts it shows: fewer than are saved, so that each has room for its name. */
     public static final int COLS = 2, SHOWN = 4;
-    /** The space beside the cells, the least width of a cell, and its height, in units. */
-    public static final float EDGE = 6, MIN_CELL_W = 126, CELL_H = 84;
+    /** The space beside the cells, and the least width of a cell, in units. */
+    public static final float EDGE = 6, MIN_CELL_W = 126;
+    /** From this height a card has more room around its title bar and larger icons. */
+    private static final float HIGH = 260;
 
     /** What a slot holds, the first to be shown first: a saved pick that is on the unit, the default app of a slot
      *  never set, or no app. */
@@ -26,6 +28,25 @@ public final class ShortcutSlots {
     /** The room for the name in a cell on a card {@code w} units wide. */
     public static float labelW(float w) {
         return cellW(w) - 8;
+    }
+
+    /** What is free over the title bar, and so under it when the card is folded, on a card {@code h} units high. */
+    public static float headY(float h) {
+        return h > HIGH ? 4 : 0;
+    }
+
+    /** The top of the cells, and the height of each: they share what is under the title bar. */
+    public static float gridY(float h) {
+        return h > HIGH ? 76 : 68;
+    }
+
+    public static float cellH(float h) {
+        return (h - gridY(h) - (h > HIGH ? 12 : 8)) / 2;
+    }
+
+    /** The size of an app's icon: what the name under it, {@code nameH} high, leaves of the cell, and no more than 60. */
+    public static float icon(float h, float nameH) {
+        return Math.min(60, cellH(h) - nameH - 2);
     }
 
     /**

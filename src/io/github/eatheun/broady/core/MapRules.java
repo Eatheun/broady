@@ -16,7 +16,7 @@ public final class MapRules {
      */
     public static final float CAR_X = 0.62f, CAR_Y = 0.56f;
     /** The radius of the car marker with its white edge, in units. */
-    public static final float CAR_RADIUS = 14;
+    public static final float CAR_RADIUS = 20;
     /** A new fix is saved once it is this far from the saved one, and no sooner than this after the last save. */
     static final double SAVE_METRES = 50;
     static final long SAVE_MS = 30_000L;
@@ -80,14 +80,15 @@ public final class MapRules {
      * Where the provider's credit, {@code tw} by {@code th}, goes on a map {@code w} by {@code h}, as its left and top:
      * the first place nothing covers, along the bottom edge from the end corner, then along the top edge, then beside
      * what covers the map, nearest the end first. When there is none, the place where least of it is covered.
-     * {@code over} has the left, top, right and bottom of each thing over the map; {@code gap} is kept from the edges, or
-     * nothing where only that is free.
+     * {@code over} has the left, top, right and bottom of each thing over the map; {@code side} is kept from the sides of
+     * the map, and {@code gap} from its top and bottom, or nothing where only that is free.
      */
-    public static float[] credit(float w, float h, float tw, float th, float gap, boolean rtl, float[] over) {
+    public static float[] credit(float w, float h, float tw, float th, float side, float gap,
+            boolean rtl, float[] over) {
         int n = over.length / 4;
         float[] xs = new float[2 + 2 * n], ys = new float[4 + 2 * n];
-        xs[rtl ? 1 : 0] = w - gap - tw;
-        xs[rtl ? 0 : 1] = gap;
+        xs[rtl ? 1 : 0] = w - side - tw;
+        xs[rtl ? 0 : 1] = side;
         ys[0] = h - gap - th;
         ys[1] = h - th;
         ys[2] = gap;

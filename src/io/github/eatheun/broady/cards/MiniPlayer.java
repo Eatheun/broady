@@ -1,9 +1,7 @@
 package io.github.eatheun.broady.cards;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.Arrays;
@@ -16,15 +14,16 @@ import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Picture;
 
 /** The mini player at the bottom of All Apps and of the arcade's list of games. */
 public final class MiniPlayer extends FrameLayout implements Media.Listener {
     /** The card's width on the 1280x720 stage. A wider one keeps the share of it that the controls have. */
     private static final float STAGE_W = Stage.W - 2 * LayoutFile.GAP;
-    private static final float TEXT_X = 102;
+    private static final float TEXT_X = 102, CONTROLS_W = 290;
     /** The room for the title and the artist: up to the controls. */
     private final float textW;
-    private final ImageView art;
+    private final Picture art;
     private final TextView title, artist;
     private final Controls controls;
     private boolean visible;
@@ -35,13 +34,12 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
     public MiniPlayer(Context c, float w) {
         super(c);
         setBackground(Shapes.card());
-        art = Stage.add(this, new ImageView(c), 14, 10, 70, 70);
-        Shapes.clip(art, 12);
-        float k = Math.max(1, w / STAGE_W), cw = Controls.width(76, 38, 50), controlsX = 719 * k - cw / 2;
+        art = Stage.add(this, new Picture(c, Theme.style, c.getDrawable(R.drawable.ic_music)), 14, 10, 70, 70);
+        float k = Math.max(1, w / STAGE_W), controlsX = 719 * k - CONTROLS_W / 2;
         textW = controlsX - 2 - TEXT_X;
         title = Stage.add(this, Words.text(c, 24, Words.bold, Theme.INK), TEXT_X, 16, textW, 32);
         artist = Stage.add(this, Words.text(c, 24, Words.regular, Theme.INK_2), TEXT_X, 52, textW, 32);
-        controls = Stage.add(this, new Controls(c, 76, 38, 50), controlsX, 7, cw, 76);
+        controls = Stage.add(this, new Controls(c), controlsX, 7, CONTROLS_W, Controls.HEIGHT);
         setOnClickListener(v -> {
             Media m = Media.get(c);
             Apps.App a = m.has() ? Apps.get(c).find(m.pkg()) : null;
@@ -59,16 +57,7 @@ public final class MiniPlayer extends FrameLayout implements Media.Listener {
         Object[] now = MediaCard.now(c, m, app);
         if (Arrays.equals(now, shown)) return;
         shown = now;
-        Bitmap b = m.has() ? m.art() : null;
-        if (b != null) {
-            art.setImageTintList(null);
-            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            art.setPadding(0, 0, 0, 0);
-            art.setBackground(null);
-            art.setImageBitmap(b);
-        } else {
-            MediaCard.placeholderArt(art, 18);
-        }
+        art.show(m.has() ? m.art() : null);
         String a = m.has() ? m.artist() : null;
         Words.titled(title, m.has() ? MediaCard.track(c, m, app) : c.getString(R.string.media_nothing_playing),
                 artist, a != null ? a : m.has() ? "" : c.getString(R.string.media_tap_to_open), 24, textW);

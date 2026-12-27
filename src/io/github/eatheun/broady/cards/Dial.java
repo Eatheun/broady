@@ -1,60 +1,81 @@
 package io.github.eatheun.broady.cards;
 
 /**
- * What the speedometer draws in a box {@code box} units wide and high: the ring, the number inside it and the unit in
- * the ring's gap, none of them over another. In a small box the number stands in the middle, and is smaller when its
- * digits need it. Baselines are measured down from the middle of the box. A pure rule with no Android, so it is
- * unit-tested.
+ * What the speedometer draws in a box {@code box} units wide and high: a ring that is open at its foot, a disc inside it,
+ * and on the disc the number over its unit, none of them over another. The number is smaller when its digits need it.
+ * Baselines are measured down from the middle of the box. A pure rule with no Android, so it is unit-tested.
  */
 final class Dial {
-    /** The width of the ring's line, and the least box the large dial fits. */
-    static final float LINE = 12, LARGE = 160;
+    /** The smallest box, and the least that is free around one on a speed card. */
+    static final float LEAST = 96, EDGE = 12;
+    /** The height of a digit or a capital in a text of size 1. */
+    static final float CAP = 0.711f;
     /** The speed in km/h that fills the ring. */
     private static final float FULL = 140;
-    /** The height of a digit or a capital, and the depth under the baseline, of a text of size 1. */
-    private static final float CAP = 0.711f, DESCENT = 0.244f;
+    /** The width of the ring's line, the size of the number and the gap under it, as parts of the box. */
+    private static final float LINE = .075f, NUMBER = .36f, GAP = .065f;
+    /** The least size of the unit, and its size as a part of a large box. */
+    private static final float UNIT = 24, LARGE_UNIT = .1f;
+    /** How far the texts may move up to keep a wide unit on a small disc, as a part of the box. */
+    private static final float UP = .06f;
 
-    /** The radius of the ring; where it starts, in degrees clockwise from the right, and how far it goes round. */
-    final float r, start, sweep;
-    /** The size of the number, its baseline and that of the unit. */
-    final float size, numY, unitY;
+    /** The width of the ring's line, and the disc's size. */
+    final float line, disc;
+    /** The sizes of the number and the unit, and their baselines. */
+    final float size, unit, numY, unitY;
 
     /**
-     * The dial for a number {@code numW} wide at size 1, at most {@code most} in size, and a unit {@code unitW} wide
-     * of size {@code unit}.
+     * The dial for a number {@code numW} wide and a unit {@code unitW} wide, both at size 1, with the unit {@code scale}
+     * times as large as normal where there is room.
      */
-    Dial(float box, float most, float numW, float unitW, float unit) {
-        r = box / 2 - LINE;
-        float inside = r - LINE / 2 - 2;
-        if (box >= LARGE) {
-            size = Math.min(most, 110 / numW);
-            numY = 18;
-            unitY = 48;
-        } else {
-            // The unit goes under the largest number there is room for, however large this one is. The number is
-            // centred, so its corners are what reaches the ring.
-            float tallest = Math.min(most, (box / 2 - (CAP + DESCENT) * unit - 2) / (CAP / 2));
-            unitY = Math.min(tallest * CAP / 2 + 6 + CAP * unit, box / 2 - DESCENT * unit);
-            size = Math.min(tallest, inside / (float) Math.hypot(numW / 2, CAP / 2));
-            numY = size * CAP / 2;
-        }
-        // The gap at the bottom is a quarter of the ring, and wider when the ends would touch the unit.
-        double end = Math.PI / 4;
-        if (r * Math.cos(end) - LINE / 2 < unitW / 2 + 2) {
-            end = Math.min(end, Math.asin(Math.max(0, (unitY - CAP * unit - LINE / 2 - 2) / r)));
-        }
-        float below = (float) Math.toDegrees(end);
-        start = 180 - below;
-        sweep = 180 + 2 * below;
+    Dial(float box, float numW, float unitW, float scale) {
+        boolean small = box < 140;
+        line = line(box);
+        disc = box * (small ? .77f : .72f);
+        float r = disc / 2 - 2, y = box * (small ? .053f : .098f) + box * GAP;
+        float least = Math.max(UNIT, box * LARGE_UNIT), at = least * scale;
+        while (at > least && over(y, at, unitW, r) > box * UP) at = Math.max(least, at - .5f);
+        unit = at;
+        unitY = y + unit * CAP - Math.min(box * UP, over(y, unit, unitW, r));
+        numY = unitY - unit * CAP - box * GAP;
+        // The number stays on the disc with all its corners.
+        float s = box * NUMBER;
+        while (s > UNIT && !clear(numW * s / 2, Math.max(numY, s * CAP - numY), r)) s -= .25f;
+        size = s;
     }
 
-    /** How far round from {@link #start} the ring is filled at this speed, in degrees. */
-    float filled(int kmh) {
-        return sweep * Math.min(1, kmh / FULL);
+    /** How far a unit with its top at {@code y} reaches over the foot of the disc with its corners. */
+    private static float over(float y, float unit, float unitW, float r) {
+        float half = unitW * unit / 2;
+        return Math.max(0, y + unit * CAP - (float) Math.sqrt(Math.max(0, r * r - half * half)));
     }
 
-    /** The box for the dial on a speed card {@code w} by {@code h} units: as large as leaves the trip its room. */
-    static float box(float w, float h) {
-        return Math.max(96, Math.min(164, Math.min(h - 24, w - 182)));
+    private static boolean clear(float x, float y, float r) {
+        return x * x + y * y <= r * r;
+    }
+
+    /** The width of the ring's line in a box. */
+    static float line(float box) {
+        return box * LINE;
+    }
+
+    /** How far the ring is filled at this speed, from 0 to 1. */
+    static float filled(int kmh) {
+        return Math.min(1, kmh / FULL);
+    }
+
+    /** The box on a speed card {@code w} by {@code h} units: as high as the card, less what the trip's text needs. */
+    static float onSpeedCard(float w, float h, float textScale) {
+        return Math.max(LEAST, Math.min(h - 2 * EDGE, w - (textScale > 1 ? 208 : 197)));
+    }
+
+    /** Where the texts start beside it. */
+    static float textX(float w, float h, float textScale) {
+        return EDGE + onSpeedCard(w, h, textScale) + (w > 360 ? 24 : w < 300 ? 8 : textScale > 1 ? 10 : 16);
+    }
+
+    /** The box on a drive card, whose map keeps its room. */
+    static float onDriveCard(float w, float h) {
+        return Math.min(h - 32, w - 388);
     }
 }

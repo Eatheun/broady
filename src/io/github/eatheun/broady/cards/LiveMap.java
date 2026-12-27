@@ -40,6 +40,12 @@ import io.github.eatheun.broady.ui.Words;
  */
 public final class LiveMap extends View implements Loc.Listener, Tiles.Listener, ViewTreeObserver.OnGlobalLayoutListener {
     private static final int ZOOM = 16, TILE = 256;
+    /**
+     * The height of the provider's credit, and what it keeps from the sides and from the top and bottom of the map, clear
+     * of a round corner. It fits the strip between the cards of Home and the edge of the screen, and the one under the trip
+     * line of the drive card ({@link TurnBox#FOOT}).
+     */
+    private static final float CREDIT_H = 12, CREDIT_SIDE = 10, CREDIT_GAP = 2;
     /** With {@code adb shell setprop log.tag.BroadyMap DEBUG} before Broady starts, each map frame is logged; CI counts them. */
     private static final String TRACE = "BroadyMap";
     private static final boolean TRACING = Log.isLoggable(TRACE, Log.DEBUG);
@@ -81,8 +87,7 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
         attrBg.setColor(Theme.CARD_2);
         credit = tiles == null ? "" : source.attribution;
         creditW = attr.measureText(credit) + 2 * Env.pxf(5);
-        // No higher than the strip the drive card leaves above its turn box, which is all there is on the smallest one.
-        creditH = Env.pxf(TurnBox.AT) * attrScale;
+        creditH = Env.pxf(CREDIT_H);
         if (tiles != null) tilePaint.setColorFilter(new ColorMatrixColorFilter(MapRules.muted(Theme.MAP, Theme.MAP_INK)));
     }
 
@@ -160,8 +165,8 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
         over[n++] = cy - r;
         over[n++] = cx + r;
         over[n++] = cy + r;
-        float[] at = MapRules.credit(getWidth(), getHeight(), creditW, creditH, Env.pxf(6), Stage.rtl,
-                Arrays.copyOf(over, n));
+        float[] at = MapRules.credit(getWidth(), getHeight(), creditW, creditH, Env.pxf(CREDIT_SIDE),
+                Env.pxf(CREDIT_GAP), Stage.rtl, Arrays.copyOf(over, n));
         if (Arrays.equals(at, creditAt)) return;
         creditAt = at;
         invalidate();
@@ -183,12 +188,12 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
         if (!hasFix) return;
         if (tiles != null) drawTiles(c, cx, cy);
 
-        // The car marker: a blue circle with a white edge and an arrow for the direction of travel.
-        c.drawCircle(cx, cy, Env.pxf(24), halo);
+        // The car marker: a disc in the accent with an edge and an arrow for the direction of travel.
+        c.drawCircle(cx, cy, Env.pxf(34), halo);
         c.drawCircle(cx, cy, Env.pxf(MapRules.CAR_RADIUS), ring);
-        c.drawCircle(cx, cy, Env.pxf(11), dot);
+        c.drawCircle(cx, cy, Env.pxf(MapRules.CAR_RADIUS - 4), dot);
         if (hasBearing) {
-            float r = Env.pxf(7);
+            float r = Env.pxf(9);
             arrowPath.reset();
             arrowPath.moveTo(0, -r);
             arrowPath.lineTo(r * 0.75f, r * 0.8f);
@@ -201,14 +206,14 @@ public final class LiveMap extends View implements Loc.Listener, Tiles.Listener,
             c.drawPath(arrowPath, arrow);
             c.restore();
         } else {
-            c.drawCircle(cx, cy, Env.pxf(4), arrow);
+            c.drawCircle(cx, cy, Env.pxf(6), arrow);
         }
 
         // The provider's credit, small, where nothing covers it.
         if (credit.isEmpty()) return;
         dst.set(creditAt[0], creditAt[1], creditAt[0] + creditW, creditAt[1] + creditH);
         c.drawRoundRect(dst, Env.pxf(4), Env.pxf(4), attrBg);
-        c.drawText(credit, dst.left + Env.pxf(5), dst.bottom - Env.pxf(3) * attrScale, attr);
+        c.drawText(credit, dst.left + Env.pxf(5), dst.bottom - Env.pxf(3), attr);
     }
 
     /** The tiles around the car; then ask for what is not there yet. */
