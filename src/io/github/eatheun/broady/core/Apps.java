@@ -12,7 +12,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Path;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -29,6 +28,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+
+import io.github.eatheun.kit.Cell;
 
 /**
  * The installed app list with icons, category (Navigation/Media/System), hidden apps, open counts and the apps opened
@@ -377,16 +378,16 @@ public final class Apps {
         return ri.loadIcon(pm);
     }
 
-    /** Adaptive icons (Android 8+) are turned into the rounded square from the mockup; older icons are drawn as they are. */
+    /**
+     * Every icon as a white square in the shape of the plate it lies on: an adaptive one (Android 8 and later) fills
+     * it, and white shows around an older one that has a shape of its own.
+     */
     private static Bitmap render(Drawable d, int size) {
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
+        Cell.cut(c, size);
         if (Build.VERSION.SDK_INT >= 26 && d instanceof AdaptiveIconDrawable) {
             AdaptiveIconDrawable a = (AdaptiveIconDrawable) d;
-            Path clip = new Path();
-            float r = size * 0.24f;
-            clip.addRoundRect(0, 0, size, size, r, r, Path.Direction.CW);
-            c.clipPath(clip);
             // The adaptive layer is 108dp and only the middle 72dp shows: scale it up by a quarter of the size on each side.
             int o = Math.round(size * 0.25f);
             Drawable[] layers = {a.getBackground(), a.getForeground()};
