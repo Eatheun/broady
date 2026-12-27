@@ -34,16 +34,14 @@ public final class Texts extends Resources {
     }
 
     /**
-     * Load a language file, or none for null, as {@link LanguageStore#read} gives for a missing or damaged one:
-     * {@link #over} has its texts from then on. Off the main thread. {@code own} are the app's own resources.
+     * Read a language file, or none for null, as {@link LanguageStore#read} gives for a missing or damaged one. Off the
+     * main thread. Once what it gives is run, {@link #over} has the file's texts. {@code own} are the app's own resources.
      */
-    static void load(Resources own, byte[] file) {
-        if (file == null) {
-            loaded = null;
-            return;
-        }
+    static Runnable read(Resources own, byte[] file) {
+        if (file == null) return () -> loaded = null;
         String[] names = Languages.TEXTS.split(" "), english = new String[names.length];
         for (int i = 0; i < names.length; i++) english[i] = own.getString(Languages.FIRST_TEXT + i);
-        loaded = LanguageStore.texts(file, names, english);
+        String[] texts = LanguageStore.texts(file, names, english);
+        return () -> loaded = texts;
     }
 }

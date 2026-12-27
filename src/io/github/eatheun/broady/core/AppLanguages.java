@@ -93,8 +93,8 @@ public final class AppLanguages implements LanguageShelf.App {
         return new LanguageDownloads(dir, Languages.LIST);
     }
 
-    @Override public void show(byte[] file) {
-        Texts.load(app.getResources(), file);
+    @Override public Runnable texts(byte[] file) {
+        return Texts.read(app.getResources(), file);
     }
 
     @Override public void waits(boolean on) {

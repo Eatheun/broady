@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Executor;
 
 /**
  * Choosing, downloading, changing over to and removing languages, with an https server on this machine as the project. A
@@ -30,6 +31,9 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
     @Rule public final HttpsHere server = new HttpsHere();
     private final ArrayDeque<Runnable> downloads = new ArrayDeque<>();
     private final List<String> told = new ArrayList<>(), logged = new ArrayList<>(), looked = new ArrayList<>();
+    /** What reads files does it at once, or when a test says so ({@link #slowFiles}). */
+    private final ArrayDeque<Runnable> reads = new ArrayDeque<>();
+    private Executor files = Runnable::run;
     private SignedLists signed;
     private File dir;
     private byte[] own, brought;
@@ -107,7 +111,45 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         saved("en", "");
     }
 
+    @Test public void aChangeThatNoLongerCountsShowsNothing() {
+        with("in");
+        with("de");
+        slowFiles();
+        start();
+        filesRead();
+        server.reply(path("zh-CN"), new byte[0], 0);
+        shelf.use("in");
+        shelf.use("zh-CN");
+        filesRead();
+        network();
+        assertEquals("eins", shown);
+        saved("de", "zh-CN");
+    }
+
+    @Test public void aDamagedFileLeavesTheTextsAsTheyAre() throws Exception {
+        with("in");
+        with("de");
+        damage("in");
+        file("in", "not ours");
+        shelf.use("in");
+        network();
+        assertEquals("eins", shown);
+        saved("de", "in");
+        is("in", "FAILED [AGAIN]");
+    }
+
     // ---------- a new start ----------
+
+    @Test public void aNewTimeBeforeTheLanguagesAreReadLosesNoChoice() {
+        next = "de";
+        slowFiles();
+        start();
+        shelf.again();
+        saved("", "de");
+        filesRead();
+        is("de", "LOADING [CHOSEN]");
+        assertEquals("one download", 1, downloads.size());
+    }
 
     @Test public void aRestartInADownloadLosesNeitherLanguage() {
         with("in");
@@ -191,6 +233,46 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         network();
         shelf.change();
         assertEquals("eins", shown);
+    }
+
+    @Test public void aNetworkThatComesInADownloadIsTriedOnceMore() {
+        file("de", "not ours");
+        start();
+        shelf.use("de");
+        shelf.again();
+        shelf.again();
+        network();
+        is("de", "LOADING [CHOSEN]");
+        network();
+        is("de", "FAILED [AGAIN]");
+        assertTrue("only once", downloads.isEmpty());
+    }
+
+    @Test public void theSecondTryOutlivesANewList() throws Exception {
+        file("de", "not ours");
+        start();
+        shelf.use("de");
+        shelf.again();
+        list(signed.list(6, "de", "eins", "ta", "onru"));
+        shelf.look();
+        downloads.addFirst(downloads.removeLast());
+        network();
+        network();
+        file("de", "eins");
+        network();
+        is("de", "NONE [REMOVE, USE]");
+    }
+
+    @Test public void onlyWhatIsStillWaitedForIsTriedOnceMore() {
+        file("de", "not ours");
+        start();
+        shelf.use("de");
+        shelf.again();
+        shelf.use("in");
+        network();
+        is("de", "FAILED [AGAIN]");
+        network();
+        assertTrue(downloads.isEmpty());
     }
 
     @Test public void anotherFileIsRefusedAndCanBeTriedAgain() {
@@ -295,6 +377,38 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         assertEquals("[de, in]", shelf.tags().toString());
         assertTrue("the screen is told", told.contains("listed"));
         assertEquals("[en, de, in]", offered(Collections.singletonMap("en", "English")));
+    }
+
+    @Test public void aChosenLanguageWithoutLettersIsGivenUp() {
+        unlettered = "zh-CN";
+        slowFiles();
+        start();
+        filesRead();
+        shelf.onScreen();
+        shelf.use("zh-CN");
+        saved("", "zh-CN");
+        filesRead();
+        saved("", "");
+        assertFalse(shelf.chosen());
+        assertFalse(waits);
+        network();
+        assertFalse(told.contains("came"));
+        assertNull(shown);
+    }
+
+    @Test public void oneWithoutLettersThatCameBeforeTheCheckIsNotUsed() {
+        unlettered = "zh-CN";
+        slowFiles();
+        start();
+        filesRead();
+        shelf.onScreen();
+        shelf.use("zh-CN");
+        network();
+        shelf.change();
+        filesRead();
+        assertNull(shown);
+        saved("", "");
+        assertFalse(told.contains("changedOver"));
     }
 
     @Test public void theLettersAreLookedAtOnlyForAScreen() {
@@ -547,6 +661,26 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         assertNull("it does not come back once removed", shown);
     }
 
+    @Test public void aFullDiskAtTheFirstStartDoesNotLoseIt() {
+        brought = bytes("satu");
+        unit = new Locale("in", "ID");
+        File free = dir;
+        // The folder can be made, and no file in it: a folder has the name the file is written under.
+        dir = new File(free.getPath()) {
+            @Override public boolean mkdirs() {
+                boolean made = super.mkdirs();
+                return new File(this, "in.part").mkdir() && made;
+            }
+        };
+        start();
+        assertNull(shown);
+        assertEquals("[in was not taken over: FileNotFoundException]", logged.toString());
+        dir = free;
+        start();
+        assertEquals("satu", shown);
+        saved("", "");
+    }
+
     @Test public void nobodyElseGetsIt() {
         brought = bytes("satu");
         start();
@@ -575,7 +709,7 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         told.clear();
         logged.clear();
         shown = "nothing yet";
-        shelf = new LanguageShelf(dir, this, Runnable::run, downloads::add, Runnable::run);
+        shelf = new LanguageShelf(dir, this, files, downloads::add, Runnable::run);
         shelf.load();
         shelf.listen(this);
         shelf.begin();
@@ -590,6 +724,15 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         saved(tag, "");
         told.clear();
         logged.clear();
+    }
+
+    /** From now on files are read only at {@link #filesRead}. */
+    private void slowFiles() {
+        files = reads::add;
+    }
+
+    private void filesRead() {
+        while (!reads.isEmpty()) reads.remove().run();
     }
 
     /** The oldest request that is open gets its answer. */
@@ -673,8 +816,8 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         return new LanguageDownloads(dir, new String(own, StandardCharsets.UTF_8), server.address("/"), signed.key);
     }
 
-    @Override public void show(byte[] file) {
-        shown = file == null ? null : new String(file, StandardCharsets.UTF_8);
+    @Override public Runnable texts(byte[] file) {
+        return () -> shown = file == null ? null : new String(file, StandardCharsets.UTF_8);
     }
 
     @Override public void waits(boolean on) {

@@ -45,8 +45,8 @@ public final class LanguageShelf {
         /** Which languages there are to download into this folder. Off the main thread. */
         LanguageDownloads downloads(File dir) throws Exception;
 
-        /** Show the texts of this file from now on, or the app's own ones for null. Off the main thread. */
-        void show(byte[] file);
+        /** Read the texts of this file, or take the app's own ones for null. Off the main thread. What it gives shows them. */
+        Runnable texts(byte[] file);
 
         /** Whether something is still to be downloaded, so {@link LanguageShelf#again} is to be called. */
         void waits(boolean on);
@@ -77,10 +77,23 @@ public final class LanguageShelf {
     private static final class Language {
         final String tag, name;
         boolean kept, due, loading, failed;
+        /** Whether it is to be tried once more if the download that is running fails. */
+        boolean again;
 
         Language(String tag, String name) {
             this.tag = tag;
             this.name = name;
+        }
+    }
+
+    /** Texts that were read and are not shown yet: the language they are of, or null for the app's own. */
+    private static final class Ready {
+        final String tag;
+        final Runnable show;
+
+        Ready(String tag, Runnable show) {
+            this.tag = tag;
+            this.show = show;
         }
     }
 
@@ -135,7 +148,9 @@ public final class LanguageShelf {
             used = "";
         }
         if (!used.equals(usedBefore) || !next.equals(nextBefore)) app.save(used, next);
-        shown = put(used);
+        Ready texts = texts(used);
+        texts.show.run();
+        shown = texts.tag;
     }
 
     /** Whether Broady can be in this language now. */
@@ -157,12 +172,11 @@ public final class LanguageShelf {
         if (why != null) app.log(BROUGHT + " was not taken over: " + why);
     }
 
-    /** Show the texts for this choice, and return the language they are of, or null for the app's own. */
-    private String put(String choice) {
+    /** Read the texts for this choice. Off the main thread. */
+    private Ready texts(String choice) {
         String tag = choice.isEmpty() ? LanguageMatch.of(app.unit(), LanguageStore.all(dir)) : app.has(choice) ? null : choice;
         LanguageStore.Kept kept = tag == null ? null : LanguageStore.read(dir, tag);
-        app.show(kept == null ? null : kept.file);
-        return kept == null ? null : tag;
+        return kept == null ? new Ready(null, app.texts(null)) : new Ready(tag, app.texts(kept.file));
     }
 
     /** Read which languages there are, once the first screen is up, and get what is waited for. */
@@ -202,6 +216,7 @@ public final class LanguageShelf {
             if (before == null) continue;
             l.loading = before.loading;
             l.failed = before.failed;
+            l.again = before.again;
         }
         all.clear();
         for (Language l : now) all.put(l.tag, l);
@@ -236,7 +251,7 @@ public final class LanguageShelf {
 
     /**
      * A screen to choose a language on is up: leave out those the unit has no letters for. To find out, Android opens its
-     * largest fonts, which stay in memory, so a start does not ask.
+     * largest fonts, which stay in memory, so a start does not ask. One of those that is waited for is given up.
      */
     public void onScreen() {
         onScreen = true;
@@ -253,15 +268,21 @@ public final class LanguageShelf {
             for (Language l : open) found.put(l.tag, app.draws(l.tag, l.name));
             main.execute(() -> {
                 lettered.putAll(found);
+                if (unlettered(next)) wait("");
                 if (found.containsValue(false) && listener != null) listener.listed();
             });
         });
     }
 
+    /** Whether it was found that the unit has no letters for this language. */
+    private boolean unlettered(String tag) {
+        return Boolean.FALSE.equals(lettered.get(tag));
+    }
+
     /** The languages to choose from besides those in the app. */
     private List<Language> choices() {
         List<Language> choices = new ArrayList<>();
-        for (Language l : all.values()) if (!Boolean.FALSE.equals(lettered.get(l.tag))) choices.add(l);
+        for (Language l : all.values()) if (!unlettered(l.tag)) choices.add(l);
         return choices;
     }
 
@@ -369,11 +390,14 @@ public final class LanguageShelf {
 
     /**
      * Try again to get what is not there: the language waited for, else a newer file of the one shown. At the start, and
-     * when the unit has a network or another time, as a wrong date fails every download.
+     * when the unit has a network or another time, as a wrong date fails every download. While it is being downloaded, it
+     * is tried once more if that fails. Before the languages were read there is nothing to do: {@link #begin} does it then.
      */
     public void again() {
+        if (!known) return;
         Language l = missing();
-        if (l != null && !l.loading) get(l, !next.isEmpty());
+        if (l != null && l.loading) l.again = true;
+        else if (l != null) get(l, !next.isEmpty());
         // Chosen before, and no longer in any list.
         else if (!next.isEmpty() && !all.containsKey(next)) wait("");
     }
@@ -411,6 +435,7 @@ public final class LanguageShelf {
         String tag = started.tag;
         started.loading = true;
         started.failed = false;
+        started.again = false;
         watch();
         told(tag);
         network.execute(() -> {
@@ -423,6 +448,10 @@ public final class LanguageShelf {
                 l.loading = false;
                 l.kept = kept;
                 l.due = due;
+                if (why != null && l.again && l == missing()) {
+                    get(l, asked);
+                    return;
+                }
                 l.failed = why != null && asked;
                 watch();
                 told(tag);
@@ -459,18 +488,23 @@ public final class LanguageShelf {
         came = false;
         int now = ++turn;
         files.execute(() -> {
-            String tag = put(choice);
+            Ready texts = texts(choice);
             main.execute(() -> {
                 if (now != turn) return;
+                if (unlettered(choice) && !choice.equals(used)) {
+                    wait("");
+                    return;
+                }
                 Language l = all.get(choice);
-                if (l != null && tag == null) {
+                if (l != null && texts.tag == null) {
                     // The file is damaged: it is downloaded like one that is not there.
                     l.kept = false;
                     l.due = true;
                     use(choice);
                     return;
                 }
-                shown = tag;
+                texts.show.run();
+                shown = texts.tag;
                 used = choice;
                 app.save(used, next);
                 watch();

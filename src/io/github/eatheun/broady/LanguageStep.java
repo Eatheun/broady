@@ -68,7 +68,10 @@ final class LanguageStep extends FrameLayout {
         if (list != null) removeView(list);
         tiles.clear();
         List<String> tags = shelf.offered(inApp());
-        if (!tags.contains(picked)) picked = null;
+        if (!tags.contains(picked)) {
+            picked = null;
+            asked = failed = false;
+        }
         LanguageStepRoom room = new LanguageStepRoom(Stage.screenW, Stage.screenH, tags.size());
         FrameLayout all = new FrameLayout(getContext());
         all.setMinimumHeight(Env.px(AROUND + room.all + room.foot));
