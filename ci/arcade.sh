@@ -105,7 +105,7 @@ logged() { grep -qF "$1" <<<"$(since_mark Broady:I)"; }
 # ---------- what is on screen ----------
 on_screen() { python3 "$HERE/expecttext.py" "$@" 2>/dev/null; }
 off_screen() { python3 "$HERE/expecttext.py" "$@" --gone; } # fails too when the screen cannot be read
-tap() { once "tap: $1" python3 "$HERE/tapbytext.py" "$1" --exact; }
+tap() { once "tap: $1" python3 "$HERE/tapbytext.py" "$@" --exact; } # tap <text> [--desc]
 in_front() { grep -qE "mCurrentFocus=.* $PKG/" <<<"$(retry adb shell dumpsys window)"; }
 
 # Broady's window, whose bar shows that it was read, holds no view of the arcade's, shown or not.
@@ -277,16 +277,13 @@ log "the switch in Settings"
 tap "$(label nav_settings)"
 sleep 2
 # A slow page is waited for; the tap is not made again.
-wait_for on_screen "$(label settings_advanced_title)" || fail "Settings did not open"
-tap "$(label settings_advanced_title), $(label toggle_on)"
+wait_for on_screen "$(label settings_theme_title)" || fail "Settings did not open"
+tap "$(label settings_advanced_title)"
+wait_for on_screen "$(label settings_arcade_desc)" || fail "the Advanced page did not open"
+tap "$(label settings_advanced_title)" --desc
 sleep 2
-for _ in 1 2 3; do
-    once "swipe" adb shell input swipe 640 600 640 250 300
-    sleep 1
-    if on_screen "$(label settings_arcade_desc)"; then break; fi
-done
 picture settings
-tap "$(label settings_arcade_title), $(label toggle_on)"
+tap "$(label settings_arcade_title), $(label settings_arcade_desc)" --desc
 sleep 2
 on_screen "$(label nav_arcade)" --desc || fail "the bar has no Arcade button once the arcade is on"
 tap "$(label nav_home)"
@@ -489,7 +486,7 @@ shot format-1-list
 python3 "$HERE/check_edges.py" "$W" $edges || fail "under a format 1 Home the list of games does not have the edges of All Apps"
 tap "$(label nav_settings)"
 sleep 2
-on_screen "$(label settings_advanced_title)" || fail "Settings did not come up under a format 1 Home"
+on_screen "$(label settings_theme_title)" || fail "Settings did not come up under a format 1 Home"
 python3 "$HERE/check_edges.py" "$W" $edges || fail "under a format 1 Home Settings does not have the edges of All Apps"
 retry adb shell rm -f "$LOOK/layout.json" || fail "could not remove layout.json"
 

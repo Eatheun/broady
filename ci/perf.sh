@@ -535,7 +535,7 @@ sleep 3
 # Report-only: the arcade is off by default and costs memory only while it is open, so the budgets hold Home without
 # it. What it must not do is keep anything: a game and its panel are more than ten views, so after each was left Home
 # must hold as many as before, but for the 3 the views budget allows too.
-tap() { once "tap: $1" python3 "$HERE/tapbytext.py" "$1" --exact >/dev/null; sleep 2; }
+tap() { once "tap: $1" python3 "$HERE/tapbytext.py" "$@" --exact >/dev/null; sleep 2; } # tap <text> [--desc]
 arcade_mem() { # arcade_mem <metric> <where Broady is>
     settled_meminfo "$OUT/meminfo-$1.txt" "$2"
     record "mem_arcade_$1_mb" "$(decimal "$(mem_total_kb "$OUT/meminfo-$1.txt")" 1000)"
@@ -544,17 +544,13 @@ log "the arcade"
 tap "$(label nav_settings)"
 # A slow page is waited for; the tap is not made again.
 for try in $(seq 1 10); do
-    if python3 "$HERE/expecttext.py" "$(label settings_advanced_title)" 2>/dev/null; then break; fi
+    if python3 "$HERE/expecttext.py" "$(label settings_theme_title)" 2>/dev/null; then break; fi
     [ "$try" -lt 10 ] || fail "Settings did not open"
     sleep 1
 done
-tap "$(label settings_advanced_title), $(label toggle_on)"
-for _ in 1 2 3; do
-    once "swipe" adb shell input swipe 640 600 640 250 300
-    sleep 2
-    if python3 "$HERE/expecttext.py" "$(label settings_arcade_title), $(label toggle_on)" --desc 2>/dev/null; then break; fi
-done
-tap "$(label settings_arcade_title), $(label toggle_on)"
+tap "$(label settings_advanced_title)"
+tap "$(label settings_advanced_title)" --desc
+tap "$(label settings_arcade_title), $(label settings_arcade_desc)" --desc
 fresh_start
 sleep "$WARM_SECONDS"
 arcade_mem unopened "on Home with the arcade on"

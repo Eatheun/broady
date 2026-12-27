@@ -17,21 +17,20 @@
 # resume. Then use the Settings buttons the way a user does: choose Light and Dark, save
 # the three screens in the dark theme, pick every palette on the Colours page, which must colour the screen at once,
 # mark the tile tapped alone and hold after a restart, tap each Speedometer button, which alone must then be
-# selected (ci/check_choice.py), and change the language with the Language row.
+# selected (ci/check_choice.py), and change the language on the Language page.
 # After that, for each pass, start the app with the pass's preferences and save Home, All
-# Apps and Settings: its everyday rows, which must be 9 or fewer and fit on one screen with
-# Advanced off, with the edge of each row in sight above and below its buttons (ci/check_settings.py), its
+# Apps and Settings: its first page, with 9 rows or fewer before Advanced, the last one (ci/check_settings.py), its
 # Layout page, which must offer no menu position under Solid, its Colours page, which must have a tile for every
-# palette, its Permissions page, and its last rows with
-# Advanced on. The passes are English, Indonesian, the
+# palette, its Permissions and Language pages, and its Advanced page, whose rows can be used only
+# while its switch is on (ci/check_switch.py). The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 # Last, a night switch must close an open list and keep the page and the tab of All Apps.
 #
 # touch: touches and rebuilds. A double tap on Permissions, Layout, Manage or Language must
 # leave what its first tap opened, and nothing else, one on a layout must pick that one, and one on Allow must answer the
-# card's prompt and not reach the card under it, or the system command warning it brings up. The Home key must close the Manage list, an app's menu, the
-# language list, the shortcut picker and the volume dialog; each must first
+# card's prompt and not reach the card under it, or the system command warning it brings up. The Home key must close the
+# Manage list, an app's menu, the shortcut picker and the volume dialog; each must first
 # have a name on every control and one that closes it. A double tap on Volume must leave its dialog open, a later
 # tap beside it must close it, the dialog must show the level the unit took, as the bar does, and say how it works only
 # until the first drag. Settings must come back from a page scrolled as it was, a
@@ -66,7 +65,7 @@
 # under a dark card whose page is still loading, a card's web view must live only while the card is on screen,
 # three kills while a card loads must turn recovery mode on while a kill once it has stayed up counts for nothing, and
 # recovery mode must load no card and use the built-in look whatever files are in Broady's folder, with the row
-# that ends it in Settings while Advanced is off. With Advanced off, an
+# that ends it the only one to be used on the Advanced page while Advanced is off. With Advanced off, an
 # approved card must not load, and an update from a Broady without that switch must start with it on
 # for a unit that has a card, with the card still approved.
 #
@@ -80,6 +79,7 @@
 # layout it used and its variant, and no two controls may partly overlap or leave the screen
 # (ci/check_overlap.py). The play button must stand clear of the edge of its card, the player's icon must be level with
 # its name, and no level may run into the text beside it (ci/check_look.py).
+# The first page of Settings must be whole in each at 1280x720.
 # At 2160x1440 Home must be at 1600x1067 units. In Solid and Column, at 1280x720 with the navigation bar and at
 # 1920x720, All Apps, with its mini player, and Settings must start and end where the cards of Home do, as measured on
 # it (ci/check_edges.py), with a picture of all three. At 1024x600 the Layout page must offer all three, by day and by night.
@@ -356,7 +356,7 @@ open_settings() {
     tap_key nav_settings --exact
     sleep 4
     for _ in $(seq 1 10); do
-        if python3 "$HERE/expecttext.py" "$(label settings_advanced_title)" 2>/dev/null; then return 0; fi
+        if python3 "$HERE/expecttext.py" "$(label settings_theme_title)" 2>/dev/null; then return 0; fi
         sleep 1
     done
     fail "Settings did not open"
@@ -395,28 +395,33 @@ shot() { # shot <name> <string key that only appears on that screen>
     log "screenshot $1 ($(stat -c%s "$file") bytes)"
 }
 
-# Swipe Settings until a row is on screen. x=640 is clear of a start shell on either side
-# and of the buttons in the rows.
-scroll_to() { # scroll_to <string key> <swipe from y> <swipe to y> [swipe ms]
-    local row
-    row=$(label "$1")
-    for _ in 1 2 3; do
-        once "swipe" adb shell input swipe 640 "$2" 640 "$3" "${4:-300}"
-        sleep 2
-        if python3 "$HERE/expecttext.py" "$row"; then return 0; fi
-    done
-    fail "the Settings row '$row' is not on screen after 3 swipes"
-}
-
-# Switch Advanced with its row in Settings, and check the rows that leaves.
-set_advanced() { # set_advanced <on|off>
-    tap_text "$(label settings_advanced_title), $(label "toggle_$1")" --exact
+# The Advanced page of Settings, from its first page.
+open_advanced() {
+    tap_key settings_advanced_title --exact
     sleep 3
-    check_settings "$1"
+    on_screen settings_report_title || fail "the Advanced page did not open"
 }
 
-check_settings() { # check_settings <on|off> [label of the row recovery mode adds with Advanced off]
-    python3 "$HERE/check_settings.py" "$(label settings_advanced_title)" "$@" || fail "Settings shows the wrong rows"
+# A row of the Advanced page that is a switch, as a screen reader names it.
+advanced_row() { # advanced_row <custom_cards|arcade|devmode>
+    printf '%s, %s' "$(label "settings_$1_title")" "$(label "settings_$1_desc")"
+}
+
+# Tap a switch, or the row it stands in, which must show at once what it was tapped to.
+turn() { # turn <description> <on|off>
+    tap_text "$1" --exact --desc
+    sleep 3
+    python3 "$HERE/check_switch.py" "$1" "$2" || fail "'$1' was not turned $2"
+}
+
+# Switch Advanced on its page, which is up, and check which of its rows can be used then.
+set_advanced() { # set_advanced <on|off>
+    turn "$(label settings_advanced_title)" "$1"
+    check_settings advanced "$1"
+}
+
+check_settings() { # check_settings <what ci/check_settings.py takes>
+    python3 "$HERE/check_settings.py" "$@" || fail "Settings shows the wrong rows"
 }
 
 # The Layout page of Settings is up: it offers Column, which its row shows only while Column is in use.
@@ -427,11 +432,11 @@ on_layout_page() {
 # The palettes on the Colours page.
 PALETTES="stone clay honey fern lake dusk wattle"
 
-# Settings as it opens, with Advanced off: every row, on one screen. Then the Layout, Colours and Permissions
-# pages, and the last rows with Advanced on, which is switched off again. Together the pictures show every row.
+# Settings as it opens, then each of its pages, Advanced with its switch on, which is switched off again. Together the
+# pictures show every row.
 shot_settings() { # shot_settings <name>
-    check_settings off
-    shot "settings-$1" settings_advanced_title
+    check_settings first "$(label settings_advanced_title)"
+    shot "settings-$1" settings_theme_title
     tap_text "$(label settings_layout_title), Solid" --exact
     sleep 3
     on_layout_page || fail "the Layout page did not open"
@@ -453,10 +458,17 @@ shot_settings() { # shot_settings <name>
     shot "settings-permissions-$1" settings_android_title
     tap_key action_go_back --exact
     sleep 3
+    tap_key settings_lang_title --exact
+    sleep 3
+    shot "settings-language-$1" lang_in_use
+    tap_key action_go_back --exact
+    sleep 3
+    open_advanced
     set_advanced on
-    scroll_to settings_report_title 600 120
     shot "settings-advanced-$1" settings_devmode_title
     set_advanced off
+    tap_key action_go_back --exact
+    sleep 3
 }
 
 take_pass() { # take_pass <name> <strings file> [preference name=value ...]

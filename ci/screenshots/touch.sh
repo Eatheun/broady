@@ -4,10 +4,10 @@
 point() { # point <label>: where it is, as "x y"
     python3 "$HERE/tapbytext.py" "$1" --exact --where || fail "'$1' is not on screen"
 }
-double_tap() { # double_tap <label> <ms between the taps> [pixels right of the middle]
+double_tap() { # double_tap <label> <ms between the taps> [pixels right of the middle] [pixels below it]
     local at
     at=$(point "$1")
-    at="$((${at% *} + ${3:-0})) ${at#* }"
+    at="$((${at% *} + ${3:-0})) $((${at#* } + ${4:-0}))"
     # shellcheck disable=SC2086
     once "double tap $1" adb shell "CLASSPATH=$SIM_AT app_process /system/bin $SIM_PKG.Taps $at $2"
     sleep 3
@@ -25,7 +25,8 @@ log "a double tap does not land on what its first tap opened"
 for gap in 60 120 200; do
     fresh layout=solid
     open_settings
-    double_tap "$(label settings_permissions_title), $(label action_open)" "$gap"
+    # At the end of the row and over its middle, where the page has a button that leaves Broady.
+    double_tap "$(label settings_permissions_title), $(label action_open)" "$gap" 230 -20
     pic "double-tap-permissions-$gap"
     check_alive
     on_screen settings_android_title || fail "a double tap ($gap ms) on Permissions did not leave its page up"
@@ -33,7 +34,7 @@ for gap in 60 120 200; do
     fresh layout=solid
     open_settings
     # Right of the middle, where the page has the tile of another layout.
-    double_tap "$(label settings_layout_title), Solid" "$gap" 60
+    double_tap "$(label settings_layout_title), Solid" "$gap" 180
     pic "double-tap-layout-$gap"
     on_layout_page || fail "a double tap ($gap ms) on Layout did not leave its page up"
     check_pref layout solid
@@ -60,7 +61,7 @@ for gap in 60 120 200; do
     open_settings
     double_tap "$(label settings_lang_title), $(label language_name)" "$gap"
     pic "double-tap-language-$gap"
-    sees "$INDONESIAN" || fail "a double tap ($gap ms) on Language did not leave its list open"
+    sees "$INDONESIAN" || fail "a double tap ($gap ms) on Language did not leave its page up"
     check_pref lang en
 done
 # The second tap lands beside the volume dialog, where one of its own closes it.
@@ -128,13 +129,13 @@ for by in -61 83; do dialog_agrees volume "$by"; done
 dialog_agrees brightness -400
 dialog_agrees brightness 130
 
-log "a tap in the language list"
+log "a tap on the Language page"
 fresh
 open_settings
 tap_text "$(label settings_lang_title), $(label language_name)" --exact
 sleep 2
 # A tap of its own still works on what came up.
-tap_text "$INDONESIAN" --exact
+tap_text "$INDONESIAN, $(label action_use)" --exact
 check_pref lang in
 
 # A double tap on Allow must answer that prompt alone, whether it closes it, with the note of another card under the
@@ -211,10 +212,6 @@ closes manage "$MANAGE"
 open_apps
 long_press Calendar
 closes app-menu "$(label menu_app_info)"
-open_settings
-tap_text "$(label settings_lang_title), $(label language_name)" --exact
-sleep 2
-closes language "$INDONESIAN"
 long_press Settings
 closes shortcut-picker "$(label action_clear)"
 tap_key volume --exact
@@ -222,10 +219,12 @@ sleep 2
 closes volume "$(label level_hint)"
 
 # ---------- Settings keeps its place ----------
+# In a window where its cards stand under each other, so there is much to scroll.
 log "Settings comes back from a page where it was left"
-fresh advanced=true
+screen_size 1024 600 nobar
+fresh layout=column
 open_settings
-once "scroll Settings" adb shell input swipe 640 500 640 380 400
+once "scroll Settings" adb shell input swipe 640 500 640 150 400
 sleep 2
 row="$(label settings_permissions_title), $(label action_open)"
 was=$(point "$row")
@@ -237,6 +236,7 @@ sleep 3
 pic settings-back
 now=$(point "$row")
 [ "$now" = "$was" ] || fail "Settings came back at another place: Permissions was at $was, and is at $now"
+screen_size "$WANT_W" "$WANT_H" bar
 
 log "a tap on the choice already made builds nothing"
 view_ids() {
@@ -254,9 +254,9 @@ builds_nothing() { # builds_nothing <label of the choice already made>
     echo "$1, tapped again: $kept of $total views kept"
     [ "$kept" = "$total" ] || fail "a tap on the choice already made built the screen again: $1"
 }
-fresh layout=solid textSize=normal
+fresh layout=solid textSize=normal theme=light
 open_settings
-for row in "settings_textsize_title text_normal" "settings_contrast_title toggle_off" "settings_motion_title toggle_off"; do
+for row in "settings_textsize_title text_normal" "settings_theme_title theme_light"; do
     read -r title choice <<<"$row"
     builds_nothing "$(label "$title"), $(label "$choice")"
 done

@@ -46,7 +46,7 @@ for size in "1280 720 bar" "1920 720 nobar"; do
         on_screen media_nothing_playing || fail "All Apps at $1x$2 does not show its mini player"
         python3 "$HERE/check_edges.py" "$1" "$start" "$end" || fail "All Apps at $1x$2 in $layout does not have the edges of Home"
         open_settings
-        WANT_W=$1 WANT_H=$2 shot "edges-settings-$layout-$1" settings_advanced_title
+        WANT_W=$1 WANT_H=$2 shot "edges-settings-$layout-$1" settings_theme_title
         python3 "$HERE/check_edges.py" "$1" "$start" "$end" || fail "Settings at $1x$2 in $layout does not have the edges of Home"
     done
 done
@@ -62,6 +62,9 @@ for layout in "solid yes Solid" "dock no Dock" "column no Column"; do
     tap_key nav_apps --exact
     sleep 4
     shot "layout-$1-day-apps" tab_nav
+    open_settings
+    check_settings first "$(label settings_advanced_title)" whole
+    shot "layout-$1-day-settings" settings_advanced_title
 done
 screen_size 1024 600 nobar
 layout_shot column-1024x600 column 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from the built-in column.json"
