@@ -38,6 +38,7 @@ src/io/github/eatheun/broady/arcade/
     GameList.java        the cards to pick from
     GamePanel.java       the name, the numbers, the buttons and the next turn
     TurnRow.java         where the next turn stands in the panel (tested)
+    Balls.java           the balls a game still has
     Session.java         the open game, its record and what is kept of it (tested)
     Scores.java          records, and games left half way
     common/              what at least two games share
@@ -101,5 +102,5 @@ game, so one the player gave up does not come back after a power cut. A game tha
 6. Add one entry to `ArcadeRegistry.GAMES`, and its texts to `res/values/strings.xml` and every translation.
    The `id` in the entry names what is saved, so it never changes.
 
-The list, the panel, saving, the record and letting go come with the interface. The list is laid out for three
-games, so a fourth needs room made for it in `GameList`.
+The list, the panel, saving, the record and letting go come with the interface. The cards of the
+list share its width, which is right for three games; a fourth needs `GameList` to scroll or to have a second row.

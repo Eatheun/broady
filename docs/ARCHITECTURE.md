@@ -142,8 +142,8 @@ boxes, only pauses Broady and the speed is still seen. `onResume` starts the med
 Broady is already in front closes any open dialog (`Dialogs`) and goes back to the Home screen.
 
 `onResume` also reads, off the UI thread, the three grants Home needs: being the home screen,
-location, and notification access. `FirstRunCard` comes up over the whole window, which it dims once and
-takes every touch in, after a fresh install, with
+location, and notification access. `FirstRunCard` covers the whole window, in window units, and
+takes every touch in it, after a fresh install, with
 one tap each for the three, the Home layouts to pick from with a preview of each (`LayoutPicker`), and Done; it is built
 only while it is up, and a rebuilt stage gets a new one. `FirstRun` holds the rule for when it is up,
 as pure code: until Done is first tapped, and again when a grant Broady had is taken back. Broady has
@@ -600,7 +600,9 @@ break and needs no device:
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
 - `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
 - `GridRules` - when a drag or a fling turns the page of All Apps, and where a key goes at the end of a row, with two
-  rows to a page or one.
+  rows to a page or one; and how large the picture of an app is in a row of some height.
+- `ScreenRoom` - where the title, the content and the mini player are on a screen beside the shell, and which screens
+  are small; `AppsRoom` and `SetupRoom` - the same for the rest of All Apps, also over the keyboard, and of the first start.
 - `LabelWords` - finding an app by a word of its label, where a short word must stand alone, and by what is typed in
   search, whatever its case and accents.
 - `TilesCache` - the request queue, that the disk never waits for the server, dropping what is in it while
