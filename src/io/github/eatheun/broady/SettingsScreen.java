@@ -103,6 +103,8 @@ final class SettingsScreen extends ScrollView {
         float h = a.page == PERMISSIONS ? permissions() : a.page == LAYOUT ? layout() : a.page == COLOURS ? colours()
                 : settings();
         addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Env.px(h)));
+        // With nothing to scroll no bar is seen, but Android would still draw the page anew for each step of its fading.
+        setVerticalScrollBarEnabled(Env.px(h) > Env.px(a.settingsHeight()));
         refresh();
     }
 
