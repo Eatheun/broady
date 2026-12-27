@@ -54,6 +54,18 @@ public final class Stage {
         return s;
     }
 
+    /**
+     * A layer over all of {@code parent}, for what has a shadow. It does not clip what is in it, and its parent does, so a
+     * change in the layer draws no more than that parent again, and a change beside it only itself.
+     */
+    public static FrameLayout raised(FrameLayout parent) {
+        FrameLayout layer = new FrameLayout(parent.getContext());
+        layer.setClipChildren(false);
+        parent.addView(layer, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        return layer;
+    }
+
     public static FrameLayout.LayoutParams at(float x, float y, float w, float h) {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, Env.px(w)), Math.max(1, Env.px(h)));
         lp.topMargin = Env.px(y);

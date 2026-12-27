@@ -117,7 +117,8 @@
 #
 # Then ci/simapp takes the steps players and navigation apps take, with Broady in front throughout: a second player
 # that starts must take the card from a paused one, skipping a track must look like playing, a blank title must
-# count as none on Home and in All Apps, the player must come back once notification access does, a download, a
+# count as none on Home and in All Apps, a tap on the speed card and on the drive card's map must open Android's
+# page for notification access while Broady has none, the player must come back once that access does, a download, a
 # "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
 # the same, the same turn posted again must change nothing, an arrow on a solid background must keep its colours, and a
 # trip text split by hyphens must lose whole parts. The mini player must hold no line (ci/check_look.py). With no player
@@ -605,7 +606,7 @@ save_position() { # for the parts whose pictures show Home with the car on the m
     [ "$(retry adb shell settings get secure location_mode | tr -d '\r')" = 0 ] || fail "location could not be switched off"
 }
 
-SOLID="Home layout Solid, variant 1, at 1024x600 units, from the built-in solid.json"
+SOLID="Home layout Solid, variant 0, at 1024x600 units, from the built-in solid.json"
 DOCK="Home layout Dock, variant 1, at 1024x600 units, from the built-in dock.json"
 # [TEXT_SIZE=large] [THEME=dark] [SHARED_PX=1] layout_shot <name> <curated layout, or a file for layout.json> <screen width> <screen height> <shortcuts: yes|no> <log line>...
 layout_shot() {

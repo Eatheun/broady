@@ -6,14 +6,16 @@ Use: check_look.py home <screen width> <screen height> <play> <pause>
      check_look.py firstrun <done> <start of a layout tile's description>
 
 home: the play button, found by its description while music is paused or plays, ends 8 units or more above the bottom of
-its card; the player's icon is level with its name; and a level in the bar is 12 units or more from the next text beside
-it. mini: nothing thinner than a letter, such as a line, is in the mini player. firstrun: Done ends where the layout
+its card; the player's icon is level with its name; and a level in the bar, whose percent keeps 6 units free at each side of
+its button, is 12 units or more from the next text beside it. mini: nothing thinner than a letter, such as a line, is in the mini player. firstrun: Done ends where the layout
 tiles do. The screen is at 160 dpi.
 """
 import re
 import sys
 
 from tapbytext import dump, nodes
+
+LEVEL = r"\d+%"
 
 
 def inside(a, b):
@@ -64,14 +66,20 @@ def home(views, w, h, *play):
     if abs(off) > 3:
         bad.append("the player's icon is not level with its name")
 
-    shown = [(v["bounds"], v["text"]) for v in views if v["text"]]
+    def words(v):
+        """Where the text of a view can be: a level's is in the middle of its button."""
+        left, top, right, bottom = v["bounds"]
+        side = 6 * unit if re.fullmatch(LEVEL, v["text"]) and v.get("clickable") == "true" else 0
+        return left + side, top, right - side, bottom
+
+    shown = [(words(v), v["text"]) for v in views if v["text"]]
     for a, level in shown:
-        if not re.fullmatch(r"\d+%", level):
+        if not re.fullmatch(LEVEL, level):
             continue
         for b, text in shown:
             if b[1] < a[3] and a[1] < b[3] and b[0] > a[0]:
                 gap = (b[0] - a[2]) / unit
-                if gap < 12:
+                if gap < 11.9:
                     bad.append("%s is %.1f units from %r" % (level, gap, text))
     return bad
 

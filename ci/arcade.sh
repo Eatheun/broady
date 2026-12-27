@@ -450,15 +450,15 @@ sleep 1
 on_screen "$(label match3_line)" || fail "the list of games did not come up at ${W}x$H"
 on_screen "$(label media_nothing_playing)" || fail "the list of games at ${W}x$H does not show its mini player"
 shot wide-list
-python3 "$HERE/check_edges.py" "$W" "${speed% *}" "${media#* }" || fail "the list of games at ${W}x$H does not have the edges of Home"
+python3 "$HERE/check_edges.py" "$W" "${speed% *}" "${media#* }" "$(label nav_home)" || fail "the list of games at ${W}x$H does not have the edges of Home"
 
 # ---------- 1024x600 ----------
 log "a small screen, where the way in is a tile in All Apps"
 W=1024 H=600
 retry adb shell wm size "${W}x${H}" || fail "could not set the screen size"
-small_arcade() { # small_arcade <pass> <layout> <its name>: the arcade of a layout, opened from All Apps
+small_arcade() { # small_arcade <pass> <layout> <its name> <its variant>: the arcade of a layout, opened from All Apps
     start_with "$SMALL_BOARD" lang=en layout="$2"
-    logged "Home layout $3, variant 1, at ${W}x$H units" || fail "$1: Home does not use $3"
+    logged "Home layout $3, variant $4, at ${W}x$H units" || fail "$1: Home does not use $3"
     off_screen "$(label nav_arcade)" --desc || fail "$1: the bar has an Arcade button it has no room for"
     tap "$(label nav_apps)"
     sleep 2
@@ -466,9 +466,9 @@ small_arcade() { # small_arcade <pass> <layout> <its name>: the arcade of a layo
     tap "$(label nav_arcade)"
     sleep 1
 }
-small_arcade small column Column
+small_arcade small column Column 1
 arcade_shots small 8
-small_arcade small-solid solid Solid
+small_arcade small-solid solid Solid 0
 arcade_shots small-solid 9 breakout tubes
 
 # The stage is scaled on this screen and the arcade is not, so a gap in the wrong units shows.
@@ -486,11 +486,11 @@ tap "$(label nav_arcade)"
 sleep 1
 on_screen "$(label match3_line)" || fail "the list of games did not come up under a format 1 Home"
 shot format-1-list
-python3 "$HERE/check_edges.py" "$W" $edges || fail "under a format 1 Home the list of games does not have the edges of All Apps"
+python3 "$HERE/check_edges.py" "$W" $edges "$(label nav_home)" || fail "under a format 1 Home the list of games does not have the edges of All Apps"
 tap "$(label nav_settings)"
 sleep 2
 on_screen "$(label settings_advanced_title)" || fail "Settings did not come up under a format 1 Home"
-python3 "$HERE/check_edges.py" "$W" $edges || fail "under a format 1 Home Settings does not have the edges of All Apps"
+python3 "$HERE/check_edges.py" "$W" $edges "$(label nav_home)" || fail "under a format 1 Home Settings does not have the edges of All Apps"
 retry adb shell rm -f "$LOOK/layout.json" || fail "could not remove layout.json"
 
 # ---------- StrictMode ----------

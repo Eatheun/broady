@@ -38,6 +38,7 @@ import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Plate;
 import io.github.eatheun.kit.Question;
 import io.github.eatheun.kit.Style;
 
@@ -202,7 +203,7 @@ public final class CustomCard extends FrameLayout {
         Words.textIn(note, activity.getString(R.string.card_denied, loaded.card.title), 24, w, h);
         int pad = Env.px(20);
         note.setPadding(pad, pad, pad, pad);
-        note.setBackground(Shapes.card());
+        note.setBackground(Plate.card(Theme.style));
         Shapes.pressable(note, Style.CARD_CORNER);
         note.setOnClickListener(v -> askApproval());
         addView(note, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

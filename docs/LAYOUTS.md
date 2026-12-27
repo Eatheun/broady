@@ -8,19 +8,18 @@ blueprint. Format 1, with fixed positions, still works and is [at the end](#form
 
 | Layout | File | Bar | Home |
 |---|---|---|---|
-| Solid | [`res/raw/solid.json`](../res/raw/solid.json) | Across the top, with everything in it | Turn, speed, media and shortcuts around the map. The default. |
+| Solid | [`res/raw/solid.json`](../res/raw/solid.json) | Across the top, with everything in it | A card in each corner: turn, speed, media and shortcuts. The map has the middle. The default. |
 | Dock | [`res/raw/dock.json`](../res/raw/dock.json) | Along the bottom, with four favourite apps, and a minus and a plus for the volume | Drive and media, large, beside the map |
-| Column | [`res/raw/column.json`](../res/raw/column.json) | Down the driver's side | Drive and media in a solid panel, and a map nothing covers. The fallback. |
+| Column | [`res/raw/column.json`](../res/raw/column.json) | Down the driver's side | Drive and media, and the map as a card beside them. The fallback. |
 
 Pick one on the first-run card, or later in Settings, Layout. Each is offered with a small drawing of it, and only when
 it fits the screen. Layouts of [your own](#use-your-own) come after them. The bar is the same on Home, All Apps,
 Settings and the arcade.
 
-Each has a [variant](#variants) for small screens, so all three fit 1024x600 units. Solid keeps its four cards there, with
-the shortcuts below the turn and the speed below the player. Dock's bar shows three favourite apps there, not four. In
-both, the player is under 260 units high, so it leaves out the cover and the times. On a screen more than 1134 units
-wide, Solid needs 640 units of height. None of the three bars has room for the arcade's button at 1024x600, so there a
-tile in All Apps opens the [arcade](ARCADE.md).
+All three fit 1024x600 units. Solid's cards stand in the same corners on every screen; Dock and Column have a
+[variant](#variants) for small ones, and Dock's bar shows three favourite apps there, not four. In Solid and Dock the
+player is under 260 units high there, so it leaves out the times and whether it plays. None of the three bars has room for
+the arcade's button at 1024x600, so there a tile in All Apps opens the [arcade](ARCADE.md).
 
 ## Use your own
 
@@ -105,8 +104,8 @@ Any other field, such as `description`, is a note for people and is ignored.
 
 | Field | Required | Value |
 |---|---|---|
-| `edge` | yes | `top` (96 units deep), `bottom` (104 deep) or `start` (104 wide), the driver's side. |
-| `items` | yes | What is in it, in order. The buttons go from the start or the top. The clock, the weather, the levels with the volume's minus and plus, and the status that come after the last button go to the other end, with up to 16 units before each. Along the top or bottom, a clock right after a level gets its 16 first. |
+| `edge` | yes | `top`, `bottom` or `start`, the driver's side. The bar is a card 16 units from the edges of the screen. With that gap it takes 96 units of the height at the `top`, 104 at the `bottom`, and 104 of the width at the `start`. |
+| `items` | yes | What is in it, in order. The buttons go from the start or the top. The clock, the weather, the levels with the volume's minus and plus, and the status that come after the last button go to the other end. Along the top or bottom, a clock that is the first of those has all the room up to the next one, and with 330 units or more it shows the time and the date in one line; a clock right after a level stands up to 16 units from it. A `volume-down`, a `volume` and a `volume-up` in a row are drawn as one control. |
 
 With `start`, Menu position on the Layout page in Settings puts the shell on the left or the right, and the whole grid is
 mirrored with it, so the shell stays beside the same cards.
@@ -120,7 +119,7 @@ mirrored with it, so the shell stays beside the same cards.
 | `music` | Opens the music app. | 76 | 76 |
 | `arcade` | The way to the [arcade](ARCADE.md). It is there only while the arcade is switched on in Settings, Advanced, and only where the shell has 76 units left for it, 84 when a level stands right before the clock along the top or bottom, so it never makes a layout unusable. Without it, a tile in All Apps opens the arcade. | 76 | 76 |
 | `clock` | The time, and the date along the top or bottom. | 180 | 64 |
-| `weather` | The weather now. | 200 | 76 |
+| `weather` | The weather now. | 184 | 76 |
 | `volume` | The volume. A tap opens its bar. | 76 | 76 |
 | `volume-down` | A minus. Each tap moves the volume one step down: about a twentieth of its range, and at least one of the unit's own levels. | 76 | 76 |
 | `volume-up` | A plus. Each tap moves it one step up. | 76 | 76 |
@@ -129,7 +128,7 @@ mirrored with it, so the shell stays beside the same cards.
 | `favourites` | The 4 apps of the Shortcuts card, in its order. `favourites:1` to `favourites:6` for another number: the card's apps come first, then those of the other shortcuts. | 76 each | 76 each |
 
 The numbers are the units each item takes. Add 16 at each end: the sum must fit the edge, 1280 along the top of a
-1280x720 screen and 600 down the side of a 1024x600 one. Leave 8 more along the top or bottom where a level stands right
+1280x720 screen and 600 down the side of a 1024x600 one. The log counts without that gap, so it says 1248 and 568. Leave 8 more along the top or bottom where a level stands right
 before the clock, so that "100%" stays 12 units clear of it.
 
 `volume-down` and `volume-up` show no level of their own, so put `volume` between them, as Dock does:
@@ -140,8 +139,11 @@ before the clock, so that "100%" stays 12 units clear of it.
 A panel is a plain area in the palette's `ground` colour, between the backdrop and the cards. It has the fields `col`,
 `row`, `cols` and `rows`, as a card has, and reaches 16 units further on each side, so the cards on it sit inside it.
 
-Where a card or a panel would cover the car on the `map` backdrop, the car is drawn in the middle of the widest free part
-beside them.
+Panels from the top to the foot that leave the `map` backdrop only one part of the screen make that part a card of its own,
+with the same gaps and corners as the others, as in Column. Otherwise the map lies under everything, the bar too.
+
+The car on the `map` backdrop is drawn in the middle of the widest part that is free from the top to the foot, or, when
+there is none, of the widest one that is free at its height.
 
 ### Cards
 
@@ -155,11 +157,11 @@ beside them.
 
 | Card | Shows | Least room, in units | In a larger area |
 |---|---|---|---|
-| `turn` | The next turn. Under 118 high the instruction is smaller. | 264x100 | Fills it |
-| `speed` | The speed and the destination. Under 282 wide a speed of three digits is under 32 units. | 264x140 | Fills it |
-| `drive` | Speed, map, next turn and trip in one. Under 214 high the instruction is smaller. | 518x200 | Fills it |
-| `media` | What is playing, with its buttons. Under 400x260 it leaves out the cover and the times. | 330x220 | Fills it |
-| `shortcuts` | Four apps of your choice | 264x248 | Fills it |
+| `turn` | The next turn. Under 113 high the instruction is smaller. | 264x100 | Fills it |
+| `speed` | The speed and the destination. Under 297 wide a speed of three digits is under 32 units. | 264x140 | Fills it |
+| `drive` | Speed, map, next turn and trip in one. Under 219 high the instruction is smaller. | 518x200 | Fills it |
+| `media` | What is playing, with its buttons. Under 260 high it leaves out the times and whether it plays. | 320x220 | Fills it |
+| `shortcuts` | Four apps of your choice | 264x228 | Fills it |
 | `clock` | The time, the date and the weather | 410x280 | Centred |
 | `volume` | A volume bar | 340x90 | Centred |
 | `brightness` | A brightness bar | 340x90 | Centred |
@@ -207,7 +209,7 @@ rows; `speed` fits 3 columns and 2 rows.
 
 ### One layout for two screens
 
-On a 1280x720 screen, 4 columns give `media` 371 units. On a 1024x600 one they give it 285, less than its 330, so there a
+On a 1280x720 screen, 4 columns give `media` 371 units. On a 1024x600 one they give it 285, less than its 320, so there a
 variant gives both cards 5 columns, which is 361.
 
 ```json layout
@@ -269,7 +271,7 @@ The log gives the reason after `it`:
 | `has media and clock overlapping` | Move one of them. |
 | `has 7 cards on Home, 6 at most` | Take one out. |
 | `gives drive 488x224, under its 518x200` | Give it more cells, or add a variant for this width. |
-| `needs 1300 units for its shell items, more than 1280` | Take an item out of the shell. |
+| `needs 1300 units for its shell items, more than 1248` | Take an item out of the shell. |
 
 After three crashes within ten minutes, recovery mode leaves every file of yours unread until you tap On in the
 Custom cards row in Settings; the log says that too.
@@ -292,7 +294,7 @@ still needs no drawing code:
 ## Format 1: fixed positions
 
 Files from before the blueprint still work. A format 1 layout places cards by position on a 1280x720 stage that is scaled
-to fit the screen, under a shell across the top:
+to fit the screen, under a shell across the top, which takes 96 units of its height:
 
 ```json layout
 {

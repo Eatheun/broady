@@ -2,92 +2,81 @@ package io.github.eatheun.broady.cards;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.os.Bundle;
-import android.view.Gravity;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.ViewConfiguration;
-import android.view.accessibility.AccessibilityEvent;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
-import android.widget.SeekBar;
-import android.widget.TextView;
 
 import io.github.eatheun.broady.R;
-import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Shapes;
+import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
-import io.github.eatheun.broady.ui.Words;
 import io.github.eatheun.broady.units.Units;
-import io.github.eatheun.kit.Steps;
+import io.github.eatheun.kit.Plate;
+import io.github.eatheun.kit.Reading;
+import io.github.eatheun.kit.Slider;
+import io.github.eatheun.kit.Style;
 
-/** The Volume and Brightness slider card. Its value follows changes made elsewhere (physical buttons, the system). */
+/**
+ * The Volume and Brightness slider card: the level as the shell shows it, and a slider beside it. It follows changes made
+ * elsewhere (physical buttons, the system).
+ */
 public final class SliderCard extends FrameLayout {
     /** The 0..1 value source the slider controls, which also tells of changes made elsewhere. */
-    public interface Source extends io.github.eatheun.kit.Slider.Source {
+    public interface Source extends Slider.Source {
         public void watch(Runnable changed);
 
         public void unwatch();
     }
 
-    /** Wide enough for "100%" at 24 units. */
-    private static final float PCT_W = 64;
+    /** The free edge at the start, and between the level and its slider. */
+    private static final float EDGE = 8;
     private final Source src;
+    private final Reading reading;
     private final Slider slider;
-    private final TextView pct;
     private final Runnable changed = this::follow;
     private boolean visible;
 
     public SliderCard(Context c, int icon, String label, Source source) {
         super(c);
         src = source;
-        setBackground(Shapes.card());
-        Stage.add(this, Shapes.icon(c, icon, Theme.INK), 20, 25, 36, 36);
-        TextView l = Stage.add(this, Words.text(c, 24, Words.medium, Theme.INK), 72, 4, 200, 32);
-        l.setText(label);
-        // A 76-unit tall touch target under the label, with the track and knob through its middle.
-        slider = Stage.add(this, new Slider(c), 64, 14, 205, 76);
-        // Spoken name and a proper adjustable role, so a screen reader can hear and move it.
-        slider.setContentDescription(label);
-        slider.setFocusable(true);
-        pct = Stage.add(this, Words.text(c, 24, Words.medium, Theme.INK), 272, 34, PCT_W, 36);
-        pct.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        slider.listener = new Slider.Listener() {
-            @Override public void onChange(float v) {
-                src.set(v);
-                showPct(v);
-            }
+        setBackground(Plate.card(Theme.style));
+        float[] size = LayoutFile.min("volume");
+        float y = (size[1] - Style.TOUCH) / 2, x = 2 * EDGE + Style.TOUCH;
+        reading = Stage.add(this, new Reading(c, Theme.style, c.getDrawable(icon), label, false), EDGE, y, Style.TOUCH,
+                Style.TOUCH);
+        // The slider beside it says the same to a screen reader, and only that can be moved.
+        reading.setClickable(false);
+        reading.setFocusable(false);
+        reading.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        slider = Stage.add(this, Slider.toTheSide(c, Theme.style, label, new Moved()), x, y, size[0] - x - 2 * EDGE,
+                Style.TOUCH);
+        reading.show(src.get());
+    }
 
-            @Override public void onRelease() {
-                src.release();
-                // The unit keeps whole levels, and no black screen, so it may not be at the level the finger left.
-                pull();
-            }
+    /** The source, whose level is shown as the slider moves it. */
+    private final class Moved implements Slider.Source {
+        @Override public float get() {
+            return src.get();
+        }
 
-            @Override public float stepSize() {
-                return src.stepSize();
-            }
-        };
-        pull();
+        @Override public void set(float v) {
+            src.set(v);
+            reading.show(v);
+        }
+
+        @Override public float stepSize() {
+            return src.stepSize();
+        }
+
+        @Override public void release() {
+            src.release();
+            reading.show(src.get());
+        }
     }
 
     /** The level changed elsewhere: it is shown only while the card can be seen, and once when it comes up. */
     private void follow() {
-        if (visible) pull();
-    }
-
-    private void pull() {
-        if (slider.dragging) return;
-        float v = Steps.clamp(src.get());
-        slider.set(v);
-        showPct(v);
-    }
-
-    private void showPct(float v) {
-        Words.textIn(pct, Math.round(v * 100) + "%", 24, PCT_W);
+        if (!visible) return;
+        slider.pull();
+        reading.show(src.get());
     }
 
     @Override protected void onAttachedToWindow() {
@@ -115,185 +104,9 @@ public final class SliderCard extends FrameLayout {
         return new SliderCard(c, R.drawable.ic_volume, c.getString(R.string.volume), Units.get(c).volume(c));
     }
 
-    /** A level control's adjustable role for a screen reader: its 0..100 range and the actions that move it. */
-    private static void levelInfo(AccessibilityNodeInfo info, float value) {
-        info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
-                AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, 100f, Math.round(value * 100)));
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
-        if (value < 1f) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
-        if (value > 0f) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
-    }
-
-    /** The level as a position out of 100, like the visible percent. */
-    private static void levelEvent(AccessibilityEvent e, float value) {
-        e.setItemCount(100);
-        e.setCurrentItemIndex(Math.round(value * 100));
-    }
-
-    /** The level a screen reader action asks for, or NaN when the action does not move the level. */
-    private static float levelFor(int action, Bundle args, float value, float step) {
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return value + step;
-        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return value - step;
-        if (action == android.R.id.accessibilityActionSetProgress && args != null) {
-            return args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value * 100) / 100f;
-        }
-        return Float.NaN;
-    }
-
     /** Screen brightness, from the unit of this head unit ({@link Units}). */
     public static SliderCard brightness(Activity a) {
         return new SliderCard(a, R.drawable.ic_brightness, a.getString(R.string.brightness),
                 Units.get(a).brightness(a));
-    }
-
-    /** The slider: a track, a fill in the accent, and a knob with a gap around it. */
-    public static final class Slider extends View {
-        public interface Listener {
-            public void onChange(float v);
-
-            public void onRelease();
-
-            public float stepSize();
-        }
-
-        public Listener listener;
-        /** True once a press has moved past the touch slop; until then the slider still follows outside changes. */
-        public boolean dragging;
-        private float value;
-        // Where the tracked finger went down. A press released without moving past the touch slop is a tap and
-        // moves the current level by at most one step; past the slop it is a drag, which starts from the level at
-        // that moment and follows the finger from where it went down, so pressing the bar never jumps the level.
-        // When the tracked finger lifts while another stays down, the drag carries on from the other finger's
-        // position, so changing fingers never moves the level either.
-        private float dragStartValue, dragStartFraction, downX;
-        private int pointer;
-        private final int slop;
-        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        public Slider(Context c) {
-            super(c);
-            slop = ViewConfiguration.get(c).getScaledTouchSlop();
-            track.setColor(Theme.WELL);
-            fill.setColor(Theme.ACCENT);
-            ring.setColor(Theme.CARD_2);
-        }
-
-        public void set(float v) {
-            if (dragging || v == value) return;
-            show(v);
-        }
-
-        private int percent() {
-            return Math.round(value * 100);
-        }
-
-        /** Draw a new value, and tell a screen reader when the percent it speaks has changed. */
-        private void show(float v) {
-            int before = percent();
-            value = v;
-            invalidate();
-            if (percent() != before) sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
-        }
-
-        /** A value chosen on the slider itself, by touch or through a screen reader. */
-        private boolean choose(float v) {
-            v = Steps.clamp(v);
-            if (v == value) return false;
-            show(v);
-            if (listener != null) listener.onChange(v);
-            return true;
-        }
-
-        private float radius() {
-            return Env.pxf(13);
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), cy = getHeight() / 2f, r = radius(), th = Env.pxf(8);
-            float x0 = r, x1 = w - r, x = x0 + (x1 - x0) * value;
-            if (Stage.rtl) c.scale(-1, 1, w / 2f, 0);
-            c.drawRoundRect(x0, cy - th / 2, x1, cy + th / 2, th / 2, th / 2, track);
-            c.drawRoundRect(x0, cy - th / 2, Math.max(x0 + th, x), cy + th / 2, th / 2, th / 2, fill);
-            c.drawCircle(x, cy, r + Env.pxf(3), ring);
-            c.drawCircle(x, cy, r, fill);
-        }
-
-        /** A screen reader announces this class as a slider. */
-        @Override public CharSequence getAccessibilityClassName() {
-            return SeekBar.class.getName();
-        }
-
-        /** The value is 0..100, like the visible percent. */
-        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
-            super.onInitializeAccessibilityNodeInfo(info);
-            levelInfo(info, value);
-        }
-
-        @Override public void onInitializeAccessibilityEvent(AccessibilityEvent e) {
-            super.onInitializeAccessibilityEvent(e);
-            levelEvent(e, value);
-        }
-
-        @Override public boolean performAccessibilityAction(int action, Bundle args) {
-            float v = levelFor(action, args, value, listener.stepSize());
-            if (Float.isNaN(v)) return super.performAccessibilityAction(action, args);
-            if (!choose(v)) return false;
-            if (listener != null) listener.onRelease();
-            return true;
-        }
-
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    getParent().requestDisallowInterceptTouchEvent(true);
-                    dragging = false;
-                    anchor(e, 0);
-                    return true;
-                case MotionEvent.ACTION_POINTER_UP: {
-                    int up = e.getActionIndex();
-                    if (e.getPointerId(up) == pointer) anchor(e, up == 0 ? 1 : 0);
-                    return true;
-                }
-                case MotionEvent.ACTION_MOVE: {
-                    int i = e.findPointerIndex(pointer);
-                    if (i < 0) return true;
-                    float x = e.getX(i);
-                    if (!dragging) {
-                        if (!Steps.isDrag(downX, x, slop)) return true;
-                        dragging = true;
-                        dragStartValue = value;
-                    }
-                    choose(Steps.drag(dragStartValue, dragStartFraction, fraction(x)));
-                    return true;
-                }
-                case MotionEvent.ACTION_UP:
-                    if (!dragging) choose(Steps.tap(value, dragStartFraction, listener.stepSize()));
-                    dragging = false;
-                    if (listener != null) listener.onRelease();
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    dragging = false;
-                    if (listener != null) listener.onRelease();
-                    return true;
-                default:
-                    return super.onTouchEvent(e);
-            }
-        }
-
-        /** Track the finger at {@code index}: the drag carries on from the level now and that finger's position. */
-        private void anchor(MotionEvent e, int index) {
-            pointer = e.getPointerId(index);
-            downX = e.getX(index);
-            dragStartValue = value;
-            dragStartFraction = fraction(downX);
-        }
-
-        /** The tap or finger position as a fraction of the track, 0 at the low end and 1 at the high end. */
-        private float fraction(float x) {
-            if (Stage.rtl) x = getWidth() - x;
-            float r = radius();
-            return (x - r) / Math.max(1f, getWidth() - 2 * r);
-        }
     }
 }

@@ -19,6 +19,8 @@ final class Icon extends Drawable {
     static final float[][] BELL = {{5, 17, 7, 14, 7, 10, 9, 6.5f, 12, 5.5f, 15, 6.5f, 17, 10, 17, 14, 19, 17, 5, 17},
         {10.5f, 20, 13.5f, 20}};
 
+    static final float[][] LESS = {{6, 12, 18, 12}}, MORE = {{6, 12, 18, 12}, {12, 6, 12, 18}};
+
     private final Path path = new Path();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 

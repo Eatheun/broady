@@ -14,11 +14,13 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Button;
+import io.github.eatheun.kit.Plate;
+import io.github.eatheun.kit.Style;
 
 /**
  * The Shortcuts card: 2x2 apps, each as wide as the card allows so its name has room, that fold down to just its
@@ -30,11 +32,18 @@ import io.github.eatheun.broady.ui.Words;
 public final class ShortcutsCard extends FrameLayout implements Apps.Listener, View.OnClickListener,
         SharedPreferences.OnSharedPreferenceChangeListener {
 
-    /** How high the card is when folded away: the title bar and nothing else, at the 76-unit target. */
-    private static final float FOLD_H = 76f;
+    /** Where the title starts, and the size of the chevron and of the plus of an empty slot, in units. */
+    private static final float TITLE_X = 24, ICON = 32;
+    /** The corner of an empty slot, about that of an app's icon. */
+    private static final int SLOT_CORNER = 15;
+
+    /** The room beside the title bar, and the height of the line of a name. */
+    private static final float EDGE = 8, LABEL_H = 30;
 
     /** The room for the title in the title bar, and for the name in a cell. */
     private final float titleW, labelW;
+    /** How high the card is when folded away: the title bar and nothing else. */
+    private final float foldH;
     private final FrameLayout[] cells = new FrameLayout[ShortcutSlots.SHOWN];
     private final ImageView[] icons = new ImageView[ShortcutSlots.SHOWN];
     private final TextView[] labels = new TextView[ShortcutSlots.SHOWN];
@@ -42,51 +51,57 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, V
     private int[] slots;
     private final TextView title;
     private final ImageView chevron;
-    private final ImageView edit;
+    private final Button edit;
     private final FrameLayout grid;
     private boolean editing;
     private boolean folded;
     private int openH;        // the height the layout gave this card, so folding can put it back
 
     /**
-     * A shortcuts card filling its area of {@code w} by {@code h} units, at least the 264 by 248 the layout guards: the
-     * title bar and the cells take its width, and keep their height, centred in the card.
+     * A shortcuts card filling its area of {@code w} by {@code h} units, at least the 264 by 228 the layout guards: the
+     * title bar at its top, and the cells share what is left.
      */
     public ShortcutsCard(Context c, float w, float h) {
         super(c);
-        setBackground(Shapes.card());
-        float cw = ShortcutSlots.cellW(w), ch = ShortcutSlots.CELL_H;
-        float inW = 2 * ShortcutSlots.EDGE + ShortcutSlots.COLS * cw;
-        titleW = inW - 136;
+        setBackground(Plate.card(Theme.style));
+        setClipChildren(false);
+        float cw = ShortcutSlots.cellW(w), ch = ShortcutSlots.cellH(h), name = LABEL_H * Words.scale;
+        float size = ShortcutSlots.icon(h, name);
+        float headY = ShortcutSlots.headY(h), key = Style.TOUCH, headW = w - 2 * EDGE - key;
+        foldH = 2 * headY + key;
+        // On a narrow card the chevron makes room for the title.
+        float chevronX = headW - (w < 300 ? ICON : (key + ICON) / 2);
+        titleW = chevronX - TITLE_X + EDGE;
         labelW = ShortcutSlots.labelW(w);
-        int py = Env.px(Math.max(0, (h - LayoutFile.min("shortcuts")[1]) / 2));
-        setPadding(0, py, 0, py);
 
         // The title bar. One tap target across its whole width, with the pencil clear of it.
-        FrameLayout head = Stage.add(this, new FrameLayout(c), 0, 0, inW - 84, FOLD_H);
-        Shapes.pressable(head, -1);
-        title = Stage.add(head, Words.text(c, 24, Words.bold, Theme.INK), 16, 20, titleW, 32);
+        FrameLayout head = Stage.add(this, new FrameLayout(c), EDGE, headY, headW, key);
+        head.setBackground(Plate.bare(Theme.style, Style.BUTTON_CORNER));
+        title = Stage.add(head, Words.text(c, 24, Words.medium, Theme.INK), TITLE_X - EDGE, 0, titleW, key);
+        title.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
         Words.textIn(title, c.getString(R.string.shortcuts_title), 24, titleW);
-        chevron = Stage.add(head, Shapes.icon(c, R.drawable.ic_chevron, Theme.INK_2), inW - 118, 22, 32, 32);
-        chevron.setPadding(Env.px(3), Env.px(3), Env.px(3), Env.px(3));
+        chevron = Stage.add(head, Shapes.icon(c, R.drawable.ic_chevron, Theme.INK_2), chevronX, (key - ICON) / 2,
+                ICON, ICON);
         head.setOnClickListener(this);
 
-        edit = Stage.add(this, Shapes.icon(c, R.drawable.ic_edit, Theme.INK_2), inW - 76, 0, 76, 76);
-        edit.setPadding(Env.px(20), Env.px(20), Env.px(20), Env.px(20));
-        edit.setContentDescription(c.getString(R.string.cd_edit));
-        Shapes.pressable(edit, -1);
+        edit = Button.icon(c, Theme.style, Button.Kind.BARE, c.getDrawable(R.drawable.ic_edit), c.getString(R.string.cd_edit))
+                .quiet();
+        Stage.add(this, edit, EDGE + headW, headY, key, key);
         edit.setOnClickListener(this);
 
-        grid = Stage.add(this, new FrameLayout(c), 0, 0, inW, 264);
+        float top = ShortcutSlots.gridY(h), iconY = ShortcutSlots.iconY(h, name), nameY = ShortcutSlots.nameY(h, name);
+        grid = Stage.add(this, new FrameLayout(c), 0, top, w, h - top);
+        grid.setClipChildren(false);
         for (int i = 0; i < cells.length; i++) {
             final int n = i;
             FrameLayout cell = Stage.add(grid, new FrameLayout(c),
-                    ShortcutSlots.EDGE + (i % ShortcutSlots.COLS) * cw, 80 + (i / ShortcutSlots.COLS) * ch, cw, ch);
-            icons[i] = Stage.add(cell, new ImageView(c), (cw - 44) / 2, 6, 44, 44);
+                    ShortcutSlots.EDGE + (i % ShortcutSlots.COLS) * cw, (i / ShortcutSlots.COLS) * ch, cw, ch);
+            cell.setClipChildren(false);
+            icons[i] = Stage.add(cell, new ImageView(c), (cw - size) / 2, iconY, size, size);
             icons[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
-            labels[i] = Stage.add(cell, Words.text(c, 24, Words.medium, Theme.INK), (cw - labelW) / 2, 50, labelW, 32);
+            labels[i] = Stage.add(cell, Words.text(c, 24, Words.medium, Theme.INK), (cw - labelW) / 2, nameY, labelW, ch - nameY);
             labels[i].setGravity(Gravity.CENTER_HORIZONTAL);
-            Shapes.pressable(cell, 16);
+            cell.setBackground(Plate.bare(Theme.style, Style.BUTTON_CORNER));
             cell.setOnClickListener(this);
             cell.setOnLongClickListener(v -> {
                 pick(slots[n]);
@@ -126,8 +141,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, V
         ViewGroup.LayoutParams lp = getLayoutParams();
         if (lp != null && openH == 0) openH = lp.height;
         if (lp != null && openH > 0) {
-            // Folded, the card keeps the space above and below its content, so the title stays whole.
-            lp.height = folded ? Env.px(FOLD_H) + getPaddingTop() + getPaddingBottom() : openH;
+            lp.height = folded ? Env.px(foldH) : openH;
             requestLayout();
         }
         grid.setVisibility(folded ? GONE : VISIBLE);
@@ -142,38 +156,38 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, V
 
     private void setEditing(boolean on) {
         editing = on;
-        edit.setImageResource(on ? R.drawable.ic_check : R.drawable.ic_edit);
+        edit.icon(getContext().getDrawable(on ? R.drawable.ic_check : R.drawable.ic_edit));
         edit.setContentDescription(getContext().getString(on ? R.string.cd_done : R.string.cd_edit));
-        edit.setImageTintList(ColorStateList.valueOf(on ? Theme.ACCENT : Theme.INK_2));
+        edit.setSelected(on);
         Words.textIn(title, getContext().getString(on ? R.string.shortcuts_choose : R.string.shortcuts_title), 24, titleW);
-        for (FrameLayout cell : cells) cell.setBackground(on ? Shapes.quiet(20) : null);
+        for (FrameLayout cell : cells) {
+            cell.setBackground(on ? Plate.raised(Theme.style, Style.BUTTON_CORNER)
+                    : Plate.bare(Theme.style, Style.BUTTON_CORNER));
+        }
     }
 
     private void refresh() {
         slots = Shortcuts.shown(getContext());
         for (int i = 0; i < cells.length; i++) {
             Apps.App a = Shortcuts.get(getContext(), slots[i]);
-            showIcon(icons[i], a);
+            icons[i].setBackground(showIcon(icons[i], a, 0) ? null : Plate.raised(Theme.style, SLOT_CORNER));
             String label = a != null ? a.label : getContext().getString(R.string.shortcut_add);
             Words.textIn(labels[i], label, 24, labelW);
             cells[i].setContentDescription(label);
         }
     }
 
-    /** Show the icon of {@code a}, or a plus on a chip when there is no app or its icon could not be drawn. */
-    static void showIcon(ImageView iv, Apps.App a) {
-        if (a != null && a.icon != null) {
-            iv.setImageTintList(null);
-            iv.setImageDrawable(a.icon.drawable(iv.getResources()));
-            iv.setBackground(null);
-            iv.setPadding(0, 0, 0, 0);
-        } else {
-            iv.setImageResource(R.drawable.ic_add);
-            iv.setImageTintList(ColorStateList.valueOf(Theme.INK_2));
-            iv.setBackground(Shapes.quiet(16));
-            int pad = Env.px(14);
-            iv.setPadding(pad, pad, pad, pad);
-        }
+    /**
+     * Show the icon of {@code a} with {@code in} units free around it, or a plus when there is no app or its icon could not
+     * be drawn; false then.
+     */
+    static boolean showIcon(ImageView iv, Apps.App a, float in) {
+        boolean own = a != null && a.icon != null;
+        iv.setImageDrawable(own ? a.icon.drawable(iv.getResources()) : iv.getContext().getDrawable(R.drawable.ic_add));
+        iv.setImageTintList(own ? null : ColorStateList.valueOf(Theme.INK_2));
+        int pad = own ? Env.px(in) : Math.max(0, (iv.getLayoutParams().width - Env.px(ICON)) / 2);
+        iv.setPadding(pad, pad, pad, pad);
+        return own;
     }
 
     @Override public void onAppsChanged() {
