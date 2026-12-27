@@ -26,8 +26,8 @@ import io.github.eatheun.broady.ui.TextFit;
  * <p>The widths are those of Roboto Medium ({@link Letters}). Lines break at spaces, with as many words on a line as fit.
  */
 public class SpeedPanelTextTest {
-    /** The height of a line of size 1. */
-    private static final float LINE = Letters.LINE;
+    /** The height of a line of size 1, and the part of it over the foot of the letters. */
+    private static final float LINE = Letters.LINE, ABOVE = .9277f;
 
     static final float SIZE = 24, LARGE = 1.2f;
 
@@ -133,6 +133,19 @@ public class SpeedPanelTextTest {
         assertTrue("under it", 7 * TEXT <= under.textW && TEXT * TALL <= under.under(TEXT * TALL));
     }
 
+    /** The box ends clear of the trip line under it when its texts leave the height for that. */
+    @Test public void theTurnStaysClearOfTheTripWhereThereIsRoom() throws Exception {
+        for (LayoutFile.Card c : curated("drive")) {
+            float mapH = c.h - 32;
+            TurnBox[] ways = TurnBox.onMap(mapW(c.w, c.h), mapH);
+            for (TurnBox b : ways) {
+                float text = Math.min(2 * TEXT * LINE, b.under(TEXT * LINE)), end = TurnBox.AT + b.tops(b.h, TEXT * LINE, text)[3];
+                float spare = b.under(TEXT * LINE) - text, clear = TurnBox.tripY(mapH) - end;
+                assertTrue(c.w + "x" + c.h + ": " + clear, clear >= (spare > 20 ? 5 : 2));
+            }
+        }
+    }
+
     /** The trip's box holds a line of tall letters on every map, and ends over the strip for the provider's credit. */
     @Test public void theTripBoxHoldsALineOfTallLetters() {
         for (float h = 168; h <= 400; h++) {
@@ -172,13 +185,13 @@ public class SpeedPanelTextTest {
     }
 
     /**
-     * On a low map the distance has 42 units of height, which hold a line of 35.84 units: of the quarter steps down from
-     * 38.4, that is 35.65. Each new distance is measured to find it, but not at every size on the way.
+     * On a low map the distance has 42 units of height, which hold a line of up to 35.9 units in whole pixels, one of the
+     * quarter steps down from 38.4. Each new distance is measured to find it, but not at every size on the way.
      */
     @Test public void aNewDistanceIsNotMeasuredSizeBySize() {
         for (String far : new String[] {"300 m", "250 m", "1.5 km", "in 300 m"}) {
             int[] measured = {0};
-            assertEquals(far, 35.65f, TextFit.size(TEXT, LARGE, s -> {
+            assertEquals(far, 35.9f, TextFit.size(TEXT, LARGE, s -> {
                 measured[0]++;
                 return onLines(far, s, 210, 42);
             }), 0.001f);
@@ -242,7 +255,8 @@ public class SpeedPanelTextTest {
     private static boolean onLines(String text, float size, float width, float height) {
         int n = 0;
         for (String line : text.split("\n")) n += wrap(line, width * SIZE / size).size();
-        return n * size * LINE <= height;
+        // Android rounds what a line has over its letters' foot, and what it has under it, to whole pixels.
+        return n * (Math.round(size * ABOVE) + Math.round(size * (LINE - ABOVE))) <= height;
     }
 
     /** The lines a text breaks into at spaces. A word wider than the box fails the test. */

@@ -10,8 +10,9 @@ package io.github.eatheun.broady.cards;
 final class TurnBox {
     /** The size of driving text, of the distance where there is room, and of all other text. */
     static final float DRIVING = 32, FAR = 40, OTHER = 24;
-    /** The height of a line of size 1, and what two lines of driving text take. */
-    static final float LINE = 1.172f, TWO = 2 * DRIVING * LINE;
+    /** The height of a line of size 1, and what two lines of driving and of other text take, in whole pixels. */
+    static final float LINE = 1.172f, TWO = 76;
+    private static final float TWO_SMALL = 57;
     /** The least plate, and the gap over an instruction that is under it. */
     private static final float LEAST = 42, UNDER = 8;
     /** Where the box on a drive card's map starts, and the most it is wide. */
@@ -52,17 +53,15 @@ final class TurnBox {
 
     /** The same for the box on a drive card's map, which is {@code mapW} by {@code mapH}. */
     static TurnBox[] onMap(float mapW, float mapH) {
-        float w = Math.min(WIDEST, mapW - AT - CAR), room = tripY(mapH) - AT;
-        // It stays clear of the trip line, by less where the texts need the height.
-        float h = room - (mapH > LOW ? 8 : room > 140 ? 6 : 2);
-        TurnBox over = over(w, h, 12);
+        float w = Math.min(WIDEST, mapW - AT - CAR), h = tripY(mapH) - 2 - AT;
+        TurnBox over = over(w, mapH > LOW ? h - 6 : h, 12);
         return mapH > LOW ? new TurnBox[] {over} : new TurnBox[] {new TurnBox(w, h, false, 12, 52, 10), over};
     }
 
     /** The instruction under the plate, which is as large as two lines of driving text leave it. */
     private static TurnBox over(float w, float h, float side) {
-        float two = h >= LEAST + TWO ? TWO : 2 * OTHER * LINE;
-        return new TurnBox(w, h, true, side, Math.max(32, Math.min(56, h - two - 1)), 12);
+        float two = h >= LEAST + TWO ? TWO : TWO_SMALL;
+        return new TurnBox(w, h, true, side, Math.max(32, Math.min(56, h - two)), 12);
     }
 
     /** The height left for the instruction when the line of the distance is {@code line} high. */
@@ -78,8 +77,10 @@ final class TurnBox {
         float head = over ? Math.max(plate, line) : line;
         float free = Math.max(0, h - head - text), gap = over ? Math.min(UNDER, free / 3) : 0;
         float top = (free - gap) / 2, all = Math.max(over ? 0 : plate, head + gap + text);
+        // A box with height to spare ends a little higher, clear of the trip line under it.
+        float edge = Math.min(12, Math.max(top - 2, Math.min(top, 4)));
         return new float[] {over ? top + (head - plate) / 2 : (h - plate) / 2, top + (over ? (head - line) / 2 : 0),
-            top + head + gap, Math.min(h, all + 2 * Math.min(12, top))};
+            top + head + gap, Math.min(h, all + 2 * edge)};
     }
 
     /** The height of the trip line on a map {@code mapH} units high, and its top. */
