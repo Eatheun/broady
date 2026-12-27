@@ -46,7 +46,7 @@ public class Cell extends Part {
         c.drawColor(Style.WHITE);
     }
 
-    /** Show this picture, or an empty plate for null. */
+    /** Show this picture, which covers the plate as one that was {@link #cut} does, or an empty plate for null. */
     public Cell show(CharSequence name, Drawable picture) {
         return show(name, picture, false);
     }
@@ -94,7 +94,9 @@ public class Cell extends Part {
         float line = style.exact(style.line(Style.TEXT));
         int left = (getWidth() - size) / 2, top = Math.round((getHeight() - size - gap - line) / 2);
         plate.setBounds(left, top, left + size, top + size);
-        plate.draw(c);
+        // A picture covers the plate, so only its shadow is seen; a page that slides draws up to 24 of these in each frame.
+        if (picture == null || sign) plate.draw(c);
+        else plate.shadow(c);
         if (picture != null) {
             int in = sign ? Math.round(size * ROUND_SIGN) : 0;
             picture.setBounds(left + in, top + in, left + size - in, top + size - in);

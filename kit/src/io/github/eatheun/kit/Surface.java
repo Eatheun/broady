@@ -136,12 +136,17 @@ final class Surface extends Drawn {
     }
 
     @Override public void draw(Canvas c) {
-        float r = radius(), filled = Math.min(r, Math.min(shape.width(), shape.height()) / 2 - HAIR);
-        Shadow shadow = !off() && !down() ? skin.shadow(style, Math.round(r)) : null;
-        if (shadow != null) shadow.draw(c, shape);
-        c.drawRoundRect(shape, filled, filled, fill);
+        shadow(c);
+        float filled = Math.min(radius(), Math.min(shape.width(), shape.height()) / 2 - HAIR);
+        if ((head | foot) != 0) c.drawRoundRect(shape, filled, filled, fill);
         for (Path p : edges) c.drawPath(p, edge);
         if (!linesLast) lines(c);
+    }
+
+    /** Only the shadow it has now: all that is seen of it around something of its shape that covers the rest. */
+    void shadow(Canvas c) {
+        Shadow shadow = !off() && !down() ? skin.shadow(style, Math.round(radius())) : null;
+        if (shadow != null) shadow.draw(c, shape);
     }
 
     /**
