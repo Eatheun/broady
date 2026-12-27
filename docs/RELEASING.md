@@ -36,13 +36,13 @@ request of its own:
   again, and a bad release uses one up too. The tags v0.1.0 to v0.3.0 have the codes 1 to 4, so the next one is 5.
 
 In the same pull request change the version that the app tells a tile server (`Broady/0.3.0` in `core/Tiles.java`;
-`prepare` refuses when it differs) and the one under "State today" in every README.
+`prepare` refuses when it differs) and the one under "State today" in `README.md`.
 
-When a file in `languages/` changed since the last release, [make the signed list](../CONTRIBUTING.md#adding-a-group-of-languages-to-download)
+When a file in `languages/` changed since the last release, [make the signed list](../CONTRIBUTING.md#languages-to-download)
 before this pull request: a corrected text reaches people only with a version that has it in its own list.
 
-For the first release the same pull request also changes the READMEs: they no longer say that there is no published release,
-and their Install section tells how to install the downloaded APK. It cannot wait until after the release, because the notes
+For the first release the same pull request also changes `README.md`: it no longer says that there is no published release,
+and its Install section tells how to install the downloaded APK. It cannot wait until after the release, because the notes
 link to the README of the tagged commit.
 
 ## 2. Prepare

@@ -14,7 +14,7 @@ listener stay in the root package, because the manifest names them and a firmwar
 setting follows the activity's name; the screens stay next to them. There is no
 Gradle: `build.sh` calls `aapt2`, `javac`, R8 from the build-tools, `zip`, `zipalign` and `apksigner` directly, and
 `test.sh` calls `javac` and the JUnit runner. Everything the app needs is in the APK; nothing is
-downloaded at run time except weather, and map tiles from a tile source the owner sets.
+downloaded at run time except weather, the language someone chooses, and map tiles from a tile source the owner sets.
 
 ```
 AndroidManifest.xml        the HOME activity and the notification listener service
@@ -224,6 +224,8 @@ The whole-screen background is the palette's `ground` colour, set as the window 
 to draw, the palette's `map` colour takes that place instead; with no tile source, that colour and the
 car marker are all the map is.
 
+## Languages
+
 The interface language is a choice in shared preferences, not a system setting: `Env.locale` reads
 it, `HomeActivity.applyLocale` points the resources at it, and `Stage.rtl` decides the layout direction
 from it. The system overwrites the resources on every configuration change, so `HomeActivity` points
@@ -231,13 +233,11 @@ them at the language again each time. A right-to-left language mirrors the layou
 measures x from the right edge and the stage and Home are set to right-to-left. A shell on the start edge keeps
 the physical side the menu position names, and the map, the speedometer and the player controls keep their
 direction. The labels live in
-`res/values/strings.xml` (English, the default) with `res/values-in/strings.xml` (Indonesian) as the
-first translation. `build.sh` writes the list of languages into `build/gen` as `Languages.java`, from
-the `res/values-*` folders that hold a `strings.xml`; there is no list to keep by hand.
+`res/values/strings.xml`, in English. `build.sh` writes the languages in the app into `build/gen` as `Languages.java`:
+English, and the `res/values-*` folders that hold a `strings.xml`, which is only the right-to-left test language in CI.
 
-The parts for languages that are downloaded are there but not switched on: no language file is loaded and nothing
-downloads one. `languages/<language>.properties` has a language's texts by name. `Texts` puts a loaded file in front of
-the app's own texts, in `HomeActivity.getResources` and in the messages of `CustomCards`, which go through the app's
+Every other language is downloaded when it is chosen. `languages/<language>.properties` has a language's texts by name.
+`Texts` puts a loaded file in front of the app's own texts, in `HomeActivity.getResources` and in the messages of `CustomCards`, which go through the app's
 context; a text the file lacks, or has with other placeholders, stays the app's own. The APK keeps no names of texts,
 so `build.sh` writes them into `Languages.java`, in the order of their numbers. `LanguageStore` downloads a file, keeps
 only the one with the SHA-256 the list names, and gives no file when the kept one is damaged.
@@ -261,7 +261,35 @@ refuses the whole list for one thing it does not expect. `LanguageDownloads` dec
 A list signed with a key the app no longer has counts for nothing, so a new version with a new public key is the way out
 when the private key is lost or known to someone else. After a change of the key, removing a language and downloading it
 again is enough to replace a text signed with the old one. `ci/language_list.py` makes the list and checks it in CI; see
-[CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-group-of-languages-to-download).
+[CONTRIBUTING.md](../CONTRIBUTING.md#languages-to-download).
+
+`LanguageShelf` holds what the Language page shows: which languages there are, which are kept, which one is being
+downloaded or failed, which one Broady is in and which one it waits for. The last two are saved apart, as `lang` and
+`langNext`, so a restart in the middle of a download loses neither. It is plain Java; `AppLanguages` gives it Android's
+side, one for the process:
+
+- `load` runs on the start thread before Home is built, and shows the texts of the language in use. One that came since
+  the last start is the one in use from then on. One whose file is damaged is downloaded again.
+- `begin` runs once Home is up. It reads which languages there are and gets what is still waited for, or a newer file of the
+  one in use. A failed download is tried again when Android reports a network that reaches the internet, and when the
+  unit's time is set, as a wrong date fails every one of them.
+- `LanguageRow` is what one row of the page says and offers. When it changes only that row is made again.
+- `LanguageSwitch` says when Broady changes over to a language that came: at once while a screen to choose one on is up,
+  else once the car stands still (`Loc.parked`), else at the next start.
+- `LanguageMatch` finds the language for a unit that Broady follows. A unit in traditional Chinese is not given the
+  simplified one. `LanguageLetters` leaves out a language the unit cannot draw: it asks the font for each letter of the
+  language's name and for a few rare ones of its texts.
+
+The list on GitHub is asked for when the Language page opens, at most once an hour, and never before: until then the one in
+the APK counts. Nobody is asked anything at an update. Indonesian was in the app until 0.3.0, so 0.4.0 brings its file along
+(`res/raw/carried_in.properties`) for whoever had chosen it or had a unit in it. At the first start `LanguageShelf` puts it
+where a download goes, with the same check, and the version after leaves it out.
+
+`LanguageStep` is the first thing after a fresh install: the same languages as tiles, the one of the unit in front, and an
+arrow that goes on once one is picked. When the picked language does not come, the arrow goes on without it, and it is still
+the one waited for.
+
+## Text and touch targets
 
 Text is 24 units or more and touch targets 76 units or more on every screen Broady draws, and the next turn, the trip
 and the speed are 32 or more in every curated layout. The dialogs and the short messages have these sizes on
@@ -562,7 +590,7 @@ and `Env.start` opens the first one the unit has; the last is always Android's p
 ## Preferences
 
 User settings live in shared preferences, one file per area: `ui` (theme, palette, picked layout, menu position,
-speedometer, language, speed unit, text size, high contrast, reduced motion, Advanced, the arcade, and the previous NWD
+speedometer, the language in use and the one waited for, speed unit, text size, high contrast, reduced motion, Advanced, the arcade, and the previous NWD
 launcher property so it can be restored), `shortcuts`, `apps` (hidden apps, sort order, how often each
 app was opened and the last 18 apps opened), `media` (the app that played last), `volume` (whether the
 NWD volume request has worked), `weather` (the last result), `fix` (the last position, which `Loc`
@@ -643,6 +671,10 @@ break and needs no device:
   the one in the repository. The tests make their own key while they run.
 - `LanguageDownloads` - which list counts, that a new language comes at once and a corrected one only with the next
   version, a language that is gone, an older list, and a new key.
+- `LanguageShelf` - choosing, changing over, updating and removing a language, against a server on this machine: a
+  restart in the middle, no internet, another file, a full disk, an old list, and Indonesian with no network.
+- `LanguageRow`, `LanguageMatch`, `LanguageLetters`, `LanguageStepRoom` - what a row offers in each state, which language
+  a unit gets, which it has no letters for, and where the tiles of the first start's language step are.
 - `MapRules` - where a position falls on the map, that the map draws again only for a move of at
   least a pixel, that memory holds every tile a map can draw, that the car's own is fetched first, that no
   card covers the provider's credit, when a fix is saved, and the muted tile

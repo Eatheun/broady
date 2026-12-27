@@ -80,7 +80,8 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   dialog, message, button or surface made by hand beyond those still left (`ci/check_kit.py`), or something found by name
   (`ci/check_by_name.py`).
 - Check `languages.list` (`ci/language_list.py check`): its signature is good for the public key in the app, it names
-  exactly the language files at its commit of main, and its number is higher than the one on main when it changed.
+  exactly the language files at its commit of main, its number is higher than the one on main when it changed, and a
+  language file in the APK is the one it names.
 - Fail if the APK contains any test class.
 - Check `release.sh` with `ci/check_release.sh`: each reason to refuse a release, and one made with a key that is thrown
   away. A stand-in takes the calls to GitHub, so nothing is published.
@@ -115,10 +116,10 @@ GitHub Actions runs on every pull request and on `main`, with read-only permissi
   build without `directBootAware` must fail to be offered, so the check is known to see the fault. Last, the page of a
   custom card must be able to call every method of the bridge, in this build as people install it.
 
-The screenshot script finds Broady's buttons by reading the string resources by key (`ci/strkey.py`),
+The screenshot script finds Broady's buttons by reading the string resources or a language file by key (`ci/strkey.py`),
 so changing a label's wording does not break it; renaming or removing a string key does. The
-right-to-left pass uses Android's pseudo-locale `ar-XB`. The screenshot jobs add it to their own APK the
-same way any language is added, with one copied file, so it never appears in a normal build.
+right-to-left pass uses Android's pseudo-locale `ar-XB`. The screenshot jobs add it to their own APK as
+`res/values-ar-rXB/strings.xml`, one copied file, so it never appears in a normal build.
 
 Run `./build.sh` and `./test.sh` yourself before opening a pull request. The screenshots come from
 CI, not from your machine.
@@ -136,19 +137,16 @@ CI, not from your machine.
 - **Nothing private in the repository.** No keystore, password, IP address, host name, home path,
   e-mail address or location, in code, in comments, in commits, in issues or in screenshots. The
   signing key lives outside the repository and is never committed or printed.
-- **Text on screen belongs in one place.** The labels live in `res/values/strings.xml` (English,
-  the default) and `res/values-in/strings.xml` (Indonesian), with the same Indonesian texts in
-  `languages/in.properties`: change both together. A new, renamed or removed label also changes every
-  other file in `languages/`. `ci/check_strings.py` fails on a missing or extra key, on different
-  placeholders, and when the two Indonesian files differ. Do not add a label in Java; say what the
-  label should be and it goes into the string resources.
+- **Text on screen belongs in one place.** The labels are in `res/values/strings.xml`, in English. A new, renamed or
+  removed label also changes every file in `languages/`. `ci/check_strings.py` fails on a missing or extra key and on
+  different placeholders. Do not add a label in Java; say what the label should be and it goes into the string resources.
 - **Keep the credits.** The licence copyright line and the credits for GoldenDash, KlikDash,
   OpenStreetMap, Open-Meteo and Material Icons stay.
 
 ## Languages and accessibility
 
 Both are core requirements and both are now part of the app: the interface text lives in string
-resources, Settings has the language, unit and accessibility choices, and the CI checks fail on a
+resources and language files, Settings has the language, unit and accessibility choices, and the CI checks fail on a
 missing translation or an undescribed control. A change must not move away from them:
 
 - Do not put a user-visible string in a place that cannot be translated later, and do not assume a
@@ -159,53 +157,33 @@ missing translation or an undescribed control. A change must not move away from 
 - Keep touch targets large and the contrast readable at arm's length. A change that makes the screen
   harder to read for anyone is a bug.
 
-## Adding a language
+## Languages to download
 
-For the app it is one file, with no Java to change:
-
-1. Copy `res/values/strings.xml` to `res/values-<tag>/strings.xml`, where `<tag>` is Android's folder
-   name for the language: `de`, `pt-rBR` for a language of one region, `b+sr+Latn` for one script.
-   Three languages keep their old code: Indonesian is `in` (not `id`), Hebrew is `iw` (not `he`) and
-   Yiddish is `ji` (not `yi`).
-2. Translate the values. Set `language_name` to the language's own name, such as `Deutsch`. Keep the
-   keys, the format placeholders (`%1$s` and so on) and the app name (`translatable="false"`)
-   unchanged; the CI check fails when a key or a placeholder differs from the default.
-3. Run `./test.sh`. It names every text that is too long for its place, with its width and the room it has. Such a
-   text needs shorter words; the text size stays.
-
-`build.sh` finds the new file, and the language is then on the Language page in Settings. "Follow unit"
-also uses it when the unit's own locale is that language.
-
-For the README:
-
-1. Copy `README.md`, the English source, to `README.<code>.md`.
-2. Translate it, and name the new language where the text says which language the file is in.
-3. Add one link: put the new language in the row of language links at the top of every README
-   file, so each version links to all of them. In the new file its own name is the bold one, and
-   English becomes a link to `README.md`.
-
-Keep the list of supported languages in the README in step with the folders in `res/`.
-
-## Adding a group of languages to download
-
-These languages are not in the APK. Each is one file, `languages/<tag>.properties`, and `languages.list` names all of
-them with their SHA-256 and is signed; [ARCHITECTURE.md](docs/ARCHITECTURE.md) says how the app uses it. Nothing on
-screen offers them yet. A group takes two pull requests, because the list names a commit of main that has the files.
+Only English is in the APK (`res/values/strings.xml`). Every other language is one file, `languages/<tag>.properties`, which
+the app downloads when someone chooses it. `languages.list` names all of them with their SHA-256 and is signed;
+[ARCHITECTURE.md](docs/ARCHITECTURE.md#languages) says how the app uses it. A new language, or a corrected text, takes two
+pull requests, because the list names a commit of main that has the files.
 
 **First the files.** Anyone can do this.
 
 1. Write a `languages/<tag>.properties` for each language, with the tag as Java writes it: `de`, `pt-BR`, and `in` for
    Indonesian. Every line is `<key>=<text>`, with the keys and placeholders of `res/values/strings.xml`, and `\n` for a
    line break. `language_name` is the language's own name, which the list takes over.
-2. Run `./test.sh`. It fails on a missing key, on other placeholders, and on a text that is too long for its place.
-3. Open the pull request and have it merged.
+2. Run `./test.sh`. It fails on a missing key and on other placeholders. It also names every text that is too long for its
+   place, with its width and the room it has. Such a text needs shorter words; the text size stays.
+3. For a new language, add a few letters that only it needs to `RARE` in `core/LanguageLetters.java`, taken from its file: a
+   unit without them is not offered the language. Then copy one of the short pages, such as `README.de.md`, to
+   `README.<code>.md`, translate it, and put the language into the row of links at the top of every README.
+4. Open the pull request and have it merged.
 
 **Then the list.** Only the owner of the project can do this, because it takes the private key.
 
 1. Take the newest main and make a branch: `git fetch origin && git switch -c language-list origin/main`.
 2. Make the list: `python3 ci/language_list.py make <key file>`. It names the files on `origin/main`, takes
    the next number, and writes nothing when the key is not the one that belongs to the app.
-3. Commit `languages.list` alone, open the pull request and have it merged. From then on the app can fetch it.
+3. Commit what it wrote, open the pull request and have it merged. From then on the app can fetch it. Version 0.4.0 also
+   brings the Indonesian file along for whoever had it before (`res/raw/carried_in.properties`), and the tool writes that
+   one too, as the app takes only the file the list names.
 
 A corrected text goes the same way. Who has that language already gets it with the next version of Broady, so make the
 list before a version is built. Taking a file out of `languages/` takes the language out of the next list; it stays on
