@@ -227,14 +227,14 @@ public final class Slider extends Part {
     }
 
     @Override protected void onDraw(Canvas c) {
-        int thick = thick(), filled = thick + Math.round((length() - thick) * level);
+        int thick = thick(), gap = style.px(upright ? UP_GAP : SIDE_GAP), size = thick - 2 * gap;
+        // A finger covers the thumb of a low slider, so that one grows along the groove while it is dragged.
+        int wide = size + (dragging && !upright ? style.px(8) : 0);
+        int filled = Steps.filled(level, length(), thick, wide + 2 * gap);
         int top = upright ? getHeight() - filled : (getHeight() - thick) / 2;
         int left = !upright && reversed() ? getWidth() - filled : 0;
         fill.setBounds(left, top, upright ? getWidth() : left + filled, upright ? getHeight() : top + thick);
         fill.draw(c);
-        int gap = style.px(upright ? UP_GAP : SIDE_GAP), size = thick - 2 * gap;
-        // A finger covers the thumb of a low slider, so that one grows along the groove while it is dragged.
-        int wide = size + (dragging && !upright ? style.px(8) : 0);
         int x = upright || reversed() ? left + gap : left + filled - gap - wide, y = top + gap;
         thumb.setBounds(x, y, x + wide, y + size);
         thumb.draw(c);
