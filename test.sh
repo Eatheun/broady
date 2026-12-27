@@ -18,11 +18,12 @@ OUT=test/out
 # The string checks first: they are fast, need no device, and fail on a missing or extra
 # translation key or different placeholders. So are the checks that no colour is written in the code, that
 # nothing more is made by hand that the kit has a part for, and that the code finds nothing by name, which R8
-# could have left out of the APK.
+# could have left out of the APK. Last, the test of the tool that makes and checks the list of the languages.
 python3 ci/check_strings.py
 python3 ci/check_colours.py
 python3 ci/check_kit.py
 python3 ci/check_by_name.py
+python3 test/language_list_test.py
 
 mkdir -p "$LIB" "$OUT"
 
@@ -67,7 +68,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-core-$HAMCREST_VER.jar" \
     -d "$OUT" "$SRC/core/NotifText.java" "$SRC/core/Nav.java" "$SRC/core/MediaProgress.java" "$SRC/core/GpsSpeed.java" "$SRC/core/AppOrder.java" "$SRC/core/LabelWords.java" "$SRC/core/TilesCache.java" "$SRC/core/Sun.java" \
     debug/io/github/eatheun/broady/ui/CarSizes.java \
-    "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/Pause.java" "$SRC/core/TileImage.java" "$SRC/core/LanguageStore.java" \
+    "$SRC/core/FirstRun.java" "$SRC/core/Advanced.java" "$SRC/core/MapRules.java" "$SRC/core/TileSource.java" "$SRC/core/Fetch.java" "$SRC/core/Pause.java" "$SRC/core/TileImage.java" "$SRC/core/LanguageStore.java" "$SRC/core/LanguageList.java" "$SRC/core/LanguageDownloads.java" \
     "$SRC/units/LocalAdb.java" "$SRC/units/VolumeSteps.java" "$SRC/units/UnitChoice.java" "$SRC/units/UnitReport.java" \
     "$SRC/ui/Json.java" "$SRC/ui/TextFile.java" "$SRC/ui/RuleFile.java" "$SRC/ui/ThemeFile.java" "$SRC/ui/Palette.java" "$SRC/ui/LayoutFile.java" "$SRC/ui/TextFit.java" "$SRC/ui/TouchPause.java" \
     "$SRC/cards/custom/CardPermissions.java" "$SRC/cards/custom/CardFile.java" \

@@ -1,0 +1,95 @@
+package io.github.eatheun.broady.core;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+
+/**
+ * Which languages there are to download, and when. The newest list counts: the one that came with this version of
+ * Broady, or one fetched since. A language that is not kept yet takes the file the newest list names. One that is kept
+ * stays as it is, whatever a fetched list says, until a version of Broady comes that has another file for it.
+ *
+ * <p>Everything here reads or writes files or uses the network, so none of it may run on the main thread. Each download
+ * is tried once. Pure, with no Android, so it is tested without a device. Nothing uses it yet.
+ */
+final class LanguageDownloads {
+    /** The public half of the key the lists are signed with (X.509, in hex). ci/language_list.py reads it here too. */
+    static final String KEY = "";
+    /** The files of the project: a commit or a branch comes next, then the path of a file. */
+    private static final String PROJECT = "https://raw.githubusercontent.com/Eatheun/broady/";
+    /** The name the newest list is kept under, which no language can have ({@link LanguageList}). */
+    private static final String LIST = "list";
+
+    private final File dir;
+    private final String project, key;
+    /** The list of this version of Broady, and the newest one there is. */
+    private final LanguageList own;
+    private volatile LanguageList newest;
+
+    /** {@code dir} is where the languages are kept, and {@code own} the list that came with this version of Broady. */
+    LanguageDownloads(File dir, String own) throws IOException, GeneralSecurityException {
+        this(dir, own, PROJECT, KEY);
+    }
+
+    LanguageDownloads(File dir, String own, String project, String key) throws IOException, GeneralSecurityException {
+        this.dir = dir;
+        this.project = project;
+        this.key = key;
+        this.own = newest = LanguageList.of(own.getBytes(StandardCharsets.UTF_8), key);
+        byte[] kept = LanguageStore.kept(dir, LIST, LanguageList.MAX_BYTES);
+        if (kept == null) return;
+        try {
+            LanguageList l = LanguageList.of(kept, key);
+            if (l.number > this.own.number) newest = l;
+        } catch (IOException | GeneralSecurityException e) {
+            // Signed with a key this version of Broady no longer takes: its own list is the newest.
+        }
+    }
+
+    LanguageList list() {
+        return newest;
+    }
+
+    /** Ask the project for its list and keep it when it is newer. Gives null, or why there is none, as {@link #get}. */
+    String fetch() {
+        try {
+            take(LanguageStore.fetch(project + "main/languages.list", LanguageList.MAX_BYTES));
+            return null;
+        } catch (Exception e) {
+            return LanguageStore.why(e);
+        }
+    }
+
+    private synchronized void take(byte[] file) throws IOException, GeneralSecurityException {
+        LanguageList l = LanguageList.of(file, key);
+        if (l.number < newest.number) throw new Fetch.Failed("an older list", 0, 0);
+        if (l.number == newest.number) return;
+        LanguageStore.keep(dir, LIST, file);
+        newest = l;
+    }
+
+    /**
+     * Whether there is a file to download for this language: none is kept, or this version of Broady came with a list that
+     * is newer than the kept file and names another. A file from a list with a higher number than the newest one came
+     * under a key that no longer counts, so it is no reason to wait. False for a language that is not in the list any more.
+     */
+    boolean due(String tag) {
+        LanguageList list = newest;
+        LanguageList.Language now = list.languages.get(tag), brought = own.languages.get(tag);
+        if (now == null) return false;
+        LanguageStore.Kept kept = LanguageStore.read(dir, tag);
+        if (kept == null) return true;
+        return brought != null && !brought.sha256.equals(kept.sha256) && !now.sha256.equals(kept.sha256)
+                && (kept.number < own.number || kept.number > list.number);
+    }
+
+    /** Download this language if it is {@link #due}, and keep it. Gives null, or why it failed, as {@link LanguageStore#get}. */
+    String get(String tag) {
+        LanguageList list = newest;
+        LanguageList.Language l = list.languages.get(tag);
+        if (l == null) return "not in the list";
+        if (!due(tag)) return null;
+        return LanguageStore.get(dir, l, list.number, project + list.commit + "/languages/" + tag + ".properties");
+    }
+}
