@@ -115,7 +115,7 @@ mkdir -p "$REPO/res/drawable-nodpi"
 echo "packed by mistake" > "$REPO/res/drawable-nodpi/wall_dark.jpg"
 run env BROADY_DEBUG=1 VERSION_NAME=9.9.9 VERSION_CODE=99 "${PREPARE[@]}" || fail "release.sh did not prepare"
 if grep -qF -e "$T/keys" -e "$KS_PASS" "$T/said"; then fail "release.sh told where the key is, or its password"; fi
-[ "$(ls "$OUT" | tr '\n' ' ')" = "broady-0.4.0-mapping.txt broady-0.4.0.apk broady-0.4.0.apk.sha256 commit notes.md " ] ||
+[ "$(LC_ALL=C ls "$OUT" | tr '\n' ' ')" = "broady-0.4.0-mapping.txt broady-0.4.0.apk broady-0.4.0.apk.sha256 commit notes.md " ] ||
     fail "the release has other files"
 (cd "$OUT" && sha256sum -c --status broady-0.4.0.apk.sha256) || fail "the checksum is wrong"
 [ "$(cat "$OUT/commit")" = "$good" ] || fail "the commit is wrong"

@@ -25,7 +25,8 @@ release.sh, release-certificate
 shrink.pro                 what R8 must keep when it leaves out what nothing uses
 debug/                     the Home size check, compiled into a debug build only
 test.sh, test/             unit tests, outside src/ so they never reach the APK
-ci/, .github/workflows/    build, unit tests, source checks, emulator screenshots, performance and boot checks on GitHub Actions
+ci/, .github/workflows/    build, unit tests, source and release script checks, emulator screenshots, performance and boot checks on
+                           GitHub Actions
 res/                       vector icons, the strings, the theme, the kit's colours, the network security config, ISRG roots
 languages/                 the texts of a language to download, a file for each; not in the APK
 kit/src/                   the kit: buttons, rows, sliders, dialogs, messages and the style they take
