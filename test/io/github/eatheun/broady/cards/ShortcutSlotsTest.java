@@ -116,10 +116,12 @@ public class ShortcutSlotsTest {
             float cell = ShortcutSlots.cellH(h);
             assertTrue("a cell takes a finger, at " + h, cell >= 76);
             assertTrue("the cells are on the card, at " + h, ShortcutSlots.gridY(h) + rows * cell <= h);
-            assertTrue("under the title bar, at " + h, ShortcutSlots.headY(h) + 76 <= ShortcutSlots.gridY(h) + 8);
+            assertTrue("none is over the title bar, at " + h, ShortcutSlots.headY(h) + 76 <= ShortcutSlots.gridY(h));
             for (float name : new float[] {30, 36}) {
                 float icon = ShortcutSlots.icon(h, name);
                 assertTrue("an icon and its name, at " + h + ": " + icon, icon >= 36 && icon <= 60 && icon + name <= cell);
+                float y = ShortcutSlots.iconY(h, name), under = ShortcutSlots.nameY(h, name);
+                assertTrue("one over the other, at " + h, y >= -4 && y + icon <= under && under + name <= cell + 0.01f);
             }
         }
     }

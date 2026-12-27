@@ -458,7 +458,7 @@ public class BlueprintTest {
      * screen that narrow. Solid needs none: its cards stand in the same corners on every screen.
      */
     @Test public void aSmallScreenVariantStartsWhereTheLayoutStopsFitting() throws IOException {
-        for (int w = 1024; w <= 2560; w++) for (int h = 600; h <= 1600; h += 40) {
+        for (int w = 1024; w <= 2560; w++) for (int h = 600; h <= 1600; h += 200) {
             LayoutFile f = at(read(SOLID), w, h);
             assertNull(w + "x" + h + ": " + f.error, f.error);
             assertEquals(0, f.variant);

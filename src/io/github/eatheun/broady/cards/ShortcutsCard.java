@@ -89,7 +89,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, V
         Stage.add(this, edit, EDGE + headW, headY, key, key);
         edit.setOnClickListener(this);
 
-        float top = ShortcutSlots.gridY(h);
+        float top = ShortcutSlots.gridY(h), iconY = ShortcutSlots.iconY(h, name), nameY = ShortcutSlots.nameY(h, name);
         grid = Stage.add(this, new FrameLayout(c), 0, top, w, h - top);
         grid.setClipChildren(false);
         for (int i = 0; i < cells.length; i++) {
@@ -97,12 +97,9 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, V
             FrameLayout cell = Stage.add(grid, new FrameLayout(c),
                     ShortcutSlots.EDGE + (i % ShortcutSlots.COLS) * cw, (i / ShortcutSlots.COLS) * ch, cw, ch);
             cell.setClipChildren(false);
-            // The icon and the name under it are in the middle of the cell together.
-            float gap = Math.min(4, (ch - size - name) / 3), y = (ch - size - gap - name) / 2;
-            icons[i] = Stage.add(cell, new ImageView(c), (cw - size) / 2, y, size, size);
+            icons[i] = Stage.add(cell, new ImageView(c), (cw - size) / 2, iconY, size, size);
             icons[i].setScaleType(ImageView.ScaleType.FIT_CENTER);
-            labels[i] = Stage.add(cell, Words.text(c, 24, Words.medium, Theme.INK), (cw - labelW) / 2, y + size + gap, labelW,
-                    ch - y - size - gap);
+            labels[i] = Stage.add(cell, Words.text(c, 24, Words.medium, Theme.INK), (cw - labelW) / 2, nameY, labelW, ch - nameY);
             labels[i].setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setBackground(Plate.bare(Theme.style, Style.BUTTON_CORNER));
             cell.setOnClickListener(this);
