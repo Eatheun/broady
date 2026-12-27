@@ -119,7 +119,7 @@ jobs:
           yes | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" "build-tools;$BT_VERSION" "platforms;$PLATFORM" >/dev/null
 
-      # Only these jobs' APK has the right-to-left test language. It is added the way any language is: one copied file.
+      # Only these jobs' APK has the right-to-left test language. It is one copied file in res/, not one to download.
       - name: Add the right-to-left test language
         run: |
           set -euo pipefail

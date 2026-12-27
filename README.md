@@ -216,7 +216,7 @@ From a USB stick, without a computer:
 1. Copy `build/broady.apk` to the stick.
 2. On the head unit, open the APK with a file manager, tap INSTALL, then OPEN. Allow installs from
    unknown sources if it asks.
-3. On the first-run card, tap the button on each row and confirm in Android's own screen: Make home
+3. Pick a language and go on with the arrow. Then, on the first-run card, tap the button on each row and confirm in Android's own screen: Make home
    screen, so Broady shows every time the unit starts; Location; and Notification access, for the
    player card and turn instructions. Then tap Done.
 4. Open Settings, Permissions in Broady and use the Change screen brightness row, so the brightness
