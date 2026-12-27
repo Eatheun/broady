@@ -2,6 +2,7 @@ package io.github.eatheun.broady.core;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.media.MediaMetadata;
@@ -111,6 +112,13 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
         if (s == null) return false;
         ComponentName cn = new ComponentName(c, NotifListener.class);
         return s.contains(cn.flattenToString()) || s.contains(cn.flattenToShortString());
+    }
+
+    /** Open Android's page for notification access when Broady has none: what a tap on a card that needs it does then. */
+    public static boolean askAccess(Context c) {
+        if (allowed(c)) return false;
+        Env.start(c, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        return true;
     }
 
     public void add(Listener l) {

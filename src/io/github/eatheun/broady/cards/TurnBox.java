@@ -10,8 +10,8 @@ package io.github.eatheun.broady.cards;
 final class TurnBox {
     /** The size of driving text, of the distance where there is room, and of all other text. */
     static final float DRIVING = 32, FAR = 40, OTHER = 24;
-    /** The height of a line of size 1, and what two lines of driving and of other text take, in whole pixels. */
-    static final float LINE = 1.172f, TWO = 76;
+    /** What two lines of driving and of other text take, in whole pixels. */
+    static final float TWO = 76;
     private static final float TWO_SMALL = 57;
     /** The least plate, and the gap over an instruction that is under it. */
     private static final float LEAST = 42, UNDER = 8;
@@ -95,6 +95,15 @@ final class TurnBox {
     /** The room for its text on a map {@code mapW} units wide. */
     static float tripW(float mapW) {
         return mapW - 2 * (AT + TRIP_EDGE) - PIN - PIN_GAP;
+    }
+
+    /**
+     * On a speed card without a trip, whose texts have {@code w} by {@code h} units: the width and the height for the text
+     * with the pin, and for the one under it. Each has two lines, as far as the card has the height.
+     */
+    static float[][] idle(float w, float h) {
+        float half = Math.max(58, h / 2 - PIN_GAP);
+        return new float[][] {{w - PIN - PIN_GAP, half}, {w, h - half - PIN_GAP}};
     }
 
     /**

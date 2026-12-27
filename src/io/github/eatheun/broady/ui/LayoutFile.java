@@ -351,12 +351,16 @@ public final class LayoutFile {
     public Card mapCard() {
         if (!map || panels.isEmpty()) return null;
         float from = area.x, end = area.x + area.w;
+        // A panel at the start or at the end of what is left makes it narrower, and any other cuts it in two. The file
+        // lists them in any order, and each round finds one more at least.
+        for (int round = 0; round < panels.size(); round++) {
+            for (Card p : panels) {
+                if (p.x <= from) from = Math.max(from, p.x + p.w);
+                else if (p.x + p.w >= end) end = Math.min(end, p.x);
+            }
+        }
         for (Card p : panels) {
-            if (p.y > area.y || p.y + p.h < area.y + area.h) return null;
-            // A panel at the start or at the end of what is left makes it narrower, and any other cuts it in two.
-            if (p.x <= from) from = Math.max(from, p.x + p.w);
-            else if (p.x + p.w >= end) end = Math.min(end, p.x);
-            else return null;
+            if (p.y > area.y || p.y + p.h < area.y + area.h || p.x < end && p.x + p.w > from) return null;
         }
         if (from == area.x) from += GAP;
         if (end == area.x + area.w) end -= GAP;

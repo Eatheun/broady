@@ -372,6 +372,38 @@ retry adb shell cmd notification disallow_listener "$PKG/$PKG.NotifListener" || 
 sleep 4
 shows "$(label media_allow_notif_short)" "the card does not ask for the notification access that was taken away"
 shot player-no-access shortcuts_title
+# Without the access, a tap on the speed card or on the drive card's map asks for it, as one on the player does. Broady is
+# not opened again for this, as it has to notice by itself that the access is back.
+asks_access() { # asks_access <card>: a tap on it opens Android's page for notification access, and Back leaves that
+    local window
+    tap_key nav_need_notif --exact
+    sleep 4
+    window=$(retry adb shell dumpsys window) || fail "could not read which app is in front"
+    grep -qE "mCurrentFocus=.*NotificationAccessSettings" <<<"$window" ||
+        fail "a tap on the $1 without notification access does not open Android's page for it"
+    once "press Back" adb shell input keyevent KEYCODE_BACK
+    sleep 4
+    check_alive
+}
+change_layout() { # change_layout <the one in use> <the one to pick>: in Settings, and back to Home
+    open_settings
+    tap_text "$(label settings_layout_title), $1" --exact
+    sleep 3
+    tap_text "$(label settings_layout_title), $2" --exact
+    sleep 3
+    check_pref layout "$(tr '[:upper:]' '[:lower:]' <<<"$2")"
+    tap_key nav_home --exact
+    sleep 4
+}
+asks_access "speed card"
+# The access that is gone brings the first-run card up once Broady comes back.
+tap_key action_done --exact
+sleep 2
+change_layout Solid Dock
+asks_access "drive card's map"
+change_layout Dock Solid
+check_alive
+on_screen shortcuts_title || fail "Home is not back in Solid"
 retry adb shell am force-stop "$SIM_PKG" || fail "could not close the players"
 retry adb shell cmd notification allow_listener "$PKG/$PKG.NotifListener" || fail "could not give notification access back"
 sleep 5

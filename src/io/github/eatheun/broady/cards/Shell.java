@@ -126,7 +126,9 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
         for (int k = 0; k < items.size(); k++) {
             String item = items.get(k);
             for (int i = 0; i < LayoutFile.favourites(item); i++) {
-                favourites.add(put(new ImageView(c), places[k] + i * LayoutFile.SLOT, LayoutFile.SLOT, Style.TOUCH));
+                ImageView v = put(new ImageView(c), places[k] + i * LayoutFile.SLOT, LayoutFile.SLOT, Style.TOUCH);
+                v.setBackground(Plate.bare(Theme.style, Style.BUTTON_CORNER));
+                favourites.add(v);
             }
             if ("clock".equals(item)) clock(places, k);
             else item(item, places[k], joined >= 0 && k == joined + 1);

@@ -56,18 +56,17 @@ public final class DriveCard extends FrameLayout implements Loc.Listener, Nav.Li
     public DriveCard(Context c, float w, float h) {
         super(c);
         setBackground(Plate.card(Theme.style));
-        // Without the speedometer the map takes the whole width of the card.
-        float mapX = LayoutFile.GAP, mapH = h - 2 * LayoutFile.GAP;
-        if (Choices.showSpeed(c)) {
+        boolean speed = Choices.showSpeed(c);
+        if (speed) {
             float box = Dial.onDriveCard(w, h);
-            gauge = Stage.add(this, new SpeedGauge(c, box), mapX, (h - box) / 2, box, box);
-            mapX += box + LayoutFile.GAP;
+            gauge = Stage.add(this, new SpeedGauge(c, box), LayoutFile.GAP, (h - box) / 2, box, box);
         } else {
             gauge = null;
         }
-        float mapW = w - LayoutFile.GAP - mapX;
+        float[] at = Dial.map(w, h, speed);
+        float mapW = at[1], mapH = at[2];
 
-        navPanel = Stage.add(this, new FrameLayout(c), mapX, LayoutFile.GAP, mapW, mapH);
+        navPanel = Stage.add(this, new FrameLayout(c), at[0], LayoutFile.GAP, mapW, mapH);
         Shapes.clip(navPanel, Style.BUTTON_CORNER);
         // The boxes on the map have shadows, which reach past them. The map has a parent that clips it.
         navPanel.setClipChildren(false);

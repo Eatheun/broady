@@ -1,7 +1,6 @@
 package io.github.eatheun.broady.cards;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
@@ -9,7 +8,6 @@ import android.location.Location;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -115,10 +113,7 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
 
     private void open() {
         Context c = getContext();
-        if (!Media.allowed(c)) {
-            Env.start(c, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-            return;
-        }
+        if (Media.askAccess(c)) return;
         Media m = Media.get(c);
         Apps.App a = m.has() ? Apps.get(c).find(m.pkg()) : null;
         if (a != null) Apps.get(c).launch(c, a);

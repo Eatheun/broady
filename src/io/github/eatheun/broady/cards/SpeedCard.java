@@ -52,16 +52,17 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
     public SpeedCard(Context c, float w, float h) {
         super(c);
         setBackground(Plate.card(Theme.style));
-        float x = 24;
-        if (Choices.showSpeed(c)) {
+        boolean speed = Choices.showSpeed(c);
+        if (speed) {
             float box = Dial.onSpeedCard(w, h, Words.scale);
             gauge = Stage.add(this, new SpeedGauge(c, box), Dial.EDGE, (h - box) / 2, box, box);
-            x = Dial.textX(w, h, Words.scale);
         } else {
             gauge = null;
         }
-        textW = w - x - (w < 300 ? 4 : 8);
-        tripH = h - 24;
+        float[] at = Dial.texts(w, h, Words.scale, speed);
+        float x = at[0];
+        textW = at[1];
+        tripH = at[2];
         idle = Stage.add(this, new LinearLayout(c), x, 0, textW, h);
         idle.setOrientation(LinearLayout.VERTICAL);
         idle.setGravity(Gravity.CENTER_VERTICAL);
@@ -76,7 +77,7 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
         trip = Words.text(c, TurnBox.DRIVING, Words.medium, Theme.INK);
         trip.setSingleLine(false);
         trip.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
-        addView(trip, Stage.at(x, 12, textW, tripH));
+        addView(trip, Stage.at(x, Dial.EDGE, textW, tripH));
         setOnClickListener(v -> TurnCard.open(getContext()));
     }
 
@@ -106,12 +107,10 @@ public final class SpeedCard extends FrameLayout implements Loc.Listener, Nav.Li
             Words.textIn(trip, Words.led(lines, "\n", Theme.INK), TurnBox.DRIVING, textW, tripH, true);
         }
         if (!on) {
-            // Two lines each, as far as the card has the height.
-            float half = Math.max(58, tripH / 2 - TurnBox.PIN_GAP);
+            float[][] room = TurnBox.idle(textW, tripH);
             Words.textIn(place, c.getString(Nav.active ? R.string.nav_active_short : allowed ? R.string.nav_off_short
-                    : R.string.nav_need_notif_short), TurnBox.OTHER, textW - TurnBox.PIN - TurnBox.PIN_GAP, half);
-            Words.textIn(hint, c.getString(R.string.nav_hint), TurnBox.OTHER, textW,
-                    tripH - half - TurnBox.PIN_GAP);
+                    : R.string.nav_need_notif_short), TurnBox.OTHER, room[0][0], room[0][1]);
+            Words.textIn(hint, c.getString(R.string.nav_hint), TurnBox.OTHER, room[1][0], room[1][1]);
         }
         setContentDescription(Nav.active ? Words.spoken(Nav.footer, c.getString(R.string.nav_active_footer))
                 : c.getString(allowed ? R.string.nav_off_footer : R.string.nav_need_notif));

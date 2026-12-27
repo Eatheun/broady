@@ -6,6 +6,7 @@ import android.view.View;
 
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
+import io.github.eatheun.broady.core.Media;
 import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.core.Nav;
 import io.github.eatheun.broady.ui.Words;
@@ -33,8 +34,12 @@ public final class TurnCard extends TurnPanel implements Nav.Listener {
                 getContext().getString(R.string.nav_active_footer)));
     }
 
-    /** Open the app that gave the instruction, or a maps app when there is none. */
+    /**
+     * Open the app that gave the instruction, or a maps app when there is none; without notification access, Android's
+     * page for that.
+     */
     static void open(Context c) {
+        if (Media.askAccess(c)) return;
         if (Nav.active && Nav.open != null) {
             try {
                 Nav.open.send();

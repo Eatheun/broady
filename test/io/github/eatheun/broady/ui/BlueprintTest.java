@@ -540,8 +540,16 @@ public class BlueprintTest {
             mapCard(shell, panel(1, 6, 6), shellW + 6 * column + 16, 1280 - 16);
             mapCard(shell, panel(7, 6, 6), shellW + 16, shellW + 6 * column);
             mapCard(shell, panel(9, 4, 6) + ", " + panel(1, 3, 6), shellW + 3 * column + 16, shellW + 8 * column);
-            for (String none : new String[] {"", panel(1, 12, 3), panel(7, 6, 3) + ", " + panel(1, 6, 6), panel(5, 4, 6),
-                panel(1, 12, 6)}) {
+            for (String two : new String[] {panel(1, 3, 6) + ", " + panel(4, 3, 6),
+                panel(4, 3, 6) + ", " + panel(1, 3, 6)}) {
+                mapCard(shell, two, shellW + 6 * column + 16, 1280 - 16);
+            }
+            for (String two : new String[] {panel(7, 3, 6) + ", " + panel(10, 3, 6),
+                panel(10, 3, 6) + ", " + panel(7, 3, 6)}) {
+                mapCard(shell, two, shellW + 16, shellW + 6 * column);
+            }
+            for (String none : new String[] {"", panel(1, 12, 3), panel(5, 2, 6) + ", " + panel(1, 3, 6),
+                panel(7, 6, 3) + ", " + panel(1, 6, 6), panel(5, 4, 6), panel(1, 12, 6)}) {
                 LayoutFile f = withPanels(shell, none);
                 assertNull(none, f.mapCard());
                 LayoutFile.Card map = f.mapPlace();

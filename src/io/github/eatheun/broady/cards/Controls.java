@@ -18,8 +18,8 @@ import io.github.eatheun.kit.Style;
  * right.
  */
 public final class Controls extends FrameLayout {
-    /** How high they are, and the least width they need, in units. */
-    static final float HEIGHT = Style.TOUCH, LEAST = 3 * Style.TOUCH;
+    /** How high they are, in units. */
+    static final float HEIGHT = Style.TOUCH;
 
     private final Button play;
     private boolean playing;

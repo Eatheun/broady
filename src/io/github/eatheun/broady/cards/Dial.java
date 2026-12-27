@@ -1,5 +1,7 @@
 package io.github.eatheun.broady.cards;
 
+import io.github.eatheun.broady.ui.LayoutFile;
+
 /**
  * What the speedometer draws in a box {@code box} units wide and high: a ring that is open at its foot, a disc inside it,
  * and on the disc the number over its unit, none of them over another. The number is smaller when its digits need it.
@@ -77,5 +79,17 @@ final class Dial {
     /** The box on a drive card, whose map keeps its room. */
     static float onDriveCard(float w, float h) {
         return Math.min(h - 32, w - 388);
+    }
+
+    /** The start, the width and the height of the texts on a speed card, beside the speedometer when it is {@code shown}. */
+    static float[] texts(float w, float h, float textScale, boolean shown) {
+        float x = shown ? textX(w, h, textScale) : 24;
+        return new float[] {x, w - x - (w < 300 ? 4 : 8), h - 2 * EDGE};
+    }
+
+    /** The start, the width and the height of the map on a drive card; without the speedometer it has the whole card. */
+    static float[] map(float w, float h, boolean shown) {
+        float x = LayoutFile.GAP + (shown ? onDriveCard(w, h) + LayoutFile.GAP : 0);
+        return new float[] {x, w - LayoutFile.GAP - x, h - 2 * LayoutFile.GAP};
     }
 }

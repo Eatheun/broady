@@ -63,12 +63,14 @@ public final class HomeSizeCheck {
         return all.toString().replace('\n', ' ');
     }
 
-    /** What is wrong with how {@code t} shows its text: {part of it is left out, a line is drawn past its box}. */
+    /** How {@code t} shows its text: {part of it is left out, a line or its view reaches past its box}. */
     private static boolean[] cut(TextView t) {
         Layout l = t.getLayout();
         if (l == null || t.length() == 0) return new boolean[2];
         int last = Math.min(l.getLineCount(), t.getMaxLines()) - 1;
-        return new boolean[] {l.getEllipsisCount(last) > 0, l.getLineBottom(last) > t.getHeight()};
+        View in = (View) t.getParent();
+        return new boolean[] {l.getEllipsisCount(last) > 0, l.getLineBottom(last) > t.getHeight() || t.getLeft() < 0
+                || t.getTop() < 0 || t.getRight() > in.getWidth() || t.getBottom() > in.getHeight()};
     }
 
     private static void name(String what, List<String> texts) {

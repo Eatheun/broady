@@ -93,11 +93,12 @@ class TurnPanel extends FrameLayout {
         wide = text.equals(street) ? Math.max(wide, w) : w;
         street = text;
         float h = snug ? at.tops(at.h, line, words)[3] : at.h;
-        size(Math.min(at.w, wide), h);
+        float over = snug ? Math.max(0, at.w - wide) : 0;
+        size(at.w - over, h);
         float[] y = at.tops(h, line, words);
         plate(at, y[0]);
-        place(big, at.bigX, y[1], at.bigW, line);
-        place(small, at.textX, y[2], at.textW, words);
+        place(big, at.bigX, y[1], at.bigW - over, line);
+        place(small, at.textX, y[2], at.textW - over, words);
         small.setVisibility(VISIBLE);
     }
 

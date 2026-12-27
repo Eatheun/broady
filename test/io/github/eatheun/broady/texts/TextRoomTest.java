@@ -25,6 +25,7 @@ import java.util.function.Predicate;
 import org.junit.Test;
 
 import io.github.eatheun.broady.cards.PlayerRoom;
+import io.github.eatheun.broady.cards.RouteRoom;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.TextFit;
 
@@ -32,7 +33,8 @@ import io.github.eatheun.broady.ui.TextFit;
  * Every text of Broady's own that has a room of a fixed size fits it whole: in every language, those of the language
  * files too, on every screen, in the three layouts the app has and at both text sizes. A longer one would end in an
  * ellipsis, so it needs shorter words. The rooms, the sizes and the fonts are read from the layout code itself
- * ({@link LayoutCode}), and the widths are those of the letters in Android's own fonts ({@link Letters}).
+ * ({@link LayoutCode}), but the rooms on the speed, drive and player cards come from the rules those cards use.
+ * The widths are those of the letters in Android's own fonts ({@link Letters}).
  *
  * <p>Nothing is drawn here: this says that a text fits the room the code asks for. The words that find a place in the
  * code are in this class, so a layout that is only written in another way can fail this test. Look at it beside the
@@ -179,14 +181,12 @@ public class TextRoomTest {
     /** A card of Home; the speed and drive cards with the speedometer, which leaves their texts the least room. */
     private void card(String id, float w, float h) {
         if (id.equals("speed")) {
-            LayoutCode c = LayoutCode.of("SpeedCard").with("w", w).with("h", h).with("Words.scale", scale);
-            c = c.with("x", c.value("Stage.add(this, new SpeedGauge(c, box), Dial.EDGE, (h - box) / 2, box, box); x = "));
-            held(c, "place = ", ": R.string.nav_need_notif_short), ", ROUTE);
-            held(c, "hint = ", "Words.textIn(hint, c.getString(R.string.nav_hint), ", "nav_hint");
+            float[] route = RouteRoom.route(w, h, scale), hint = RouteRoom.hint(w, h, scale);
+            for (String key : ROUTE) fit(key, MEDIUM, TEXT, route[0], route[1], true);
+            fit("nav_hint", REGULAR, TEXT, hint[0], hint[1], true);
         } else if (id.equals("drive")) {
-            LayoutCode c = LayoutCode.of("DriveCard").with("w", w).with("h", h).with("trip", false);
-            c = c.with("mapX", c.value("float mapX = ") + c.value("mapX += "));
-            held(c, "foot = ", "Words.textIn(foot, trip ? led(text) : text, ", ROUTE);
+            float[] foot = RouteRoom.foot(w, h);
+            for (String key : ROUTE) fit(key, MEDIUM, TEXT, foot[0], foot[1], true);
         } else if (id.equals("media")) {
             media(w, h);
         } else if (id.equals("shortcuts")) {
