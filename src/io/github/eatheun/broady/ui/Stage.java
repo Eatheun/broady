@@ -1,10 +1,13 @@
 package io.github.eatheun.broady.ui;
 
+import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Paint;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import io.github.eatheun.broady.core.Env;
@@ -62,6 +65,14 @@ public final class Stage {
         parent.addView(layer, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         return layer;
+    }
+
+    /** An icon in one colour, as large as the place it gets. */
+    public static ImageView icon(Context c, int res, int colour) {
+        ImageView v = new ImageView(c);
+        v.setImageResource(res);
+        v.setImageTintList(ColorStateList.valueOf(colour));
+        return v;
     }
 
     public static FrameLayout.LayoutParams at(float x, float y, float w, float h) {

@@ -27,7 +27,6 @@ import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Weather;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
@@ -225,7 +224,7 @@ public final class Shell extends FrameLayout implements Loc.Listener, Apps.Liste
     private ImageView link(int icon, float at, int side) {
         float middle = LayoutFile.SLOT / 2 + side * (LINK / 2 + 4), x = (wide ? at : (depth - LayoutFile.SLOT) / 2) + middle - LINK / 2;
         float y = wide ? (depth - LINK) / 2 : at + (LayoutFile.SLOT - LINK) / 2;
-        return Stage.add(this, Shapes.icon(c, icon, Theme.INK), x, y, LINK, LINK);
+        return Stage.add(this, Stage.icon(c, icon, Theme.INK), x, y, LINK, LINK);
     }
 
     /**
