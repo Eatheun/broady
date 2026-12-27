@@ -125,6 +125,20 @@ public class ThemeFileTest {
         }
     }
 
+    /** What dims the screen behind a dialog by day has a tint: a file with colours of its own does not get the palette's. */
+    @Test public void aFileWithATextAndAGroundOfItsOwnCastsItsOwnShadow() throws Exception {
+        int stone = stone().look(false, false).applyAsInt("shadow");
+        assertEquals("the text", 0xFF14161A,
+                look(parse("day { text: #14161A; window: #D8E6D0; }"), false, false).applyAsInt("shadow"));
+        assertEquals("a dark ground", 0xFF101820,
+                look(parse("day { ink: #FFFFFF; ground: #101820; }"), false, false).applyAsInt("shadow"));
+        assertEquals("its own", 0xFF203040,
+                look(parse("day { ink: #14161A; ground: #D8E6D0; shadow: #203040; }"), false, false).applyAsInt("shadow"));
+        assertEquals("one colour alone", stone, look(parse("day { ink: #14161A; }"), false, false).applyAsInt("shadow"));
+        assertEquals("the night has none", stone().look(true, false).applyAsInt("shadow"),
+                look(parse("night { ink: #F2F3F6; ground: #0D0F13; }"), true, false).applyAsInt("shadow"));
+    }
+
     /**
      * High contrast goes over whatever a user's file sets for the day or the night, with every text and everything a
      * text stands on, so it can be read over any theme. ci/check_colours.py checks that every palette's block has them

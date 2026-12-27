@@ -8,7 +8,7 @@ save_position
 # (Broady is preconfirmed, so Android's immersive-mode confirmation does not cover it),
 # and of 1280x720 with the bar, a 1280x672 window. At 160 dpi a unit is a pixel. Home logs
 # the layout it used, its variant and the size in units; at 1024x600 that is the small-screen
-# variant of each. At 1280x720 each is shown by night too, and All Apps with its shell by day
+# variant of Dock and Column. At 1280x720 each is shown by night too, and All Apps with its shell by day
 # and by night; at 1024x600 Solid and Dock are, and the Layout page, which must offer all three.
 # The screen size and the bar are put back after.
 log "the curated layouts at the plan's sizes"

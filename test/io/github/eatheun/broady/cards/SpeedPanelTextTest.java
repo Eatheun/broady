@@ -11,6 +11,7 @@ import java.util.List;
 
 import org.junit.Test;
 
+import io.github.eatheun.broady.core.MapRules;
 import io.github.eatheun.broady.core.NotifText;
 import io.github.eatheun.broady.texts.Letters;
 import io.github.eatheun.broady.ui.LayoutFile;
@@ -25,8 +26,8 @@ import io.github.eatheun.broady.ui.TextFit;
  * <p>The widths are those of Roboto Medium ({@link Letters}). Lines break at spaces, with as many words on a line as fit.
  */
 public class SpeedPanelTextTest {
-    /** The height of a line of size 1. */
-    private static final float LINE = Letters.LINE;
+    /** The height of a line of size 1, and the part of it over the foot of the letters. */
+    private static final float LINE = Letters.LINE, ABOVE = .9277f;
 
     static final float SIZE = 24, LARGE = 1.2f;
 
@@ -37,7 +38,7 @@ public class SpeedPanelTextTest {
 
     @Test public void theSpeedCardShowsTheTripInDrivingSize() throws Exception {
         for (LayoutFile.Card c : curated("speed")) {
-            float w = speedText(c.w, c.h);
+            float w = c.w - Dial.textX(c.w, c.h, 1) - 8;
             assertEquals(c.w + "x" + c.h, "12 min\n8.4 km\nETA 09:12", NotifText.tripLines(TRIP, t -> onLines(t, w, c.h - 24)));
             for (String part : TRIP.split(" \u00b7 ")) assertTrue(part + " in " + w, width(part, TEXT) <= w);
         }
@@ -45,45 +46,71 @@ public class SpeedPanelTextTest {
 
     @Test public void theDriveCardShowsTheArrivalTime() throws Exception {
         for (LayoutFile.Card c : curated("drive")) {
-            float w = mapW(c.w) - 80;
-            String shown = NotifText.trip(TRIP, t -> onLines(t, w, TurnBox.TRIP_H));
+            String shown = tripOn(mapW(c.w, c.h));
             assertTrue(c.w + ": " + shown, shown.startsWith("12 min") && shown.endsWith("ETA 09:12"));
         }
-        assertEquals("the least card", "ETA 09:12",
-                NotifText.trip(TRIP, t -> onLines(t, mapW(518) - 80, TurnBox.TRIP_H)));
+        assertTrue("the least card", tripOn(mapW(518, 200)).endsWith("ETA 09:12"));
+    }
+
+    /** What of the trip a drive card's map shows in one line. */
+    private static String tripOn(float mapW) {
+        return NotifText.tripLine(TRIP, t -> {
+            int rest = t.contains(NotifText.WIDE) ? t.indexOf(NotifText.WIDE) : t.length();
+            return width(t.substring(0, rest), TEXT) + Letters.width(t.substring(rest), Letters.REGULAR, TEXT)
+                    <= TurnBox.tripW(mapW);
+        });
     }
 
     @Test public void theNextTurnIsInDrivingSizeAndWholeInEveryCuratedLayout() throws Exception {
-        for (LayoutFile.Card c : curated("turn")) turnIsWhole(c.w, c.h);
+        for (LayoutFile.Card c : curated("turn")) turnIsWhole(c.w + "x" + c.h, TurnBox.card(c.w, c.h));
         for (LayoutFile.Card c : curated("drive")) {
-            turnIsWhole(TurnBox.width(mapW(c.w)), TurnBox.height(c.h - 20));
+            turnIsWhole("on the map of " + c.w + "x" + c.h, TurnBox.onMap(mapW(c.w, c.h), c.h - 32));
         }
     }
 
-    private static void turnIsWhole(float w, float h) {
-        String where = w + "x" + h;
-        TurnBox b = new TurnBox(w, h);
-        assertEquals(where, TurnBox.DRIVING, b.size, 0);
+    /** One of the ways to fill the box shows all of it, and all of the instruction when there is no distance. */
+    private static void turnIsWhole(String where, TurnBox[] ways) {
         for (String far : new String[] {"300 m", "1.5 km", "in 300 m"}) {
-            assertTrue(where + " " + far, width(far, TEXT) <= b.bigW);
+            boolean whole = false;
+            for (TurnBox b : ways) {
+                whole |= width(far, TEXT) <= b.bigW && onLines(TURN, b.textW, b.under(TEXT * LINE));
+            }
+            assertTrue(where + " " + far, whole);
         }
-        assertTrue(where, onLines(TURN, b.textW, b.textH));
-        assertTrue(where + " with no distance", onLines(TURN, b.bigW, b.allH));
-        assertInside(where, b, w, h);
+        boolean alone = false;
+        for (TurnBox b : ways) alone |= onLines(TURN, b.bigW, b.h);
+        assertTrue(where + " with no distance", alone);
+        for (TurnBox b : ways) inside(where, b);
     }
 
-    private static void assertInside(String where, TurnBox b, float w, float h) {
-        assertTrue(where, b.y >= 0 && b.textY >= b.y + b.arrow && b.textY + b.textH <= h && b.y + b.allH <= h);
-        assertTrue(where, b.arrow >= TEXT * LINE && b.bigX + b.bigW <= w && b.textX + b.textW <= w);
+    /** What is in a box stays in it, one under or beside the other, for lines of Latin and of tall letters. */
+    private static void inside(String where, TurnBox b) {
+        assertTrue(where, b.side + b.plate < b.bigX && b.bigX + b.bigW <= b.w && b.textX + b.textW <= b.w);
+        for (float line : new float[] {TEXT * LINE, TEXT * TALL, TurnBox.FAR * LINE}) {
+            for (float text : new float[] {TEXT * LINE, b.under(line)}) {
+                if (text > b.under(line)) continue;
+                float[] y = b.tops(b.h, line, text);
+                String what = where + ", a line of " + line + " over " + text;
+                assertTrue(what + ": the plate", y[0] >= 0 && y[0] + b.plate <= b.h + 0.01f);
+                assertTrue(what + ": the distance", y[1] >= 0 && y[1] + line <= y[2] + 0.01f);
+                assertTrue(what + ": the instruction", y[2] + text <= b.h + 0.01f);
+                assertTrue(what + ": it is under the plate", !b.over || y[0] + b.plate <= y[2] + 0.01f);
+                assertTrue(what + ": the least height", y[3] <= b.h);
+                float[] least = b.tops(y[3], line, text);
+                assertTrue(what + ": in the least height", least[0] >= 0 && least[0] + b.plate <= y[3] + 0.01f
+                        && least[2] + text <= y[3] + 0.01f);
+            }
+        }
     }
 
     /** A card at its least size keeps the whole instruction, in smaller text. */
     @Test public void theLeastCardsShowTheWholeInstruction() {
-        float[][] boxes = {{264, 100}, {TurnBox.width(mapW(518)), TurnBox.height(200 - 20)}};
-        for (float[] box : boxes) {
-            TurnBox b = new TurnBox(box[0], box[1]);
-            assertTrue(box[0] + "x" + box[1], wrap(TURN, b.textW * SIZE / b.size).size() * b.size * LINE <= b.textH);
-            assertInside(box[0] + "x" + box[1], b, box[0], box[1]);
+        for (TurnBox[] ways : new TurnBox[][] {TurnBox.card(264, 100), TurnBox.onMap(mapW(518, 200), 200 - 32)}) {
+            TurnBox b = ways[ways.length - 1];
+            String where = b.w + "x" + b.h;
+            assertTrue(where, width("in 300 m", TEXT) <= b.bigW);
+            assertTrue(where, onLines(TURN, TurnBox.OTHER, b.textW, b.under(TEXT * LINE)));
+            for (TurnBox way : ways) inside(where, way);
         }
     }
 
@@ -92,71 +119,81 @@ public class SpeedPanelTextTest {
 
     /** Whatever the height of the box, a distance in tall letters is whole and leaves a whole line under it. */
     @Test public void aDistanceInTallLettersIsWholeOverTheInstruction() {
-        for (float h = 100; h <= TurnBox.H; h++) {
-            TurnBox b = new TurnBox(264, h);
-            float[] big = b.big(TEXT * TALL);
-            float foot = big[0] + big[1], end = b.textY + b.textH;
-            assertTrue(h + ": the distance is cut", big[0] >= 0 && big[1] >= TEXT * TALL);
-            assertTrue(h + ": the instruction is cut", foot >= b.textY && end - foot >= b.size * TALL && end <= h);
-            assertEquals(h + ": the top of a Latin distance", b.y, b.big(TEXT * LINE)[0], 0);
-            assertEquals(h + ": the height of a Latin distance", b.arrow, b.big(TEXT * LINE)[1], 0);
+        for (float h = 100; h <= 200; h++) for (TurnBox b : TurnBox.card(264, h)) {
+            assertTrue(h + ": the instruction is cut", b.under(TEXT * TALL) >= TurnBox.OTHER * TALL);
+            inside(h + " high", b);
         }
     }
 
     /** Dock at 1024x600: a street of seven letters is too wide to stand beside the arrow, and whole under it. */
     @Test public void aStreetInTallLettersIsWholeUnderItsDistanceInDock() {
-        TurnBox b = new TurnBox(300, 128);
-        float[] big = b.big(TEXT * TALL);
-        assertTrue("beside the arrow", 7 * TEXT > b.bigW && 3 * TEXT <= b.bigW);
-        assertTrue("under it", 7 * TEXT <= b.textW && TEXT * TALL <= b.textH);
-        assertEquals("the instruction stays where it is", b.textY, big[0] + big[1], 0);
+        TurnBox[] ways = TurnBox.onMap(mapW(572, 224), 224 - 32);
+        TurnBox beside = ways[0], under = ways[1];
+        assertTrue("beside the arrow", 7 * TEXT > beside.textW && 3 * TEXT <= beside.bigW);
+        assertTrue("under it", 7 * TEXT <= under.textW && TEXT * TALL <= under.under(TEXT * TALL));
     }
 
-    /** The trip's box is as high as its line, on the map and over nothing; for Latin text it is as it was. */
-    @Test public void theTripBoxHoldsALineOfTallLetters() {
-        for (float scale : new float[] {1, LARGE}) {
-            assertEquals("Latin at " + scale, 48, TurnBox.tripH(TEXT * scale * LINE), 0);
-            assertTrue("tall at " + scale, TurnBox.tripH(TEXT * scale * TALL) >= TEXT * scale * TALL);
+    /** The box ends clear of the trip line under it when its texts leave the height for that. */
+    @Test public void theTurnStaysClearOfTheTripWhereThereIsRoom() throws Exception {
+        for (LayoutFile.Card c : curated("drive")) {
+            float mapH = c.h - 32;
+            TurnBox[] ways = TurnBox.onMap(mapW(c.w, c.h), mapH);
+            for (TurnBox b : ways) {
+                float text = Math.min(2 * TEXT * LINE, b.under(TEXT * LINE)), end = TurnBox.AT + b.tops(b.h, TEXT * LINE, text)[3];
+                float spare = b.under(TEXT * LINE) - text, clear = TurnBox.tripY(mapH) - end;
+                assertTrue(c.w + "x" + c.h + ": " + clear, clear >= (spare > 20 ? 5 : 2));
+            }
         }
-        assertTrue("it ends on the map", TurnBox.tripH(200) <= TurnBox.TRIP_UP);
+    }
+
+    /** The trip's box holds a line of tall letters on every map, and ends over the strip for the provider's credit. */
+    @Test public void theTripBoxHoldsALineOfTallLetters() {
+        for (float h = 168; h <= 400; h++) {
+            assertTrue("tall on " + h, TurnBox.tripH(h) >= TEXT * TALL);
+            assertEquals("the strip under it", TurnBox.FOOT, h - TurnBox.tripY(h) - TurnBox.tripH(h), 0.001f);
+        }
     }
 
     @Test public void theCarIsClearOfTheTurnAndTheTripOnTheCardsMap() throws Exception {
-        List<LayoutFile.Card> cards = curated("drive");
-        for (LayoutFile.Card c : cards) carIsClear(mapW(c.w), c.h - 20);
-        carIsClear(mapW(518), 200 - 20);
-        carIsClear(518 - 20, 200 - 20);
+        for (LayoutFile.Card c : curated("drive")) carIsClear(mapW(c.w, c.h), c.h - 32);
+        carIsClear(mapW(518, 200), 200 - 32);
+        carIsClear(518 - 32, 200 - 32);
     }
 
     private static void carIsClear(float w, float h) {
-        float[] car = TurnBox.car(w, h);
-        float r = TurnBox.CAR / 2, right = TurnBox.AT + TurnBox.width(w), bottom = TurnBox.AT + TurnBox.height(h);
-        String where = w + "x" + h + ": " + car[0] + ", " + car[1];
-        assertTrue(where, car[0] - r >= right || car[1] - r >= bottom);
-        assertTrue(where, car[0] - r >= 0 && car[0] + r <= w && car[1] - r >= 0 && car[1] + r <= h - TurnBox.TRIP_UP);
+        float r = MapRules.CAR_RADIUS;
+        for (boolean turn : new boolean[] {false, true}) {
+            float[] car = TurnBox.car(w, h, turn);
+            String where = w + "x" + h + ": " + car[0] + ", " + car[1];
+            assertTrue(where, car[0] - r >= 0 && car[0] + r <= w && car[1] - r >= 0 && car[1] + r <= TurnBox.tripY(h));
+            if (!turn) continue;
+            for (TurnBox b : TurnBox.onMap(w, h)) {
+                assertTrue(where + " is under the turn", car[0] - r >= TurnBox.AT + b.w);
+                assertTrue(where + ": the turn is over the trip", TurnBox.AT + b.h <= TurnBox.tripY(h));
+            }
+        }
     }
 
     @Test public void aTurnIsHeldBackAtTheLargeSizeOnlyAsFarAsNeeded() {
-        TurnBox b = new TurnBox(320, 147);
-        assertEquals("a distance", TEXT * LARGE, TextFit.size(TEXT, LARGE, s -> onLines("300 m", s, b.bigW, b.arrow)), 0);
-        float size = TextFit.size(TEXT, LARGE, s -> onLines(TURN, s, b.textW, b.textH));
+        TurnBox b = TurnBox.card(290, 147)[1];
+        float room = b.under(TEXT * LARGE * LINE);
+        assertEquals("a distance", TEXT * LARGE, TextFit.size(TEXT, LARGE, s -> onLines("300 m", s, b.bigW, b.plate)), 0);
+        float size = TextFit.size(TEXT, LARGE, s -> onLines(TURN, s, b.textW, room));
         assertTrue("held back to " + size, size > TEXT && size < TEXT * LARGE);
         assertEquals("never under normal", TEXT,
-                TextFit.size(TEXT, LARGE, s -> onLines(TURN + " " + TURN, s, b.textW, b.textH)), 0);
+                TextFit.size(TEXT, LARGE, s -> onLines(TURN + " " + TURN, s, b.textW, room)), 0);
     }
 
     /**
-     * In Dock at 1024x600 the distance has 42 units of height, which hold a line of 35.84 units: of the quarter steps
-     * down from 38.4, that is 35.65. Each new distance is measured to find it, but not at every size on the way.
+     * On a low map the distance has 42 units of height, which hold a line of up to 35.9 units in whole pixels, one of the
+     * quarter steps down from 38.4. Each new distance is measured to find it, but not at every size on the way.
      */
     @Test public void aNewDistanceIsNotMeasuredSizeBySize() {
-        TurnBox b = new TurnBox(300, 128);
-        assertEquals(42, b.arrow, 0);
         for (String far : new String[] {"300 m", "250 m", "1.5 km", "in 300 m"}) {
             int[] measured = {0};
-            assertEquals(far, 35.65f, TextFit.size(TEXT, LARGE, s -> {
+            assertEquals(far, 35.9f, TextFit.size(TEXT, LARGE, s -> {
                 measured[0]++;
-                return onLines(far, s, b.bigW, b.arrow);
+                return onLines(far, s, 210, 42);
             }), 0.001f);
             assertTrue(far + " was measured " + measured[0] + " times", measured[0] <= 6);
         }
@@ -205,13 +242,9 @@ public class SpeedPanelTextTest {
         return out;
     }
 
-    /** The width of the texts on a speed card, and of the map on a drive card, with the speedometer shown. */
-    private static float speedText(float w, float h) {
-        return w - (10 + Dial.box(w, h) + 12) - 10;
-    }
-
-    private static float mapW(float w) {
-        return w - 10 - 184;
+    /** The width of the map on a drive card, with the speedometer shown. */
+    private static float mapW(float w, float h) {
+        return w - 48 - Dial.onDriveCard(w, h);
     }
 
     /** Whether a text of driving size, its own line breaks kept, fits a box of this size. */
@@ -222,7 +255,8 @@ public class SpeedPanelTextTest {
     private static boolean onLines(String text, float size, float width, float height) {
         int n = 0;
         for (String line : text.split("\n")) n += wrap(line, width * SIZE / size).size();
-        return n * size * LINE <= height;
+        // Android rounds what a line has over its letters' foot, and what it has under it, to whole pixels.
+        return n * (Math.round(size * ABOVE) + Math.round(size * (LINE - ABOVE))) <= height;
     }
 
     /** The lines a text breaks into at spaces. A word wider than the box fails the test. */

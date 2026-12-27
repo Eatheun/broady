@@ -9,8 +9,10 @@ import java.util.Arrays;
 public final class ShortcutSlots {
     /** The card's columns, and how many shortcuts it shows: fewer than are saved, so that each has room for its name. */
     public static final int COLS = 2, SHOWN = 4;
-    /** The space beside the cells, the least width of a cell, and its height, in units. */
-    public static final float EDGE = 6, MIN_CELL_W = 126, CELL_H = 84;
+    /** The space beside the cells, and the least width of a cell, in units. */
+    public static final float EDGE = 6, MIN_CELL_W = 126;
+    /** From this height a card has more room around its title bar and larger icons. */
+    private static final float HIGH = 260, LIFT = 8;
 
     /** What a slot holds, the first to be shown first: a saved pick that is on the unit, the default app of a slot
      *  never set, or no app. */
@@ -26,6 +28,43 @@ public final class ShortcutSlots {
     /** The room for the name in a cell on a card {@code w} units wide. */
     public static float labelW(float w) {
         return cellW(w) - 8;
+    }
+
+    /** What is free over the title bar, and so under it when the card is folded, on a card {@code h} units high. */
+    public static float headY(float h) {
+        return h > HIGH ? 4 : 0;
+    }
+
+    /** The top of the cells, right under the title bar. */
+    public static float gridY(float h) {
+        return headY(h) + 76;
+    }
+
+    /** The height of a cell: they share what is under the title bar. */
+    public static float cellH(float h) {
+        return (h - gridY(h) - (h > HIGH ? 8 : 0)) / 2;
+    }
+
+    /** The size of an app's icon: what the name under it, {@code nameH} high, leaves of the cell, and no more than 60. */
+    public static float icon(float h, float nameH) {
+        return Math.min(60, cellH(h) - nameH - 4);
+    }
+
+    /**
+     * Where the icon is in its cell, with the name under it in the middle together. On a low card the cells end at its
+     * edge, so what is in them is a little higher.
+     */
+    public static float iconY(float h, float nameH) {
+        return (cellH(h) - (h > HIGH ? 0 : LIFT) - icon(h, nameH) - gap(h, nameH) - nameH) / 2;
+    }
+
+    /** Where the name is in its cell. */
+    public static float nameY(float h, float nameH) {
+        return iconY(h, nameH) + icon(h, nameH) + gap(h, nameH);
+    }
+
+    private static float gap(float h, float nameH) {
+        return Math.min(4, (cellH(h) - icon(h, nameH) - nameH) / 3);
     }
 
     /**

@@ -77,7 +77,7 @@ javac -encoding UTF-8 -classpath "$JAR:$LIB/junit-$JUNIT_VER.jar:$LIB/hamcrest-c
     "$SRC/cards/custom/CardStore.java" "$SRC/cards/custom/CardRequests.java" "$SRC/cards/custom/PageWatch.java" \
     "$SRC/arcade/ArcadeGame.java" "$SRC/arcade/Table.java" "$SRC/arcade/Session.java" "$SRC/arcade/TurnRow.java" \
     "$SRC/arcade/match3/Match3Board.java" "$SRC/arcade/breakout/BreakoutRules.java" "$SRC/arcade/tubes/TubeRules.java" \
-    "$SRC/HomeCards.java" "$SRC/SettingsRoom.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/GridRules.java" "$SRC/cards/Dial.java" "$SRC/cards/ClockFormats.java" \
+    "$SRC/HomeCards.java" "$SRC/SettingsRoom.java" "$SRC/UnlockWait.java" "$SRC/StorageWait.java" "$SRC/cards/ShortcutSlots.java" "$SRC/cards/TurnBox.java" "$SRC/cards/GridRules.java" "$SRC/cards/MediaBox.java" "$SRC/cards/Dial.java" "$SRC/cards/ClockFormats.java" \
     "$SRC/core/Weather.java" "$SRC/core/Loc.java" "$SRC/core/Prefs.java" \
     "$KIT/Colours.java" "$KIT/Steps.java" "$KIT/TextFit.java" "$KIT/GridFit.java" $(find test kit/test -name '*.java')
 

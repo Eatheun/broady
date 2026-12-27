@@ -14,10 +14,10 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Loc;
 import io.github.eatheun.broady.core.Weather;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
+import io.github.eatheun.kit.Plate;
 
 /** The top-left card: the large clock, the date, and the weather at the current location. */
 public final class ClockCard extends FrameLayout implements Loc.Listener {
@@ -34,8 +34,8 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
 
     public ClockCard(Context c) {
         super(c);
-        setBackground(Shapes.card());
-        time = Stage.add(this, Words.text(c, 100, Words.bold, Theme.INK), 28, 18, 370, 108);
+        setBackground(Plate.card(Theme.style));
+        time = Stage.add(this, Words.text(c, 100, Words.medium, Theme.INK), 28, 18, 370, 108);
         time.setLetterSpacing(-0.03f);
         date = Stage.add(this, Words.text(c, 24, Words.medium, Theme.INK), 32, 126, 360, 36);
         icon = Stage.add(this, new WeatherIcon(c), 24, 166, 116, 90);
@@ -76,7 +76,7 @@ public final class ClockCard extends FrameLayout implements Loc.Listener {
 
     /** A view for the temperature. It reads left to right in every language, so a minus sign stays in front. */
     static TextView tempView(Context c, float size) {
-        TextView t = Words.text(c, size, Words.bold, Theme.INK);
+        TextView t = Words.text(c, size, Words.medium, Theme.INK);
         t.setTextDirection(TEXT_DIRECTION_LTR);
         return t;
     }

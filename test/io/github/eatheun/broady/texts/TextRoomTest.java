@@ -24,6 +24,8 @@ import java.util.function.Predicate;
 
 import org.junit.Test;
 
+import io.github.eatheun.broady.cards.PlayerRoom;
+import io.github.eatheun.broady.cards.RouteRoom;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.TextFit;
 
@@ -31,7 +33,8 @@ import io.github.eatheun.broady.ui.TextFit;
  * Every text of Broady's own that has a room of a fixed size fits it whole: in every language, those of the language
  * files too, on every screen, in the three layouts the app has and at both text sizes. A longer one would end in an
  * ellipsis, so it needs shorter words. The rooms, the sizes and the fonts are read from the layout code itself
- * ({@link LayoutCode}), and the widths are those of the letters in Android's own fonts ({@link Letters}).
+ * ({@link LayoutCode}), but the rooms on the speed, drive and player cards come from the rules those cards use.
+ * The widths are those of the letters in Android's own fonts ({@link Letters}).
  *
  * <p>Nothing is drawn here: this says that a text fits the room the code asks for. The words that find a place in the
  * code are in this class, so a layout that is only written in another way can fail this test. Look at it beside the
@@ -63,7 +66,7 @@ public class TextRoomTest {
     private static final Map<String, String> ELSEWHERE = new LinkedHashMap<String, String>();
     static {
         ELSEWHERE.put("only read aloud", "nav_home nav_maps nav_music nav_apps nav_settings cd_* media_allow_notif "
-                + "media_tap_to_show nav_active_footer nav_off_footer nav_need_notif shortcut_n");
+                + "media_tap_to_show nav_active_footer nav_off_footer nav_need_notif shortcut_n volume brightness");
         ELSEWHERE.put("in a question or a message, which breaks onto more lines", "toast_* homeswitch_* card_approve_title "
                 + "card_approve_needs card_approve_internet card_approve_data_warning card_sys_warn_* card_perm_* "
                 + "card_broken card_broken_hidden card_too_big card_too_big_hidden card_stopped");
@@ -138,13 +141,10 @@ public class TextRoomTest {
         where = "any screen";
         firstRun();
         LayoutCode clock = LayoutCode.of("ClockCard");
-        put(LayoutCode.of("SliderCard"), "TextView l = Stage.add(this, ", "l.setText(label)", "volume", "brightness");
         held(clock, "city = Stage.add(this, ", "w.city : getContext().getString(R.string.weather_city), ", "weather_city");
         held(clock, "cond = Stage.add(this, ", "Words.textIn(cond, condText(getContext()), ", CONDITIONS);
         // A shell down the side has no room for the conditions and leaves them out.
-        LayoutCode shell = LayoutCode.of("Shell")
-                .with("LayoutFile.length(\"weather\", true)", LayoutFile.length("weather", true));
-        held(shell, "if (wide) cond = Stage.add(box, ", "Words.textIn(cond, ClockCard.condText(c), ", CONDITIONS);
+        held(LayoutCode.of("Shell"), "cond = Stage.add(this, ", "Words.textIn(cond, ClockCard.condText(c), ", CONDITIONS);
         for (String id : new String[] {"speed", "drive", "media", "shortcuts"}) {
             where = "the least " + id + " card";
             card(id, LayoutFile.min(id)[0], LayoutFile.min(id)[1]);
@@ -166,7 +166,7 @@ public class TextRoomTest {
 
         LayoutCode home = LayoutCode.of("HomeActivity").with("grid", true).with("Stage.screenW", w).with("Stage.screenH", h)
                 .with("s", LayoutCode.of("Stage").with("screenW", w).with("screenH", h).eval("scale()"))
-                .with("wide", !LayoutFile.START.equals(f.shell.id)).with("f.shell.w", f.shell.w).with("f.shell.h", f.shell.h)
+                .with("wide", !LayoutFile.START.equals(f.shell.id)).with("f.shellDepth()", f.shellDepth())
                 .with("Look.theme(this).contentEdge", 0);
         home = home.with("far", home.value("; far = "));
         float stageW = home.name("stageW"), far = home.name("far"), edge = home.name("contentEdge");
@@ -183,17 +183,14 @@ public class TextRoomTest {
     /** A card of Home; the speed and drive cards with the speedometer, which leaves their texts the least room. */
     private void card(String id, float w, float h) {
         if (id.equals("speed")) {
-            LayoutCode c = LayoutCode.of("SpeedCard").with("w", w).with("h", h);
-            c = c.with("x", c.value("(h - box) / 2, box, box); x = "));
-            c = c.with("Stage.boxH(place)", c.eval(c.args("Stage.add(this, place, ").get(3)));
-            held(c, "place = ", ": R.string.nav_need_notif_short), ", ROUTE);
-            held(c, "hint = Stage.add(this, ", "Words.textIn(hint, c.getString(R.string.nav_hint), ", "nav_hint");
+            float[] route = RouteRoom.route(w, h, scale), hint = RouteRoom.hint(w, h, scale);
+            for (String key : ROUTE) fit(key, MEDIUM, TEXT, route[0], route[1], true);
+            fit("nav_hint", REGULAR, TEXT, hint[0], hint[1], true);
         } else if (id.equals("drive")) {
-            LayoutCode c = LayoutCode.of("DriveCard").with("w", w).with("trip", false);
-            c = c.with("mapX", c.value("float mapX = "));
-            held(c, "footText = ", "Words.textIn(footText, foot, ", ROUTE);
+            float[] foot = RouteRoom.foot(w, h);
+            for (String key : ROUTE) fit(key, MEDIUM, TEXT, foot[0], foot[1], true);
         } else if (id.equals("media")) {
-            media(LayoutCode.of("MediaCard").with("w", w).with("h", h));
+            media(w, h);
         } else if (id.equals("shortcuts")) {
             LayoutCode c = LayoutCode.of("ShortcutsCard").with("w", w);
             held(c, "title = Stage.add(head, ", "Words.textIn(title, c.getString(R.string.shortcuts_title), ", "shortcuts_title",
@@ -202,19 +199,15 @@ public class TextRoomTest {
         }
     }
 
-    private void media(LayoutCode c) {
-        String both = "Words.titled(title, track, artist, by, ";
-        // The smaller card leaves out the state.
-        if (c.name("full") != 0) {
-            held(c, "status = Stage.add(this, ", "Words.textIn(status, state, ", "media_player", "media_nothing_playing",
-                    "media_now_playing", "media_paused");
+    /** The texts of the player card, beside a like button, which leaves some of them the least room. */
+    private void media(float w, float h) {
+        float room = PlayerRoom.text(w, h, scale);
+        for (String key : new String[] {"media_player", "media_nothing_playing", "media_now_playing", "media_paused",
+            "media_tap_to_show_short", "media_tap_to_open"}) fit(key, REGULAR, TEXT, room, 0, true);
+        for (String key : new String[] {"media_allow_notif_short", "media_no_music", "media_playing", "media_music"}) {
+            fit(key, MEDIUM, TEXT, room, 0, true);
         }
-        held(c, "title = Stage.add(this, ", both, "media_allow_notif_short", "media_no_music", "media_playing", "media_music");
-        held(c, "artist = Stage.add(this, ", both, "media_tap_to_show_short", "media_tap_to_open");
-        c = c.with("textW", c.name("textW")).with("colW", c.name("colW")).with("heart.getVisibility()", 1)
-                .with("View.VISIBLE", 1);
-        held(c.with("w", c.value("showName(String name) { float w = ")), "appName = Stage.add(this, ",
-                "Words.textIn(appName, name, ", "media_music");
+        fit("media_music", REGULAR, TEXT, PlayerRoom.name(w, h, scale), 0, true);
     }
 
     private void miniPlayer(float w) {

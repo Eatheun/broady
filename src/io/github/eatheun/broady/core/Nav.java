@@ -80,7 +80,8 @@ public final class Nav {
         return solid > 256 * 6 / 10;
     }
 
-    private static void changed() {
+    /** Tell the cards to show the route anew: another instruction, or notification access given or taken away. */
+    static void changed() {
         for (Listener l : new ArrayList<>(listeners)) l.onNavChanged();
     }
 }

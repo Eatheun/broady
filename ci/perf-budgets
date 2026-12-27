@@ -53,11 +53,11 @@
 #
 # apk_kb is set just above the real size, and not by that rule: build.sh makes
 # an APK of 214.9 KB (214,935 bytes). apksigner pads the APK to whole 4 KB pages,
-# so one page more, 219.0 KB, is over the limit. It was 210.8 KB before the pages of
-# Settings were built from the kit, 206.8 KB before the seven
-# palettes and their page came, and 190.4 KB before the kit, whose parts replace
-# the code of the screens one after the other: until the redesign is done the
-# limit may go up with the real size, to 232 at the most.
+# so one page more, 219.0 KB, is over the limit. It was 210.8 KB before Home and
+# Settings were built from the kit, 206.8 KB before the seven palettes and their
+# page came, and 190.4 KB before the kit, whose parts replace the code of the
+# screens one after the other: until the redesign is done the limit may go up with
+# the real size, to 232 at the most.
 #
 # views_drawer and views_drawer_two_pages are the view counts ci/drawer.sh
 # takes with All Apps open on its first page, and after a swipe to the

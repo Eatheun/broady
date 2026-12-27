@@ -55,25 +55,25 @@ one to the other; give both the same colour and it is flat.
 | `ground` | `#E5E2DE` | `#11100D` | The screen behind everything: All Apps, Settings, a `plain` backdrop, a layout's `panels`, the system navigation bar. |
 | `card` | `#FAF9F7` | `#2F2D2A` | Cards, the shell, the rows of Settings, a dialog, and boxes that lie on the map. Their top. |
 | `card-2` | `#F5F3F1` | `#282724` | The foot of the same. |
-| `raised` | `#FFFEFE` | `#4C4A46` | A button in a dialog. Its top. |
+| `raised` | `#FFFEFE` | `#4C4A46` | A button in a dialog, an empty shortcut, and the disc under the speed. Their top. |
 | `raised-2` | `#EFEDEA` | `#3E3B38` | The foot of the same. |
-| `press` | `#E2DFDB` | `#22201D` | Anything in a dialog or on a tile while it is pressed. |
+| `press` | `#E2DFDB` | `#22201D` | Anything in a dialog, on a tile, in the bar or on a card of Home while it is pressed. |
 | `well` | `#DEDBD6` | `#161512` | A groove: a slider, a search field, the part of a ring or a progress line that is not filled. Its top. |
-| `well-2` | `#E6E3DF` | `#1C1A18` | The foot of the same; and what lies on a card and does not stand out: a choice that is not picked, an empty shortcut. |
+| `well-2` | `#E6E3DF` | `#1C1A18` | The foot of the same; and what lies on a card and does not stand out: a choice that is not picked, the place of a missing cover. |
 | `soft` | `#DFDCD7` | `#43413C` | The mark behind the chosen one of several: the current screen in the shell, the tile of the palette in use. |
-| `shadow` | `#3F3320` | `#000000` | Every shadow, and the dimming behind a dialog by day. How strong they are does not change. |
+| `shadow` | `#3F3320` | `#000000` | Every shadow, and the dimming behind a dialog by day. How strong they are does not change. A day with an `ink` and a `ground` of your own and no `shadow` gets the darker of the two. |
 
 ### Text and accent
 
 | Name | Day | Night | Colours |
 |---|---|---|---|
-| `ink` | `#252017` | `#F2F0EC` | Text, and the icons that matter now. |
+| `ink` | `#252017` | `#F2F0EC` | Text, the icons that matter now, and by night the ring round the car's dot. |
 | `ink-2` | `#5A5346` | `#C4BEB5` | Quiet text and icons: the artist, the date, a hint, a choice that is not picked. |
 | `off` | `#918B81` | `#8E887F` | Something switched off or not available: the WiFi and Bluetooth icons, the page dots. |
-| `accent` | `#413C36` | `#E2DED5` | The accent where it is a line, a dot or an icon: the speed ring, the turn icon, the progress line, the current screen's icon. |
-| `accent-1` | `#4B4540` | `#EDE9E1` | The accent where it is a fill: the active button or tab, Done, play. Its top. |
+| `accent` | `#413C36` | `#E2DED5` | The accent where it is a line, a dot or an icon: the speed ring, the progress line, the current screen's icon. |
+| `accent-1` | `#4B4540` | `#EDE9E1` | The accent where it is a fill: the active button or tab, Done, play, the plate of the turn arrow. Its top. |
 | `accent-2` | `#36312B` | `#D1CDC5` | The foot of the same. |
-| `on-accent` | `#FEFDFC` | `#1A150B` | Text and icons on that fill, and the ring and the arrow of the car's dot. |
+| `on-accent` | `#FEFDFC` | `#1A150B` | Text and icons on that fill, the arrow in the car's dot, and by day the ring round it. |
 
 A day or a night with an `accent-1` or `accent-2` of your own and no `on-accent` gets the palette's near white one of the
 day.
@@ -227,8 +227,9 @@ A few things to keep in mind:
 - Opaque colours cost nothing extra. A translucent card makes the unit draw the map under it as well.
 - Icons have no colour of their own. Most are line icons and a few are filled, all drawn in the colour of the text they
   go with.
-- The icons of other apps, album covers and the turn arrow a map app sends are theirs; the turn arrow is tinted with
-  `accent`, unless it is a full picture, such as an arrow on a solid background, which keeps its own colours.
+- The icons of other apps, album covers and the turn arrow a map app sends are theirs. The turn arrow is tinted,
+  with `on-accent` on its plate on Home and with `accent` in the arcade, unless it is a full picture, such as an arrow on a
+  solid background, which keeps its own colours.
 
 ## Your own CSS and scripts
 

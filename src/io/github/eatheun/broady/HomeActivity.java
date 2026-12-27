@@ -208,6 +208,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
                 if (w > 0 && h > 0) post(() -> refit());
             }
         };
+        // The shell on the other screens has a shadow, which reaches past it.
+        root.setClipChildren(false);
         setContentView(root);
         // The marker for the first frame that actually draws Home, also reported to Android as the start's end.
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
@@ -627,13 +629,13 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private void placeShell() {
         LayoutFile f = Look.layout(this, builtW, builtH);
         boolean grid = f != null && f.format == LayoutFile.GRID;
-        String edge = grid ? f.shell.id : LayoutFile.TOP;
+        String edge = HomeScreen.shell(f).id;
         boolean wide = !LayoutFile.START.equals(edge);
         float s = Stage.scale();
         stageW = grid ? Stage.screenW / s : Stage.W;
         far = LayoutFile.GAP / s;
         float cover = !grid ? LayoutFile.TOP_DEPTH
-                : (wide ? Math.max(0, f.shell.h - (Stage.screenH - Stage.H * s) / 2) : f.shell.w) / s;
+                : Math.max(0, f.shellDepth() - (wide ? (Stage.screenH - Stage.H * s) / 2 : 0)) / s;
         topClear = LayoutFile.TOP.equals(edge) ? cover : 0;
         bottomClear = LayoutFile.BOTTOM.equals(edge) ? cover : 0;
         contentEdge = wide ? far : Math.max(Look.theme(this).contentEdge, cover + far);
@@ -730,13 +732,11 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     private void ensureSideShell() {
         if (sideShell != null) return;
         LayoutFile f = Look.layout(this, builtW, builtH);
+        LayoutFile.Card at = HomeScreen.shell(f);
+        sideShell = new Shell(this, this, at.id, HomeScreen.shellItems(this, f), at.w, at.h);
         if (f == null || f.format != LayoutFile.GRID) {
-            sideShell = new Shell(this, this, LayoutFile.TOP, HomeScreen.shellItems(this, f), right, Stage.W,
-                    LayoutFile.TOP_DEPTH);
-            Stage.add(stage, sideShell, 0, 0, Stage.W, LayoutFile.TOP_DEPTH);
+            Stage.add(stage, sideShell, at.x, at.y, at.w, at.h);
         } else {
-            LayoutFile.Card at = f.shell;
-            sideShell = new Shell(this, this, at.id, HomeScreen.shellItems(this, f), right, at.w, at.h);
             boolean far = right && LayoutFile.START.equals(at.id);
             overStage(sideShell, far ? Stage.screenW - at.x - at.w : at.x, at.y, at.w, at.h);
         }

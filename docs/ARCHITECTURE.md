@@ -49,8 +49,10 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 ## The kit
 
 `kit/src` holds the parts that screens are made of, each made once: `Button`, `Switch`, `TickBox`, `Choice` (a joined bar),
-`Slider`, `Level`, `Label`, `Row`, `Card`, `Fold` (a card that folds), `Scroll` (what is higher than its room), `Field` (a
-search), `Tile` (a picture with a name), `Swatch` (the colours of a style at a glance), `Popup` with its kinds `Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
+`Slider`, `Level` (a line or a ring that is only read), `Reading` (an icon over its percent), `Label`, `Row`, `Card`, `Fold`
+(a card that folds), `Scroll` (what is higher than its room), `Field` (a search), `Tile` (a picture with a name), `Picture`
+(a cover, or an icon where it is missing), `Swatch` (the colours of a style at a glance), `Popup` with its kinds
+`Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
 colour, size and font. The kit imports nothing of Broady's, reads no file and saves nothing. `build.sh` compiles it first,
 with only Android beside it, so a use of the app in it stops the build, and then compiles `kit/sample`, a screen of
 another app. R8 leaves a part that Broady does not use yet out of the APK.
@@ -61,6 +63,8 @@ another app. R8 leaves a part that Broady does not use yet out of the APK.
 - `Surface` is the one drawing behind every part, and a `Skin` says how a kind of it looks: its colours, the light along its
   top edge or the shade under it, its line and its `Shadow`. A shadow is drawn once for a corner, as a small picture whose
   edges stretch; in high contrast there is none, and a line around the part instead.
+- `Plate` gives the same surfaces to a view that holds other things: a card, a small sheet, a raised one, a disc, a groove
+  and one that shows only while it is pressed. Home's cards are made of it.
 - `Popup` is everything that opens over a screen: a dialog as large as the window, with one card in it. No button floats
   outside the card. A tap beside it and the back key cancel it, which for a question is the safe answer, and a screen
   reader finds that space as a control named Cancel. `dismiss` closes it without an answer.
@@ -326,7 +330,7 @@ file, and so does, for the variant the window uses, a card given less room than 
 items longer than the shell. A refused layout is logged with the reason (tag `Broady`, `adb logcat -s Broady`), and
 every layout used is logged with its name, its variant (0 for none) and the window size in units. Column loads on
 every screen of 1024x600 units or more, which `BlueprintTest` checks; below 1200 units wide it switches to its
-variant. Solid and Dock switch to theirs only where the layout itself no longer fits, at 1134 and 1083 units wide.
+variant. Dock switches to its own only where the layout itself no longer fits, at 1083 units wide. Solid has none.
 Format 1, absolute positions on the 1280x720 stage under a shell across the top that holds design A's menu, is still
 read.
 
@@ -370,8 +374,13 @@ theme colours, and lower keeps that share of the tiles' own colours.
 
 A card is a `FrameLayout` subclass that builds its own children. `HomeScreen` places the backdrop,
 panels, cards and shell the layout names; the built-in layout is Solid: a shell across the top, the map,
-the turn panel, the speed panel, the player and the shortcuts. `Shell` is not a card: it is Home's one
-bar, on the edge the layout names, and the other screens carry the same shell.
+and in the corners the turn, the speed, the player and the shortcuts. `Shell` is not one of those cards: it is
+Home's one bar, on the edge the layout names, and the other screens carry the same shell. Where panels leave the
+map one part of the screen, the map is a card there (`LayoutFile.mapCard`).
+
+Where things are on a card is worked out from its size by a rule without Android, so it can be tested: `Dial`,
+`TurnBox`, `MediaBox`, `ShortcutSlots`. The card then only puts its parts there. A new number, distance or level
+changes one text or one part and lays out nothing.
 
 - `Shell`, `Clock`, `ClockFormats`, `WeatherIcon`, `Weather` - the shell and its items: the menu, the clock
   and date, the weather, the level buttons, the volume's minus and plus, the link status and the favourites.
@@ -379,7 +388,7 @@ bar, on the edge the layout names, and the other screens carry the same shell.
   Bluetooth icons with the broadcasts that change them.
 - `LevelPopup` - the volume or brightness the shell opens, on one tall slider. Once let go, it shows the level
   the unit took. A line says how it works, until a driver has dragged it once.
-- The kit's `Steps` - how a tap or a drag moves a level, on that slider and on `SliderCard`, and the step of the
+- The kit's `Steps` - how a tap or a drag moves a level, on that slider and on the one of `SliderCard`, and the step of the
   shell's minus and plus. A step is whole levels of the unit, at least one, taken from the level last asked for
   while the unit is still on its way there (`SliderCard.Source`), so quick taps add up.
 - `MapBackdrop`, `LiveMap`, `MapRules`, `TileSource`, `Tiles`, `TilesCache`, `TileImage`, `Fetch`, `Pause` - the map that fills
@@ -390,9 +399,10 @@ bar, on the edge the layout names, and the other screens carry the same shell.
   navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `ShortcutSlots`, `AppPicker` - the six saved shortcuts and the four of them
   the card shows, which fold away.
-- `MediaCard`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player.
+- `MediaCard`, `MediaBox`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player: the card and where things are on
+  it, the small one, and the three buttons both have.
 - `ClockCard`, `DriveCard`, `SliderCard` - the clock card, the drive card (the gauge, the map and the
-  navigation, laid out for whatever area it is given) and the sliders. A layout names them as `clock`,
+  navigation, laid out for whatever area it is given) and a level with a slider. A layout names them as `clock`,
   `drive`, `volume` and `brightness`; `SliderCard.Source` is also what `LevelPopup` moves.
 
 ### Custom cards
@@ -469,6 +479,10 @@ and `Env.start` opens the first one the unit has; the last is always Android's p
   first (`MapRules.nearestLast`). Without tiles a move changes nothing on screen, so it draws nothing. A
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
+- On Home a new number, a new second of a song or a new speed draws only itself again. Android limits what it draws to a
+  view only when the view's parent clips its children, and a shadow needs a parent that does not. So the parts with a
+  shadow stand in a layer of their own (`Stage.raised`), and what changes often stays out of it. The debug build's size
+  check (`HomeSizeCheck`) fails on a level whose parent does not clip it.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
   and `DayNight.dark` makes the theme dark from sunset to sunrise. Until the first fix it falls back to
   dark from 18:00 to 06:00 by the unit's clock. Before either, Auto is dark whenever Android's night
@@ -590,7 +604,7 @@ in a debug build only too; a release build gets a class of that name that does n
 - `HomeSwitch` keeps the parts every unit shares: reading a property, Android's home app dialog, the
   dialogs around a failed attempt, and the Android home settings.
 
-`SliderCard` keeps the slider view and its `Source`, and its two builders ask `Units.get` for the
+`SliderCard` puts a `Reading` and a `Slider` of the kit side by side and has their `Source`, and its two builders ask `Units.get` for the
 value; no card knows which unit is running. `build.sh install` sets the NWD property after
 installing, which is the computer-driven way of doing what the Settings button does.
 
@@ -672,9 +686,10 @@ break and needs no device:
   ground of the first palette by day.
 - `Blueprint` - the format 2 layout checker: the grid, the shell, where its items stand and when it has the arcade's
   button, how many units a screen has, the panels, the card minimums, the variants and the checks on load; the curated layouts, Solid, Dock and Column,
-  at 1280x720, 1280x672 and 1024x600, with none of them overlapping at any size; that Solid and Dock use their
-  variant only where the layout itself no longer fits; that the car on the map is in sight in all three from 1024 to
-  2560 wide, with the menu on either side, and leaves its usual place only where a card or panel covers that; the
+  at 1280x720, 1280x672 and 1024x600, with none of them overlapping at any size; that Solid's cards are in
+  the four corners at every size, and that Dock uses its variant only where the layout itself no longer fits; that the car
+  on the map is in sight in all three from 1024 to 2560 wide, with the menu on either side, and in the middle of what is
+  free in Solid and Column; where the map is a card; the
   built-in fallback on every screen from 1024x600 to 2560x1600; which saved picks are a file in the
   `layouts` folder; and that only a tap on the curated layout picked and in use changes nothing.
 - `Advanced` - where the Advanced switch starts: off, but on after an update for a unit that already has a
@@ -701,6 +716,8 @@ break and needs no device:
 - `Dial` - that the number, the unit and the ring of the speedometer do not touch, at every size and text size and
   with the unit of every language, and that only the number changes as the speed gains a digit: the ring and the
   unit stay as they are, and the filled part never steps back while the speed rises.
+- `MediaBox` - that nothing on the player card is over another and every button has room for a finger, at every size and
+  both text sizes, with a like button and without.
 - `ShortcutSlots` - which of the saved shortcuts the card shows, that the favourites are the same, that its cells
   fit it, and that common app names are whole at the card's width in Solid on a screen 1280 units wide, and the
   shorter ones at its least width.

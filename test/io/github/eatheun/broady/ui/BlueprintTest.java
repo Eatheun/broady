@@ -62,8 +62,9 @@ public class BlueprintTest {
         assertNull(f.error);
         assertEquals(LayoutFile.GRID, f.format);
         assertEquals("Test", f.name);
-        near("shell height", 96, f.shell.h);
-        near("shell width", 1280, f.shell.w);
+        near("shell height", 80, f.shell.h);
+        near("shell width", 1280 - 2 * 16, f.shell.w);
+        near("shell y", 16, f.shell.y);
         near("area top", 96, f.area.y);
         near("area height", 624, f.area.h);
         // A column is (1280 - 13 * 16) / 12 wide and a row (624 - 7 * 16) / 6 tall.
@@ -78,16 +79,23 @@ public class BlueprintTest {
         near("media bottom", 720 - 16, media.y + media.h);
     }
 
-    /** The shell on each edge, 96 deep on top and 104 at the bottom or the start, and the area beside it. */
+    /**
+     * The shell on each edge, a card with a gap of 16 to it: it takes a strip 96 deep on top and 104 at the bottom or the
+     * start, and the grid has the rest.
+     */
     @Test public void theShellSitsOnItsEdge() {
         String home = card("speed", 1, 1, 3, 2);
         LayoutFile bottom = at(file(shell("bottom"), home, ""), 1280, 672);
         near("bottom shell y", 672 - 104, bottom.shell.y);
+        near("bottom shell height", 88, bottom.shell.h);
+        near("bottom shell depth", 104, bottom.shellDepth());
         near("bottom area height", 672 - 104, bottom.area.h);
         near("bottom area y", 0, bottom.area.y);
         LayoutFile start = at(file(shell("start"), home, ""), 1280, 672);
-        near("start shell width", 104, start.shell.w);
-        near("start shell height", 672, start.shell.h);
+        near("start shell x", 16, start.shell.x);
+        near("start shell width", 88, start.shell.w);
+        near("start shell depth", 104, start.shellDepth());
+        near("start shell height", 672 - 2 * 16, start.shell.h);
         near("start area x", 104, start.area.x);
         near("start card x", 104 + 16, start.cards().get(0).x);
         assertEquals("start", start.shell.id);
@@ -129,7 +137,7 @@ public class BlueprintTest {
      *  fill their area, the least they can draw in. */
     @Test public void cardsGuardTheirOwnMinimums() {
         String[][] mins = {{"turn", "264", "100"}, {"speed", "264", "140"}, {"drive", "518", "200"},
-            {"media", "330", "220"}, {"shortcuts", "264", "248"}, {"clock", "410", "280"}, {"volume", "340", "90"},
+            {"media", "320", "220"}, {"shortcuts", "264", "228"}, {"clock", "410", "280"}, {"volume", "340", "90"},
             {"brightness", "340", "90"}};
         for (String[] m : mins) {
             float[] got = LayoutFile.min(m[0]);
@@ -204,13 +212,13 @@ public class BlueprintTest {
         assertEquals("is missing", at(null, 1280, 720).error);
     }
 
-    /** The shell must hold its items: each button is 76 long, with 16 at either end. */
+    /** The shell must hold its items: each button is 76 long, and the shell ends 16 before the edges of the screen. */
     @Test public void theShellMustHoldItsItems() {
         StringBuilder items = new StringBuilder("\"home\", \"apps\", \"settings\"");
         for (int i = 3; i < 9; i++) items.append(", \"maps\"");
-        // Nine buttons need 9 * 76 + 32 = 716 units: more than a start shell has at 1280x672.
+        // Nine buttons need 9 * 76 = 684 units: more than a start shell has at 1280x672.
         String text = file("{\"edge\": \"start\", \"items\": [" + items + "]}", "", "");
-        assertEquals("needs 716 units for its shell items, more than 672", at(text, 1280, 672).error);
+        assertEquals("needs 684 units for its shell items, more than 640", at(text, 1280, 672).error);
         assertNull(at(text, 1280, 720).error);
         near("favourites", 4 * LayoutFile.SLOT, LayoutFile.length("favourites", true));
         near("favourites:2", 2 * LayoutFile.SLOT, LayoutFile.length("favourites:2", false));
@@ -236,16 +244,16 @@ public class BlueprintTest {
         // Nothing but the arcade makes way: a shell too long without it is refused, as ever.
         String full = "\"home\", \"apps\", \"arcade\", \"settings\", \"maps\", \"maps\", \"maps\", \"maps\"";
         assertNull(at(file("{\"edge\": \"start\", \"items\": [" + full + "]}", "", ""), 1280, 600).error);
-        assertEquals("needs 640 units for its shell items, more than 600",
+        assertEquals("needs 608 units for its shell items, more than 568",
                 at(file("{\"edge\": \"start\", \"items\": [" + full + ", \"maps\"]}", "", ""), 1280, 600).error);
     }
 
-    /** Whether a curated layout, which must load in its small-screen variant, has the arcade's button on this screen. */
+    /** Whether a curated layout, which must load as it is for small screens, has the arcade's button on this screen. */
     private static boolean smallHasArcade(String path, int w, int h) throws IOException {
         LayoutFile f = at(read(path), w, h);
         String where = path + " at " + w + "x" + h;
         assertNull(where, f.error);
-        assertEquals(where, 1, f.variant);
+        assertEquals(where, path.equals(SOLID) ? 0 : 1, f.variant);
         List<String> on = f.shown(true), off = f.shown(false);
         assertFalse(where, off.contains("arcade"));
         if (on.equals(off)) return false;
@@ -255,13 +263,13 @@ public class BlueprintTest {
 
     /**
      * At 1024x600 none of the three curated shells has room for the arcade's button, and each layout loads without it.
-     * On a screen just large enough its small-screen shell has it: by the lengths in LAYOUTS.md and 16 at either end,
-     * Solid needs 1096 units with it, Dock 1056, 8 of them between its brightness and the clock, and Column 628.
+     * On a screen just large enough its shell has it: by the lengths in LAYOUTS.md and the gap of 16 at either end,
+     * Solid needs 1080 units with it, Dock 1056, 8 of them between its brightness and the clock, and Column 628.
      */
     @Test public void aSmallScreenHasTheArcadeOnlyWhereItFits() throws IOException {
         for (String path : new String[] {SOLID, DOCK, COLUMN}) assertFalse(path, smallHasArcade(path, 1024, 600));
-        assertFalse(smallHasArcade(SOLID, 1095, 600));
-        assertTrue(smallHasArcade(SOLID, 1096, 600));
+        assertFalse(smallHasArcade(SOLID, 1079, 600));
+        assertTrue(smallHasArcade(SOLID, 1080, 600));
         assertFalse(smallHasArcade(DOCK, 1055, 600));
         assertTrue(smallHasArcade(DOCK, 1056, 600));
         assertFalse(smallHasArcade(COLUMN, 1024, 627));
@@ -322,21 +330,23 @@ public class BlueprintTest {
     }
 
     /**
-     * The clock, weather, levels and status that end a shell stand at its far end, with a gap before each, and the
-     * buttons at its start. Whatever the room, the items keep their order and length, and none leaves the shell.
+     * The clock, weather, levels and status that end a shell stand at its far end, and the buttons at its start. Whatever
+     * the room, the items keep their order and length, and none leaves the shell.
      */
     @Test public void theShellFillsFromBothEnds() throws IOException {
         List<String> solid = at(read(SOLID), 1280, 720).shown(false);
-        float[] x = LayoutFile.places(solid, true, 1280);
-        near("Home", 16, x[0]);
-        near("Settings, right after the other buttons", 16 + 4 * 76, x[solid.indexOf("settings")]);
-        near("the status ends the bar", 1280 - 16 - 76, x[solid.indexOf("links")]);
-        near("a gap between the levels", x[solid.indexOf("volume")] + 76 + 16, x[solid.indexOf("brightness")]);
-        assertTrue("a gap before the clock", x[solid.indexOf("clock")] >= x[solid.indexOf("settings")] + 76 + 16);
+        float[] x = LayoutFile.places(solid, true, 1248);
+        near("Home", 4, x[0]);
+        near("Settings, right after the other buttons", 4 + 4 * 76, x[solid.indexOf("settings")]);
+        near("the status ends the bar", 1248 - 16 - 76, x[solid.indexOf("links")]);
+        near("the levels side by side", x[solid.indexOf("volume")] + 76, x[solid.indexOf("brightness")]);
+        int clock = solid.indexOf("clock");
+        near("the clock has all the room between the two ends", x[clock + 1] - x[clock], LayoutFile.clockW(x, clock));
+        near("from the buttons", x[solid.indexOf("settings")] + 76, x[clock]);
         // An item that shows something but has a button after it stays where it was.
-        float[] first = LayoutFile.places(Arrays.asList("clock", "home", "apps", "settings"), true, 1280);
-        near("a clock before the buttons", 16, first[0]);
-        near("the button after it", 16 + 180, first[1]);
+        float[] first = LayoutFile.places(Arrays.asList("clock", "home", "apps", "settings"), true, 1248);
+        near("a clock before the buttons", 4, first[0]);
+        near("the button after it", 4 + 180, first[1]);
 
         for (String path : new String[] {SOLID, DOCK, COLUMN}) {
             for (int[] size : new int[][] {{1280, 720}, {1280, 672}, {1024, 600}, {1920, 720}}) {
@@ -344,13 +354,13 @@ public class BlueprintTest {
                     LayoutFile f = at(read(path), size[0], size[1]);
                     List<String> items = f.shown(arcade);
                     boolean wide = !"start".equals(f.shell.id);
-                    float room = wide ? f.shell.w : f.shell.h, end = 16;
+                    float room = wide ? f.shell.w : f.shell.h, end = 0;
                     float[] at = LayoutFile.places(items, wide, room);
                     for (int i = 0; i < items.size(); i++) {
                         assertTrue(path + ": " + items.get(i) + " in " + room, at[i] >= end - 0.01f);
                         end = at[i] + LayoutFile.length(items.get(i), wide);
                     }
-                    near(path + " ends the shell in " + room, room - 16, end);
+                    assertTrue(path + " ends the shell in " + room, end <= room + 0.01f && end >= room - 16 - 0.01f);
                 }
             }
         }
@@ -359,7 +369,7 @@ public class BlueprintTest {
     /**
      * Two levels side by side at "100%" are 12 units or more apart, as ci/check_look.py asks of the bar, wherever a layout
      * puts them: before its last button, at its end, or with only the clock at its end. Each text is centred in its slot,
-     * and has the 64 units "100%" takes at the normal text size.
+     * and is held back to 64 units, which "100%" takes at the normal text size.
      */
     @Test public void levelsSideBySideNeverRunIntoEachOther() {
         for (String items : new String[] {"home,apps,settings,volume,brightness,favourites:3",
@@ -371,10 +381,8 @@ public class BlueprintTest {
                 assertNull(items, f.error);
                 float[] x = LayoutFile.places(f.items, true, f.shell.w);
                 int v = f.items.indexOf("volume");
-                float vol = LayoutFile.levelW(f.items, x, v), bri = LayoutFile.levelW(f.items, x, v + 1);
-                float apart = x[v + 1] - x[v] - (vol + bri) / 2;
+                float apart = x[v + 1] - x[v] - LEVEL_TEXT;
                 assertTrue(items + " in " + w + ": " + apart + " apart", apart >= 12 - 0.01f);
-                assertTrue(items + " in " + w + ": " + vol + " and " + bri, Math.min(vol, bri) >= 64);
             }
         }
     }
@@ -394,16 +402,18 @@ public class BlueprintTest {
                 assertNull(f.error);
                 for (boolean arcade : new boolean[] {false, true}) {
                     List<String> items = f.shown(arcade);
-                    float[] x = LayoutFile.places(items, true, w);
+                    float[] x = LayoutFile.places(items, true, f.shell.w);
                     int b = items.indexOf("brightness");
                     assertEquals("clock", items.get(b + 1));
-                    float level = LayoutFile.levelW(items, x, b), apart = x[b + 1] - x[b] - (76 + level) / 2;
+                    float apart = x[b + 1] - x[b] - (76 + LEVEL_TEXT) / 2;
                     assertTrue(items + " in " + w + ": " + apart + " apart", apart >= 12 - 0.01f);
-                    assertTrue(items + " in " + w + ": " + level, level >= 64);
                 }
             }
         }
     }
+
+    /** The most a level's percent is wide in its slot of 76. */
+    private static final float LEVEL_TEXT = 64;
 
     private static List<String> ids(LayoutFile f) {
         List<String> out = new ArrayList<String>();
@@ -412,8 +422,8 @@ public class BlueprintTest {
     }
 
     /**
-     * The three curated layouts at the plan's sizes: each loads as it is at 1280x720 and at 1280x672, and in its
-     * small-screen variant at 1024x600, with the same shell edge, backdrop and cards.
+     * The three curated layouts at the plan's sizes: each loads as it is at 1280x720 and at 1280x672, and at 1024x600 with
+     * the same shell edge, backdrop and cards, Dock and Column in their small-screen variant.
      */
     @Test public void theCuratedLayoutsAtThePlansSizes() throws IOException {
         String solid = read(SOLID), dock = read(DOCK), column = read(COLUMN);
@@ -436,7 +446,7 @@ public class BlueprintTest {
         for (String text : new String[] {solid, dock, column}) {
             LayoutFile big = at(text, 1280, 720), small = at(text, 1024, 600);
             assertNull(big.name + ": " + small.error, small.error);
-            assertEquals(big.name, 1, small.variant);
+            assertEquals(big.name, text == solid ? 0 : 1, small.variant);
             assertEquals(big.name, ids(big), ids(small));
             assertEquals(big.name, big.shell.id, small.shell.id);
             assertEquals(big.name, big.map, small.map);
@@ -444,11 +454,25 @@ public class BlueprintTest {
     }
 
     /**
-     * Solid and Dock switch to their small-screen variant only where the layout itself no longer fits, so a screen that
-     * had one keeps it as it was, and the variant loads on every screen that narrow.
+     * Dock switches to its small-screen variant only where the layout itself no longer fits, and the variant loads on every
+     * screen that narrow. Solid needs none: its cards stand in the same corners on every screen.
      */
     @Test public void aSmallScreenVariantStartsWhereTheLayoutStopsFitting() throws IOException {
-        for (String path : new String[] {SOLID, DOCK}) {
+        for (int w = 1024; w <= 2560; w++) for (int h = 600; h <= 1600; h += 200) {
+            LayoutFile f = at(read(SOLID), w, h);
+            assertNull(w + "x" + h + ": " + f.error, f.error);
+            assertEquals(0, f.variant);
+            LayoutFile.Card turn = f.cards().get(0), speed = f.cards().get(1), media = f.cards().get(2), apps = f.cards().get(3);
+            near("the turn is in a corner", 16, turn.x);
+            near("under the bar", f.shell.y + f.shell.h + 16, turn.y);
+            near("the speed is in a corner", 16, speed.x);
+            near("at the foot", h - 16, speed.y + speed.h);
+            near("the music is in a corner", w - 16, media.x + media.w);
+            near("beside the turn", turn.y, media.y);
+            near("the shortcuts are in a corner", w - 16, apps.x + apps.w);
+            near("beside the speed", h - 16, apps.y + apps.h);
+        }
+        for (String path : new String[] {DOCK}) {
             String text = read(path), alone = text.substring(0, text.indexOf(",\n  \"variants\"")) + "}";
             for (int w = 1024; w <= 1280; w++) {
                 String where = path + " at " + w + " wide";
@@ -463,45 +487,38 @@ public class BlueprintTest {
     }
 
     /**
-     * No curated layout covers the car on the map, on any screen from 1024 to 2560 wide and with the menu on either side.
-     * The car leaves its usual place only where a card or panel covers that: never in Solid and Dock, and in Column in
-     * its small-screen variant and with the menu at the end edge.
+     * No curated layout covers the car on the map, on any screen from 1024 to 2560 wide and with the menu on either side. It
+     * is in the middle of what is free beside the cards from the top to the foot: of the whole screen in Solid, and of the
+     * map's own card in Column.
      */
     @Test public void theCarOnTheMapIsInSight() throws IOException {
         for (String path : new String[] {SOLID, DOCK, COLUMN}) {
             String text = read(path);
             for (int h : new int[] {600, 672, 720, 900}) for (int w = 1024; w <= 2560; w++) {
                 LayoutFile f = at(text, w, h);
-                // Where another layout does not fit, Home uses Column.
-                if (f.error != null && !path.equals(COLUMN)) continue;
                 assertNull(path + " at " + w + "x" + h + ": " + f.error, f.error);
                 for (boolean menuAtEnd : new boolean[] {false, true}) {
                     String where = path + " at " + w + "x" + h + (menuAtEnd ? ", menu at the end" : "");
-                    boolean mirror = f.mirrored(menuAtEnd);
-                    float[] usual = {f.area.w * MapRules.CAR_X, f.area.h * MapRules.CAR_Y}, car = f.car(mirror);
-                    boolean moves = path.equals(COLUMN) && (menuAtEnd || w <= 1199);
-                    assertEquals(where + ": covered at its usual place", moves, covers(f, mirror, usual));
-                    assertEquals(where + ": moved", moves, car != null);
-                    if (car != null) assertFalse(where + ": covered", covers(f, mirror, car));
+                    float[] car = f.car(f.mirrored(menuAtEnd));
+                    assertFalse(where + ": covered", covers(f, f.mirrored(menuAtEnd), car));
+                    if (path.equals(SOLID)) near(where + ": in the middle", w / 2f, car[0]);
+                    if (path.equals(COLUMN)) near(where + ": in the middle", f.mapCard().w / 2, car[0]);
                 }
             }
         }
-        // The panel ends 619 units into the map, which is 920 wide.
-        LayoutFile small = at(read(COLUMN), 1024, 600);
-        assertEquals((8 * (920 - 13 * 16) / 12f + 9 * 16 + 920) / 2, small.car(false)[0], 0.01f);
-        assertEquals(920 - small.car(false)[0], small.car(true)[0], 0.01f);
-        assertEquals(600 * MapRules.CAR_Y, small.car(false)[1], 0.01f);
     }
 
-    /** Whether a card or panel is over the car at {@code car}, in units from the map's start edge and top. */
+    /** Whether something is over the car at {@code car}, in units from the map's start edge and top. */
     private static boolean covers(LayoutFile f, boolean mirror, float[] car) {
-        float r = MapRules.CAR_RADIUS, x = mirror ? f.area.x + f.area.w - car[0] : f.area.x + car[0], y = f.area.y + car[1];
-        List<LayoutFile.Card> over = new ArrayList<LayoutFile.Card>(f.panels);
-        over.addAll(f.cards());
+        LayoutFile.Card map = f.mapPlace();
+        float r = MapRules.CAR_RADIUS, x = mirror ? map.x + map.w - car[0] : map.x + car[0], y = map.y + car[1];
+        List<LayoutFile.Card> over = new ArrayList<LayoutFile.Card>(f.cards());
+        over.add(f.shell);
+        if (f.mapCard() == null) over.addAll(f.panels);
         for (LayoutFile.Card c : over) {
             if (x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h) return true;
         }
-        return false;
+        return x - r < map.x || x + r > map.x + map.w || y - r < map.y || y + r > map.y + map.h;
     }
 
     /** The car goes to the widest free part, also between two cards, and stays where it is when nothing is free. */
@@ -516,31 +533,66 @@ public class BlueprintTest {
         assertNull("nothing is free", full.car(false));
     }
 
-    /** A sample draws its roads in the widest part beside the panels, or everywhere when they leave none. */
-    @Test public void theWidestPartBesideThePanelsIsFree() throws Exception {
+    /** Panels from the top to the foot make the map a card in the one part they leave, with a gap around it; others do not. */
+    @Test public void theMapIsACardWherePanelsLeaveItOnePart() throws Exception {
         for (String shell : new String[] {TOP, shell("start")}) {
             float shellW = shell.equals(TOP) ? 0 : 104, column = (1280 - shellW - 16) / 12;
-            free(shell, "", 0, 1280);
-            free(shell, panel(1, 6, 6), shellW + 6 * column + 16, 1280);
-            free(shell, panel(7, 6, 6), 0, shellW + 6 * column);
-            free(shell, panel(9, 4, 6) + ", " + panel(1, 3, 6), shellW + 3 * column + 16, shellW + 8 * column);
-            free(shell, panel(1, 12, 3), 0, 1280);
-            free(shell, panel(7, 6, 3) + ", " + panel(1, 6, 6), 0, 1280);
+            mapCard(shell, panel(1, 6, 6), shellW + 6 * column + 16, 1280 - 16);
+            mapCard(shell, panel(7, 6, 6), shellW + 16, shellW + 6 * column);
+            mapCard(shell, panel(9, 4, 6) + ", " + panel(1, 3, 6), shellW + 3 * column + 16, shellW + 8 * column);
+            for (String two : new String[] {panel(1, 3, 6) + ", " + panel(4, 3, 6),
+                panel(4, 3, 6) + ", " + panel(1, 3, 6)}) {
+                mapCard(shell, two, shellW + 6 * column + 16, 1280 - 16);
+            }
+            for (String two : new String[] {panel(7, 3, 6) + ", " + panel(10, 3, 6),
+                panel(10, 3, 6) + ", " + panel(7, 3, 6)}) {
+                mapCard(shell, two, shellW + 16, shellW + 6 * column);
+            }
+            for (String none : new String[] {"", panel(1, 12, 3), panel(5, 2, 6) + ", " + panel(1, 3, 6),
+                panel(7, 6, 3) + ", " + panel(1, 6, 6), panel(5, 4, 6), panel(1, 12, 6)}) {
+                LayoutFile f = withPanels(shell, none);
+                assertNull(none, f.mapCard());
+                LayoutFile.Card map = f.mapPlace();
+                assertEquals("the map is the screen", "0.0 0.0 1280.0 720.0", map.x + " " + map.y + " " + map.w + " " + map.h);
+            }
         }
-        LayoutFile small = at(read(COLUMN), 1024, 600);
-        near("Column starts after its panel", small.panels.get(0).x + small.panels.get(0).w, small.free(1024)[0]);
-        near("Column ends at the edge", 1024, small.free(1024)[0] + small.free(1024)[1]);
+        assertNull("no map", at(file(TOP, "", ", \"panels\": [" + panel(1, 6, 6) + "]"), 1280, 720).mapCard());
+    }
+
+    /** The same on screens whose size in units is no whole number, so that the edges of the panels are rounded. */
+    @Test public void theMapStaysACardWhereTheUnitsAreRounded() throws Exception {
+        String column = read(COLUMN), end = file(TOP, "", ", \"backdrop\": \"map\", \"panels\": [" + panel(7, 6, 6) + "]");
+        for (int w = 1000; w <= 2560; w += 40) for (int h = 480; h <= 1600; h += 24) {
+            float k = LayoutFile.scale(w, h, 1);
+            String where = " at " + w + "x" + h;
+            LayoutFile.Card beside = LayoutFile.read(column, w, h, k, LayoutFile.CARDS).mapCard();
+            assertNotNull("Column" + where, beside);
+            near("Column's end" + where, w / k - 16, beside.x + beside.w);
+            near("Column's foot" + where, h / k - 16, beside.y + beside.h);
+            LayoutFile.Card before = LayoutFile.read(end, w, h, k, LayoutFile.CARDS).mapCard();
+            assertNotNull("a panel at the end" + where, before);
+            near("the start before a panel" + where, 16, before.x);
+            near("the foot before a panel" + where, h / k - 16, before.y + before.h);
+        }
     }
 
     private static String panel(int col, int cols, int rows) {
         return "{\"col\": " + col + ", \"row\": 1, \"cols\": " + cols + ", \"rows\": " + rows + "}";
     }
 
-    private static void free(String shell, String panels, float from, float to) {
+    private static LayoutFile withPanels(String shell, String panels) {
         LayoutFile f = at(file(shell, "", ", \"backdrop\": \"map\", \"panels\": [" + panels + "]"), 1280, 720);
         assertNull(f.error, f.error);
-        near(panels + " start", from, f.free(1280)[0]);
-        near(panels + " end", to, f.free(1280)[0] + f.free(1280)[1]);
+        return f;
+    }
+
+    private static void mapCard(String shell, String panels, float from, float to) {
+        LayoutFile f = withPanels(shell, panels);
+        LayoutFile.Card map = f.mapCard();
+        near(panels + " start", from, map.x);
+        near(panels + " end", to, map.x + map.w);
+        near(panels + " top", f.area.y + 16, map.y);
+        near(panels + " foot", 720 - 16, map.y + map.h);
     }
 
     /**
