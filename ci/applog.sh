@@ -149,9 +149,10 @@ since_mark() { # since_mark <logcat filter>...
 # R8 put into their caller are back, and so are the file names and lines. A check that looks for a method in a stack
 # trace must read it through this, or it never finds one that R8 moved.
 retraced() {
-    local tools
-    tools=${BT_VERSION:+$ANDROID_HOME/build-tools/$BT_VERSION}
-    [ -n "$tools" ] || tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | tail -1)
+    local sdk tools
+    sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}
+    tools=${BT_VERSION:+$sdk/build-tools/$BT_VERSION}
+    [ -n "$tools" ] || tools=$(ls -d "$sdk"/build-tools/*/ | tail -1)
     java -cp "$tools/lib/d8.jar" com.android.tools.r8.retrace.Retrace "$ROOT/build/mapping.txt"
 }
 
