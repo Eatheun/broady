@@ -25,8 +25,9 @@ import io.github.eatheun.kit.Style;
 
 /**
  * A 6x2 app grid per page, or 6x1 while there is room for one row only; swipe left or right, or go past the end of a
- * row with a key, to change page. A page is as wide as the grid, with room at both sides of its apps. A page's cells are built when it comes into view, and go again once it is more than
- * one page away or, but for the first page's, once the grid is hidden.
+ * row with a key, to change page. A page is as wide as the grid, with room at both sides of its apps. A page's cells are
+ * built when it comes into view, and go again once it is more than one page away or, but for the first page's, once the
+ * grid is hidden.
  */
 public final class AppGrid extends FrameLayout {
     public interface Host {

@@ -335,8 +335,8 @@ final class AppsScreen extends FrameLayout implements Apps.Listener, AppGrid.Hos
     }
 
     /**
-     * Every visit starts on the first page, where the apps opened last lead, and with an empty search, unless it goes on from a screen this one
-     * replaced. The speed is followed only while shown.
+     * Every visit starts on the first page, where the apps opened last lead, and with an empty search, unless it goes on
+     * from a screen this one replaced. The speed is followed only while shown.
      */
     @Override public void onVisibilityAggregated(boolean v) {
         super.onVisibilityAggregated(v);
