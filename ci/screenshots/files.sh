@@ -673,9 +673,9 @@ on_screen shortcuts_title || fail "recovery mode still used the layout file in B
 logged "recovery mode is on: layout.json is not read" || fail "recovery mode did not report the layout file it left off"
 open_settings
 open_advanced
-check_settings advanced off "$(label settings_custom_cards_title)"
+check_settings advanced off "$(label settings_custom_cards_title)" "$(label settings_usb_title)"
 turn "$(advanced_row custom_cards)" on
-check_settings advanced off
+check_settings advanced off "$(label settings_usb_title)"
 tap_key nav_home --exact
 sleep 4
 check_alive

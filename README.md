@@ -66,9 +66,10 @@ described under [Languages and accessibility](#languages-and-accessibility), and
 opens a page with a row for each permission you grant yourself, its current status and a button to
 grant it. All of it fits on one screen.
 
-The Advanced switch, the last of them, is off by default. On, it shows a Custom cards row, whose long press
+The Advanced switch, on the last page of them, is off by default. The page has a Custom cards row, whose long press
 turns every custom file off, an Arcade row, a Developer mode row that skips card approvals until the next restart, a
-USB debugging row that warns while USB debugging is on, and the unit report. While it is off, no
+USB debugging row that warns while USB debugging is on, and the unit report. While the switch is off the rows can be read
+but not used, except for USB debugging while it is on, so that you can always turn that off. While it is off, too, no
 [custom card](docs/CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
 already had an approved card or a card folder before the switch existed starts with it on.
 
@@ -79,7 +80,7 @@ turn beside them while a route is on. The driver can see this screen too, so che
 car where you drive. Nothing of the arcade is loaded until it is opened; [docs/ARCADE.md](docs/ARCADE.md)
 says how it works and how to add a game.
 
-The Custom cards row also shows, with Advanced off, while recovery mode is on: after three crashes
+The Custom cards row can also be used with Advanced off while recovery mode is on: after three crashes
 within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and On
 in that row turns them back on.
 

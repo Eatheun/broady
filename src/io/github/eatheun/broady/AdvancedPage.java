@@ -20,7 +20,8 @@ import io.github.eatheun.kit.Row;
 
 /**
  * The Advanced page, with its switch beside the title. While that is off its rows are there to read but cannot be used,
- * except for Custom cards while recovery mode is on, as that row is the way out of it.
+ * except for two that somebody may need: Custom cards while recovery mode is on, as that row is the way out of it, and
+ * USB debugging while it is on, as its warning must be read and it must be possible to turn it off.
  */
 final class AdvancedPage extends SettingsPage {
     private static final int ROWS = 5;
@@ -38,24 +39,23 @@ final class AdvancedPage extends SettingsPage {
     }
 
     @Override void build() {
-        boolean advanced = Choices.advanced(act), recovery = CustomCards.recoveryOn(act);
+        boolean recovery = CustomCards.recoveryOn(act);
         Row cards = turns(row(R.string.settings_custom_cards_title, R.string.settings_custom_cards_desc),
                 R.string.settings_custom_cards_title, !recovery, this::customCards);
         cards.setOnLongClickListener(v -> allCustomFilesOff());
-        Row[] others = {
-            turns(row(R.string.settings_arcade_title, R.string.settings_arcade_desc), R.string.settings_arcade_title,
-                    Choices.arcade(act), act::changeArcade),
-            turns(row(R.string.settings_devmode_title, R.string.settings_devmode_desc), R.string.settings_devmode_title,
-                    CustomCards.developerMode(), CustomCards::setDeveloperMode),
-            usb(),
-            row(R.string.settings_report_title, R.string.settings_report_desc).end(
-                    button(Button.Kind.PLAIN, R.string.action_copy, this::copyUnitReport))
-        };
-        if (!advanced) {
+        Row arcade = turns(row(R.string.settings_arcade_title, R.string.settings_arcade_desc),
+                R.string.settings_arcade_title, Choices.arcade(act), act::changeArcade);
+        Row developer = turns(row(R.string.settings_devmode_title, R.string.settings_devmode_desc),
+                R.string.settings_devmode_title, CustomCards.developerMode(), CustomCards::setDeveloperMode);
+        Row usb = usb();
+        Row report = row(R.string.settings_report_title, R.string.settings_report_desc).end(
+                button(Button.Kind.PLAIN, R.string.action_copy, this::copyUnitReport));
+        if (!Choices.advanced(act)) {
             cards.setEnabled(recovery);
-            for (Row r : others) r.setEnabled(false);
+            usb.setEnabled(LocalAdb.debuggingOn(act));
+            for (Row r : new Row[] {arcade, developer, report}) r.setEnabled(false);
         }
-        card(cards, others[0], others[1], others[2], others[3]);
+        card(cards, arcade, developer, usb, report);
     }
 
     /** Off is recovery mode: no custom file is read until it is on again. */

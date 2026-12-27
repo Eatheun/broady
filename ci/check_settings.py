@@ -5,7 +5,8 @@ first: the first page shows at most 9 rows and then Advanced, the last one. With
 be in sight, with nothing to scroll to.
 
 advanced: the Advanced page has rows. With its switch on all of them can be used; with it off none can,
-but for the one named last: while recovery mode is on that row is the way out of it.
+but for those named after it: Custom cards while recovery mode is on, as that row is the way out of it,
+and USB debugging while it is on, as its warning asks to turn it off.
 
 On both, what a finger taps must be at least 76 pixels wide and high. Run this where a pixel is a unit.
 
@@ -13,7 +14,8 @@ A row is counted by its controls: the spoken description of each starts with the
 "Text size, Large". Only what is inside the scroll view counts, so the shell and the title row do not.
 
 Use: python3 ci/check_settings.py first <Advanced label> [whole]
-     python3 ci/check_settings.py advanced on|off [label of the row to be used with Advanced off]
+     python3 ci/check_settings.py advanced on
+     python3 ci/check_settings.py advanced off [label of a row to be used all the same, from the top]...
 """
 import sys
 import xml.etree.ElementTree as ET
@@ -39,9 +41,9 @@ def check_first(rows, scroll, advanced, whole):
     print("OK: %d rows before %r" % (len(before), advanced))
 
 
-def check_advanced(rows, on, recovery):
+def check_advanced(rows, on, still):
     usable = [name for name in rows if rows[name]]
-    want = list(rows) if on else recovery
+    want = list(rows) if on else still
     if not rows or usable != want:
         sys.exit("FAIL: Advanced is %s, the rows to be used must be %s, but they are %s"
                  % ("on" if on else "off", want, usable))
@@ -51,10 +53,10 @@ def check_advanced(rows, on, recovery):
 def main():
     args = [norm(arg) for arg in sys.argv[1:]]
     first = args[:1] == ["first"] and (len(args) == 2 or args[2:] == ["whole"])
-    advanced = args[:1] == ["advanced"] and (args[1:] == ["on"] or args[1:2] == ["off"] and len(args) < 4)
+    advanced = args[:1] == ["advanced"] and (args[1:] == ["on"] or args[1:2] == ["off"])
     if not first and not advanced:
         sys.exit("usage: python3 ci/check_settings.py first <Advanced label> [whole]\n"
-                 "       python3 ci/check_settings.py advanced on|off [row to be used, with off]")
+                 "       python3 ci/check_settings.py advanced on|off [row to be used all the same, with off]...")
     scroll = next((n for n in ET.fromstring(dump()).iter("node")
                    if n.get("class") == "android.widget.ScrollView"), None)
     if scroll is None:

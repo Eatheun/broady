@@ -22,7 +22,7 @@
 # Apps and Settings: its first page, with 9 rows or fewer before Advanced, the last one (ci/check_settings.py), its
 # Layout page, which must offer no menu position under Solid, its Colours page, which must have a tile for every
 # palette, its Permissions and Language pages, and its Advanced page, whose rows can be used only
-# while its switch is on (ci/check_switch.py). The passes are English, Indonesian, the
+# while its switch is on (ci/check_switch.py), but for USB debugging, which is on in the emulator. The passes are English, Indonesian, the
 # right-to-left test language ar-XB, the largest text size, and the high-contrast theme.
 # Then comes the Home screen in the dark high-contrast theme.
 # Last, a night switch must close an open list and keep the page and the tab of All Apps.
@@ -414,10 +414,11 @@ turn() { # turn <description> <on|off>
     python3 "$HERE/check_switch.py" "$1" "$2" || fail "'$1' was not turned $2"
 }
 
-# Switch Advanced on its page, which is up, and check which of its rows can be used then.
+# Switch Advanced on its page, which is up, and check which of its rows can be used then. The emulator has USB debugging
+# on, so that row can be used with Advanced off too.
 set_advanced() { # set_advanced <on|off>
     turn "$(label settings_advanced_title)" "$1"
-    check_settings advanced "$1"
+    if [ "$1" = on ]; then check_settings advanced on; else check_settings advanced off "$(label settings_usb_title)"; fi
 }
 
 check_settings() { # check_settings <what ci/check_settings.py takes>

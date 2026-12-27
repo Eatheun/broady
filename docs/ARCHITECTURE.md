@@ -434,7 +434,8 @@ All of this is behind the Advanced switch in Settings (`Choices.advanced`), off 
 `CustomCards.load` reads no card and Home watches no folder, so no web view, bridge or system command can
 start, and the rows for them in Settings, Advanced can be read but not used; the user's theme and layout files still
 apply. Recovery mode turns those files off too, so while it is on, the Custom cards row, which ends it, can be used with
-Advanced off as well. At the first start with the switch, `CustomCards.startup` settles it by the rule in
+Advanced off as well. So can the USB debugging row while USB debugging is on: its warning must be read, and whoever reads
+it must be able to turn it off. At the first start with the switch, `CustomCards.startup` settles it by the rule in
 `Advanced`: on only when Broady ran on the unit before and it has a card folder or an approved card.
 
 The local ADB shell is behind Advanced with one explicit exception: making Broady the home screen, and
