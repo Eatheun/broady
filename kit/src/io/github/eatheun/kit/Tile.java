@@ -10,7 +10,9 @@ import android.widget.RadioButton;
 
 /** A picture with a name, to choose one of several by its looks. The chosen one is tinted and has a tick. */
 public final class Tile extends Part {
-    private static final int INSIDE = 8, NAME_ROW = 68, SIDE = 16;
+    private static final int INSIDE = 8, NAME_ROW = 68;
+    /** The air beside the name, and the least of it, in a tile that is less wide than {@code NARROW}. */
+    private static final int SIDE = 16, LEAST_SIDE = 8, NARROW = 250;
     /** How far the corners reach past the picture, whose soft edge would be seen there, in units. */
     private static final int PAST = 2;
     private final Surface surface;
@@ -84,7 +86,7 @@ public final class Tile extends Part {
     }
 
     @Override protected void onDraw(Canvas c) {
-        int side = style.px(SIDE), w = getWidth(), foot = getHeight() - style.px(NAME_ROW);
+        int w = getWidth(), side = style.px(w < style.px(NARROW) ? LEAST_SIDE : SIDE), foot = getHeight() - style.px(NAME_ROW);
         picture.draw(c);
         for (Path part : corners) surface.restore(c, part);
         surface.lines(c);
