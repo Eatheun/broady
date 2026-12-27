@@ -3,7 +3,6 @@ package io.github.eatheun.broady.cards;
 import android.content.Context;
 import android.widget.FrameLayout;
 
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.kit.Plate;
 import io.github.eatheun.kit.Style;
@@ -28,7 +27,7 @@ public class MapBackdrop extends FrameLayout {
         map.carAt(car);
         if (card) {
             setBackground(Plate.card(Theme.style));
-            Shapes.clip(map, Style.CARD_CORNER);
+            Plate.pane(map, Theme.style, Style.CARD_CORNER);
         }
         addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }

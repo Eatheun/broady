@@ -11,6 +11,8 @@ final class Skin {
     final int head, foot;
     /** The one colour of all of it while it is pressed, 0 when it does not show that, and when it is not available. */
     int pressed, unavailable;
+    /** It looks the same when it is not available: what is on it says so. */
+    boolean steady;
     /** What lies along the inside of its top edge: light on what is raised, shade in a groove and on what is pressed. */
     int light, shade, pressedShade;
     /** The line around it, always, when it is not available, and while the keys are on it. */

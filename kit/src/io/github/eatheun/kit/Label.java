@@ -74,6 +74,11 @@ public final class Label extends TextView {
         return this;
     }
 
+    /** Whether its words fit in one line this many units wide, at the normal text size. */
+    public boolean fits(float room) {
+        return least() <= style.px(room);
+    }
+
     /** How wide it is in one line at the normal text size, in pixels. */
     int least() {
         float now = getTextSize();

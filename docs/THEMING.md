@@ -55,9 +55,9 @@ one to the other; give both the same colour and it is flat.
 | `ground` | `#E5E2DE` | `#11100D` | The screen behind everything: All Apps, Settings, a `plain` backdrop, a layout's `panels`, the system navigation bar. |
 | `card` | `#FAF9F7` | `#2F2D2A` | Cards, the shell, a dialog, and boxes that lie on the map. Their top. |
 | `card-2` | `#F5F3F1` | `#282724` | The foot of the same. |
-| `raised` | `#FFFEFE` | `#4C4A46` | A button in a dialog, an empty shortcut, and the disc under the speed. Their top. |
+| `raised` | `#FFFEFE` | `#4C4A46` | A button, an empty shortcut, and the disc under the speed. Their top. |
 | `raised-2` | `#EFEDEA` | `#3E3B38` | The foot of the same. |
-| `press` | `#E2DFDB` | `#22201D` | Anything in a dialog, on a tile, in the bar or on a card of Home while it is pressed. |
+| `press` | `#E2DFDB` | `#22201D` | Anything while it is pressed, but for what has the accent as its fill. |
 | `well` | `#DEDBD6` | `#161512` | A groove: a slider, a search field, the part of a ring or a progress line that is not filled. Its top. |
 | `well-2` | `#E6E3DF` | `#1C1A18` | The foot of the same; and what lies on a card and does not stand out: a choice that is not picked, the place of a missing cover. |
 | `soft` | `#DFDCD7` | `#43413C` | The mark behind the chosen one of several: the current screen in the shell, the tile of the palette in use. |
@@ -106,7 +106,7 @@ These go in `both`.
 |---|---|---|
 | `font-regular` | `sans-serif` | Second lines and descriptions. |
 | `font-medium` | `sans-serif-medium` | Labels, buttons and most values. |
-| `font-bold` | `sans-serif` | Titles and large numbers, drawn in bold. |
+| `font-bold` | `sans-serif` | What the arcade says when a game is over, drawn in bold. |
 | `content-edge` | `0` | Where All Apps and Settings start beside a shell on the start edge, from 0 to 160. They never start before Home's cards do, so `0` lines them up with those. |
 
 A `content-edge` out of that range is not used; the rest of the file still counts, and the log says so. Dialogs and

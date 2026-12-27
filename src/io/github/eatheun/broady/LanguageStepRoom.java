@@ -1,5 +1,7 @@
 package io.github.eatheun.broady;
 
+import io.github.eatheun.broady.ui.ScreenRoom;
+
 /** Where the parts of the first start's language step are, on a window this wide and high, in units. Pure rules. */
 final class LanguageStepRoom {
     static final int COLUMNS = 3;
@@ -13,8 +15,6 @@ final class LanguageStepRoom {
     private static final int ROWS = 4;
     /** How many are when there are more: the part of the next one shows that it goes on. */
     private static final float MORE_ROWS = 4.45f;
-    /** Up to here a screen is narrow or low, and has less air. */
-    private static final float NARROW = 1100, LOW = 560;
 
     /** What is free at both sides, over the tiles and under the button, and between two tiles. */
     final float side, top, gap;
@@ -25,7 +25,7 @@ final class LanguageStepRoom {
     final float next;
 
     LanguageStepRoom(float w, float h, int languages) {
-        boolean tight = w <= NARROW || h < LOW;
+        boolean tight = new ScreenRoom(w, h).tight;
         side = tight ? 32 : 64;
         top = tight ? 28 : 48;
         gap = tight ? 12 : 16;

@@ -14,7 +14,6 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Apps;
 import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.Env;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
@@ -80,7 +79,7 @@ public final class ShortcutsCard extends FrameLayout implements Apps.Listener, V
         title = Stage.add(head, Words.text(c, 24, Words.medium, Theme.INK), TITLE_X - EDGE, 0, titleW, key);
         title.setGravity(Stage.start() | Gravity.CENTER_VERTICAL);
         Words.textIn(title, c.getString(R.string.shortcuts_title), 24, titleW);
-        chevron = Stage.add(head, Shapes.icon(c, R.drawable.ic_chevron, Theme.INK_2), chevronX, (key - ICON) / 2,
+        chevron = Stage.add(head, Stage.icon(c, R.drawable.ic_chevron, Theme.INK_2), chevronX, (key - ICON) / 2,
                 ICON, ICON);
         head.setOnClickListener(this);
 

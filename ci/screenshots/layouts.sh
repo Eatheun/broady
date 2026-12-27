@@ -66,6 +66,22 @@ for layout in "solid yes Solid" "dock no Dock" "column no Column"; do
     check_settings first "$(label settings_advanced_title)" whole
     shot "layout-$1-day-settings" settings_advanced_title
 done
+
+# The shell down the side here has no clock, so nothing on it changes but by what is drawn over it.
+log "a page of apps that is not in view does not show over the shell"
+put_look layout.json '{"format": 2, "name": "Side", "shell": {"edge": "start", "items": ["home", "apps", "settings"]}, "home": [{"card": "speed", "col": 1, "row": 1, "cols": 4, "rows": 3}]}'
+apply_prefs lang=en
+open_app
+open_apps
+shot apps-side-first tab_nav
+once "swipe to the second page" adb shell input swipe 1000 430 300 430 200
+sleep 2
+shot apps-side-second tab_nav
+! python3 "$HERE/samepng.py" "$SHOTS/apps-side-first.png" "$SHOTS/apps-side-second.png" 100 2>/dev/null ||
+    fail "the swipe did not turn the page of All Apps"
+python3 "$HERE/samepng.py" "$SHOTS/apps-side-first.png" "$SHOTS/apps-side-second.png" 0 104 ||
+    fail "the shell beside All Apps does not look the same on the second page of apps"
+clear_look
 screen_size 1024 600 nobar
 layout_shot column-1024x600 column 1024 600 no "Home layout Column, variant 1, at 1024x600 units, from the built-in column.json"
 for theme in light dark; do

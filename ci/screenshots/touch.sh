@@ -191,7 +191,7 @@ last_at() { # last_at <label>: the match furthest from the shell, as "x y"
 import sys
 sys.path.insert(0, sys.argv[1])
 from tapbytext import dump, nodes
-hits = [v["bounds"] for v in nodes(dump()) if v["content-desc"] == sys.argv[2]]
+hits = [v["bounds"] for v in nodes(dump()) if v["name"] == sys.argv[2]]
 if not hits:
     sys.exit("%r is not on screen" % sys.argv[2])
 l, t, r, b = max(hits, key=lambda b: min(b[0], b[1]))

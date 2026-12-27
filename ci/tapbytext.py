@@ -79,12 +79,15 @@ def box(node):
 
 
 def nodes(xml):
-    """The attributes of every view, with normalised text and bounds as (left, top, right, bottom)."""
+    """The attributes of every view, with normalised text, its name, how many views it holds, and its bounds as (left, top,
+    right, bottom)."""
     found = []
     for node in ET.fromstring(xml).iter("node"):
         view = dict(node.attrib)
         view["text"] = norm(node.get("text", ""))
         view["content-desc"] = norm(node.get("content-desc", ""))
+        view["name"] = view["content-desc"] or view["text"]
+        view["holds"] = len(node)
         view["bounds"] = box(node)
         found.append(view)
     return found

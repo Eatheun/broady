@@ -51,22 +51,21 @@ import io.github.eatheun.broady.core.Tiles;
 import io.github.eatheun.broady.ui.Dialogs;
 import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
+import io.github.eatheun.broady.ui.Sample;
 import io.github.eatheun.broady.ui.Stage;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.units.HomeSwitch;
 import io.github.eatheun.broady.units.Units;
 
 /**
- * The one and only HOME activity. A format 2 Home fills the whole window, with no scale to fit, so nothing is
- * letterboxed, and Settings fills what the shell leaves of it. All Apps and a format 1 Home live on a 1280x720 "stage"
- * scaled to fit the window, and as wide as the window beside a format 2 Home, so every screen starts and ends where
- * Home's cards do, and the first-run card on a stage of its own over the whole window; switching screens only changes
- * visibility, without opening a new Activity.
+ * The one and only HOME activity. A format 2 Home and the first start fill the whole window, with no scale to fit, so
+ * nothing is letterboxed, and All Apps, Settings and the arcade fill what the shell leaves of it, so every screen starts
+ * and ends where Home's cards do. Only a format 1 Home lives on a 1280x720 "stage" scaled to fit the window. Switching
+ * screens only changes visibility, without opening a new Activity.
  *
  * <p>One navigation, on every screen: the shell the layout places, on its edge with its items. Home carries it in
- * its layout; the other screens carry the same shell where Home has it, and lay their content out to clear it:
- * a format 2 shell over the window in window units, the same depth, items and text as Home's, and a format 1
- * Home's shell across the top of the stage.
+ * its layout; the other screens stand beside the same shell where Home has it: a format 2 shell over the window in
+ * window units, the same depth, items and text as Home's, and a format 1 Home's shell across the top of the stage.
  *
  * <p>Only what is shown is built. {@link #onCreate} loads, on a background thread, the preferences and the user's files
  * Home is built from, and checks the custom cards its layout names; until they are in, the window shows its plain
@@ -104,14 +103,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     /** The game that was open when the arcade was taken off to be built again, or null. */
     private String game;
     private int screen = Shell.HOME, builtW, builtH;
-    /**
-     * How wide the stage is and how All Apps clears the side shell, in stage units: {@code far} is the gap at the far
-     * edge, the one a format 2 Home, Settings and the arcade's list leave ({@link LayoutFile#GAP}), then what of the
-     * stage it covers at the top or the bottom, and the edge the content of All Apps and Settings starts at. {@code off}
-     * shifts the content towards the start when a start shell sits at the end edge. {@code right} is the physical side of
-     * a start shell, and {@code atEnd} whether that is the end edge.
-     */
-    private float stageW, far, topClear, bottomClear, contentEdge, off;
+    /** Whether a start shell stands on the right of the screen, and whether that is the end edge of the language. */
     private boolean right, atEnd;
     /** What Settings shows: its first page, or one of the others ({@link SettingsScreen}). */
     int page = SettingsScreen.ROWS;
@@ -510,8 +502,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
     }
 
     /**
-     * Put the first-run card over the whole window, over the stage and a Home that fills the window and reaches past
-     * it; a rebuilt stage gets a new one.
+     * Put the first start over the whole window, over the stage and a Home that fills the window and reaches past it; a
+     * rebuilt stage gets a new one.
      */
     private void showSetup() {
         if (stage == null) return;
@@ -597,10 +589,10 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         if (setup != null) root.removeView(setup);
         dropArcade();
         dropSideShell();
+        dropApps();
         dropSettings();
-        apps = null;
         placeShell();
-        stage = Stage.on(root, stageW);
+        stage = Stage.on(root);
         if (s == Shell.SETTINGS) ensureSettings(scrolled);
         if (visited != null) {
             ensureApps();
@@ -633,30 +625,10 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         show(Shell.HOME);
     }
 
-    /**
-     * Work out how wide the stage is, and how All Apps and Settings clear the side shell. A format 2 shell is in window
-     * units over the scaled stage, so only what of it reaches over the stage counts, in stage units; a format 1 Home's
-     * top shell is on the stage already. A top or bottom shell gives its depth to clear and leaves the same far-edge
-     * margin on both sides. A start shell follows the menu position, physical side {@code right}, mirrored in a
-     * right-to-left language: the content starts where Home's cards do, or at the theme's content edge where that is
-     * further in, and at the end edge the content shifts towards the start, keeping the same margins and gaps.
-     */
+    /** Take the side of the screen a start shell stands on from the settings. */
     private void placeShell() {
-        LayoutFile f = Look.layout(this, builtW, builtH);
-        boolean grid = f != null && f.format == LayoutFile.GRID;
-        String edge = HomeScreen.shell(f).id;
-        boolean wide = !LayoutFile.START.equals(edge);
-        float s = Stage.scale();
-        stageW = grid ? Stage.screenW / s : Stage.W;
-        far = LayoutFile.GAP / s;
-        float cover = !grid ? LayoutFile.TOP_DEPTH
-                : Math.max(0, f.shellDepth() - (wide ? (Stage.screenH - Stage.H * s) / 2 : 0)) / s;
-        topClear = LayoutFile.TOP.equals(edge) ? cover : 0;
-        bottomClear = LayoutFile.BOTTOM.equals(edge) ? cover : 0;
-        contentEdge = wide ? far : Math.max(Look.theme(this).contentEdge, cover + far);
         right = Choices.sidebarRight(this);
         atEnd = right != Stage.rtl;
-        off = !wide && atEnd ? far - contentEdge : 0;
     }
 
     /**
@@ -697,31 +669,23 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         homeDirty = false;
     }
 
-    /**
-     * Build All Apps, if it is not built yet, on first visit: at the bottom of the stage, under a shell on the stage,
-     * and laid out to clear the side shell.
-     */
+    /** Build All Apps, if it is not built yet, on first visit, in what the shell leaves of the window. */
     private void ensureApps() {
         if (apps != null) return;
-        boolean tile = Choices.arcade(this) && !HomeScreen.shellItems(this, layoutUsed()).contains(LayoutFile.ARCADE);
-        apps = new AppsScreen(this, stageW, contentEdge, far, topClear, bottomClear, tile ? () -> go(Shell.ARCADE) : null);
+        LayoutFile f = layoutUsed();
+        boolean tile = Choices.arcade(this) && !HomeScreen.shellItems(this, f).contains(LayoutFile.ARCADE);
+        RectF at = besideShell(f);
+        float in = startGap(f) - LayoutFile.GAP;
+        if (right) at.right -= in;
+        else at.left += in;
+        apps = new AppsScreen(this, at.width(), at.height(), tile ? () -> go(Shell.ARCADE) : null);
         apps.setVisibility(View.GONE);
-        stage.addView(apps, 0, Stage.at(off, 0, stageW, Stage.H));
+        overStage(apps, at.left, at.top, at.width(), at.height());
     }
 
-    /**
-     * Build Settings, if it is not built yet, on first visit, starting at this scroll position. It fills what the shell
-     * leaves of the window. Beside a start shell its cards start where those of Home and All Apps do.
-     */
-    private void ensureSettings(float startAt) {
-        if (settings != null) return;
-        LayoutFile f = layoutUsed();
-        RectF at = besideShell(f);
-        float gap = LayoutFile.GAP, near = f != null && f.format == LayoutFile.GRID && LayoutFile.START.equals(f.shell.id)
-                ? contentEdge * Stage.scale() - f.shellDepth() : gap;
-        settings = new SettingsScreen(this, at.width(), at.height(), atEnd ? gap : near, atEnd ? near : gap, startAt);
-        overStage(settings, at.left, at.top, at.width(), at.height());
-        settings.setVisibility(View.GONE);
+    private void dropApps() {
+        if (apps != null) root.removeView(apps);
+        apps = null;
     }
 
     /**
@@ -736,6 +700,29 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         }
         float s = Stage.scale(), x = (Stage.screenW - Stage.W * s) / 2, y = (Stage.screenH - Stage.H * s) / 2;
         return new RectF(x, y + LayoutFile.TOP_DEPTH * s, Stage.screenW - x, Stage.screenH - y);
+    }
+
+    /**
+     * How far from the shell All Apps and Settings start: as far as Home's cards do, or beside a start shell at the
+     * theme's content edge where that is further in.
+     */
+    private float startGap(LayoutFile f) {
+        if (f == null || f.format != LayoutFile.GRID || !LayoutFile.START.equals(f.shell.id)) return LayoutFile.GAP;
+        return Math.max(LayoutFile.GAP, Look.theme(this).contentEdge * Stage.scale() - f.shellDepth());
+    }
+
+    /**
+     * Build Settings, if it is not built yet, on first visit, starting at this scroll position. It fills what the shell
+     * leaves of the window.
+     */
+    private void ensureSettings(float startAt) {
+        if (settings != null) return;
+        LayoutFile f = layoutUsed();
+        RectF at = besideShell(f);
+        float gap = LayoutFile.GAP, near = startGap(f);
+        settings = new SettingsScreen(this, at.width(), at.height(), atEnd ? gap : near, atEnd ? near : gap, startAt);
+        overStage(settings, at.left, at.top, at.width(), at.height());
+        settings.setVisibility(View.GONE);
     }
 
     /**
@@ -805,8 +792,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * built again now, and All Apps on its next visit.
      */
     private void rebuildSideScreens() {
-        if (apps != null) stage.removeView(apps);
-        apps = null;
+        dropApps();
         dropSideShell();
         placeShell();
         rebuildSettings(settings.position());
@@ -883,7 +869,12 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /** The picker for a Home layout, for the window as it is now, with tiles {@code tileW} units wide. */
     LayoutPicker layoutPicker(float tileW) {
-        return new LayoutPicker(this, builtW, builtH, tileW);
+        return layoutPicker(tileW, Sample.tileHeight(tileW));
+    }
+
+    /** The same with tiles of any height: their pictures fill them. */
+    LayoutPicker layoutPicker(float tileW, float tileH) {
+        return new LayoutPicker(this, builtW, builtH, tileW, tileH);
     }
 
     /**

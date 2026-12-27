@@ -36,7 +36,7 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
     private final HomeActivity act;
     private final FrameLayout tiles;
     private final ScrollMark more = new ScrollMark(Theme.style);
-    private final float tileW;
+    private final float tileW, tileH;
     private final int w, h;
     private final float scale;
     /** The tile of the layout Home uses, or the first one: in sight when tiles are added. */
@@ -56,11 +56,12 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
         return Sample.tileHeight(tileW) + 2 * AROUND;
     }
 
-    /** The picker for a window of {@code w} by {@code h} pixels, with tiles {@code tileW} units wide. */
-    LayoutPicker(HomeActivity a, int w, int h, float tileW) {
+    /** The picker for a window of {@code w} by {@code h} pixels, with tiles this wide and high, in units. */
+    LayoutPicker(HomeActivity a, int w, int h, float tileW, float tileH) {
         super(a);
         act = a;
         this.tileW = tileW;
+        this.tileH = tileH;
         this.w = w;
         this.h = h;
         scale = Env.s;
@@ -105,17 +106,18 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
 
     /** The bar stands right under the tiles, and not at the end of the room around them, where something else may be. */
     @Override protected void dispatchDraw(Canvas c) {
+        c.clipRect(getScrollX(), 0, getScrollX() + getWidth(), getHeight());
         super.dispatchDraw(c);
         int around = Env.px(AROUND);
         more.drawAcross(c, getScrollX() + around, getWidth() - 2 * around,
-                Env.px(AROUND + Sample.tileHeight(tileW) + MARK_GAP), tiles.getWidth(), getWidth(), getScrollX());
+                Env.px(AROUND + tileH + MARK_GAP), tiles.getWidth(), getWidth(), getScrollX());
     }
 
     private View tile(LayoutFile f, String pick) {
         boolean used = pick.equals(Look.used());
         View tile = Sample.tile(act, f, act.mirrors(f), Look.palette(act), R.string.settings_layout_title,
                 f.title(pick), used);
-        Stage.add(tiles, tile, next, AROUND, tileW, Sample.tileHeight(tileW));
+        Stage.add(tiles, tile, next, AROUND, tileW, tileH);
         next += tileW + GAP;
         if (used || mark == null) mark = tile;
         return tile;

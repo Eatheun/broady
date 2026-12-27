@@ -35,7 +35,6 @@ import java.util.Map;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.ui.Dialogs;
-import io.github.eatheun.broady.ui.Shapes;
 import io.github.eatheun.broady.ui.Theme;
 import io.github.eatheun.broady.ui.Words;
 import io.github.eatheun.kit.Plate;
@@ -204,7 +203,6 @@ public final class CustomCard extends FrameLayout {
         int pad = Env.px(20);
         note.setPadding(pad, pad, pad, pad);
         note.setBackground(Plate.card(Theme.style));
-        Shapes.pressable(note, Style.CARD_CORNER);
         note.setOnClickListener(v -> askApproval());
         addView(note, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));

@@ -1,6 +1,7 @@
 package io.github.eatheun.broady.cards;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -10,6 +11,34 @@ public class GridRulesTest {
 
     private static int turn(float dx, float vx) {
         return GridRules.turn(dx, vx, WIDTH);
+    }
+
+    /** The line of a name, at the normal and at the large text size. */
+    private static final float LINE = 28.8f, LARGE_LINE = 34.56f;
+
+    /** Rows of the screen 1280x720 with the filter in the title row, and of 1024x600 with a row for it. */
+    @Test public void anIconIsAsLargeAsItsRowLetsIt() {
+        assertEquals(92, GridRules.icon(184, LINE));
+        assertEquals(92, GridRules.icon(300, LINE));
+        assertEquals(80, GridRules.icon(148, LARGE_LINE));
+        assertEquals(60, GridRules.icon(104, LINE));
+        assertEquals(56, GridRules.icon(104, LARGE_LINE));
+    }
+
+    @Test public void anAppHasTheSameAirOverItsIconAndUnderItsName() {
+        assertEquals(14 + 92 + 14 + LINE + 14, GridRules.high(184, LINE), 1e-3f);
+        assertEquals(4 + 60 + 4 + LINE + 4, GridRules.high(104, LINE), 1e-3f);
+    }
+
+    /** Whatever the height of a row, an app stays inside it, and its icon can still be told from others. */
+    @Test public void anAppStaysInItsRow() {
+        for (float row = 84; row < 400; row++) {
+            for (float line : new float[] {LINE, LARGE_LINE}) {
+                assertTrue(row + " high", GridRules.high(row, line) <= row);
+                assertTrue(row + " high", GridRules.icon(row, line) + line + GridRules.air(row) <= row);
+                assertTrue(row + " high", GridRules.icon(row, line) >= 36);
+            }
+        }
     }
 
     @Test public void aSlowDragTurnsFromAQuarterPage() {

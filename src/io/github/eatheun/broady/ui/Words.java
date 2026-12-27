@@ -20,8 +20,8 @@ import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.core.Env;
 
 /**
- * The words on the screens that are not made of the kit's parts yet: their fonts, their size, and how they fit their
- * room.
+ * The words Broady places itself, such as those on Home's cards and in the shell: their fonts, their size, and how they
+ * fit their room. The kit's parts write their own.
  */
 public final class Words {
     /** The fonts of the theme, set by {@link #fonts} before a screen is built. */
@@ -100,8 +100,7 @@ public final class Words {
     /**
      * Show a text of the given size wrapped onto as many lines as fit in a box w by h; a larger text size is held back
      * as far as needed for all of it to fit. A text that does not fit even at the normal size ends in an ellipsis, on
-     * the last line that is whole: a script with taller letters gets fewer. For a text already placed, h is the room
-     * in the box it really has: {@link Stage#boxH}.
+     * the last line that is whole: a script with taller letters gets fewer.
      */
     public static void textIn(TextView t, CharSequence text, float size, float w, float h) {
         textIn(t, text, size, w, h, false);

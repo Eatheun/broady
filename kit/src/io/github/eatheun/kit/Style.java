@@ -19,7 +19,8 @@ public final class Style {
     /** The height a part takes touches on, and the lower ones it can be drawn at: in a title row, and in a list row. */
     public static final int TOUCH = 76, MID = 60, LOW = 52;
 
-    private static final int WHITE = 0xFFFFFFFF, WHITE_FOOT = 0xFFEDEDED, BLACK = 0xFF000000;
+    static final int WHITE = 0xFFFFFFFF;
+    private static final int WHITE_FOOT = 0xFFEDEDED, BLACK = 0xFF000000;
     /** How strong the shade in a groove is by day and by night. */
     private static final float GROOVE_DAY = .20f, GROOVE_NIGHT = .45f;
 
@@ -38,10 +39,13 @@ public final class Style {
     final Skin card, popup, plate, raised, main, thumb, offThumb;
     /** The colours of a {@link Swatch}. */
     final Skin[] swatch;
-    /** Flat: the chosen one of several, a quiet button, a message, where a picture is missing, and what only a press shows. */
-    final Skin chosen, faint, message, empty, bare;
-    /** A groove, what fills it, and the track of a switch. */
-    final Skin groove, fill, on, offTrack;
+    /**
+     * Flat: the chosen one of several, a quiet button, a message, where a picture is missing, what only a press shows, and
+     * what only the keys show.
+     */
+    final Skin chosen, faint, message, empty, bare, pane;
+    /** A groove, one to type in, what fills one, and the track of a switch. */
+    final Skin groove, field, fill, on, offTrack;
     final boolean contrast, motion;
     final Typeface regular, medium;
     private final int line;
@@ -109,10 +113,14 @@ public final class Style {
         message.line = 0;
         empty = skin(soft, well2, 0);
         bare = skin(0, 0, press);
-        bare.line = bare.unavailable = 0;
+        pane = skin(0, 0, 0);
+        for (Skin s : new Skin[] {bare, pane}) s.line = s.unavailable = 0;
 
         groove = skin(well, well2, 0);
         groove.shade = Surface.shade(shadow, contrast ? 0 : night ? GROOVE_NIGHT : GROOVE_DAY);
+        field = skin(well, well2, 0);
+        field.shade = groove.shade;
+        field.steady = true;
         fill = skin(accent1, accent2, accent2);
         fill.unavailable = off;
         on = skin(accent2, accent1, 0);
@@ -136,6 +144,11 @@ public final class Style {
     /** Pixels that are not rounded, for text and for what is thinner than a few of them. */
     float exact(float units) {
         return units * unit;
+    }
+
+    /** How high a line of text of this size is at the chosen text size, in units. */
+    public float line(float units) {
+        return units * textScale * 1.2f;
     }
 
     /** The size of a text in pixels at the chosen text size, before {@link TextFit} holds it back. */

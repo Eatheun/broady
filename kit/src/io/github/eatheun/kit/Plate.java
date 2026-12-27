@@ -1,6 +1,9 @@
 package io.github.eatheun.kit;
 
+import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
+import android.view.View;
+import android.view.ViewOutlineProvider;
 
 /**
  * The surfaces of the parts, as the background of a view an app makes of other views. It looks like the parts do in every
@@ -51,5 +54,24 @@ public final class Plate {
     public static Drawable groove(Style style, boolean upright) {
         int room = style.px((Style.TOUCH - Style.MID) / 2f);
         return new Surface(style, style.groove, Surface.ROUND, upright ? room : 0, upright ? 0 : room);
+    }
+
+    /** A groove in a card, for a picture or for what is only read. */
+    public static Drawable well(Style style) {
+        return new Surface(style, style.groove, Style.BUTTON_CORNER);
+    }
+
+    /**
+     * Make a view a pane, which shows something of its own, such as a map: that is cut to round corners of this many units,
+     * and the line of the keys goes over it.
+     */
+    public static void pane(View v, Style style, int corner) {
+        v.setForeground(new Surface(style, style.pane, corner));
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline o) {
+                o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), style.px(corner));
+            }
+        });
+        v.setClipToOutline(true);
     }
 }

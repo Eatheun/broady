@@ -116,8 +116,8 @@ app_names() { # the names of the cells in view
 import sys
 sys.path.insert(0, sys.argv[1])
 from tapbytext import dump, nodes
-print("|".join(v["content-desc"] for v in nodes(dump())
-               if v["content-desc"] and v.get("long-clickable") == "true" and v["bounds"][1] > 250))
+print("|".join(v["name"] for v in nodes(dump())
+               if v["name"] and v.get("long-clickable") == "true" and v["class"] == "android.widget.Button"))
 PY
 }
 MANAGE=$(label sort_most_used)
