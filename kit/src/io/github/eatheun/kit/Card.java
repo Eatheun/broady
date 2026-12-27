@@ -1,8 +1,9 @@
 package io.github.eatheun.kit;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.view.View;
 import android.widget.LinearLayout;
 
@@ -37,11 +38,29 @@ public class Card extends LinearLayout {
 
     /** Give a layout the faint line between its rows. */
     static void list(LinearLayout rows, Style style) {
-        GradientDrawable line = new GradientDrawable();
-        line.setColor(Style.fade(style.well, .55f));
-        line.setSize(0, style.px(2));
         rows.setOrientation(VERTICAL);
-        rows.setDividerDrawable(new InsetDrawable(line, style.px(24), 0, style.px(24), 0));
+        rows.setDividerDrawable(new Line(style));
         rows.setShowDividers(SHOW_DIVIDER_MIDDLE);
+    }
+
+    /** A line over the edge between two rows. It takes no height, so rows are as high together as each is alone. */
+    private static final class Line extends Drawn {
+        private final Paint paint = new Paint();
+        private final int side, half;
+
+        Line(Style style) {
+            paint.setColor(Style.fade(style.well, .55f));
+            side = style.px(24);
+            half = Math.max(1, style.px(1));
+        }
+
+        @Override public int getIntrinsicHeight() {
+            return 0;
+        }
+
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds();
+            c.drawRect(b.left + side, b.top - half, b.right - side, b.top + half, paint);
+        }
     }
 }

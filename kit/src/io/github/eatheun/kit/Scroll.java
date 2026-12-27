@@ -19,6 +19,8 @@ public class Scroll extends ScrollView {
         mark = new ScrollMark(style);
         setVerticalScrollBarEnabled(false);
         setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
+        // It ends what scrolls itself, below, and what scrolls may have shadows past its own edges.
+        setClipChildren(false);
         addView(all);
     }
 
