@@ -465,6 +465,10 @@ its `LocalAdb` commands (see [Units](#units)) run with Advanced off too, and onl
   first (`MapRules.nearestLast`). Without tiles a move changes nothing on screen, so it draws nothing. A
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
+- On Home a new number, a new second of a song or a new speed draws only itself again. Android limits what it draws to a
+  view only when the view's parent clips its children, and a shadow needs a parent that does not. So the parts with a
+  shadow stand in a layer of their own (`Stage.raised`), and what changes often stays out of it. The debug build's size
+  check (`HomeSizeCheck`) fails on a level whose parent does not clip it.
 - The Auto theme follows the sun at the last fix: `Sun` works out sunrise and sunset there, offline,
   and `DayNight.dark` makes the theme dark from sunset to sunrise. Until the first fix it falls back to
   dark from 18:00 to 06:00 by the unit's clock. Before either, Auto is dark whenever Android's night
