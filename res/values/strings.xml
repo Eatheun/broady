@@ -159,6 +159,17 @@
     <string name="lang_follow">Follow unit</string>
     <string name="action_use">Use</string>
     <string name="lang_in_use">In use</string>
+    <string name="action_download">Download</string>
+    <string name="action_update">Update</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_next">Next</string>
+    <string name="lang_loading">Downloading</string>
+    <string name="lang_failed">Failed. Check network and date</string>
+    <string name="lang_update">Update available</string>
+    <string name="lang_chosen">Chosen</string>
+    <string name="lang_remove_ask">Remove %1$s from this unit?</string>
+    <string name="lang_later">Could not download this language. Broady tries again later.</string>
     <string name="settings_textsize_title">Text size</string>
     <string name="text_normal">Normal</string>
     <string name="text_large">Large</string>

@@ -52,11 +52,13 @@
 # report-only.
 #
 # apk_kb is set just above the real size, and not by that rule: build.sh makes
-# an APK of 219.0 KB (219,031 bytes). apksigner pads the APK to whole 4 KB pages,
-# so one page more, 223.1 KB, is over the limit. It was 214.9 KB before All Apps,
-# the first start and the arcade menu were built from the kit, 210.8 KB before
-# Home and Settings were, 206.8 KB before the seven palettes and their page came,
-# and 190.4 KB before the kit. With that every screen is made of the kit's parts.
+# an APK of 227.4 KB (227,398 bytes). apksigner pads the APK to whole 4 KB pages,
+# so one page more, 231.5 KB, is over the limit. It was 219.0 KB before languages
+# could be downloaded, with Indonesian in the app; its file is still brought along
+# in this version. It was 214.9 KB before All Apps, the first start and the arcade
+# menu were built from the kit, 210.8 KB before Home and Settings were, 206.8 KB
+# before the seven palettes and their page came, and 190.4 KB before the kit. Until
+# the redesign is done the limit may go up with the real size, to 232 at the most.
 #
 # views_drawer and views_drawer_two_pages are the view counts ci/drawer.sh
 # takes with All Apps open on its first page, and after a swipe to the
@@ -84,4 +86,4 @@ views=86
 views_drawer=182
 views_drawer_two_pages=203
 map_frames_parked=0
-apk_kb=220
+apk_kb=228

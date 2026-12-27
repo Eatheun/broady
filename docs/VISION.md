@@ -67,7 +67,8 @@ them and shows their state.
 8. **Everyone.** Every language the unit speaks, left-hand or
    right-hand drive, readable for older eyes.
 9. **Private.** No accounts and no tracking. The network is used
-   only for map tiles and weather, and both are optional.
+   only for map tiles, weather and the language you choose, and all
+   three are optional.
 10. **Yours, all the way.** Beyond the theme files, developers can
     add their own CSS and scripts through custom cards and reshape
     Broady as far as they like, but never at the cost of the

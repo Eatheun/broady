@@ -7,7 +7,7 @@ import io.github.eatheun.broady.Languages;
 /**
  * Broady's resources with the texts of a language file in front. Every text on screen, in a dialog, a message or a spoken
  * label is asked for by its number, and all those ways end in {@link #getText(int)}. A text the file does not have, or
- * has with other placeholders, comes from the app itself. No language file is loaded yet, so all of them do.
+ * has with other placeholders, comes from the app itself.
  */
 public final class Texts extends Resources {
     /** The loaded file's texts, by number from {@link Languages#FIRST_TEXT} on; null while no file is loaded. */
@@ -34,16 +34,14 @@ public final class Texts extends Resources {
     }
 
     /**
-     * Load a language file, or none for null, as {@link LanguageStore#read} gives for a missing or damaged one:
-     * {@link #over} has its texts from then on. Off the main thread. {@code own} are the app's own resources.
+     * Read a language file, or none for null, as {@link LanguageStore#read} gives for a missing or damaged one. Off the
+     * main thread. Once what it gives is run, {@link #over} has the file's texts. {@code own} are the app's own resources.
      */
-    static void load(Resources own, byte[] file) {
-        if (file == null) {
-            loaded = null;
-            return;
-        }
+    static Runnable read(Resources own, byte[] file) {
+        if (file == null) return () -> loaded = null;
         String[] names = Languages.TEXTS.split(" "), english = new String[names.length];
         for (int i = 0; i < names.length; i++) english[i] = own.getString(Languages.FIRST_TEXT + i);
-        loaded = LanguageStore.texts(file, names, english);
+        String[] texts = LanguageStore.texts(file, names, english);
+        return () -> loaded = texts;
     }
 }

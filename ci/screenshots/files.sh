@@ -505,7 +505,8 @@ retry adb shell settings put global hidden_api_policy 1 >/dev/null
 retry adb shell pm grant "$SIM_PKG" android.permission.CHANGE_CONFIGURATION || fail "could not let the simapp change the language"
 retry adb shell appops set "$SIM_PKG" WRITE_SETTINGS allow
 
-# Broady follows the unit's language here.
+# Broady follows the unit's language here, and has Indonesian for it.
+keep_indonesian
 apply_prefs theme=light advanced=true
 mark_log
 open_app

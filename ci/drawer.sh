@@ -4,7 +4,7 @@
 #
 # Use: bash ci/drawer.sh
 #   Builds the APK first when build/broady.apk is missing, and ci/simapp's two when either is,
-#   installs Broady, clears its data, closes the first-run card, then checks, in order:
+#   installs Broady, clears its data, picks English, closes the first-run card, then checks, in order:
 #     open time       median of 5 first visits, each in a new process, and of 5 second visits:
 #                     from the tap's handling to the first frame, the screen's building
 #                     included, from the "All Apps drawn" line Broady logs. The tap waits until
@@ -74,6 +74,7 @@ shot() { screencap "$OUT/$1.png"; }
 median() { sort -n "$1" | awk '{a[NR]=$1} END {if (NR == 0) exit 1; print a[int((NR + 1) / 2)]}'; }
 
 . "$HERE/applog.sh"
+. "$HERE/firstlanguage.sh"
 trap 'keep_on_exit $?' EXIT
 
 # Try a command up to 30 times, half a second apart.
@@ -168,6 +169,7 @@ stop_old() { # stops Broady, and keeps its process in new_process's old
     retry adb shell am force-stop "$PKG" >/dev/null || fail "could not stop Broady"
 }
 new_process
+first_language || fail "the language step is not up after a fresh install"
 wait_for python3 "$HERE/expecttext.py" "$(label firstrun_title)" || fail "the first-run card is not up after a fresh install"
 once "close the first-run card" python3 "$HERE/tapbytext.py" "$(label action_done)" --exact
 sleep 1

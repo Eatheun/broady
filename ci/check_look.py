@@ -4,11 +4,12 @@
 Use: check_look.py home <screen width> <screen height> <play> <pause>
      check_look.py mini <play>
      check_look.py firstrun <done> <start of a layout tile's description>
+     check_look.py languages <the arrow's description> <how many languages>
 
 home: the play button, found by its description while music is paused or plays, ends 8 units or more above the bottom of
 its card; the player's icon is level with its name; and a level in the bar, whose percent keeps 6 units free at each side of
 its button, is 12 units or more from the next text beside it. mini: nothing thinner than a letter, such as a line, is in the mini player. firstrun: Done ends where the layout
-tiles do. The screen is at 160 dpi.
+tiles do. languages: the first start offers so many languages, none of them picked, and its arrow does nothing yet. The screen is at 160 dpi.
 """
 import re
 import sys
@@ -99,18 +100,30 @@ def firstrun(views, done, tile):
     return [] if tiles and all(abs(end - t) <= 2 for t in tiles) else ["Done does not end where the layout tiles do"]
 
 
+def languages(views, arrow, count):
+    tiles = [v for v in views if v.get("checkable") == "true"]
+    picked = [v["name"] for v in tiles if v.get("checked") == "true"]
+    arrows = [v for v in views if v["content-desc"] == arrow]
+    print("languages: %s" % ", ".join(v["name"] for v in tiles))
+    bad = [] if len(tiles) == int(count) else ["%d languages are offered, it must be %s" % (len(tiles), count)]
+    bad += ["%s is picked before anything was tapped" % name for name in picked]
+    if len(arrows) != 1:
+        return bad + ["%d views are named '%s', there must be one" % (len(arrows), arrow)]
+    return bad + (["the arrow goes on with nothing picked"] if arrows[0].get("enabled") == "true" else [])
+
+
 def main():
     what, args = sys.argv[1], sys.argv[2:]
     views = nodes(dump())
     if what == "home":
         bad = home(views, int(args[0]), int(args[1]), *args[2:])
     else:
-        bad = {"mini": mini, "firstrun": firstrun}[what](views, *args)
+        bad = {"mini": mini, "firstrun": firstrun, "languages": languages}[what](views, *args)
     for b in bad:
         print("FAIL: " + b)
     if bad:
         sys.exit(1)
-    print("OK: %s lines up" % what)
+    print("OK: %s is as it should be" % what)
 
 
 main()

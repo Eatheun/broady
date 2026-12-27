@@ -5,9 +5,10 @@
     <!-- Position and GPS speed; the permissions table in README.md lists what uses them -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Map tiles (from the owner's own tile source, if one is set) and weather (open-meteo.com) -->
+    <!-- Map tiles (from the owner's own tile source, if one is set), weather (open-meteo.com) and the languages
+         chosen (from the project's files on GitHub) -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- WiFi icon in the shell, and downloading map tiles only when online -->
+    <!-- WiFi icon in the shell, and downloading map tiles and languages only when online -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Bluetooth icon in the shell -->
     <uses-permission android:name="android.permission.BLUETOOTH" />

@@ -209,3 +209,5 @@ WANT_W=1024 WANT_H=600 turn_step dock turn-chinese -1024x600
 screen_size "$WANT_W" "$WANT_H" bar
 retry adb uninstall "$SIM_PKG" >/dev/null || fail "could not uninstall the simapp"
 apply_prefs lang=en
+
+. "$HERE/screenshots/languages.sh"

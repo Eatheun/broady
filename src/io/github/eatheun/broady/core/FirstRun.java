@@ -21,6 +21,11 @@ public final class FirstRun {
         return !done || (had & ~now) != 0;
     }
 
+    /** Whether the language is asked for first: only at the first start of all, and until one is chosen. */
+    public static boolean asksLanguage(boolean done, boolean chosen) {
+        return !done && !chosen;
+    }
+
     /**
      * The grants Broady had, once the driver gives up {@code grant} in Broady: the home screen, location or
      * notification access from their rows in Settings.

@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /**
  * The downloaded languages, a file for each in Broady's private storage. Only the very file the list names by its SHA-256
  * is kept. Each file here has a hash in front, so one that is damaged later is found out when it is read. Pure, with no
- * Android, so it is tested without a device. Nothing downloads a file yet.
+ * Android, so it is tested without a device.
  *
  * <p>A language file, {@code languages/<language>.properties} in the repository, has a line for each text: its name, an
  * equals sign and the text, with \n for a line break in it. {@link Texts} shows what is read here.
@@ -75,10 +75,13 @@ final class LanguageStore {
         keep(dir, language.tag, ByteBuffer.allocate(4 + file.length).putInt(number).put(file).array());
     }
 
-    /** Written whole under another name and synced, then renamed, so a crash or a power cut leaves no half file. */
+    /**
+     * Written whole under another name and synced, then renamed, so a crash or a power cut leaves no half file.
+     * When it fails, a folder made for it goes again: one that is there says that something was kept before.
+     */
     static synchronized void keep(File dir, String name, byte[] data) throws IOException, GeneralSecurityException {
         File part = new File(dir, name + ".part");
-        dir.mkdirs();
+        boolean made = dir.mkdirs();
         try {
             try (FileOutputStream out = new FileOutputStream(part)) {
                 out.write(hash(data));
@@ -88,6 +91,7 @@ final class LanguageStore {
             if (!part.renameTo(new File(dir, name))) throw new Fetch.Failed("not saved", 0, 0);
         } finally {
             part.delete();
+            if (made) dir.delete();
         }
     }
 
@@ -111,6 +115,19 @@ final class LanguageStore {
         } catch (GeneralSecurityException e) {
             return null;
         }
+    }
+
+    /** The languages that are kept, damaged ones too. Off the main thread. */
+    static List<String> all(File dir) {
+        List<String> tags = new ArrayList<>();
+        String[] names = dir.list();
+        if (names != null) for (String name : names) if (name.matches(LanguageList.TAG)) tags.add(name);
+        Collections.sort(tags);
+        return tags;
+    }
+
+    static synchronized void remove(File dir, String language) {
+        new File(dir, language).delete();
     }
 
     private static String hex(byte[] hash) {

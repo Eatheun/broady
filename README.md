@@ -1,6 +1,6 @@
 # Broady
 
-**English** | [Bahasa Indonesia](README.id.md)
+**English** | [Bahasa Indonesia](README.id.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Português (Brasil)](README.pt-BR.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [தமிழ்](README.ta.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
 Broady is a light, free and open source launcher for Android car head units. It replaces the stock
 home screen with one dashboard: a map across the whole screen; the clock, the weather and
@@ -11,7 +11,7 @@ you choose. Everything is reachable with a thumb, without opening another app.
 It began as a fork of [GoldenDash](https://github.com/agungpmbd/goldendash) by agungpmbd. The fork
 and its history are kept; this project is a clean-out and a fresh direction, not a rewrite.
 
-- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 219 KB.
+- Written in plain Java. No libraries, no Gradle, no Kotlin. The APK is 227 KB.
 - Needs Android 7.0 or newer. Every screen fills any landscape screen, with no letterbox.
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
@@ -21,9 +21,8 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 This is version 0.3.0. The home screen works, and one head unit family has unit-specific handling.
 Unit tests cover the pure rule classes listed in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#what-is-tested); the screens themselves are checked with
-screenshots taken on an Android 10 emulator in CI. The interface is English by default, and Bahasa
-Indonesia is the first translation; see [Languages and accessibility](#languages-and-accessibility)
-below. There is no published release yet, so build the APK from source.
+screenshots taken on an Android 10 emulator in CI. The interface is in English, with eleven more languages to
+download; see [Languages and accessibility](#languages-and-accessibility) below. There is no published release yet, so build the APK from source.
 
 The code is split into `core`, `ui`, `cards`, `units` and `arcade`, beside the parts kit in `kit/`, and unit-specific code has one home in
 `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Themes and
@@ -83,9 +82,11 @@ The Custom cards row can also be used with Advanced off while recovery mode is o
 within ten minutes Broady turns every custom file off, your theme, layout and map tiles too, and the
 switch in that row turns them back on.
 
-After a fresh install, a first-run card over the whole screen asks for the three things Home needs: to be the
+After a fresh install, Broady first shows its languages by their own names, the one of the unit in front. Pick one and go
+on with the arrow: English is there at once, and any other is downloaded. When it does not come, Broady says so, goes on in
+English and tries again later. Then a first-run card over the whole screen asks for the three things Home needs: to be the
 home screen, location, and notification access. Each is one tap on the card, then Android's own
-confirmation, and Done closes the card, so Home works after four taps in Broady. The card also offers
+confirmation, and Done closes the card, so with the two for the language Home works after six taps in Broady. The card also offers
 three Home layouts, each with a preview: Solid, with one bar across the top; Dock, with a bar along the
 bottom and your favourite apps in it; and Column, with everything on the driver's side beside an open map. A
 tap puts one on Home, and Layout in Settings changes it later. If
@@ -109,9 +110,15 @@ and no key. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#map-tiles) for the f
 
 ## Languages and accessibility
 
-The app ships English (the default) and Bahasa Indonesia. In Settings, the Language row opens a
-page: follow the unit's own locale, or pick a language by its own name. Dates and app sorting follow
-the chosen locale. The time format, 12 or 24 hours, follows the unit. The speed unit starts from the
+English is in the app. Eleven more languages can be downloaded: Bahasa Indonesia, Deutsch, Español, Français, Italiano,
+Português (Brasil), Tiếng Việt, Русский, தமிழ், 日本語 and 简体中文. The Language row in Settings opens a page with all of
+them by their own names. Download gets one, and Broady changes to it as soon as it is there; from then on it needs no
+internet. Without internet, or with a wrong date on the unit, the row says that it failed, and Broady tries again by itself
+once there is a network or another date. A downloaded language can be taken off the unit again, and one that a new version of
+Broady has better texts for is updated. The page can also follow the unit's own language: then Broady is in it once it is
+downloaded, and in English until then. A language the unit has no letters for is not offered.
+
+Dates and app sorting follow the chosen language. The time format, 12 or 24 hours, follows the unit. The speed unit starts from the
 region set on the unit itself - mph in the United States, the United Kingdom, Liberia and Myanmar,
 km/h everywhere else - and a choice in Settings always wins. A right-to-left language mirrors the
 layout. A shell on the start edge stays on the side chosen in Settings, and the map, the speedometer
@@ -130,10 +137,8 @@ target sizes on two pages of Settings, the first and Advanced. The Home size che
 it passes a format 1 Home that comes out smaller on such a screen. A screen reader pass on a real
 head unit is still to be done, so treat accessibility as not fully checked yet.
 
-This README is available in the same languages: this file is English and
-[README.id.md](README.id.md) is Indonesian. Adding a language - to the app or to the README - is a
-copy-one-file, translate-it, add-one-link step described in
-[CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language).
+Each of these languages has a short page of its own, linked at the top of this file.
+[CONTRIBUTING.md](CONTRIBUTING.md#languages-to-download) says how to add a language and how to correct a text.
 
 ## What works on which unit
 
@@ -211,9 +216,9 @@ From a USB stick, without a computer:
 1. Copy `build/broady.apk` to the stick.
 2. On the head unit, open the APK with a file manager, tap INSTALL, then OPEN. Allow installs from
    unknown sources if it asks.
-3. On the first-run card, tap the button on each row and confirm in Android's own screen: Make home
-   screen, so Broady shows every time the unit starts; Location; and Notification access, for the
-   player card and turn instructions. Then tap Done.
+3. Pick a language and go on with the arrow. Then, on the first-run card, tap the button on each row and
+   confirm in Android's own screen: Make home screen, so Broady shows every time the unit starts;
+   Location; and Notification access, for the player card and turn instructions. Then tap Done.
 4. Open Settings, Permissions in Broady and use the Change screen brightness row, so the brightness
    control covers the whole system. That page also has a row for each grant you skipped on the card.
 5. With the car parked, run the checks in [Before you drive](#before-you-drive) below.
@@ -294,8 +299,8 @@ adb uninstall io.github.eatheun.broady
 | Permission | Why |
 |---|---|
 | Fine and coarse location | The speedometer, the map, the weather and the Auto theme all need your position, and search in All Apps needs the GPS speed. It is read only while Broady is on screen, also when a small window covers part of it. The speedometer, the Auto theme, the map and search use it on the unit only; the weather, and a map tile source on the internet if you set one, send it out as described in [Privacy](#privacy). |
-| Internet | To download current weather from Open-Meteo, and map tiles from the tile source you set, if it is on the internet; and for a custom card you add, to reach the sites its `card.json` lists. |
-| Network state | To draw the WiFi status icon in the shell, and to download map tiles only when the unit is online. |
+| Internet | To download current weather from Open-Meteo, and map tiles from the tile source you set, if it is on the internet; to download a language you choose; and for a custom card you add, to reach the sites its `card.json` lists. |
+| Network state | To draw the WiFi status icon in the shell, to download map tiles only when the unit is online, and to try a language again once it is. |
 | Bluetooth | To draw the Bluetooth status icon in the shell. |
 | Modify system settings | So the brightness control changes the system brightness, not just Broady's own window. Without it the control still works, but only for Broady's window. |
 | Notification access | To read media sessions (title, artist, cover) and the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. Other apps' notifications are not read. |
@@ -332,6 +337,10 @@ Bluetooth when Broady is installed, so they have no row there.
   the approval prompt names the sites, says that they can run code with the card's permissions and, for
   a card that reads the speed, music, weather or navigation, warns about this. Broady installs no custom card. See
   [What a card can reach](docs/CUSTOM_CARDS.md#what-a-card-can-reach).
+- A language you choose is downloaded from this project's files on GitHub, and so is the list of the languages there are,
+  when you open the Language page. GitHub then sees the internet address of the unit and which language was asked for,
+  and nothing else about you or the car. The app checks that each file is the very one the project signed. With English,
+  and as long as that page stays closed, nothing is asked for.
 - The only other connection is the optional USB debugging one to the unit's own ADB, which the button
   on the "Make home screen" row and a custom card's system commands use, and which stays on 127.0.0.1.
 - The map draws the attribution that your tile source's file gives; most providers require one.

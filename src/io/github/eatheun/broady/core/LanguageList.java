@@ -27,8 +27,8 @@ final class LanguageList {
     private static final Pattern SIGNATURE = Pattern.compile("30(?:[0-9a-f]{2}){1,71}");
     private static final Pattern HEAD = Pattern.compile("([1-9][0-9]{0,8})\n([0-9a-f]{40})\n");
     /** A tag is also the name of a file, here and in the project, so it can hold no other letters. */
-    private static final Pattern LANGUAGE = Pattern.compile(
-            "([a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)\t([^\\x00-\\x1f\\x7f]{1,64})\t([0-9a-f]{64})\n");
+    static final String TAG = "[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*";
+    private static final Pattern LANGUAGE = Pattern.compile("(" + TAG + ")\t([^\\x00-\\x1f\\x7f]{1,64})\t([0-9a-f]{64})\n");
 
     static final class Language {
         final String tag, name, sha256;

@@ -4,20 +4,15 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Path;
 import android.graphics.drawable.Drawable;
-import android.view.View;
-import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.RadioButton;
 
-/** A picture with a name, to choose one of several by its looks. The chosen one is tinted and has a tick. */
-public final class Tile extends Part {
+/** A picture with a name, to choose one of several by its looks. */
+public final class Tile extends OneOf {
     private static final int INSIDE = 8, NAME_ROW = 68;
     /** How far in the name and the tick stand, less in a tile that is less wide than {@code NARROW}, and what parts them. */
     private static final int SIDE = 24, LEAST_SIDE = 16, NARROW = 250, GAP = 8;
     /** How far the corners reach past the picture, whose soft edge would be seen there, in units. */
     private static final int PAST = 2;
-    private final Surface surface;
-    private final Drawable picture, tick;
-    private final CharSequence name;
+    private final Drawable picture;
     /**
      * The corners of the picture, those at its top and those at its foot, where the tile itself is shown again. A round
      * clip around the picture looks the same, but then every kind of shape in it needs a program of its own on the
@@ -27,37 +22,14 @@ public final class Tile extends Part {
 
     /** @param picture fills the tile above the name, and gets round corners there */
     public Tile(Context c, Style style, Drawable picture, CharSequence name) {
-        super(c, style);
+        super(c, style, name, style.card, Style.CARD_CORNER);
         this.picture = picture;
-        this.name = name;
-        tick = new TickMark(style);
-        surface = new Surface(style, style.card, Style.CARD_CORNER);
         surface.linesLast = true;
-        setBackground(surface);
-        setClickable(true);
-        setFocusable(true);
-        shrinkWhenPressed();
     }
 
     /** How high a tile {@code width} units wide is when its picture is {@code shape} times as high as it is wide. */
     public static float height(float width, float shape) {
         return INSIDE + (width - 2 * INSIDE) * shape + NAME_ROW;
-    }
-
-    @Override public void setSelected(boolean on) {
-        super.setSelected(on);
-        surface.skin(on ? style.chosen : style.card);
-    }
-
-    @Override Class<? extends View> role() {
-        return RadioButton.class;
-    }
-
-    @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
-        super.onInitializeAccessibilityNodeInfo(info);
-        info.setText(name);
-        info.setCheckable(true);
-        info.setChecked(isSelected());
     }
 
     @Override protected int getSuggestedMinimumWidth() {

@@ -146,6 +146,16 @@ class LanguageListTest(unittest.TestCase):
         self.sign(b"1" + text[1:])
         self.refused("its number must be over 1", "check")
 
+    def test_a_language_the_app_brings_along_is_the_listed_one(self):
+        carried = self.repo / "res/raw/carried_de.properties"
+        carried.parent.mkdir(parents=True)
+        carried.write_text("language_name=Deutsch\nold=alt\n")
+        self.good("make", self.key)
+        self.assertEqual("language_name=Deutsch\n", carried.read_text())
+        self.good("check")
+        carried.write_text("language_name=Deutsch\nnew=neu\n")
+        self.refused("res/raw/carried_de.properties is not the file at", "check")
+
     def sign(self, text):
         """What the owner of the key could sign by mistake."""
         done = subprocess.run(["openssl", "dgst", "-sha256", "-sign", self.key], input=text, capture_output=True, check=True)

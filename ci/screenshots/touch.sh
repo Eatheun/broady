@@ -130,6 +130,7 @@ dialog_agrees brightness -400
 dialog_agrees brightness 130
 
 log "a tap on the Language page"
+keep_indonesian
 fresh
 open_settings
 tap_text "$(label settings_lang_title), $(label language_name)" --exact

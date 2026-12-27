@@ -21,6 +21,12 @@ public class FirstRunTest {
         assertTrue(FirstRun.show(false, 0, ALL));
     }
 
+    @Test public void theLanguageIsAskedForOnceAndNotAfterAnUpdate() {
+        assertTrue(FirstRun.asksLanguage(false, false));
+        assertFalse("one is chosen", FirstRun.asksLanguage(false, true));
+        assertFalse("Broady was in use before", FirstRun.asksLanguage(true, false));
+    }
+
     @Test public void doneKeepsTheCardDownWhileNothingIsTakenBack() {
         assertFalse(FirstRun.show(true, ALL, ALL));
         assertFalse(FirstRun.show(true, 0, 0));
