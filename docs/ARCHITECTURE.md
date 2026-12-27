@@ -48,14 +48,15 @@ notification access is tied to it. [ADDING_A_UNIT.md](ADDING_A_UNIT.md) says how
 
 ## The kit
 
-`kit/src` holds the parts that screens are made of, each made once: `Button`, `Switch`, `TickBox`, `Choice` (a joined bar),
-`Slider`, `Level` (a line or a ring that is only read), `Reading` (an icon over its percent), `Label`, `Row`, `Card`, `Fold`
-(a card that folds), `Scroll` (what is higher than its room), `Field` (a search), `Tile` (a picture with a name), `Picture`
-(a cover, or an icon where it is missing), `Swatch` (the colours of a style at a glance), `Popup` with its kinds
-`Question`, `Picker` and `SliderPopup`, and `Message`. All of them take a `Style`, which has every
-colour, size and font. The kit imports nothing of Broady's, reads no file and saves nothing. `build.sh` compiles it first,
-with only Android beside it, so a use of the app in it stops the build, and then compiles `kit/sample`, a screen of
-another app. R8 leaves a part that Broady does not use yet out of the APK.
+`kit/src` holds the parts that screens are made of, each made once: `Button`, `Switch`, `TickBox`, `Choice` (a joined
+bar), `Slider`, `Level` (a line or a ring that is only read), `Reading` (an icon over its percent), `Label`, `Row`,
+`Card`, `Fold` (a card that folds), `Scroll` (what is higher than its room), `Field` (a search), `Tile` (a picture with
+a name), `NameTile` (a name alone, with its letters and a sign at its end), `Picture` (a cover, or an icon where it is
+missing), `Swatch` (the colours of a style at a glance), `Popup` with its kinds `Question`, `Picker` and `SliderPopup`,
+and `Message`. All of them take a `Style`, which has every colour, size and font. The kit imports nothing of Broady's,
+reads no file and saves nothing. `build.sh` compiles it first, with only Android beside it, so a use of the app in it
+stops the build, and then compiles `kit/sample`, a screen of another app. R8 leaves a part that Broady does not use yet
+out of the APK.
 
 - `Style` is made with a builder from a function that gives the colour of a name, the pixels of one unit, day or night,
   high contrast, the text scale, motion and the fonts. It never changes: `Theme.fit` makes a new one each time the screen
@@ -278,7 +279,8 @@ side, one for the process:
   else once the car stands still (`Loc.parked`), else at the next start.
 - `LanguageMatch` finds the language for a unit that Broady follows. A unit in traditional Chinese is not given the
   simplified one. `LanguageLetters` leaves out a language the unit cannot draw: it asks the font for each letter of the
-  language's name and for a few rare ones of its texts.
+  language's name and for a few rare ones of its texts. That opens Android's largest fonts, so it is asked only once a
+  screen with the languages is up.
 
 The list on GitHub is asked for when the Language page opens, at most once an hour, and never before: until then the one in
 the APK counts. Nobody is asked anything at an update. Indonesian was in the app until 0.3.0, so 0.4.0 brings its file along

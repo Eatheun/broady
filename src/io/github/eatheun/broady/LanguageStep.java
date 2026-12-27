@@ -59,10 +59,12 @@ final class LanguageStep extends FrameLayout {
         Stage.add(this, next, Stage.screenW - room.side - LanguageStepRoom.NEXT_W, room.next, LanguageStepRoom.NEXT_W,
                 LanguageStepRoom.NEXT_H);
         listed();
+        shelf.onScreen();
     }
 
-    /** Show the languages there are now. */
+    /** Show the languages there are now, all at once: none before it was read which there are. */
     void listed() {
+        if (!shelf.known()) return;
         if (list != null) removeView(list);
         tiles.clear();
         List<String> tags = shelf.offered(inApp());

@@ -3,6 +3,7 @@ package io.github.eatheun.broady.core;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -88,12 +89,14 @@ public final class LanguageShelf {
     private final Executor files, network, main;
     /** By tag. Empty until {@link #begin} has read them. */
     private final Map<String, Language> all = new TreeMap<>();
+    /** Whether the unit has letters for them, for those that were on a screen to choose from. */
+    private final Map<String, Boolean> lettered = new HashMap<>();
     private volatile LanguageDownloads downloads;
     private Listener listener;
     private String used = "", next = "";
     /** The language whose file is shown, or null for the app's own texts. */
     private String shown;
-    private boolean loaded, came, looked;
+    private boolean loaded, known, came, looked, onScreen;
     private long lookedAt;
     /** Which change of the language is the newest: only that one counts. */
     private int turn;
@@ -187,7 +190,7 @@ public final class LanguageShelf {
     private void add(List<Language> to, String tag, String name) {
         Locale own = Locale.forLanguageTag(tag);
         Language l = new Language(tag, name != null ? name : own.getDisplayName(own));
-        if (app.has(tag) || !app.draws(tag, l.name)) return;
+        if (app.has(tag)) return;
         l.kept = LanguageStore.read(dir, tag) != null;
         l.due = downloads != null && downloads.due(tag);
         to.add(l);
@@ -202,6 +205,8 @@ public final class LanguageShelf {
         }
         all.clear();
         for (Language l : now) all.put(l.tag, l);
+        known = true;
+        checkLetters();
         if (listener != null) listener.listed();
     }
 
@@ -224,9 +229,46 @@ public final class LanguageShelf {
         if (listener == l) listener = null;
     }
 
+    /** Whether it was read which languages there are. */
+    public boolean known() {
+        return known;
+    }
+
+    /**
+     * A screen to choose a language on is up: leave out those the unit has no letters for. To find out, Android opens its
+     * largest fonts, which stay in memory, so a start does not ask.
+     */
+    public void onScreen() {
+        onScreen = true;
+        checkLetters();
+    }
+
+    private void checkLetters() {
+        if (!onScreen) return;
+        List<Language> open = new ArrayList<>();
+        for (Language l : all.values()) if (!lettered.containsKey(l.tag)) open.add(l);
+        if (open.isEmpty()) return;
+        files.execute(() -> {
+            Map<String, Boolean> found = new HashMap<>();
+            for (Language l : open) found.put(l.tag, app.draws(l.tag, l.name));
+            main.execute(() -> {
+                lettered.putAll(found);
+                if (found.containsValue(false) && listener != null) listener.listed();
+            });
+        });
+    }
+
+    /** The languages to choose from besides those in the app. */
+    private List<Language> choices() {
+        List<Language> choices = new ArrayList<>();
+        for (Language l : all.values()) if (!Boolean.FALSE.equals(lettered.get(l.tag))) choices.add(l);
+        return choices;
+    }
+
     /** The languages to choose from besides those in the app, by their own names. */
     public List<String> tags() {
-        List<String> tags = new ArrayList<>(all.keySet());
+        List<String> tags = new ArrayList<>();
+        for (Language l : choices()) tags.add(l.tag);
         tags.sort((a, b) -> name(a).compareTo(name(b)));
         return tags;
     }
@@ -237,7 +279,7 @@ public final class LanguageShelf {
      */
     public List<String> offered(Map<String, String> inApp) {
         Map<String, String> names = new TreeMap<>(inApp);
-        for (Language l : all.values()) names.put(l.tag, l.name);
+        for (Language l : choices()) names.put(l.tag, l.name);
         List<String> tags = new ArrayList<>(names.keySet());
         tags.sort((a, b) -> names.get(a).compareTo(names.get(b)));
         String first = LanguageMatch.of(app.unit(), tags);
@@ -348,6 +390,7 @@ public final class LanguageShelf {
 
     /** Ask the project which languages there are, for a list that is on the screen. Without an answer it stays as it is. */
     public void look() {
+        onScreen();
         LanguageDownloads d = downloads;
         if (d == null || looked && System.nanoTime() - lookedAt < FRESH_NS) return;
         looked = true;

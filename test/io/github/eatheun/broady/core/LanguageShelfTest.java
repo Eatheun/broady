@@ -29,7 +29,7 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
     @Rule public final TemporaryFolder folder = new TemporaryFolder();
     @Rule public final HttpsHere server = new HttpsHere();
     private final ArrayDeque<Runnable> downloads = new ArrayDeque<>();
-    private final List<String> told = new ArrayList<>(), logged = new ArrayList<>();
+    private final List<String> told = new ArrayList<>(), logged = new ArrayList<>(), looked = new ArrayList<>();
     private SignedLists signed;
     private File dir;
     private byte[] own, brought;
@@ -291,7 +291,30 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
     @Test public void aLanguageWithoutLettersIsLeftOut() {
         unlettered = "zh-CN";
         start();
+        shelf.look();
         assertEquals("[de, in]", shelf.tags().toString());
+        assertTrue("the screen is told", told.contains("listed"));
+        assertEquals("[en, de, in]", offered(Collections.singletonMap("en", "English")));
+    }
+
+    @Test public void theLettersAreLookedAtOnlyForAScreen() {
+        start();
+        assertEquals("a start opens no large fonts", "[]", looked.toString());
+        shelf.onScreen();
+        assertEquals("[de, in, zh-CN]", looked.toString());
+        told.clear();
+        shelf.onScreen();
+        assertEquals("once for each language", 3, looked.size());
+        assertEquals("nothing is made again when all of them stay", "[]", told.toString());
+    }
+
+    @Test public void aScreenMayComeBeforeTheLanguagesAreRead() {
+        unlettered = "in";
+        shelf = new LanguageShelf(dir, this, Runnable::run, downloads::add, Runnable::run);
+        shelf.load();
+        shelf.onScreen();
+        shelf.begin();
+        assertEquals("[de, zh-CN]", shelf.tags().toString());
     }
 
     // ---------- the first start ----------
@@ -304,6 +327,21 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         assertEquals("[zh-CN, en, de, in]", offered(inApp));
         unit = Locale.forLanguageTag("th-TH");
         assertEquals("English for a unit in none of them", "[en, de, in, zh-CN]", offered(inApp));
+    }
+
+    @Test public void itSaysWhenItWasReadWhichThereAre() {
+        shelf = new LanguageShelf(dir, this, Runnable::run, downloads::add, Runnable::run);
+        shelf.load();
+        assertFalse("a screen would show English alone", shelf.known());
+        shelf.begin();
+        assertTrue(shelf.known());
+    }
+
+    @Test public void withoutAListItIsKnownThatThereIsNone() {
+        own = new byte[0];
+        start();
+        assertTrue("English is offered alone", shelf.known());
+        assertEquals("[en]", offered(Collections.singletonMap("en", "English")));
     }
 
     @Test public void onlyWhatIsNotHereIsDownloaded() {
@@ -621,6 +659,7 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
     }
 
     @Override public boolean draws(String tag, String name) {
+        looked.add(tag);
         return !tag.equals(unlettered);
     }
 

@@ -262,11 +262,10 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
 
     /**
      * Off the main thread, what building and showing Home reads from disk: the preference files, the texts of the language
-     * in use, the crash marks - so
-     * repeated crashes turn every custom file off before any card is built, and crashes are marked from here on - the
-     * user's theme, layout and tile source files, and the custom cards the layout names on a {@code w} by {@code h}
-     * pixel window at {@code s} pixels to the unit, which are returned. Last, the unit is picked, so the main thread
-     * finds it picked and never waits for the system properties.
+     * in use, the crash marks - so repeated crashes turn every custom file off before any card is built, and crashes are
+     * marked from here on - the user's theme, layout and tile source files, and the custom cards the layout names on a
+     * {@code w} by {@code h} pixel window at {@code s} pixels to the unit, which are returned. Last, the unit is picked,
+     * so the main thread finds it picked and never waits for the system properties.
      */
     private static Map<String, CardStore.Loaded> load(Context app, int w, int h, float s) {
         for (String name : START_PREFS) Prefs.get(app, name).getAll();
