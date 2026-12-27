@@ -23,10 +23,10 @@
 #                      offers more home apps after it than before, and may drop the default for that: a known limit,
 #                      which README.md tells. Broady must be the home screen before the unlock, with nothing asked. After
 #                      it the script prints whether Broady is still the default and whether its first-run card came up,
-#                      presses HOME, and chooses Broady and Always if Android asks. The next HOME press must open Broady
-#                      with nothing asked. Android's questions are counted, and more than one in a boot fails; two are
-#                      let through only when Android's own chooser crashed on the first answer, by its crash log. Home,
-#                      its settings and the crash record must be as saved here too
+#                      presses HOME, chooses Broady and Always if Android asks, and closes the card. The next HOME press
+#                      must open Home with nothing asked. Android's questions are counted, and more than one in a boot
+#                      fails; two are let through only when Android's own chooser crashed on the first answer, by its
+#                      crash log. Home, its settings and the crash record must be as saved here too
 #   Last, a custom card is put in the layout and allowed, and its page must be able to call every method of the bridge.
 #   This is the job that runs the APK people install through a first start, a boot and a custom card.
 #   The home apps offered are printed before and after the unlock, but for the boots with no PIN, where the time before
@@ -407,9 +407,17 @@ kept() { # kept <boot>
     says "Home layout $LAYOUT, " || fail "$1: Home does not use the layout.json in Broady's folder"
 }
 raw_screen() { adb exec-out screencap > "$1"; }
-home_up() { # home_up <boot>: Home is on screen, in the dark theme
+# Home, or Broady's first-run card, which covers it: a screen reader, and so on_screen, finds nothing of Home behind the card.
+broady_up() { on_screen "$(label shortcuts_title)" || on_screen "$(label firstrun_title)"; }
+close_card() { # close_card: the first-run card, if it is up
+    if on_screen "$(label firstrun_title)"; then
+        once "close the first-run card" helper tapbytext.py "$(label action_done)" --exact
+        sleep 2
+    fi
+}
+home_up() { # home_up <boot>: Home was drawn and it or the first-run card over it is on screen, in the dark theme
     wait_for 60 says "Home drawn" || fail "$1: Home was not drawn after the unlock"
-    wait_for 10 on_screen "$(label shortcuts_title)" || fail "$1: Home is not on screen"
+    wait_for 10 broady_up || fail "$1: Home is not on screen"
     sleep 3
     shot "$1"
     retry raw_screen "$TMP/screen.raw" || fail "could not read the screen"
@@ -515,7 +523,7 @@ choose_broady() { # choose_broady <boot>: Broady and Always in Android's chooser
         if on_screen "$app"; then helper tapbytext.py "$app" --exact || true; fi
         helper tapbyid.py '^android:id/button_always$' || true
         sleep 2
-        if on_screen "$(label shortcuts_title)"; then return 0; fi
+        if broady_up; then return 0; fi
     done
     fail "$1: Broady and Always could not be chosen in Android's chooser"
 }
@@ -550,6 +558,8 @@ after_unlock_as_driver() { # after_unlock_as_driver <boot>: Home comes up as it 
     else
         echo "$1: Android asks nothing at the HOME press"
     fi
+    # Only now that Broady is the default again: Done saves the grants Broady has, and kept wants them as they were.
+    close_card
     press_home "$1"
     read_log "$1"
     unlock=$(line_of "$1" "$UNLOCKED")
@@ -601,8 +611,8 @@ retry adb push "$TMP/advanced.xml" /sdcard/ui.xml >/dev/null || fail "could not 
 retry adb shell "cat /sdcard/ui.xml > $DATA/ui.xml" || fail "could not switch Advanced on"
 retry adb shell am force-stop "$PKG" || fail "could not stop Broady"
 retry adb shell am start "${HOME_INTENT[@]}" -n "$ACT" >/dev/null || fail "could not start $ACT"
-wait_for 60 on_screen "$(label shortcuts_title)" || fail "Home is not on screen with a custom card"
-if on_screen "$(label firstrun_title)"; then once "close the first-run card" helper tapbytext.py "$(label action_done)" --exact; fi
+wait_for 60 broady_up || fail "Home is not on screen with a custom card"
+close_card
 note=$(label card_denied)
 note=${note/'%1$s'/Bridge (test card)}
 wait_for 20 on_screen "$note" || fail "the card that is not allowed yet shows no note"
