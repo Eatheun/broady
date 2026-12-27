@@ -1,5 +1,6 @@
 package io.github.eatheun.broady;
 
+import android.graphics.Canvas;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -11,6 +12,8 @@ import io.github.eatheun.broady.ui.LayoutFile;
 import io.github.eatheun.broady.ui.Look;
 import io.github.eatheun.broady.ui.Sample;
 import io.github.eatheun.broady.ui.Stage;
+import io.github.eatheun.broady.ui.Theme;
+import io.github.eatheun.kit.ScrollMark;
 
 /**
  * The pick of a Home layout, on the first-run card and in Settings: a tile for each curated layout, then for each in
@@ -27,9 +30,12 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
      * reaches under goes on top of it, as the picker takes every touch in this room.
      */
     static final float AROUND = 32;
+    /** The gap between the tiles and the bar that says that there are more, in units. */
+    private static final float MARK_GAP = 5;
 
     private final HomeActivity act;
     private final FrameLayout tiles;
+    private final ScrollMark more = new ScrollMark(Theme.style);
     private final float tileW;
     private final int w, h;
     private final float scale;
@@ -38,7 +44,7 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
     private float next = AROUND;
     private int laidOut;
     /** The folder's layouts, by what a pick of one takes; null until they are read. */
-    private Map<String, LayoutFile> more;
+    private Map<String, LayoutFile> folder;
 
     /** How wide a tile is when this many of them are {@code room} units wide. */
     static float tileWidth(float room, int inSight) {
@@ -64,7 +70,7 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
         // So that the last tile has its room too.
         tiles.setPaddingRelative(0, 0, Env.px(AROUND), 0);
         addView(tiles);
-        setScrollbarFadingEnabled(false);
+        setHorizontalScrollBarEnabled(false);
         LayoutFile used = Look.layout(a, w, h);
         if (used == null) return;
         if (Look.hasOwnLayout(a)) {
@@ -77,11 +83,11 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
 
     /** Read the folder's layouts, off the main thread, and then offer them, on it. */
     @Override public void run() {
-        if (more == null) {
-            more = Look.folder(act, w, h, scale);
+        if (folder == null) {
+            folder = Look.folder(act, w, h, scale);
             act.runOnUiThread(this);
         } else {
-            for (String pick : more.keySet()) offer(more.get(pick), pick);
+            for (String pick : folder.keySet()) offer(folder.get(pick), pick);
         }
     }
 
@@ -95,6 +101,14 @@ final class LayoutPicker extends HorizontalScrollView implements Runnable {
         if (tiles.getWidth() == laidOut) return;
         laidOut = tiles.getWidth();
         scrollTo(mark.getRight() + Env.px(AROUND) - getWidth(), 0);
+    }
+
+    /** The bar stands right under the tiles, and not at the end of the room around them, where something else may be. */
+    @Override protected void dispatchDraw(Canvas c) {
+        super.dispatchDraw(c);
+        int around = Env.px(AROUND);
+        more.drawAcross(c, getScrollX() + around, getWidth() - 2 * around,
+                Env.px(AROUND + Sample.tileHeight(tileW) + MARK_GAP), tiles.getWidth(), getWidth(), getScrollX());
     }
 
     private View tile(LayoutFile f, String pick) {
