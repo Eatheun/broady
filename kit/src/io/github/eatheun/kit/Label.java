@@ -1,6 +1,7 @@
 package io.github.eatheun.kit;
 
 import android.content.Context;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -45,6 +46,13 @@ public final class Label extends TextView {
         setMaxLines(Integer.MAX_VALUE);
         setEllipsize(null);
         return this;
+    }
+
+    /** Whether its words fit in a line this many units wide, at the normal text size. */
+    public boolean fits(float room) {
+        TextPaint p = new TextPaint(getPaint());
+        p.setTextSize(style.exact(units));
+        return p.measureText(getText().toString()) <= style.exact(room);
     }
 
     private void size(float pixels) {
