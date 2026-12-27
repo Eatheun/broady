@@ -65,28 +65,28 @@ another app. R8 leaves a part that Broady does not use yet out of the APK.
   top edge or the shade under it, its line and its `Shadow`. A shadow is drawn once for a corner, as a small picture whose
   edges stretch; in high contrast there is none, and a line around the part instead.
 - `Plate` gives the same surfaces to a view that holds other things: a card, a small sheet, a raised one, a disc, a groove
-  and one that shows only while it is pressed. Home's cards are made of it.
+  and one that shows only while it is pressed. Home's cards and those of the arcade are made of it. `Plate.pane` cuts a view
+  that shows something of its own, such as the map, to the same round corners.
 - `Popup` is everything that opens over a screen: a dialog as large as the window, with one card in it. No button floats
   outside the card. A tap beside it and the back key cancel it, which for a question is the safe answer, and a screen
   reader finds that space as a control named Cancel. `dismiss` closes it without an answer.
 - `Steps`, `TextFit` and `GridFit` are its rules without Android: how a tap and a drag move a level, how a larger text size
   is held back to fit a line, and the rows of a picker.
 
-Every dialog of Broady's is a `Popup` that goes up through `Dialogs`, and every short message goes through `Messages`. The
-screens themselves move to the kit one after another. Until they have, `ci/check_kit.py` counts what is still made by hand
-in `src`, such as a button or a rounded surface, and the counts may only go down.
+Every dialog of Broady's is a `Popup` that goes up through `Dialogs`, and every short message goes through `Messages`. Every
+screen is made of these parts, and `ci/check_kit.py` fails on one in `src` that is made by hand, such as another button, a
+rounded surface or a press effect. What is missing goes into the kit, with its states in the sample. Only `Pen` draws
+rounded shapes itself, for the pieces of the games and the small pictures of the layouts.
 
 ## The one activity
 
 `HomeActivity` is the app's only activity and it is the HOME activity. It holds four screens - Home,
 All Apps, Settings and the arcade - and one navigation: the shell the layout places, on every screen. A format 2
-Home fills the whole window, and Settings and the arcade fill what the shell leaves of it. All Apps and a format 1
-Home live in a single 1280x720 "stage" that is scaled about its centre to fit the window. Beside a format 2 Home
-that stage is as wide as the window. All Apps and Settings start and end where Home's cards do, also beside a shell on
-the start edge, unless the theme's `content-edge` starts them further in; the first-run card has a stage of its own,
-over the whole window. The other screens carry the same shell as Home, where Home has it: a format 2 shell
-over the window in window units, the same depth, items and text, and a format 1 Home's shell across
-the top of the stage. The content of All Apps is laid out on the stage to clear it.
+Home fills the whole window, and All Apps, Settings and the arcade fill what the shell leaves of it. Only a format 1
+Home lives on a 1280x720 "stage" that is scaled about its centre to fit the window. All Apps and Settings start and end
+where Home's cards do, also beside a shell on the start edge, unless the theme's `content-edge` starts them further in.
+The other screens carry the same shell as Home, where Home has it: a format 2 shell over the window in window units, the
+same depth, items and text, and a format 1 Home's shell across the top of the stage.
 Switching screens only changes visibility, so there is no activity transition and no second activity to
 bring back.
 
@@ -186,26 +186,24 @@ Every position in the code is written in units and turned into pixels by `Env.px
 density-independent pixel, unless the window would then be less than 1024x600 units, the smallest screen
 Broady supports, or more than 1600x900 in both directions; then the window is that many units in its tighter
 direction (`LayoutFile.scale`). So text and targets keep their size, and on a large screen Home and the shell grow
-with the screens on the stage, which are never drawn over 1.25 times as large as they are. Home's format 2 layout fills the window in units,
-`Stage.screenW` by `Stage.screenH`, and Settings and the arcade what the shell leaves of it. All Apps and a format 1
-Home are still written for the 1280x720-unit stage, which `HomeActivity` scales about its centre to fit the
-window (`Stage.scale`), so their numbers match the mockup. `Env` is the small class in `core` for what
-every package shares and no view is built for: the scale, the language choice, and opening another
-screen or app.
+with it, and a format 1 Home is never drawn over 1.25 times as large as it is. Home's format 2 layout and the first start
+fill the window in units, `Stage.screenW` by `Stage.screenH`, and All Apps, Settings and the arcade what the shell leaves
+of it. Only a format 1 Home is still written for the 1280x720-unit stage, which `HomeActivity` scales about its centre to
+fit the window (`Stage.scale`). `Env` is the small class in `core` for what every package shares and no view is built for:
+the scale, the language choice, and opening another screen or app.
 
 All colours are in one file, `res/raw/palettes.css`: seven palettes, each by day, by night and in high contrast, in one
 set of names. `ci/check_colours.py` fails on a colour written in the code, and on a text or an icon in any palette that
 cannot be read on what it stands on. `Look.palette` gives the one picked in Settings with the user's `theme.css` over it,
 and `Theme.take` reads from that, once for each time the screens are built, the colours for day or night and for the
-contrast that is set. The kit's parts have them as one `Style` (`Theme.style`); the screens that are not made of those
-parts yet have the same colours by name (`Theme.INK`, `Theme.ACCENT`, `Theme.CARD`, and so on). Views read them when they
+contrast that is set. The kit's parts have them as one `Style` (`Theme.style`); what Broady draws itself, such as the map
+and the games, has the same colours by name (`Theme.INK`, `Theme.ACCENT`, `Theme.CARD`, and so on). Views read them when they
 are built, which is why changing the theme means rebuilding the interface rather than repainting it.
 
 What the screens are built with is in classes with one job each:
 
-- `Stage` - the size of the screen in units, the scale of the 1280x720 stage, and where a view goes on it.
+- `Stage` - the size of the screen in units, where a view goes, and the scale of the 1280x720 stage of a format 1 Home.
 - `Theme` - the colours, and whether it is dark, in high contrast and without motion.
-- `Shapes` - the boxes, the icons and the press effect of the screens that are not made of the kit's parts yet.
 - `Words` - the fonts and the texts, and how they fit their room.
 - `Pen` - flat shapes on a canvas, for the games and for `Sample`.
 - `core/Choices` - what the driver chose in Settings, and `core/DayNight` - whether the Auto theme is dark now.
@@ -268,10 +266,9 @@ Text is 24 units or more and touch targets 76 units or more on every screen Broa
 and the speed are 32 or more in every curated layout. The dialogs and the short messages have these sizes on
 every screen, as they are drawn in window units, but for a `Question` too long for the window, whose text goes down to
 16 units at the least. The one other smaller text Broady draws is the map's attribution, the tile provider's credit
-line: it stays small fine print, a legal line rather than text to read while driving. The sizes hold on screen on a format 2
-Home, in its shell, in Settings and in the arcade, which are drawn unscaled. All Apps and a format 1 Home are laid out on
-the 1280x720 stage and scale with it, so on a screen of fewer units they come out smaller: at 1024x600
-units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
+line: it stays small fine print, a legal line rather than text to read while driving. The sizes hold on every screen but a
+format 1 Home. That is laid out on the 1280x720 stage and scales with it, so on a screen of fewer units it comes out
+smaller: at 1024x600 units the stage is scaled by 0.8, a 76-unit target is about 61 and 24-unit text about 19. The text size
 choice is Normal or Large, with nothing smaller. At the large text size, `Stage.add` lets a text box that is too low grow upwards,
 and `Words.textIn` holds a long line, or a text wrapped over a few lines, back to what fits its box;
 `Words.titled` does so for a title and the line under it, which is never larger than the title. `Words.textIn` returns
@@ -481,7 +478,8 @@ and `Env.start` opens the first one the unit has; the last is always Android's p
   first (`MapRules.nearestLast`). Without tiles a move changes nothing on screen, so it draws nothing. A
   parked car draws no map frames. With the `log.tag.BroadyMap` property set to `DEBUG` before Broady
   starts, it logs each frame it draws, which is how CI counts them.
-- On Home a new number, a new second of a song or a new speed draws only itself again. Android limits what it draws to a
+- On Home a new number, a new second of a song or a new speed draws only itself again, and so do a new score in a game and
+  the caret in the search of All Apps. Android limits what it draws to a
   view only when the view's parent clips its children, and a shadow needs a parent that does not. So the parts with a
   shadow stand in a layer of their own (`Stage.raised`), and what changes often stays out of it. The debug build's size
   check (`HomeSizeCheck`) fails on a level whose parent does not clip it.

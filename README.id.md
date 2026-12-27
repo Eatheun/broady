@@ -13,9 +13,7 @@ Fork dan sejarahnya dipertahankan; proyek ini adalah bersih-bersih dan arah baru
 ulang.
 
 - Ditulis dengan Java murni. Tanpa library, tanpa Gradle, tanpa Kotlin. APK-nya 215 KB.
-- Butuh Android 7.0 atau lebih baru. Home dan Pengaturan memenuhi layar landscape apa pun, tanpa
-  letterbox; Semua Aplikasi dirancang untuk layar 1280x720, terskala, dan memakai seluruh lebar layar
-  yang lebih lebar.
+- Butuh Android 7.0 atau lebih baru. Setiap layar memenuhi layar landscape apa pun, tanpa letterbox.
 - Tanpa akun, tanpa iklan, tanpa analitik, dan tanpa server sendiri.
 - Berlisensi MIT.
 
@@ -92,7 +90,7 @@ Baris Kartu kustom juga bisa dipakai, dengan Lanjutan mati, selama mode pemuliha
 crash dalam sepuluh menit, Broady mematikan semua berkas kustom, termasuk tema, tata letak, dan tile
 peta Anda, dan sakelar di baris itu menyalakannya lagi.
 
-Setelah baru dipasang, sebuah kartu awal di atas Home meminta tiga hal yang dibutuhkan Home: menjadi
+Setelah baru dipasang, sebuah kartu awal yang memenuhi layar meminta tiga hal yang dibutuhkan Home: menjadi
 tampilan utama, lokasi, dan akses notifikasi. Masing-masing satu ketukan di kartu, lalu konfirmasi
 dari Android sendiri, dan Selesai menutup kartu, sehingga Home siap setelah empat ketukan di Broady.
 Kartu itu juga menawarkan tiga tata letak Home, masing-masing dengan pratinjau: Solid, dengan satu bilah di
@@ -137,10 +135,9 @@ tinggi untuk sinar matahari terang, dan kurangi gerakan. Setiap kontrol yang tid
 terbaca membawa deskripsi lisan, jalur level volume dan kecerahan dikenali sebagai kontrol
 adjustable yang benar beserta nilainya, dan Broady menata layarnya sendiri dengan teks minimal 24 unit
 serta target sentuh minimal 76 unit, termasuk dialog dan pesannya (pertanyaan yang terlalu panjang untuk layar memakai
-teks lebih kecil, minimal 16 unit, dan baris kredit penyedia ubin peta tetap berupa tulisan kecil), satu unit adalah satu piksel pada layar 1280x720 dengan 160 dpi. Dengan tata letak format 2, seperti semua tata letak
-bawaan Broady, Home dan bilahnya mempertahankan ukuran itu di layar mana pun, begitu juga Pengaturan. Semua Aplikasi
-dan Home format 1 ditata untuk 1280x720 lalu diskalakan agar muat, jadi di layar dengan
-unit lebih sedikit, misalnya 1024x600, keduanya tampil lebih kecil. Pemeriksaan otomatis mencakup
+teks lebih kecil, minimal 16 unit, dan baris kredit penyedia ubin peta tetap berupa tulisan kecil), satu unit adalah satu piksel pada layar 1280x720 dengan 160 dpi. Setiap layar mempertahankan ukuran itu di head unit mana
+pun, kecuali Home dari berkas tata letak format 1 yang lama: Home itu ditata untuk 1280x720 lalu diskalakan agar muat, jadi
+di layar dengan unit lebih sedikit, misalnya 1024x600, tampil lebih kecil. Pemeriksaan otomatis mencakup
 terjemahan, deskripsi lisan, ukuran teks serta target di Home, dan ukuran target di dua halaman Pengaturan,
 yang pertama dan Lanjutan. Pemeriksaan ukuran Home mengukur
 Home format 1 dalam unit panggung 1280x720, sebelum diskalakan, jadi Home format 1 yang tampil lebih
@@ -157,7 +154,7 @@ langkah salin satu berkas, terjemahkan, tambahkan satu tautan, yang dijelaskan d
 Broady butuh Android 7.0 atau lebih baru (`minSdkVersion 24`) dan menargetkan Android 10. Posisi
 ditulis dalam unit, masing-masing satu piksel independen-kerapatan kecuali layar jadi lebih kecil dari
 1024x600 unit, atau lebih besar dari 1600x900 di kedua arah. Tata letak Home memenuhi layar pada sebuah
-grid, dan Pengaturan juga memenuhinya; Semua Aplikasi ditulis untuk 1280x720 unit dan diskalakan agar muat, selebar seluruh layar.
+grid, dan semua layar lain juga memenuhinya.
 
 | Unit | Status |
 |---|---|

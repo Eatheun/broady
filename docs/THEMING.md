@@ -106,7 +106,7 @@ These go in `both`.
 |---|---|---|
 | `font-regular` | `sans-serif` | Second lines and descriptions. |
 | `font-medium` | `sans-serif-medium` | Labels, buttons and most values. |
-| `font-bold` | `sans-serif` | Titles and large numbers, drawn in bold. |
+| `font-bold` | `sans-serif` | What the arcade says when a game is over, drawn in bold. |
 | `content-edge` | `0` | Where All Apps and Settings start beside a shell on the start edge, from 0 to 160. They never start before Home's cards do, so `0` lines them up with those. |
 
 A `content-edge` out of that range is not used; the rest of the file still counts, and the log says so. Dialogs and
