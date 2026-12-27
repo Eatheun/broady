@@ -2,10 +2,10 @@
 """Fail when a screen's content does not start and end where Home's cards do.
 
 First, on Home, --card prints where the card with this text starts and ends, in pixels. A card is the
-outermost view around the text that does not fill the whole width.
+outermost view around the text that reaches neither side of the screen.
 
-Then, on another screen, the widest line of it that does not fill the whole width, such as the card of
-All Apps or two rows of Settings side by side, must start and end at the pixels measured on Home, but for
+Then, on another screen, the widest line of it that reaches neither side of the screen, such as a row of
+apps or two rows of Settings side by side, must start and end at the pixels measured on Home, but for
 one of rounding. Parts are on one line when they share their top and their bottom and only a gap is
 between them; the buttons of the shell, which are further apart, are not.
 
@@ -34,13 +34,13 @@ def around(node, text):
 def main():
     width = int(sys.argv[1])
 
-    def narrower(left, right):
-        return 0 < right - left < 0.99 * width
+    def inside(left, right):
+        return 0 < left < right < width
 
     if sys.argv[2] == "--card":
         text = norm(sys.argv[3])
         path = [box(v) for v in around(ET.fromstring(dump()), text)]
-        card = next((b for b in path if narrower(b[0], b[2])), None)
+        card = next((b for b in path if inside(b[0], b[2])), None)
         if card is None:
             sys.exit("FAIL: no card with %r is on screen" % text)
         print(card[0], card[2])
@@ -49,13 +49,13 @@ def main():
     parts = [v["bounds"] for v in nodes(dump()) if v.get("package") == PKG]
     spans = []
     line = None
-    for top, bottom, left, right in sorted((t, b, l, r) for l, t, r, b in parts if narrower(l, r)):
+    for top, bottom, left, right in sorted((t, b, l, r) for l, t, r, b in parts if inside(l, r)):
         if line == (top, bottom) and left - spans[-1][1] <= 0.02 * width:
             spans[-1][1] = max(spans[-1][1], right)
         else:
             spans.append([left, right])
         line = top, bottom
-    spans = [span for span in spans if narrower(*span)]
+    spans = [span for span in spans if inside(*span)]
     if not spans:
         sys.exit("FAIL: nothing of Broady's is on screen")
     left, right = max(spans, key=lambda span: span[1] - span[0])

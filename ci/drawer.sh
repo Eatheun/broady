@@ -271,8 +271,7 @@ for _ in $(seq 1 5); do
     echo "$gone views from before the swipe are gone ($one views, then $two): counting again"
 done
 [ -n "$same" ] || fail "views from before the swipe were gone after it every time: the page left loses its cells, or the app list keeps reloading"
-# A cell is three views.
-[ "$two" -ge $((one + 3)) ] ||
+[ "$two" -gt "$one" ] ||
     fail "the second page added no cells ($one views, then $two): it was built before it was shown, or there is none"
 
 # ---------- touch and keys ----------
@@ -288,9 +287,9 @@ sys.path.insert(0, sys.argv[1])
 from tapbytext import dump, nodes
 for v in nodes(dump()):
     left, top, right, bottom = v["bounds"]
-    if (v["package"] == "io.github.eatheun.broady" and v["clickable"] == "true" and v["content-desc"]
-            and top > 250 and bottom - top >= 100 and (sys.argv[2] != "focus" or v["focused"] == "true")):
-        print("%s@%d,%d" % (v["content-desc"], left, top))
+    if (v["package"] == "io.github.eatheun.broady" and v["clickable"] == "true" and v["name"]
+            and top > 190 and bottom - top >= 100 and (sys.argv[2] != "focus" or v["focused"] == "true")):
+        print("%s@%d,%d" % (v["name"], left, top))
 PY
 }
 wrong=0
@@ -330,12 +329,12 @@ sleep 0.7
 PAGE2=$(grid_now)
 [ -n "$PAGE1" ] && [ -n "$PAGE2" ] && [ "$PAGE1" != "$PAGE2" ] || fail "a swipe does not turn the page"
 first_page
-# The first row's top is 28 under the card's, so a touch 10 above it is on no app.
+# The apps start 16 from the edge of the grid, so a touch 8 from it is on none of them.
 read -r CELL_X CELL_Y <<<"$(head -1 <<<"$PAGE1" | sed 's/.*@\([0-9]*\),\([0-9]*\)$/\1 \2/')"
-GAP_Y=$((CELL_Y - 10)); ROW_Y=$((CELL_Y + 60)); CELL_X=$((CELL_X + 90))
+GAP_X=$((CELL_X - 8)); ROW_Y=$((CELL_Y + 60)); CELL_X=$((CELL_X + 90))
 SLIDE="d 0 1000 $ROW_Y m 0 600 $ROW_Y 60 u 0 w 60"
-touch_it "$SLIDE d 0 700 $GAP_Y w 40 u 0"
-stays_on "$PAGE2" "a touch between the apps during a slide"
+touch_it "$SLIDE d 0 $GAP_X $ROW_Y w 40 u 0"
+stays_on "$PAGE2" "a touch beside the apps during a slide"
 touch_it "$SLIDE d 0 $CELL_X $ROW_Y w 900 u 0"
 sleep 0.5
 once "press Back" adb shell input keyevent KEYCODE_BACK
@@ -443,7 +442,7 @@ sys.path.insert(0, sys.argv[1])
 from tapbytext import dump, nodes
 for v in nodes(dump()):
     if v["focused"] == "true":
-        print(v["text"] or v["content-desc"])
+        print(v["name"])
 PY
 }
 enters() { # enters <key> <from where>: one press of it must bring the focus to an app of the third page, still at rest
@@ -501,7 +500,7 @@ from tapbytext import dump, nodes
 def cell(b):
     # As big as Clock's cell, but for a pixel of rounding.
     return abs(b[2] - b[0] - clock[2] + clock[0]) <= 2 and abs(b[3] - b[1] - clock[3] + clock[1]) <= 2
-described = [(v["content-desc"], v["bounds"]) for v in nodes(dump()) if v["content-desc"]]
+described = [(v["name"], v["bounds"]) for v in nodes(dump()) if v["name"]]
 at = dict(described)
 clock, calendar = at["Clock"], at["Calendar"]
 cells = [(b[1], b[0], name) for name, b in described if cell(b)]
@@ -572,8 +571,8 @@ from tapbytext import dump, nodes
 what, keys, empty = sys.argv[2], int(sys.argv[3]), sys.argv[4]
 views = [v for v in nodes(dump()) if v["package"] == "io.github.eatheun.broady"]
 if what == "row":
-    found = [(v["content-desc"], v["bounds"]) for v in views if v.get("long-clickable") == "true" and v["content-desc"]
-             and v["class"] == "android.widget.FrameLayout"]
+    found = [(v["name"], v["bounds"]) for v in views if v.get("long-clickable") == "true" and v["name"]
+             and v["class"] == "android.widget.Button"]
 else:
     found = [(v["text"], v["bounds"]) for v in views if v["text"] == empty]
 print("the keyboard starts at %d; on screen: %s" % (keys, found))
@@ -602,15 +601,13 @@ for size in 1280x720 1024x600; do
         once "tap All Apps" python3 "$HERE/tapbytext.py" "$(label nav_apps)" --exact
         wait_for says apps_search_hint || fail "search is not on while the car is parked"
     fi
-    # The magnifier is 26 units before the start of the field's text; the field's own view may start there or fill the box.
-    at=$(python3 - "$HERE" "$(label apps_search_hint)" "$size" <<'PY'
+    # The magnifier is in the field, 28 units wide after 20 units of air.
+    at=$(python3 - "$HERE" "$(label apps_search_hint)" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
 from tapbytext import dump, nodes
 box = next(v["bounds"] for v in nodes(dump()) if v["text"] == sys.argv[2])
-unit = int(sys.argv[3].split("x")[0]) / 1280
-start = box[0] if box[2] - box[0] > 340 * unit else box[0] - 64 * unit
-print(round(start + 38 * unit), (box[1] + box[3]) // 2)
+print(box[0] + 34, (box[1] + box[3]) // 2)
 PY
     ) || fail "the search field is not on screen"
     # shellcheck disable=SC2086
