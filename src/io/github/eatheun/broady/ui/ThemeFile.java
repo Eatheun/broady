@@ -56,7 +56,9 @@ public final class ThemeFile {
     /**
      * The theme this text describes, or null when it is damaged or has a name unknown to {@code palette}, one of the
      * app's own. What is written on the accent was always white before {@code on-accent} came, so a day or a night
-     * with an accent of its own and no on-accent has the palette's of the day, which is as good as white.
+     * with an accent of its own and no on-accent has the palette's of the day, which is as good as white. The shadows of the
+     * day, which also lie over the screen behind a dialog, came with the palettes and have their tint: a file with a text
+     * and a ground of its own and no shadow gets the darker of the two.
      */
     static ThemeFile parse(String text, Palette palette) {
         ThemeFile t = new ThemeFile();
@@ -67,7 +69,15 @@ public final class ThemeFile {
                 t.colours.set(look, "on-accent", palette.get(Palette.DAY, "on-accent"));
             }
         }
+        Integer ink = t.colours.get(Palette.DAY, "ink"), ground = t.colours.get(Palette.DAY, "ground");
+        if (ink != null && ground != null && t.colours.get(Palette.DAY, "shadow") == null) {
+            t.colours.set(Palette.DAY, "shadow", light(ink) < light(ground) ? ink : ground);
+        }
         return t;
+    }
+
+    private static int light(int colour) {
+        return (colour >> 16 & 255) + (colour >> 8 & 255) + (colour & 255);
     }
 
     /** Puts the rules of a file away. */
