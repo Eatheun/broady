@@ -231,7 +231,7 @@ fi
 "$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS --v1-signing-enabled false \
     --out build/broady.apk build/aligned.apk
 unset KS_PASS
-ls -lh build/broady.apk
+wc -c build/broady.apk   # not ls -l, which would name the account in a log
 
 if [ "$MODE" = "install" ]; then
     ADB=(adb); [ -n "${DEVICE:-}" ] && ADB=(adb -s "$DEVICE")
