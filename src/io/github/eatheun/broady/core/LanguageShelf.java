@@ -182,7 +182,7 @@ public final class LanguageShelf {
     /**
      * The first screen is up: get what is waited for, or a newer file of the language shown. With neither, it is not read
      * which languages there are before a screen needs it: to check the list, Android loads its cryptography, which stays
-     * in memory, about 0.7 MB with all that goes with it.
+     * in memory.
      */
     public void begin() {
         if (!came && next.isEmpty() && shown == null) return;
