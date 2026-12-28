@@ -182,7 +182,7 @@ public final class LanguageShelf {
     /**
      * The first screen is up: get what is waited for, or a newer file of the language shown. With neither, it is not read
      * which languages there are before a screen needs it: to check the list, Android loads its cryptography, which stays
-     * in memory.
+     * in memory. A change to a downloaded language before they were read does this again.
      */
     public void begin() {
         if (!came && next.isEmpty() && shown == null) return;
@@ -529,6 +529,7 @@ public final class LanguageShelf {
                 app.save(used, next);
                 watch();
                 if (listener != null) listener.changedOver();
+                if (!known && shown != null) begin();
             });
         });
     }

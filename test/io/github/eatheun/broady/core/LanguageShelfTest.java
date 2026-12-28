@@ -516,6 +516,7 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         assertEquals("the screens are built once, as for any new locale of the unit", "[changedOver]", told.toString());
         assertTrue("nothing is downloaded", downloads.isEmpty());
         assertFalse(waits);
+        assertFalse("the list is still not needed", shelf.known());
         used = "en";
         startAlone();
         unit = Locale.GERMANY;
@@ -533,7 +534,28 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         unit = Locale.GERMANY;
         assertTrue(shelf.unitChanged());
         assertEquals("eins", shown);
-        assertEquals("the screens are built once", "[changedOver]", told.toString());
+        assertEquals("the screens are built once", 1, Collections.frequency(told, "changedOver"));
+        assertTrue("its file is the newest", downloads.isEmpty());
+    }
+
+    @Test public void aUnitInAnOlderKeptLanguageGetsItsNewerFileBeforeTheListWasRead() throws Exception {
+        with("de");
+        shelf.use("");
+        own = signed.list(6, "de", "zwei", "in", "satu");
+        file("de", "zwei");
+        startAlone();
+        assertNull(shown);
+        assertFalse(shelf.known());
+        unit = Locale.GERMANY;
+        assertTrue(shelf.unitChanged());
+        assertEquals("the older texts until then", "eins", shown);
+        assertTrue(waits);
+        assertEquals(1, downloads.size());
+        network();
+        shelf.change();
+        assertEquals("zwei", shown);
+        saved("", "");
+        assertFalse(waits);
     }
 
     @Test public void withoutAListItIsKnownThatThereIsNone() {

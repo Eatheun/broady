@@ -271,8 +271,9 @@ side, one for the process:
 - `load` runs on the start thread before Home is built, and shows the texts of the language in use. One that came since
   the last start is the one in use from then on. One whose file is damaged is downloaded again.
 - `begin` runs once Home is up. It gets what is still waited for, or a newer file of the one in use, and reads which
-  languages there are for that. A failed download is tried again when Android reports a network that reaches the internet,
-  and when the unit's time is set, as a wrong date fails every one of them.
+  languages there are for that. It runs again when Broady changes over to a downloaded language before they were read. A
+  failed download is tried again when Android reports a network that reaches the internet, and when the unit's time is
+  set, as a wrong date fails every one of them.
 - With nothing to get, which languages there are is read only when Settings opens or the first start asks for the
   language (`prepare`): checking the signature of the list loads Android's cryptography, which then stays in memory.
 - `LanguageRow` is what one row of the page says and offers. When it changes only that row is made again.
