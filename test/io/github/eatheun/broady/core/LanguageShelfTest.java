@@ -484,6 +484,46 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         assertEquals("[de, ta]", tags());
     }
 
+    @Test public void aPageOpenedWhileTheListIsReadIsToldOnceAllAreThere() {
+        with("in");
+        shelf.use("en");
+        slowFiles();
+        startAlone();
+        filesRead();
+        shelf.prepare();
+        shelf.look();
+        assertFalse("nothing says yet that there are no others", shelf.known());
+        assertEquals("[]", tags());
+        is("en", "NONE [IN_USE]");
+        assertEquals("[]", told.toString());
+        filesRead();
+        assertTrue("the page is made again", told.contains("listed"));
+        assertEquals("[de, in, zh-CN]", tags());
+        is("en", "NONE [IN_USE]");
+        is("in", "NONE [REMOVE, USE]");
+        is("de", "NONE [DOWNLOAD]");
+        assertEquals("the newest list is asked for once", 1, downloads.size());
+    }
+
+    @Test public void aUnitInALanguageThatIsNotThereChangesNothingBeforeTheListWasRead() {
+        with("de");
+        shelf.use("");
+        startAlone();
+        unit = Locale.FRANCE;
+        assertTrue(shelf.unitChanged());
+        assertNull("the app's own texts stay", shown);
+        saved("", "");
+        assertEquals("the screens are built once, as for any new locale of the unit", "[changedOver]", told.toString());
+        assertTrue("nothing is downloaded", downloads.isEmpty());
+        assertFalse(waits);
+        used = "en";
+        startAlone();
+        unit = Locale.GERMANY;
+        assertFalse("a chosen language does not follow", shelf.unitChanged());
+        assertNull(shown);
+        assertEquals("[]", told.toString());
+    }
+
     @Test public void aUnitInAKeptLanguageIsFollowedBeforeTheListWasRead() {
         with("de");
         shelf.use("");
