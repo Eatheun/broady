@@ -274,8 +274,9 @@ side, one for the process:
   languages there are for that. It runs again when Broady changes over to a downloaded language before they were read. A
   failed download is tried again when Android reports a network that reaches the internet, and when the unit's time is
   set, as a wrong date fails every one of them.
-- With nothing to get, which languages there are is read only when Settings opens or the first start asks for the
-  language (`prepare`): checking the signature of the list loads Android's cryptography, which then stays in memory.
+- In a language of the app, with none waited for, which languages there are is read only when Settings opens or the first
+  start asks for the language (`prepare`): checking the signature of the list loads Android's cryptography, which then
+  stays in memory. In a downloaded language every start reads it, as a newer file may be due.
 - `LanguageRow` is what one row of the page says and offers. When it changes only that row is made again.
 - `LanguageSwitch` says when Broady changes over to a language that came: at once while a screen to choose one on is up,
   else once the car stands still (`Loc.parked`), else at the next start.
