@@ -765,6 +765,8 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
         RectF at = besideShell(f);
         float gap = LayoutFile.GAP, near = startGap(f);
         settings = new SettingsScreen(this, at.width(), at.height(), atEnd ? gap : near, atEnd ? near : gap, startAt);
+        // So that its Language page has them all when it opens.
+        AppLanguages.get(this).prepare();
         overStage(settings, at.left, at.top, at.width(), at.height());
         settings.setVisibility(View.GONE);
     }
