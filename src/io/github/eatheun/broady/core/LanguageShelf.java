@@ -100,7 +100,7 @@ public final class LanguageShelf {
     private final File dir;
     private final App app;
     private final Executor files, network, main;
-    /** By tag. Empty until {@link #begin} has read them. */
+    /** By tag. Empty until it was read which there are ({@link #known}). */
     private final Map<String, Language> all = new TreeMap<>();
     /** Whether the unit has letters for them, for those that were on a screen to choose from. */
     private final Map<String, Boolean> lettered = new HashMap<>();
@@ -179,12 +179,22 @@ public final class LanguageShelf {
         return kept == null ? new Ready(null, app.texts(null)) : new Ready(tag, app.texts(kept.file));
     }
 
-    /** Read which languages there are, once the first screen is up, and get what is waited for. */
+    /**
+     * The first screen is up: get what is waited for, or a newer file of the language shown. With neither, it is not read
+     * which languages there are before a screen needs it: to check the list, Android loads its cryptography, which stays
+     * in memory. A change to a downloaded language before they were read does this again.
+     */
     public void begin() {
+        if (!came && next.isEmpty() && shown == null) return;
         read(() -> {
             if (came && listener != null) listener.came();
             else again();
         });
+    }
+
+    /** Read which languages there are, if that was not done yet: a screen that leads to one to choose a language on is up. */
+    public void prepare() {
+        if (!known) read(() -> { });
     }
 
     /** Look at the files and the list again, then go on on the main thread. */
@@ -255,6 +265,7 @@ public final class LanguageShelf {
      */
     public void onScreen() {
         onScreen = true;
+        prepare();
         checkLetters();
     }
 
@@ -392,7 +403,8 @@ public final class LanguageShelf {
     /**
      * Try again to get what is not there: the language waited for, else a newer file of the one shown. At the start, and
      * when the unit has a network or another time, as a wrong date fails every download. While it is being downloaded, it
-     * is tried once more if that fails. Before the languages were read there is nothing to do: {@link #begin} does it then.
+     * is tried once more if that fails. Before the languages were read there is nothing to do: {@link #begin} reads them when
+     * something is missing, and does it then.
      */
     public void again() {
         if (!known) return;
@@ -415,6 +427,10 @@ public final class LanguageShelf {
 
     /** Ask the project which languages there are, for a list that is on the screen. Without an answer it stays as it is. */
     public void look() {
+        if (!known) {
+            read(this::look);
+            return;
+        }
         onScreen();
         LanguageDownloads d = downloads;
         if (d == null || looked && System.nanoTime() - lookedAt < FRESH_NS) return;
@@ -478,9 +494,12 @@ public final class LanguageShelf {
         changeTo(to);
     }
 
-    /** The unit is in another language now. Gives whether Broady follows it to another one, which it then changes over to. */
+    /**
+     * The unit is in another language now. Gives whether Broady follows it to another one, which it then changes over to.
+     * Before it was read which languages there are it may, so then the files are looked at.
+     */
     public boolean unitChanged() {
-        boolean follows = used.isEmpty() && !Objects.equals(followed(), shown);
+        boolean follows = used.isEmpty() && (!known || !Objects.equals(followed(), shown));
         if (follows) changeTo("");
         return follows;
     }
@@ -510,6 +529,7 @@ public final class LanguageShelf {
                 app.save(used, next);
                 watch();
                 if (listener != null) listener.changedOver();
+                if (!known && shown != null) begin();
             });
         });
     }

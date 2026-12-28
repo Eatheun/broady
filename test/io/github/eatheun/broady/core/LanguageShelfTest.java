@@ -40,7 +40,7 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
     private LanguageShelf shelf;
     private String used = "", next = "", shown, unlettered = "";
     private Locale unit = Locale.US;
-    private boolean waits;
+    private boolean waits, listRead;
 
     @Before public void project() throws Exception {
         signed = new SignedLists();
@@ -448,7 +448,114 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
         shelf.load();
         assertFalse("a screen would show English alone", shelf.known());
         shelf.begin();
+        assertFalse("nothing needs it yet", shelf.known());
+        shelf.onScreen();
         assertTrue(shelf.known());
+    }
+
+    @Test public void aStartInALanguageOfTheAppReadsNoList() {
+        startAlone();
+        used = "en";
+        startAlone();
+        assertFalse(shelf.known());
+        assertFalse("neither the list nor its signature is looked at", listRead);
+        shelf.prepare();
+        assertTrue(shelf.known());
+        assertTrue(listRead);
+        assertEquals("[de, in, zh-CN]", tags());
+    }
+
+    @Test public void aStartReadsTheListForWhatIsWaitedFor() {
+        next = "de";
+        startAlone();
+        is("de", "LOADING [CHOSEN]");
+        network();
+        startAlone();
+        assertEquals("eins", shown);
+        assertTrue("a newer file of it may be due", shelf.known());
+    }
+
+    @Test public void theLanguagePageAsksForTheListAlsoBeforeItWasRead() throws Exception {
+        startAlone();
+        list(signed.list(6, "de", "eins", "ta", "onru"));
+        shelf.look();
+        assertEquals("[de, in, zh-CN]", tags());
+        network();
+        assertEquals("[de, ta]", tags());
+    }
+
+    @Test public void aPageOpenedWhileTheListIsReadIsToldOnceAllAreThere() {
+        with("in");
+        shelf.use("en");
+        slowFiles();
+        startAlone();
+        filesRead();
+        shelf.prepare();
+        shelf.look();
+        assertFalse("nothing says yet that there are no others", shelf.known());
+        assertEquals("[]", tags());
+        is("en", "NONE [IN_USE]");
+        assertEquals("[]", told.toString());
+        filesRead();
+        assertTrue("the page is made again", told.contains("listed"));
+        assertEquals("[de, in, zh-CN]", tags());
+        is("en", "NONE [IN_USE]");
+        is("in", "NONE [REMOVE, USE]");
+        is("de", "NONE [DOWNLOAD]");
+        assertEquals("the newest list is asked for once", 1, downloads.size());
+    }
+
+    @Test public void aUnitInALanguageThatIsNotThereChangesNothingBeforeTheListWasRead() {
+        with("de");
+        shelf.use("");
+        startAlone();
+        unit = Locale.FRANCE;
+        assertTrue(shelf.unitChanged());
+        assertNull("the app's own texts stay", shown);
+        saved("", "");
+        assertEquals("the screens are built once, as for any new locale of the unit", "[changedOver]", told.toString());
+        assertTrue("nothing is downloaded", downloads.isEmpty());
+        assertFalse(waits);
+        assertFalse("the list is still not needed", shelf.known());
+        used = "en";
+        startAlone();
+        unit = Locale.GERMANY;
+        assertFalse("a chosen language does not follow", shelf.unitChanged());
+        assertNull(shown);
+        assertEquals("[]", told.toString());
+    }
+
+    @Test public void aUnitInAKeptLanguageIsFollowedBeforeTheListWasRead() {
+        with("de");
+        shelf.use("");
+        startAlone();
+        assertNull(shown);
+        assertFalse(shelf.known());
+        unit = Locale.GERMANY;
+        assertTrue(shelf.unitChanged());
+        assertEquals("eins", shown);
+        assertEquals("the screens are built once", 1, Collections.frequency(told, "changedOver"));
+        assertTrue("its file is the newest", downloads.isEmpty());
+    }
+
+    @Test public void aUnitInAnOlderKeptLanguageGetsItsNewerFileBeforeTheListWasRead() throws Exception {
+        with("de");
+        shelf.use("");
+        own = signed.list(6, "de", "zwei", "in", "satu");
+        file("de", "zwei");
+        startAlone();
+        assertNull(shown);
+        assertFalse(shelf.known());
+        unit = Locale.GERMANY;
+        assertTrue(shelf.unitChanged());
+        assertEquals("the older texts until then", "eins", shown);
+        assertTrue(waits);
+        assertEquals(1, downloads.size());
+        network();
+        shelf.change();
+        assertEquals("zwei", shown);
+        saved("", "");
+        assertFalse(waits);
     }
 
     @Test public void withoutAListItIsKnownThatThereIsNone() {
@@ -727,8 +834,13 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
 
     // ---------- the unit, the project and the screens ----------
 
-    /** A new start of Broady. */
+    /** A new start of Broady, and Settings opened. */
     private void start() {
+        startAlone();
+        shelf.prepare();
+    }
+
+    private void startAlone() {
         told.clear();
         logged.clear();
         shown = "nothing yet";
@@ -836,6 +948,7 @@ public class LanguageShelfTest implements LanguageShelf.App, LanguageShelf.Liste
     }
 
     @Override public LanguageDownloads downloads(File dir) throws Exception {
+        listRead = true;
         return new LanguageDownloads(dir, new String(own, StandardCharsets.UTF_8), server.address("/"), signed.key);
     }
 
