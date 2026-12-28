@@ -18,11 +18,13 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 
 ## State today
 
-This is version 0.3.0. The home screen works, and one head unit family has unit-specific handling.
+This is version 0.4.0. The home screen works, and one head unit family has unit-specific handling.
 Unit tests cover the pure rule classes listed in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#what-is-tested); the screens themselves are checked with
 screenshots taken on an Android 10 emulator in CI. The interface is in English, with eleven more languages to
-download; see [Languages and accessibility](#languages-and-accessibility) below. There is no published release yet, so build the APK from source.
+download; see [Languages and accessibility](#languages-and-accessibility) below.
+Released versions, each with an APK to install, are on the [release page](https://github.com/Eatheun/broady/releases).
+While none is listed there, [build the APK from source](#build).
 
 The code is split into `core`, `ui`, `cards`, `units` and `arcade`, beside the parts kit in `kit/`, and unit-specific code has one home in
 `units`; [docs/ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) says how to add another head unit. Themes and
@@ -211,9 +213,17 @@ The version is in the file `version`. [docs/RELEASING.md](docs/RELEASING.md) say
 
 ## Install
 
-From a USB stick, without a computer:
+Get the APK first:
 
-1. Copy `build/broady.apk` to the stick.
+- **A released version:** download `broady-<version>.apk` from the
+  [release page](https://github.com/Eatheun/broady/releases). To check the download, get the `.sha256` file beside it too and
+  run `sha256sum -c --ignore-missing broady-<version>.sha256` in the folder with both.
+- **From source:** while no version is listed there, or for a build of your own, follow [Build](#build). The APK is
+  `build/broady.apk`.
+
+Then install it from a USB stick; the unit needs no computer for this:
+
+1. Copy the APK to the stick.
 2. On the head unit, open the APK with a file manager, tap INSTALL, then OPEN. Allow installs from
    unknown sources if it asks.
 3. Pick a language and go on with the arrow. Then, on the first-run card, tap the button on each row and
@@ -253,7 +263,10 @@ adb connect <your-head-unit-ip>:5555
 ./build.sh install
 ```
 
-To update Broady, install the new APK over the old one. Settings, shortcuts and the theme are kept.
+To update Broady, install the new APK over the old one. Settings, shortcuts and the theme are kept. Android refuses an
+APK signed with another key, such as a released version over a build of your own: then
+[go back to the stock launcher](#what-broady-changes-on-the-unit-and-how-to-undo-it), uninstall Broady and install the new
+one. That loses the settings.
 
 The application ID is `io.github.eatheun.broady`. It stays the same for good, so a new Broady APK
 signed with the same key installs over the Broady you already have.
