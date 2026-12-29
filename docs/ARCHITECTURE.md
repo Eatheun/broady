@@ -630,6 +630,9 @@ in a debug build only too; a release build gets a class of that name that does n
   knob also moves, the broadcast that asks the firmware for another level, and the volume stepping.
   `VolumeSteps` holds the stepping rules as pure code: one level at a time, up to the maximum the
   firmware names or 40, and a change made elsewhere or a request that gets no answer ends the target.
+  Where the source is watched, as the built-in sliders do, the next step comes as soon as the stored
+  level arrives, but louder no faster than a level every 30 ms; a source nobody watches, such as the
+  one of a custom card, checks after 250 ms.
 - `UnitChoice` holds the detection rules as pure code with no Android imports, so unit selection is
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
@@ -696,8 +699,8 @@ break and needs no device:
   address.
 - `VolumeSteps` - that each volume request is one level from the stored one and inside the range, that a turn
   of the knob or a request without an answer ends the target and the next one tries again, which Bluetooth
-  states are a call, and that quick taps on the shell's minus and plus add up while the level the unit
-  reports lags behind them.
+  states are a call, that the level keeps up with a drag and gets louder no faster than its pace, and that
+  quick taps on the shell's minus and plus add up while the level the unit reports lags behind them.
 - `Steps` - that a tap anywhere on a level bar moves the level by at most one step, that a step
   is whole levels of the unit and at least one, that a press is a tap until it moves past the touch slop, and
   that a drag starts from the current level.

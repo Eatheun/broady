@@ -4,6 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.Test;
 
 import io.github.eatheun.kit.Steps;
@@ -39,15 +42,17 @@ public class VolumeStepsTest {
         assertFalse("CONNECTED, no call", VolumeSteps.inCall(2));
     }
 
+    private static long clock;
+
     private static VolumeSteps to(int target) {
         VolumeSteps s = new VolumeSteps();
         s.setTarget(target);
         return s;
     }
 
-    /** One step on a unit with 40 levels. */
+    /** One step on a unit with 40 levels, long after the one before. */
     private static VolumeSteps.Action step(VolumeSteps s, int cur, int via) {
-        s.step(cur, via, 40);
+        s.step(cur, via, 40, clock += 1000);
         return s.action;
     }
 
@@ -209,7 +214,7 @@ public class VolumeStepsTest {
 
         /** One pass of the loop; false once there is nothing left to send. */
         boolean pass() {
-            steps.step(mcu, REQUEST, max);
+            steps.step(mcu, REQUEST, max, clock += 1000);
             if (steps.action != VolumeSteps.Action.SEND) return false;
             mcu = steps.request;
             return true;
@@ -286,6 +291,230 @@ public class VolumeStepsTest {
         step(k.steps, 27, REQUEST);
         assertEquals(VolumeSteps.Action.DONE, step(k.steps, 27, REQUEST));
         assertEquals("the real level, not the one asked for", 27, k.steps.level(27));
+    }
+
+    /**
+     * A NWD unit with a clock, run as NwdUnit runs it: one step is posted at a time, the firmware stores a level 4 to
+     * 16 ms after the request, and the observer is told of each change, now and then twice.
+     */
+    private static final class Unit {
+        final VolumeSteps steps = new VolumeSteps();
+        /** The level each request asked for, and when each one for a louder level went out. */
+        final List<Integer> sent = new ArrayList<>();
+        final List<Long> louder = new ArrayList<>();
+        long now = 5000, stepAt = -1, answerAt = -1;
+        int mcu, answer, via = UNKNOWN, remembered, warned;
+        boolean silent, inCall;
+
+        Unit(int mcu) {
+            this.mcu = mcu;
+        }
+
+        /** The finger is at this level now. */
+        void drag(int level) {
+            steps.setTarget(level);
+            if (!steps.waiting()) stepAt = now + 1;
+        }
+
+        /** The level changes, and the observer is told. */
+        void store(int level) {
+            mcu = level;
+            for (int told = sent.size() % 3 == 0 ? 2 : 1; told > 0; told--) if (steps.saw(mcu)) step();
+        }
+
+        void step() {
+            stepAt = -1;
+            if (inCall) {
+                steps.reset();
+                return;
+            }
+            steps.step(mcu, via, 40, now);
+            if (steps.rememberVia != UNKNOWN) {
+                via = steps.rememberVia;
+                remembered++;
+            }
+            if (steps.action == VolumeSteps.Action.GIVE_UP) warned++;
+            if (steps.action == VolumeSteps.Action.SEND) {
+                assertEquals("one level from the stored one", 1, Math.abs(steps.request - mcu));
+                assertEquals("one request at a time", -1, answerAt);
+                sent.add(steps.request);
+                if (steps.request > mcu) louder.add(now);
+                answer = steps.request;
+                if (!silent) answerAt = now + 4 + sent.size() * 5 % 13;
+            } else if (steps.action != VolumeSteps.Action.WAIT) {
+                return;
+            }
+            stepAt = now + steps.delay;
+        }
+
+        void run(int ms) {
+            for (int i = 0; i < ms; i++) {
+                now++;
+                if (now == answerAt) {
+                    answerAt = -1;
+                    store(answer);
+                }
+                if (now == stepAt) step();
+            }
+        }
+
+        /** Run until the level is there, and say how long that took. */
+        int until(int level) {
+            int ms = 0;
+            for (; mcu != level; ms++) {
+                assertTrue("never at " + level + ", but at " + mcu, ms < 20000);
+                run(1);
+            }
+            return ms;
+        }
+
+        /** Drag from one level to another within this time, a move every 10 ms. */
+        void drag(int from, int to, int ms) {
+            for (int t = 10; t <= ms; t += 10) {
+                drag(from + Math.round((to - from) * t / (float) ms));
+                run(10);
+            }
+        }
+
+        /** Going up, no two requests are closer than the pace. */
+        void checkPace() {
+            assertTrue(louder.size() > 1);
+            for (int i = 1; i < louder.size(); i++) {
+                long gap = louder.get(i) - louder.get(i - 1);
+                assertTrue("louder after " + gap + " ms", gap >= VolumeSteps.LOUDER_MS);
+            }
+        }
+    }
+
+    /** A quick drag up is there soon after the finger, but not at once: the pace holds. */
+    @Test public void aQuickDragUpKeepsUpWithoutAJump() {
+        Unit u = new Unit(5);
+        u.drag(5, 25, 300);
+        int late = u.until(25);
+        assertTrue("there " + late + " ms after the finger", late <= 350);
+        u.run(1000);
+        assertEquals("one request a level", 20, u.sent.size());
+        u.checkPace();
+        assertEquals("recorded once", 1, u.remembered);
+        assertEquals(0, u.warned);
+        assertEquals("nothing left to do", -1, u.stepAt);
+    }
+
+    /** From silent to full takes over a second, however far the finger is ahead. */
+    @Test public void fromSilentToFullIsNoJump() {
+        Unit u = new Unit(0);
+        u.drag(40);
+        int ms = u.until(40);
+        assertTrue("in " + ms + " ms", ms >= 1150 && ms <= 1300);
+        u.checkPace();
+    }
+
+    /** Getting quieter is not paced: it goes as fast as the firmware answers. */
+    @Test public void aQuickDragDownIsThereWithTheFinger() {
+        Unit u = new Unit(25);
+        u.drag(25, 5, 300);
+        int late = u.until(5);
+        assertTrue("there " + late + " ms after the finger", late <= 50);
+        assertEquals("one request a level", 20, u.sent.size());
+    }
+
+    /** The finger turns round on the way: the level turns with it, and the way up again still keeps the pace. */
+    @Test public void theFingerMayTurnRoundOnTheWay() {
+        Unit u = new Unit(10);
+        for (int i = 0; i < 6; i++) {
+            u.drag(30);
+            u.run(37);
+            int top = u.mcu;
+            u.drag(5);
+            u.run(40);
+            assertTrue("down from " + top + " to " + u.mcu, u.mcu < top);
+        }
+        u.drag(12);
+        u.until(12);
+        u.run(1000);
+        assertEquals(12, u.mcu);
+        u.checkPace();
+    }
+
+    /** The knob on the way, while an answer is awaited or the pace is: the target ends, and a new one counts. */
+    @Test public void theKnobEndsTheTargetAtAnyMoment() {
+        boolean paced = false, awaited = false;
+        for (int ms = 60; ms < 125; ms++) {
+            Unit u = new Unit(10);
+            u.drag(30);
+            u.run(ms);
+            // While a request is under way its answer may still come after the knob, but nothing more is asked for.
+            if (u.steps.waiting()) awaited = true;
+            else paced = true;
+            int asked = u.sent.size();
+            u.answerAt = -1;
+            u.store(u.mcu - 3);
+            int knob = u.mcu;
+            assertEquals("shown at once", knob, u.steps.level(knob));
+            u.run(1000);
+            assertEquals("after " + ms, asked, u.sent.size());
+            assertEquals(knob, u.mcu);
+            assertEquals(-1, u.stepAt);
+            u.drag(knob + 2);
+            u.until(knob + 2);
+        }
+        assertTrue(paced && awaited);
+    }
+
+    /** The knob moved while the pace is awaited, and the step comes before the observer is told. */
+    @Test public void aStepSeesTheKnobBeforeTheObserver() {
+        VolumeSteps s = to(20);
+        s.step(10, REQUEST, 40, 100);
+        assertTrue(s.saw(11));
+        s.step(11, REQUEST, 40, 110);
+        assertEquals(VolumeSteps.Action.WAIT, s.action);
+        assertEquals(20, s.delay);
+        s.step(9, REQUEST, 40, 130);
+        assertEquals(VolumeSteps.Action.DONE, s.action);
+    }
+
+    /** Told again of the same level, now or late: nothing is sent twice and the target stays. */
+    @Test public void theSameLevelAgainChangesNothing() {
+        VolumeSteps s = to(20);
+        step(s, 10, REQUEST);
+        assertFalse("read again before the answer", s.saw(10));
+        assertTrue("the answer", s.saw(11));
+        assertFalse("told twice", s.saw(11));
+        assertEquals(VolumeSteps.Action.SEND, step(s, 11, REQUEST));
+        assertFalse("told late, after the next request", s.saw(11));
+        assertEquals(20, s.level(11));
+        assertTrue(s.waiting());
+    }
+
+    /** The firmware never answers: one request, and the message when the time for an answer is over. */
+    @Test public void noAnswerEndsWithTheMessage() {
+        Unit u = new Unit(10);
+        u.silent = true;
+        u.drag(5, 25, 200);
+        u.run(40);
+        assertEquals(1, u.sent.size());
+        assertEquals("not yet", 0, u.warned);
+        u.run(20);
+        assertEquals("after 250 ms", 1, u.warned);
+        assertEquals("the real level", 10, u.steps.level(u.mcu));
+        u.run(1000);
+        assertEquals(1, u.sent.size());
+        assertEquals(-1, u.stepAt);
+    }
+
+    /** A call begins on the way: nothing is asked for any more, also when the pace was awaited. */
+    @Test public void aCallOnTheWayStopsTheRequests() {
+        for (int ms = 60; ms < 125; ms++) {
+            Unit u = new Unit(10);
+            u.drag(30);
+            u.run(ms);
+            int asked = u.sent.size();
+            u.inCall = true;
+            u.run(1000);
+            assertEquals("after " + ms, asked, u.sent.size());
+            assertEquals("the real level", u.mcu, u.steps.level(u.mcu));
+            assertEquals(-1, u.stepAt);
+        }
     }
 
     /** Reset cancels the step that is waiting. */

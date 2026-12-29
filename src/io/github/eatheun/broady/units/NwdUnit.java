@@ -11,6 +11,7 @@ import android.content.pm.ResolveInfo;
 import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 
 import io.github.eatheun.broady.HomeActivity;
@@ -117,25 +118,28 @@ public final class NwdUnit extends GenericUnit {
 
             /** One step: check the result of the previous step, then send the next step towards the target. */
             private void step() {
+                // The answer can come before the check: never leave a second step waiting.
+                h.removeCallbacks(step);
                 if (VolumeSteps.inCall(Settings.System.getInt(cr, "key_bt_state", 0))) {
                     // The same request would set the call volume: leave that to the knob.
                     steps.reset();
                     if (onChange != null) onChange.run();
                     return;
                 }
-                steps.step(mcu(), prefs.getInt("via", VolumeSteps.VIA_UNKNOWN), mcuMax());
+                steps.step(mcu(), prefs.getInt("via", VolumeSteps.VIA_UNKNOWN), mcuMax(),
+                        SystemClock.uptimeMillis());
                 if (steps.rememberVia != VolumeSteps.VIA_UNKNOWN) {
                     prefs.edit().putInt("via", steps.rememberVia).apply();
                 }
                 if (steps.action == VolumeSteps.Action.GIVE_UP) warn();
-                if (steps.action != VolumeSteps.Action.SEND) {
+                if (steps.action == VolumeSteps.Action.SEND) {
+                    c.sendBroadcast(new Intent(REQUEST_VOLUME).putExtra("extra_volume", steps.request));
+                } else if (steps.action != VolumeSteps.Action.WAIT) {
                     // No target any more: show the real volume, which may not be the one asked for.
                     if (onChange != null) onChange.run();
-                } else {
-                    c.sendBroadcast(new Intent(REQUEST_VOLUME).putExtra("extra_volume", steps.request));
-                    // The firmware needs a moment to store the new level; wait before checking the result.
-                    h.postDelayed(step, 250);
+                    return;
                 }
+                h.postDelayed(step, steps.delay);
             }
 
             private void warn() {
@@ -161,10 +165,10 @@ public final class NwdUnit extends GenericUnit {
                 IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
                 f.addAction("com.nwd.action.VOLUME_CHANGED");
                 c.registerReceiver(rx, f);
-                // The knob: the stored level changes without an Android volume broadcast.
+                // The knob and the answer to a request: the stored level changes without an Android volume broadcast.
                 obs = new ContentObserver(h) {
                     @Override public void onChange(boolean self) {
-                        steps.saw(mcu());
+                        if (steps.saw(mcu())) step();
                         changed.run();
                     }
                 };
