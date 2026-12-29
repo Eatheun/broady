@@ -12,6 +12,10 @@ package io.github.eatheun.broady.core;
  * and every other state keep the reported position.</p>
  */
 public final class MediaProgress {
+    /** {@code PlaybackState.STATE_NONE}, and what stands for a player that names no state. */
+    public static final int STATE_NONE = 0;
+    /** {@code PlaybackState.STATE_PAUSED}. */
+    public static final int STATE_PAUSED = 2;
     /** {@code PlaybackState.STATE_PLAYING}. */
     public static final int STATE_PLAYING = 3;
     /** {@code PlaybackState.STATE_FAST_FORWARDING}. */
@@ -33,6 +37,14 @@ public final class MediaProgress {
     public static boolean isPlaying(int state) {
         return state >= STATE_PLAYING && state <= STATE_BUFFERING
                 || state >= STATE_SKIPPING_FIRST && state <= STATE_SKIPPING_LAST;
+    }
+
+    /**
+     * True only for the state that says so: a player that stopped, failed or names no state is not playing, but it does
+     * not say that it is paused either.
+     */
+    public static boolean isPaused(int state) {
+        return state == STATE_PAUSED;
     }
 
     /**

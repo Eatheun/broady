@@ -14,6 +14,7 @@ import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 
 /**
  * One step at a time of what players and navigation apps do, for ci/screenshots.sh: the {@code do} extra names the
@@ -40,6 +41,9 @@ public final class Signals extends BroadcastReceiver {
             case "second-pauses": state(second, PlaybackState.STATE_PAUSED); break;
             case "first-skips": state(first, PlaybackState.STATE_SKIPPING_TO_NEXT); break;
             case "first-blank": track(first, " ", " "); break;
+            // As an app that mirrors a phone: an open session that names neither a state nor a track, and handles media
+            // buttons only.
+            case "first-stateless": stateless(first); break;
             case "turn-right": post(c, turn(c).setLargeIcon(arrow(true))); break;
             case "turn-left": post(c, turn(c).setLargeIcon(arrow(false))); break;
             // Two icons Android draws rather than keeps as a picture.
@@ -71,6 +75,24 @@ public final class Signals extends BroadcastReceiver {
         state(s, PlaybackState.STATE_PAUSED);
         s.setActive(true);
         return s;
+    }
+
+    /** It names a state only once the play-pause key went down and up: then it plays. */
+    private static void stateless(MediaSession s) {
+        s.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS);
+        s.setCallback(new MediaSession.Callback() {
+            private boolean down;
+
+            @Override public boolean onMediaButtonEvent(Intent i) {
+                KeyEvent e = i.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                if (e == null || e.getKeyCode() != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return false;
+                if (e.getAction() == KeyEvent.ACTION_DOWN) down = true;
+                else if (down) state(s, PlaybackState.STATE_PLAYING);
+                return true;
+            }
+        });
+        s.setMetadata(null);
+        s.setPlaybackState(null);
     }
 
     private static void track(MediaSession s, String title, String artist) {

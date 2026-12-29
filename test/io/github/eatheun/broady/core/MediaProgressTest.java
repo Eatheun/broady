@@ -50,6 +50,11 @@ public class MediaProgressTest {
         assertFalse(MediaProgress.isPlaying(NONE));
     }
 
+    @Test public void onlyThePausedStateIsShownAsPaused() {
+        // None, stopped, error and connecting are not playing, but none of them says that it is paused.
+        for (int state = NONE; state <= 11; state++) assertEquals("state " + state, state == PAUSED, MediaProgress.isPaused(state));
+    }
+
     @Test public void aLongTrackIsToldInHours() {
         assertEquals("0:00", MediaProgress.time(0));
         assertEquals("0:00", MediaProgress.time(-5_000));

@@ -427,6 +427,19 @@ signal first-pauses
 tap_key nav_home --exact
 sleep 4
 
+log "a player that names no state is not called paused"
+signal first-stateless
+shows "$music, $music, $open_player" "a player that names no state has words for one" --desc
+shot player-stateless shortcuts_title
+signal first-pauses
+shows "$music, $(label media_paused), $music, $open_player" "a player that names no state at first is not called paused once it is" --desc
+log "a player that handles media buttons only gets the press of one"
+signal first-stateless
+tap_key cd_play --exact
+sleep 3
+shows "$music, $(label media_now_playing), $(label media_playing), $open_player" "the play button does not reach a player that handles media buttons only" --desc
+signal first-pauses
+
 log "nothing but the player is in the mini player"
 tap_key nav_apps --exact
 sleep 4

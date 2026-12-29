@@ -431,8 +431,8 @@ changes one text or one part and lays out nothing.
   navigation app says about the trip.
 - `ShortcutsCard`, `Shortcuts`, `ShortcutSlots`, `AppPicker` - the six saved shortcuts and the four of them
   the card shows, which fold away.
-- `MediaCard`, `MediaBox`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress` - the player: the card and where things are on
-  it, the small one, and the three buttons both have.
+- `MediaCard`, `MediaBox`, `MiniPlayer`, `Controls`, `Media`, `MediaProgress`, `MediaKeys` - the player: the card and where
+  things are on it, the small one, and the three buttons both have.
 - `ClockCard`, `DriveCard`, `SliderCard` - the clock card, the drive card (the gauge, the map and the
   navigation, laid out for whatever area it is given) and a level with a slider. A layout names them as `clock`,
   `drive`, `volume` and `brightness`; `SliderCard.Source` is also what `LevelPopup` moves.
@@ -576,6 +576,8 @@ and `Env.start` opens the first one the unit has; the last is always Android's p
   listens to every open session, so one that starts to play takes over from a paused one, and starts
   again when notification access is given back. The cards read the metadata and state it holds from the
   session's callbacks, not the session itself, and `MediaProgress` works out the position from the last reported position and speed as a pure rule.
+  The buttons use the session's transport controls; a session that says it handles media buttons and not those gets the
+  press of a media button instead.
 - `NotifListener` is a notification listener service used for exactly two things: media sessions and
   the navigation notifications of Google Maps, Waze, Sygic and OsmAnd. A repost of the notification
   whose instruction `Nav` holds is read on its own, and redraws the cards only when its text or its icon changed.
@@ -658,7 +660,8 @@ break and needs no device:
 - `Nav` - when a reposted turn instruction counts as unchanged, when the cards are told to redraw, and which icons
   are a full picture, which is not tinted.
 - `MediaProgress` - the playback position from the last reported position, speed and state, which
-  states show as playing, and that a time of an hour or more is written with its hours.
+  states show as playing and which one as paused, and that a time of an hour or more is written with its hours.
+- `MediaKeys` - which sessions get a media button instead of the transport controls, and which key the play button is.
 - `GpsSpeed` - when a fix counts as a speed, and when it says the car is parked.
 - `AppOrder` - the order of All Apps: the apps opened last first, then the rest A to Z.
 - `GridRules` - when a drag or a fling turns the page of All Apps, and where a key goes at the end of a row, with two
