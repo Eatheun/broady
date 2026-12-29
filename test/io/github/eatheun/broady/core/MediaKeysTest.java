@@ -17,10 +17,15 @@ public class MediaKeysTest {
     }
 
     @Test public void theKeyFollowsTheState() {
-        assertEquals("playing", MediaKeys.PAUSE, MediaKeys.playPause(3));
-        assertEquals("buffering", MediaKeys.PAUSE, MediaKeys.playPause(6));
-        assertEquals("paused", MediaKeys.PLAY, MediaKeys.playPause(2));
-        assertEquals("stopped", MediaKeys.PLAY, MediaKeys.playPause(1));
-        assertEquals("no state", MediaKeys.PLAY_PAUSE, MediaKeys.playPause(0));
+        assertEquals("playing", 127, MediaKeys.playPause(3));
+        assertEquals("buffering", 127, MediaKeys.playPause(6));
+        assertEquals("paused", 126, MediaKeys.playPause(2));
+        assertEquals("stopped", 126, MediaKeys.playPause(1));
+        assertEquals("no state", 85, MediaKeys.playPause(0));
+    }
+
+    @Test public void theSkipKeysAreAndroidsOwn() {
+        assertEquals("next", 87, MediaKeys.NEXT);
+        assertEquals("previous", 88, MediaKeys.PREVIOUS);
     }
 }
