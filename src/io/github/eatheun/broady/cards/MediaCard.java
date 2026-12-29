@@ -164,12 +164,13 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         Words.textIn(appName, name, TEXT, w - MediaBox.NAME);
         if (status != null) {
             Words.textIn(status, state, TEXT, w);
-            // With no state to name, the other lines close up around the middle, as the three of a low card stand.
-            float in = state.isEmpty() ? Env.pxf(at.line) / 2 : 0;
-            appIcon.setTranslationY(in);
-            appName.setTranslationY(in);
-            title.setTranslationY(-in);
-            artist.setTranslationY(-in);
+            // With no state to name, the other lines close up around the middle, as the three of a low card stand. By whole
+            // pixels, as letters between two of them are drawn with pieces missing.
+            int gap = state.isEmpty() ? Env.px(at.line) : 0, down = gap / 2, up = down - gap;
+            appIcon.setTranslationY(down);
+            appName.setTranslationY(down);
+            title.setTranslationY(up);
+            artist.setTranslationY(up);
         }
         Words.titled(title, track, artist, by, TEXT, w);
         setContentDescription(Words.spoken(name, status == null ? "" : state,
