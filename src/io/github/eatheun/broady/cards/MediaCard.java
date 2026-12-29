@@ -122,8 +122,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
     /** What a player card shows of {@code m}, apart from the position, which some players report each second. */
     static Object[] now(Context c, Media m, Apps.App app) {
         PlaybackState.CustomAction like = m.likeAction();
-        return new Object[] {app, m.has(), m.title(), m.artist(), m.art(), m.playing(), Media.allowed(c), m.pkg(),
-            like == null ? null : like.getAction() + " " + like.getIcon()};
+        return new Object[] {app, m.has(), m.title(), m.artist(), m.art(), m.playing(), m.paused(), Media.allowed(c),
+            m.pkg(), like == null ? null : like.getAction() + " " + like.getIcon()};
     }
 
     /** Filled in only while the card can be seen, and only when something on it changes. */
@@ -153,7 +153,8 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
             track = c.getString(R.string.media_no_music);
             by = c.getString(R.string.media_tap_to_open);
         } else {
-            state = c.getString(m.playing() ? R.string.media_now_playing : R.string.media_paused);
+            state = m.playing() ? c.getString(R.string.media_now_playing)
+                    : m.paused() ? c.getString(R.string.media_paused) : "";
             track = track(c, m, app);
             by = m.artist() == null ? "" : m.artist();
         }
@@ -161,7 +162,16 @@ public final class MediaCard extends FrameLayout implements Media.Listener, Loc.
         float w = at.textW(like.getVisibility() == VISIBLE);
         String name = app != null ? app.label : c.getString(R.string.media_music);
         Words.textIn(appName, name, TEXT, w - MediaBox.NAME);
-        if (status != null) Words.textIn(status, state, TEXT, w);
+        if (status != null) {
+            Words.textIn(status, state, TEXT, w);
+            // With no state to name, the other lines close up around the middle, as the three of a low card stand. By whole
+            // pixels, as letters between two of them are drawn with pieces missing.
+            int gap = state.isEmpty() ? Env.px(at.line) : 0, down = gap / 2, up = down - gap;
+            appIcon.setTranslationY(down);
+            appName.setTranslationY(down);
+            title.setTranslationY(up);
+            artist.setTranslationY(up);
+        }
         Words.titled(title, track, artist, by, TEXT, w);
         setContentDescription(Words.spoken(name, status == null ? "" : state,
                 allowed ? track : c.getString(R.string.media_allow_notif),

@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.KeyEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -313,6 +314,15 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
         return isPlaying(cachedState);
     }
 
+    /** Whether the player says that it is paused; one that names no state is neither playing nor paused. */
+    public boolean paused() {
+        return MediaProgress.isPaused(state());
+    }
+
+    private int state() {
+        return cachedState == null ? MediaProgress.STATE_NONE : cachedState.getState();
+    }
+
     private static boolean isPlaying(PlaybackState s) {
         return s != null && MediaProgress.isPlaying(s.getState());
     }
@@ -322,18 +332,30 @@ public final class Media implements MediaSessionManager.OnActiveSessionsChangedL
         return m != null && isPlaying(m.getPlaybackState());
     }
 
+    /**
+     * Press a media button for the current session when it handles nothing else, or return false. It goes to that
+     * session, as a key for the whole device could reach another app.
+     */
+    private boolean key(int code) {
+        if (!MediaKeys.only(cur.getFlags())) return false;
+        long now = SystemClock.uptimeMillis();
+        cur.dispatchMediaButtonEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
+        cur.dispatchMediaButtonEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
+        return true;
+    }
+
     public void playPause() {
-        if (cur == null) return;
+        if (cur == null || key(MediaKeys.playPause(state()))) return;
         if (playing()) cur.getTransportControls().pause();
         else cur.getTransportControls().play();
     }
 
     public void next() {
-        if (cur != null) cur.getTransportControls().skipToNext();
+        if (cur != null && !key(MediaKeys.NEXT)) cur.getTransportControls().skipToNext();
     }
 
     public void prev() {
-        if (cur != null) cur.getTransportControls().skipToPrevious();
+        if (cur != null && !key(MediaKeys.PREVIOUS)) cur.getTransportControls().skipToPrevious();
     }
 
     /** The playing app's own "like" action (for example Save to Liked Songs in Spotify), when it has one. */

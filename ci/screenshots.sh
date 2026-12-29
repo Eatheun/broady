@@ -130,8 +130,9 @@
 # page for notification access while Broady has none, the player must come back once that access does, a download, a
 # "running" notice or a trip recording must not be shown as a turn, a new arrow must be drawn though the words stay
 # the same, the same turn posted again must change nothing, an arrow on a solid background must keep its colours, and a
-# trip text split by hyphens must lose whole parts. The mini player must hold no line (ci/check_look.py). With no player
-# open, play, next and previous must each open one.
+# trip text split by hyphens must lose whole parts. A player that names no state must not be called paused, and one that
+# handles media buttons only must start with a tap on play. The mini player must hold no line (ci/check_look.py). With no
+# player open, play, next and previous must each open one.
 #
 # Last, a fresh install: first the languages must come up, at 1024x600 too, with nothing picked and an arrow that does
 # nothing yet (ci/check_look.py), and after English and the arrow the first-run card must come up, by day and by night, one tap each in it must
