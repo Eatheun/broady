@@ -3,11 +3,12 @@ package io.github.eatheun.broady.units;
 /**
  * Volume steps. On an NWD head unit the Android volume is locked at maximum and the firmware's setting service keeps
  * the real one, so the slider asks that service for a level: always one up or one down from the stored level, until it
- * reaches the target, so the sound can never jump. The next step comes as soon as the level asked for is stored, but
- * louder no faster than {@link #LOUDER_MS} a level. A change made elsewhere on the way, such as a turn of the knob,
- * ends the target, and so does a request the firmware has not answered after {@link #ANSWER_MS}; the next target tries
- * again. Pure rules with no Android so they can be tested; NwdUnit runs their effects (the broadcast,
- * SharedPreferences, the message).
+ * reaches the target, so the sound can never jump. Where the source is watched, as the built-in sliders do, the next
+ * step comes as soon as the level asked for is stored, but louder no faster than {@link #LOUDER_MS} a level. A source
+ * nobody watches, such as the one of a custom card, checks after {@link #ANSWER_MS} instead. A change made elsewhere on
+ * the way, such as a turn of the knob, ends the target, and so does a request the firmware has not answered after
+ * {@link #ANSWER_MS}; the next target tries again. Pure rules with no Android so they can be tested; NwdUnit runs their
+ * effects (the broadcast, SharedPreferences, the message).
  */
 public final class VolumeSteps {
     /**

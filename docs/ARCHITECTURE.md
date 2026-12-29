@@ -627,8 +627,10 @@ in a debug build only too; a release build gets a class of that name that does n
   `persist.nwd.launcher.default` property the firmware reads at boot, the stored volume the
   knob also moves, the broadcast that asks the firmware for another level, and the volume stepping.
   `VolumeSteps` holds the stepping rules as pure code: one level at a time, up to the maximum the
-  firmware names or 40, the next as soon as the firmware has stored the last, but louder no faster than
-  a level every 30 ms, and a change made elsewhere or a request that gets no answer ends the target.
+  firmware names or 40, and a change made elsewhere or a request that gets no answer ends the target.
+  Where the source is watched, as the built-in sliders do, the next step comes as soon as the stored
+  level arrives, but louder no faster than a level every 30 ms; a source nobody watches, such as the
+  one of a custom card, checks after 250 ms.
 - `UnitChoice` holds the detection rules as pure code with no Android imports, so unit selection is
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
