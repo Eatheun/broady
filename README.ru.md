@@ -1,5 +1,7 @@
 # Broady
 
+[![CI status](https://github.com/Eatheun/broady/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Eatheun/broady/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/Eatheun/broady)](https://github.com/Eatheun/broady/releases) [![Licence: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Android 7.0 or newer](https://img.shields.io/badge/Android-7.0+-green.svg)](docs/UNITS.md)
+
 [English](README.md) | [Bahasa Indonesia](README.id.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Português (Brasil)](README.pt-BR.md) | [Tiếng Việt](README.vi.md) | **Русский** | [தமிழ்](README.ta.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
 Переведено с помощью программы. Улучшения приветствуются.
@@ -12,6 +14,18 @@ Broady заменяет главный экран автомагнитолы н�
 
 Английский язык есть в самом приложении. Любой другой загружается один раз, когда его выбирают, и дальше работает без интернета. Сменить язык можно здесь: Настройки, Язык.
 
+![Главный экран днём в макете Solid: сверху часы, погода, громкость и яркость; ниже спидометр, плеер и четыре ярлыка в виде карточек.](docs/screenshots/home-day.png)
+
+## Скриншоты
+
+| | |
+|---|---|
+| ![Тот же главный экран ночью, со светлым текстом на чёрном фоне.](docs/screenshots/home-night.png)<br>Главный экран ночью | ![Подсказка поворота в верхнем левом углу: 300 м, поверните налево на Example Street, со стрелкой влево; время прибытия и оставшееся время рядом со спидометром.](docs/screenshots/turn.png)<br>Подсказка поворота |
+| ![Макет Dock: спидометр и плеер слева, открытая карта справа, панель снизу с избранными приложениями.](docs/screenshots/layout-dock.png)<br>Макет Dock | ![Макет Column: узкая панель слева, спидометр и плеер рядом с ней, открытая карта справа.](docs/screenshots/layout-column.png)<br>Макет Column |
+| ![Страница цветов с семью палитрами.](docs/screenshots/colours.png)<br>Семь палитр | ![Страница настроек с темой, спидометром, макетом экрана, языком, размером текста, уменьшенным движением, высокой контрастностью, разрешениями, цветами и расширенными настройками.](docs/screenshots/settings.png)<br>Настройки |
+
+Снимки с эмулятора Android 10, без данных карты.
+
 ## Установка
 
 1. Скопируйте файл APK на флешку. Где его взять, описано в разделе [Install](README.md#install) (на английском).
@@ -22,6 +36,26 @@ Broady заменяет главный экран автомагнитолы н�
 ## Перед поездкой
 
 Пока машина стоит, проверьте, что всё по-прежнему работает: камера заднего вида, звонки по Bluetooth, звук, кнопки на руле, навигация и кнопка «Домой». Не пользуйтесь экраном во время движения. Вы используете программу на свой риск.
+
+## Конфиденциальность и отмена
+
+- Как только разрешено местоположение, позиция отправляется в погодный сервис. Отдельной настройки для этого нет.
+- Источник карт в интернете тоже получает позицию, если он задан.
+- **Вернитесь к штатному лаунчеру перед удалением Broady.**
+- Что отправляется и как отменить всё: [Конфиденциальность](docs/PRIVACY.md) (на английском) и [Отмена](docs/UNDO.md) (на английском).
+
+## Документы (на английском)
+
+- [Что на главном экране](docs/HOME_SCREEN.md)
+- [Языки и доступность](docs/LANGUAGES.md)
+- [На каких автомагнитолах пробовали Broady](docs/UNITS.md)
+- [Разрешения и зачем они нужны](docs/PERMISSIONS.md)
+- [Какие данные покидают устройство](docs/PRIVACY.md)
+- [Что меняет Broady на устройстве и как всё отменить](docs/UNDO.md)
+- [Создание своей карточки](docs/CUSTOM_CARDS.md)
+- [Свои цвета и шрифты](docs/THEMING.md)
+- [Свой макет](docs/LAYOUTS.md)
+- [Все документы](README.md#documentation)
 
 ## Подробнее
 
