@@ -19,7 +19,7 @@ vision is still a change that has to stand on its own.
 
 ## Build
 
-[README.md](README.md#build) lists what you need, the build command and the signing options.
+[docs/BUILDING.md](docs/BUILDING.md) lists what you need, the build command and the signing options.
 
 The build uses the newest build-tools and platform in the SDK. To pick others, point `BT` at a
 build-tools directory and `JAR` at an `android.jar`. `ANDROID_HOME` is still needed:

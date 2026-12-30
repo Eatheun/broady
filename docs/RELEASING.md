@@ -47,7 +47,7 @@ link to the README of the tagged commit.
 
 ## 2. Prepare
 
-Merge that pull request and wait until CI is green on `main`. You need what the [README](../README.md#build) lists for a
+Merge that pull request and wait until CI is green on `main`. You need what [BUILDING.md](BUILDING.md) lists for a
 build, with the build-tools and the platform that `.github/workflows/ci.yml` pins, and [`gh`](https://cli.github.com),
 signed in. JDK 21 is the one CI builds with. Then:
 
@@ -83,7 +83,7 @@ Test the APK from `release/0.4.0/`, not another build, with the car parked:
 
 1. Install it over the last release, as people will, and check that the settings, the shortcuts and the theme are still
    there. A Broady signed with another key, such as a build of your own, has to be uninstalled first:
-   [go back to the stock launcher](../README.md#what-broady-changes-on-the-unit-and-how-to-undo-it) before that.
+   [go back to the stock launcher](UNDO.md) before that.
 2. Do the checks in [Before you drive](../README.md#before-you-drive).
 3. Switch the unit off and on. Broady comes up by itself.
 4. Try what is new in the notes, by day and by night colours.
@@ -119,7 +119,7 @@ A phone or a head unit takes no older version over a newer one, so the way out i
    and the same version would mean two things.
 
 Someone who has to go back before that uninstalls Broady, after
-[going back to the stock launcher](../README.md#what-broady-changes-on-the-unit-and-how-to-undo-it), and installs the older
+[going back to the stock launcher](UNDO.md), and installs the older
 APK. The settings are lost.
 
 If the **key is lost**, no update is possible any more. If **someone else has it**, they can make an APK that installs over
