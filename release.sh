@@ -156,7 +156,7 @@ prepare() {
 
     # No message here says where the key is.
     [ -n "$KEYSTORE" ] && [ -n "$PASS_FILE" ] ||
-        die "no release key is set (README, Signing), and a release is never signed with the throwaway key."
+        die "no release key is set (docs/BUILDING.md, Signing), and a release is never signed with the throwaway key."
     [ -f "$KEYSTORE" ] && [ -s "$PASS_FILE" ] || die "the keystore or its password file is not there, or is empty."
     [[ $KEYSTORE == /* ]] || KEYSTORE=$PWD/$KEYSTORE
     [[ $PASS_FILE == /* ]] || PASS_FILE=$PWD/$PASS_FILE
