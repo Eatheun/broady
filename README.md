@@ -16,7 +16,20 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 - No account, no ads, no analytics, and no server of its own.
 - MIT licensed.
 
+![Home by day in the Solid layout: the bar along the top with clock, weather, volume and brightness; the speedometer, the player and four shortcuts as cards.](docs/screenshots/home-day.png)
+
 ## Screenshots
+
+| Picture | What it shows |
+|---|---|
+| ![The same Home by night, light text on black.](docs/screenshots/home-night.png) | Home by night |
+| ![A turn instruction at the top left: 300 m, turn at Example Street, with an arrow to the left; arrival time and time left beside the speedometer.](docs/screenshots/turn.png) | A turn instruction |
+| ![The Dock layout: speedometer and player at the left, an open map at the right, the bar along the bottom with favourite apps.](docs/screenshots/layout-dock.png) | The Dock layout |
+| ![The Column layout: a narrow bar down the left side, speedometer and player beside it, an open map at the right.](docs/screenshots/layout-column.png) | The Column layout |
+| ![The Colours page with seven palettes: Stone, Clay, Honey, Fern, Lake, Dusk and Wattle.](docs/screenshots/colours.png) | The Colours page |
+| ![The Settings page with theme, speedometer, layout, language, text size, reduced motion, high contrast, permissions, colours and advanced.](docs/screenshots/settings.png) | The Settings page |
+
+Pictures of version 0.4.0 on an Android 10 emulator, without map tiles.
 
 ## What it does
 

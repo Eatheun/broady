@@ -74,6 +74,10 @@ bottom and your favourite apps in it; and Column, with everything on the driver'
 tap puts one on Home, and Layout in Settings changes it later. If
 Android later takes back one of the three, the card comes back once, and Done lets it be.
 
+![The Dock layout: speedometer and player at the left, an open map at the right, the bar along the bottom with favourite apps.](screenshots/layout-dock.png)
+
+![The Column layout: a narrow bar down the left side, speedometer and player beside it, an open map at the right.](screenshots/layout-column.png)
+
 ## Colours
 
 Broady comes in seven palettes, Stone, Clay, Honey, Fern, Lake, Dusk and Wattle, each by day, by night and in high
