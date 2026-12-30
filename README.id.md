@@ -22,7 +22,7 @@ Bahasa Inggris sudah ada di aplikasi. Bahasa lain diunduh satu kali saat dipilih
 |---|---|
 | ![Tampilan utama yang sama di malam hari, dengan teks terang di atas hitam.](docs/screenshots/home-night.png)<br>Tampilan utama di malam hari | ![Petunjuk belokan di kiri atas: 300 m, belok kiri di Example Street, dengan panah ke kiri; waktu tiba dan waktu tersisa di samping speedometer.](docs/screenshots/turn.png)<br>Petunjuk belokan |
 | ![Tata letak Dock: speedometer dan pemutar di kiri, peta terbuka di kanan, bilah bawah berisi aplikasi favorit.](docs/screenshots/layout-dock.png)<br>Tata letak Dock | ![Tata letak Column: bilah sempit di kiri, speedometer dan pemutar di sampingnya, peta terbuka di kanan.](docs/screenshots/layout-column.png)<br>Tata letak Column |
-| ![Halaman Warna dengan tujuh palet warna.](docs/screenshots/colours.png)<br>Tujuh palet warna | ![Halaman Pengaturan dengan tema, speedometer, tata letak, bahasa, ukuran teks, gerak berkurang, kontras tinggi, izin, warna, dan lanjutan.](docs/screenshots/settings.png)<br>Pengaturan |
+| ![Halaman Warna dengan tujuh palet warna.](docs/screenshots/colours.png)<br>Tujuh palet warna | ![Halaman Pengaturan dengan tema, speedometer, tata letak, bahasa, ukuran teks, pengurangan gerakan, kontras tinggi, izin, warna, dan lanjutan.](docs/screenshots/settings.png)<br>Pengaturan |
 
 Gambar dari emulator Android 10, tanpa data peta.
 
@@ -37,7 +37,7 @@ Gambar dari emulator Android 10, tanpa data peta.
 
 Saat mobil diparkir, pastikan semuanya masih berfungsi: kamera mundur, telepon lewat Bluetooth, suara, tombol di setir, navigasi, dan tombol Home. Jangan memakai layar saat mobil berjalan. Risiko pemakaian ditanggung sendiri.
 
-## Privasi dan Urungkan
+## Privasi dan cara mengurungkan
 
 - Setelah lokasi diizinkan, posisi dikirim ke layanan cuaca. Tidak ada sakelar khusus untuk itu.
 - Sumber peta di internet juga menerima posisi, jika ada yang diatur.

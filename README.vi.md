@@ -20,7 +20,7 @@ Tiếng Anh có sẵn trong ứng dụng. Các ngôn ngữ khác được tải 
 
 | | |
 |---|---|
-| ![Màn hình chính buổi tối, với chữ sáng trên nền đen.](docs/screenshots/home-night.png)<br>Màn hình chính buổi tối | ![Hướng dẫn rẽ ở góc trên bên trái: 300 m, rẽ trái tại Example Street, với mũi tên sang trái; giờ đến và thời gian còn lại bên cạnh đồng hồ tốc độ.](docs/screenshots/turn.png)<br>Hướng dẫn rẽ |
+| ![Cùng màn hình chính đó vào ban đêm, với chữ sáng trên nền đen.](docs/screenshots/home-night.png)<br>Màn hình chính ban đêm | ![Hướng dẫn rẽ ở góc trên bên trái: 300 m, rẽ trái tại Example Street, với mũi tên sang trái; giờ đến và thời gian còn lại bên cạnh đồng hồ tốc độ.](docs/screenshots/turn.png)<br>Hướng dẫn rẽ |
 | ![Bố cục Dock: đồng hồ tốc độ và trình phát ở bên trái, bản đồ mở ở bên phải, thanh ở dưới với các ứng dụng yêu thích.](docs/screenshots/layout-dock.png)<br>Bố cục Dock | ![Bố cục Column: một thanh hẹp ở bên trái, đồng hồ tốc độ và trình phát bên cạnh, bản đồ mở ở bên phải.](docs/screenshots/layout-column.png)<br>Bố cục Column |
 | ![Trang Màu sắc với bảy bảng màu.](docs/screenshots/colours.png)<br>Bảy bảng màu | ![Trang Cài đặt với giao diện, đồng hồ tốc độ, bố cục, ngôn ngữ, cỡ chữ, giảm chuyển động, tương phản cao, quyền, màu sắc và nâng cao.](docs/screenshots/settings.png)<br>Cài đặt |
 
@@ -39,7 +39,7 @@ Khi xe đang đỗ, hãy kiểm tra xem mọi thứ vẫn hoạt động: camera
 
 ## Quyền riêng tư và Hoàn tác
 
-- Khi vị trí được cho phép, vị trí được gửi đến dịch vụ thời tiết. Không có công tắc riêng cho việc này.
+- Khi bạn cho phép truy cập vị trí, vị trí sẽ được gửi đến dịch vụ thời tiết. Không có công tắc riêng cho việc này.
 - Một nguồn bản đồ trên internet cũng nhận được vị trí, nếu có nguồn nào được đặt.
 - **Quay lại trình chạy ban đầu trước khi gỡ Broady.**
 - Những gì được gửi đi và cách hoàn tác mọi thứ: [Quyền riêng tư](docs/PRIVACY.md) (tiếng Anh) và [Hoàn tác](docs/UNDO.md) (tiếng Anh).
@@ -47,7 +47,7 @@ Khi xe đang đỗ, hãy kiểm tra xem mọi thứ vẫn hoạt động: camera
 ## Tài liệu (tiếng Anh)
 
 - [Những gì có trên màn hình chính](docs/HOME_SCREEN.md)
-- [Ngôn ngữ và khả năng truy cập](docs/LANGUAGES.md)
+- [Ngôn ngữ và trợ năng](docs/LANGUAGES.md)
 - [Trên những màn hình ô tô nào Broady đã được thử](docs/UNITS.md)
 - [Quyền và lý do cần chúng](docs/PERMISSIONS.md)
 - [Dữ liệu nào rời khỏi thiết bị](docs/PRIVACY.md)
