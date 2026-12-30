@@ -106,6 +106,7 @@ public final class NwdUnit extends GenericUnit {
                     return;
                 }
                 steps.setTarget(Math.round(v * mcuMax()));
+                observe();
                 if (!steps.waiting()) {
                     h.removeCallbacks(step);
                     h.post(step);
@@ -123,6 +124,7 @@ public final class NwdUnit extends GenericUnit {
                 if (VolumeSteps.inCall(Settings.System.getInt(cr, "key_bt_state", 0))) {
                     // The same request would set the call volume: leave that to the knob.
                     steps.reset();
+                    unobserveIfIdle();
                     if (onChange != null) onChange.run();
                     return;
                 }
@@ -137,6 +139,7 @@ public final class NwdUnit extends GenericUnit {
                 } else if (steps.action != VolumeSteps.Action.WAIT) {
                     // No target any more: show the real volume, which may not be the one asked for.
                     if (onChange != null) onChange.run();
+                    unobserveIfIdle();
                     return;
                 }
                 h.postDelayed(step, steps.delay);
@@ -165,23 +168,39 @@ public final class NwdUnit extends GenericUnit {
                 IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
                 f.addAction("com.nwd.action.VOLUME_CHANGED");
                 c.registerReceiver(rx, f);
+                observe();
+            }
+
+            /** The stored level changed: step on the answer, tell a watcher, and drop the observer once idle. */
+            private void observe() {
+                if (obs != null) return;
                 // The knob and the answer to a request: the stored level changes without an Android volume broadcast.
                 obs = new ContentObserver(h) {
                     @Override public void onChange(boolean self) {
                         if (steps.saw(mcu())) step();
-                        changed.run();
+                        if (onChange != null) onChange.run();
+                        // saw() can end the target, on a turn of the knob, without a step.
+                        unobserveIfIdle();
                     }
                 };
                 cr.registerContentObserver(Settings.System.getUriFor(MCU_VOLUME), false, obs);
             }
 
+            /** Drop the observer once no watcher needs it and no target is running. */
+            private void unobserveIfIdle() {
+                if (obs != null && onChange == null && !steps.hasTarget()) {
+                    cr.unregisterContentObserver(obs);
+                    obs = null;
+                }
+            }
+
             @Override public void unwatch() {
                 if (rx != null) c.unregisterReceiver(rx);
-                if (obs != null) cr.unregisterContentObserver(obs);
                 rx = null;
-                obs = null;
+                onChange = null;
                 h.removeCallbacks(step);
                 steps.reset();
+                unobserveIfIdle();
             }
         };
     }

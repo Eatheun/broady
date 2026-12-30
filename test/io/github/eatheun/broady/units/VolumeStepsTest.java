@@ -305,30 +305,49 @@ public class VolumeStepsTest {
         long now = 5000, stepAt = -1, answerAt = -1;
         int mcu, answer, via = UNKNOWN, remembered, warned;
         boolean silent, inCall;
+        /** The source is watched, as a built-in slider watches it, or not, as a custom card's is not. */
+        final boolean watched;
+        /** The stored-level observer is registered, as NwdUnit keeps it while a target runs. */
+        boolean observed;
 
         Unit(int mcu) {
+            this(mcu, false);
+        }
+
+        Unit(int mcu, boolean watched) {
             this.mcu = mcu;
+            this.watched = watched;
+        }
+
+        /** The observer is registered for a watcher, and, for an unwatched source, while a target runs. */
+        private void refreshObserved() {
+            observed = watched || steps.hasTarget();
         }
 
         /** The finger is at this level now. */
         void drag(int level) {
             steps.setTarget(level);
+            refreshObserved();
             if (!steps.waiting()) stepAt = now + 1;
         }
 
-        /** The level changes, and the observer is told. */
+        /** The level changes, and the observer is told, if one is registered. */
         void store(int level) {
             mcu = level;
+            if (!observed) return;
             for (int told = sent.size() % 3 == 0 ? 2 : 1; told > 0; told--) if (steps.saw(mcu)) step();
+            refreshObserved();
         }
 
         void step() {
             stepAt = -1;
             if (inCall) {
                 steps.reset();
+                refreshObserved();
                 return;
             }
             steps.step(mcu, via, 40, now);
+            refreshObserved();
             if (steps.rememberVia != UNKNOWN) {
                 via = steps.rememberVia;
                 remembered++;
@@ -356,6 +375,12 @@ public class VolumeStepsTest {
                 }
                 if (now == stepAt) step();
             }
+        }
+
+        /** Cancel the step that is running, as unwatch does. */
+        void reset() {
+            steps.reset();
+            refreshObserved();
         }
 
         /** Run until the level is there, and say how long that took. */
@@ -398,6 +423,21 @@ public class VolumeStepsTest {
         assertEquals("recorded once", 1, u.remembered);
         assertEquals(0, u.warned);
         assertEquals("nothing left to do", -1, u.stepAt);
+    }
+
+    /** A drag through a source nobody watches is there as soon as through a watched one. */
+    @Test public void anUnwatchedSourceKeepsUpWithTheFinger() {
+        for (boolean watched : new boolean[] {false, true}) {
+            Unit u = new Unit(5, watched);
+            u.drag(5, 25, 300);
+            int late = u.until(25);
+            assertTrue("watched=" + watched + ", there " + late + " ms after the finger", late <= 350);
+            u.run(1000);
+            assertEquals("watched=" + watched + ", one request a level", 20, u.sent.size());
+            u.checkPace();
+            assertEquals("watched=" + watched + ", nothing left to do", -1, u.stepAt);
+            assertEquals("watched=" + watched + ", observer left as the watch leaves it", watched, u.observed);
+        }
     }
 
     /** From silent to full takes over a second, however far the finger is ahead. */
@@ -500,6 +540,22 @@ public class VolumeStepsTest {
         u.run(1000);
         assertEquals(1, u.sent.size());
         assertEquals(-1, u.stepAt);
+        assertFalse("observer gone after giving up", u.observed);
+    }
+
+    /** A reset on the way drops the observer of an unwatched source at once. */
+    @Test public void resetDropsTheObserverOfAnUnwatchedSource() {
+        Unit u = new Unit(10);
+        u.drag(30);
+        u.run(50);
+        assertTrue("observer while a target runs", u.observed);
+        int asked = u.sent.size();
+        u.reset();
+        assertFalse("observer gone after reset", u.observed);
+        assertFalse(u.steps.waiting());
+        u.run(1000);
+        assertEquals(asked, u.sent.size());
+        assertEquals(-1, u.stepAt);
     }
 
     /** A call begins on the way: nothing is asked for any more, also when the pace was awaited. */
@@ -515,6 +571,32 @@ public class VolumeStepsTest {
             assertEquals("the real level", u.mcu, u.steps.level(u.mcu));
             assertEquals(-1, u.stepAt);
         }
+    }
+
+    /** A target runs from setTarget until it ends, is given up, or is reset, and not after. */
+    @Test public void aTargetRunsUntilItEndsIsGivenUpOrIsReset() {
+        VolumeSteps s = new VolumeSteps();
+        assertFalse(s.hasTarget());
+        s.setTarget(20);
+        assertTrue(s.hasTarget());
+        assertEquals(VolumeSteps.Action.DONE, step(s, 20, REQUEST));
+        assertFalse("reached", s.hasTarget());
+
+        VolumeSteps givenUp = to(20);
+        step(givenUp, 10, UNKNOWN);
+        assertEquals(VolumeSteps.Action.GIVE_UP, step(givenUp, 10, UNKNOWN));
+        assertFalse("given up", givenUp.hasTarget());
+
+        VolumeSteps reset = to(20);
+        step(reset, 10, UNKNOWN);
+        assertTrue(reset.hasTarget());
+        reset.reset();
+        assertFalse("reset", reset.hasTarget());
+
+        VolumeSteps knob = to(20);
+        step(knob, 10, UNKNOWN);
+        knob.saw(7);
+        assertFalse("knob", knob.hasTarget());
     }
 
     /** Reset cancels the step that is waiting. */
