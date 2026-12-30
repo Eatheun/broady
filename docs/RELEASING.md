@@ -34,6 +34,8 @@ request of its own:
 - `VERSION_NAME`: the last number goes up when faults were mended, the middle one when something new came.
 - `VERSION_CODE`: one more than the last. Android updates only to a higher code, so a code that was published is never used
   again, and a bad release uses one up too. The tags v0.1.0 to v0.3.0 have the codes 1 to 4, so the next one is 5.
+- When a screen has changed, put new pictures of it in `docs/screenshots/` and name the new version on the line under the table in
+  `README.md`.
 
 In the same pull request change the version that the app tells a tile server (`Broady/0.4.0` in `core/Tiles.java`;
 `prepare` refuses when it differs) and the one under "State today" in `README.md`.
@@ -47,7 +49,7 @@ link to the README of the tagged commit.
 
 ## 2. Prepare
 
-Merge that pull request and wait until CI is green on `main`. You need what the [README](../README.md#build) lists for a
+Merge that pull request and wait until CI is green on `main`. You need what [BUILDING.md](BUILDING.md) lists for a
 build, with the build-tools and the platform that `.github/workflows/ci.yml` pins, and [`gh`](https://cli.github.com),
 signed in. JDK 21 is the one CI builds with. Then:
 
@@ -83,7 +85,7 @@ Test the APK from `release/0.4.0/`, not another build, with the car parked:
 
 1. Install it over the last release, as people will, and check that the settings, the shortcuts and the theme are still
    there. A Broady signed with another key, such as a build of your own, has to be uninstalled first:
-   [go back to the stock launcher](../README.md#what-broady-changes-on-the-unit-and-how-to-undo-it) before that.
+   [go back to the stock launcher](UNDO.md) before that.
 2. Do the checks in [Before you drive](../README.md#before-you-drive).
 3. Switch the unit off and on. Broady comes up by itself.
 4. Try what is new in the notes, by day and by night colours.
@@ -119,7 +121,7 @@ A phone or a head unit takes no older version over a newer one, so the way out i
    and the same version would mean two things.
 
 Someone who has to go back before that uninstalls Broady, after
-[going back to the stock launcher](../README.md#what-broady-changes-on-the-unit-and-how-to-undo-it), and installs the older
+[going back to the stock launcher](UNDO.md), and installs the older
 APK. The settings are lost.
 
 If the **key is lost**, no update is possible any more. If **someone else has it**, they can make an APK that installs over

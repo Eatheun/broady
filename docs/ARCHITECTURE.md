@@ -807,7 +807,7 @@ which must be 0, and fails when Broady, hidden behind Settings, lets go of no ma
 must come up after it as it was saved. With only home apps that can run before the unlock, Broady must still be the
 default home app after the unlock, after one more HOME press and after a second boot. Then come two boots with one that
 cannot: they print whether Android kept the default, choose Broady and Always when it asks, as a driver would, and fail
-when it asks before the unlock or more than once in a boot, which is more than the limit README.md tells. One
+when it asks before the unlock or more than once in a boot, which is more than the limit the [Install section](../README.md#install) tells. One
 question more is let through only when Android's own chooser crashed on the first answer.
 `ci/arcade.sh` and `ci/drawer.sh` check the arcade and All Apps, each on an emulator of its own; their headers list what.
 A screen reader pass on a real head unit is still to be done.

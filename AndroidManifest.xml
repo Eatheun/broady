@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.eatheun.broady">
 
-    <!-- Position and GPS speed; the permissions table in README.md lists what uses them -->
+    <!-- Position and GPS speed; the permissions table in docs/PERMISSIONS.md lists what uses them -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Map tiles (from the owner's own tile source, if one is set), weather (open-meteo.com) and the languages

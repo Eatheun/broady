@@ -21,7 +21,7 @@
 #                      default home app after the unlock and after one more HOME press
 #     extra home, twice, with the PIN  a third home app is installed, one that cannot run before the unlock, so Android
 #                      offers more home apps after it than before, and may drop the default for that: a known limit,
-#                      which README.md tells. Broady must be the home screen before the unlock, with nothing asked. After
+#                      which the Install section of README.md tells. Broady must be the home screen before the unlock, with nothing asked. After
 #                      it the script prints whether Broady is still the default and whether its first-run card came up,
 #                      presses HOME, chooses Broady and Always if Android asks, and closes the card. The next HOME press
 #                      must open Home with nothing asked. Android's questions are counted, and more than one in a boot
