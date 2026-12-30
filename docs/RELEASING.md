@@ -34,6 +34,8 @@ request of its own:
 - `VERSION_NAME`: the last number goes up when faults were mended, the middle one when something new came.
 - `VERSION_CODE`: one more than the last. Android updates only to a higher code, so a code that was published is never used
   again, and a bad release uses one up too. The tags v0.1.0 to v0.3.0 have the codes 1 to 4, so the next one is 5.
+- When a screen has changed, put new pictures of it in `docs/screenshots/` and name the new version on the line under the table in
+  `README.md`.
 
 In the same pull request change the version that the app tells a tile server (`Broady/0.4.0` in `core/Tiles.java`;
 `prepare` refuses when it differs) and the one under "State today" in `README.md`.
