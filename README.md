@@ -20,14 +20,11 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 
 ## Screenshots
 
-| Picture | What it shows |
+| | |
 |---|---|
-| ![The same Home by night, light text on black.](docs/screenshots/home-night.png) | Home by night |
-| ![A turn instruction at the top left: 300 m, turn at Example Street, with an arrow to the left; arrival time and time left beside the speedometer.](docs/screenshots/turn.png) | A turn instruction |
-| ![The Dock layout: speedometer and player at the left, an open map at the right, the bar along the bottom with favourite apps.](docs/screenshots/layout-dock.png) | The Dock layout |
-| ![The Column layout: a narrow bar down the left side, speedometer and player beside it, an open map at the right.](docs/screenshots/layout-column.png) | The Column layout |
-| ![The Colours page with seven palettes: Stone, Clay, Honey, Fern, Lake, Dusk and Wattle.](docs/screenshots/colours.png) | The Colours page |
-| ![The Settings page with theme, speedometer, layout, language, text size, reduced motion, high contrast, permissions, colours and advanced.](docs/screenshots/settings.png) | The Settings page |
+| ![The same Home by night, light text on black.](docs/screenshots/home-night.png)<br>Home by night | ![A turn instruction at the top left: 300 m, turn at Example Street, with an arrow to the left; arrival time and time left beside the speedometer.](docs/screenshots/turn.png)<br>A turn instruction |
+| ![The Dock layout: speedometer and player at the left, an open map at the right, the bar along the bottom with favourite apps.](docs/screenshots/layout-dock.png)<br>The Dock layout | ![The Column layout: a narrow bar down the left side, speedometer and player beside it, an open map at the right.](docs/screenshots/layout-column.png)<br>The Column layout |
+| ![The Colours page with seven palettes: Stone, Clay, Honey, Fern, Lake, Dusk and Wattle.](docs/screenshots/colours.png)<br>Seven palettes | ![The Settings page with theme, speedometer, layout, language, text size, reduced motion, high contrast, permissions, colours and advanced.](docs/screenshots/settings.png)<br>Settings |
 
 Pictures of version 0.4.0 on an Android 10 emulator, without map tiles.
 
