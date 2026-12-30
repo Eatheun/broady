@@ -20,7 +20,7 @@ L’anglais est inclus dans l’appli. Les autres langues sont téléchargées u
 
 | | |
 |---|---|
-| ![Le même écran d’accueil de nuit, avec du texte clair sur noir.](docs/screenshots/home-night.png)<br>Écran d’accueil de nuit | ![Une indication de virage en haut à gauche : 300 m, tournez à gauche rue Example Street, avec une flèche vers la gauche ; heure d’arrivée et temps restant à côté du compteur.](docs/screenshots/turn.png)<br>Une indication de virage |
+| ![Le même écran d’accueil de nuit, avec du texte clair sur noir.](docs/screenshots/home-night.png)<br>Écran d’accueil de nuit | ![Une indication de virage en haut à gauche : 300 m, tournez à gauche dans Example Street, avec une flèche vers la gauche ; heure d’arrivée et temps restant à côté du compteur.](docs/screenshots/turn.png)<br>Une indication de virage |
 | ![La disposition Dock : compteur et lecteur à gauche, une carte ouverte à droite, une barre en bas avec les applis favorites.](docs/screenshots/layout-dock.png)<br>La disposition Dock | ![La disposition Column : une barre étroite à gauche, compteur et lecteur à côté, une carte ouverte à droite.](docs/screenshots/layout-column.png)<br>La disposition Column |
 | ![La page Couleurs avec sept palettes.](docs/screenshots/colours.png)<br>Sept palettes | ![La page Paramètres avec thème, compteur, disposition, langue, taille du texte, moins de mouvement, contraste élevé, autorisations, couleurs et avancé.](docs/screenshots/settings.png)<br>Paramètres |
 
@@ -39,16 +39,16 @@ Voiture garée, vérifier que tout fonctionne encore : caméra de recul, appels 
 
 ## Confidentialité et annulation
 
-- Quand la localisation est autorisée, la position va au service météo sur Internet. Il n’y a pas d’interrupteur séparé pour cela.
+- Dès que la localisation est autorisée, la position est envoyée au service météo. Il n’y a pas de réglage séparé pour cela.
 - Une source de cartes sur Internet reçoit aussi la position, si on en configure une.
 - **Revenir au lanceur d’origine avant de désinstaller Broady.**
 - Ce qui est envoyé et comment tout annuler : [Confidentialité](docs/PRIVACY.md) (en anglais) et [Annulation](docs/UNDO.md) (en anglais).
 
 ## Documents (en anglais)
 
-- [Ce qu’il y a à l’écran d’accueil](docs/HOME_SCREEN.md)
+- [Ce qui se trouve sur l’écran d’accueil](docs/HOME_SCREEN.md)
 - [Langues et accessibilité](docs/LANGUAGES.md)
-- [Sur quelles autoradios Broady a été essayé](docs/UNITS.md)
+- [Sur quels autoradios Broady a été essayé](docs/UNITS.md)
 - [Autorisations et pourquoi elles sont nécessaires](docs/PERMISSIONS.md)
 - [Quelles données quittent l’appareil](docs/PRIVACY.md)
 - [Ce que Broady change sur l’appareil et comment tout annuler](docs/UNDO.md)

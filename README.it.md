@@ -20,7 +20,7 @@ L’inglese è già nell’app. Le altre lingue si scaricano una sola volta, qua
 
 | | |
 |---|---|
-| ![La stessa schermata Home di notte, con testo chiaro su nero.](docs/screenshots/home-night.png)<br>Schermata Home di notte | ![Una indicazione di svolta in alto a sinistra: 300 m, svolta a sinistra in Example Street, con una freccia verso sinistra; ora di arrivo e tempo rimanente accanto al tachimetro.](docs/screenshots/turn.png)<br>Una indicazione di svolta |
+| ![La stessa schermata Home di notte, con testo chiaro su nero.](docs/screenshots/home-night.png)<br>Schermata Home di notte | ![Un’indicazione di svolta in alto a sinistra: 300 m, svolta a sinistra in Example Street, con una freccia verso sinistra; ora di arrivo e tempo rimanente accanto al tachimetro.](docs/screenshots/turn.png)<br>Un’indicazione di svolta |
 | ![Il layout Dock: tachimetro e lettore a sinistra, una mappa aperta a destra, una barra in basso con le app preferite.](docs/screenshots/layout-dock.png)<br>Il layout Dock | ![Il layout Column: una barra stretta a sinistra, tachimetro e lettore accanto, una mappa aperta a destra.](docs/screenshots/layout-column.png)<br>Il layout Column |
 | ![La pagina Colori con sette palette.](docs/screenshots/colours.png)<br>Sette palette | ![La pagina Impostazioni con tema, tachimetro, layout, lingua, dimensione del testo, meno movimento, alto contrasto, autorizzazioni, colori e avanzate.](docs/screenshots/settings.png)<br>Impostazioni |
 
@@ -39,8 +39,8 @@ Con l’auto parcheggiata, controlla che tutto funzioni ancora: retrocamera, chi
 
 ## Privacy e annullamento
 
-- Quando la posizione è autorizzata, la posizione va al servizio meteo su internet. Non c’è un interruttore separato per questo.
-- Anche una fonte di mappe su internet riceve la posizione, se se ne imposta una.
+- Quando la localizzazione è autorizzata, la posizione viene inviata al servizio meteo. Non c’è un interruttore separato per questo.
+- Anche una fonte di mappe su internet riceve la posizione, se ne viene impostata una.
 - **Torna al launcher originale prima di disinstallare Broady.**
 - Cosa viene inviato e come annullare tutto: [Privacy](docs/PRIVACY.md) (in inglese) e [Annullamento](docs/UNDO.md) (in inglese).
 
@@ -53,8 +53,8 @@ Con l’auto parcheggiata, controlla che tutto funzioni ancora: retrocamera, chi
 - [Quali dati escono dal dispositivo](docs/PRIVACY.md)
 - [Cosa cambia Broady sul dispositivo e come annullare tutto](docs/UNDO.md)
 - [Creare una scheda personalizzata](docs/CUSTOM_CARDS.md)
-- [Colori e caratteri tuoi](docs/THEMING.md)
-- [Un layout tuo](docs/LAYOUTS.md)
+- [Colori e caratteri personali](docs/THEMING.md)
+- [Un layout personale](docs/LAYOUTS.md)
 - [Tutti i documenti](README.md#documentation)
 
 ## Altro

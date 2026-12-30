@@ -20,7 +20,7 @@ O inglês já vem no app. Os outros idiomas são baixados uma única vez, quando
 
 | | |
 |---|---|
-| ![A mesma tela inicial à noite, com texto claro sobre o preto.](docs/screenshots/home-night.png)<br>Início à noite | ![Uma instrução de conversão no canto superior esquerdo: 300 m, vire à esquerda na Example Street, com uma seta para a esquerda; horário de chegada e tempo restante ao lado do velocímetro.](docs/screenshots/turn.png)<br>Uma instrução de conversão |
+| ![A mesma tela inicial à noite, com texto claro sobre fundo preto.](docs/screenshots/home-night.png)<br>Início à noite | ![Uma instrução de conversão no canto superior esquerdo: 300 m, vire à esquerda na Example Street, com uma seta para a esquerda; horário de chegada e tempo restante ao lado do velocímetro.](docs/screenshots/turn.png)<br>Uma instrução de conversão |
 | ![O layout Dock: velocímetro e player à esquerda, um mapa aberto à direita, uma barra embaixo com os apps favoritos.](docs/screenshots/layout-dock.png)<br>O layout Dock | ![O layout Column: uma barra estreita à esquerda, velocímetro e player ao lado, um mapa aberto à direita.](docs/screenshots/layout-column.png)<br>O layout Column |
 | ![A página de cores com sete paletas.](docs/screenshots/colours.png)<br>Sete paletas | ![A página de Configurações com tema, velocímetro, layout, idioma, tamanho do texto, menos movimento, alto contraste, permissões, cores e avançado.](docs/screenshots/settings.png)<br>Configurações |
 
@@ -39,8 +39,8 @@ Com o carro estacionado, confira se tudo continua funcionando: câmera de ré, c
 
 ## Privacidade e desfazer
 
-- Quando a localização é autorizada, a posição vai para o serviço de clima na internet. Não há um interruptor separado para isso.
-- Também uma fonte de mapas na internet recebe a posição, se uma for configurada.
+- Com a localização permitida, a posição é enviada ao serviço de clima. Não há um controle separado para isso.
+- Uma fonte de mapas na internet também recebe a posição, se uma for configurada.
 - **Volte para a tela inicial original antes de desinstalar o Broady.**
 - O que é enviado e como desfazer tudo: [Privacidade](docs/PRIVACY.md) (em inglês) e [Desfazer](docs/UNDO.md) (em inglês).
 

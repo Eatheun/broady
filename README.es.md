@@ -39,8 +39,8 @@ Con el coche aparcado, comprueba que todo sigue funcionando: la cámara de march
 
 ## Privacidad y deshacer
 
-- Cuando se autoriza la ubicación, la posición va al servicio meteorológico en internet. No hay un interruptor aparte para eso.
-- También una fuente de mapas en internet recibe la posición, si se configura una.
+- Al permitir la ubicación, la posición se envía al servicio meteorológico. No hay un interruptor aparte para eso.
+- Una fuente de mapas en internet también recibe la posición, si se configura una.
 - **Vuelve a la pantalla de inicio original antes de desinstalar Broady.**
 - Qué se envía y cómo deshacerlo todo: [Privacidad](docs/PRIVACY.md) (en inglés) y [Deshacer](docs/UNDO.md) (en inglés).
 
