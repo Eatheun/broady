@@ -14,15 +14,15 @@ Broady ist ein schlanker, kostenloser Launcher für Android-Autoradios, und sein
 
 Englisch ist in der App enthalten. Jede andere Sprache wird einmal geladen, wenn sie ausgewählt wird, und funktioniert danach ohne Internet. Ändern lässt sie sich unter Einstellungen, Sprache.
 
-![Startbildschirm bei Tag im Solid-Layout: oben Uhr, Wetter, Lautstärke und Helligkeit, darunter Tacho, Player und vier Verknüpfungen auf einer Karte.](docs/screenshots/home-day.png)
+![Startbildschirm bei Tag im Solid-Layout: oben Uhr, Wetter, Lautstärke und Helligkeit, darunter Tacho, Player und vier Verknüpfungen als Kacheln.](docs/screenshots/home-day.png)
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![Der gleiche Startbildschirm bei Nacht, mit hellem Text auf Schwarz.](docs/screenshots/home-night.png)<br>Startbildschirm bei Nacht | ![Ein Abbiegehinweis oben links: 300 m, links abbiegen an der Beispielstraße, mit Pfeil nach links; Ankunftszeit und Restzeit neben dem Tacho.](docs/screenshots/turn.png)<br>Ein Abbiegehinweis |
+| ![Der gleiche Startbildschirm bei Nacht, mit hellem Text auf Schwarz.](docs/screenshots/home-night.png)<br>Startbildschirm bei Nacht | ![Ein Abbiegehinweis oben links: 300 m, links abbiegen an der Example Street, mit Pfeil nach links; Ankunftszeit und Restzeit neben dem Tacho.](docs/screenshots/turn.png)<br>Ein Abbiegehinweis |
 | ![Das Dock-Layout: Tacho und Player links, offene Karte rechts, Leiste unten mit Lieblings-Apps.](docs/screenshots/layout-dock.png)<br>Das Dock-Layout | ![Das Column-Layout: schmale Leiste links, Tacho und Player daneben, offene Karte rechts.](docs/screenshots/layout-column.png)<br>Das Column-Layout |
-| ![Die Farbseite mit sieben Farbwelten: Stein, Ton, Honig, Farn, See, Dämmerung und Kirsche.](docs/screenshots/colours.png)<br>Sieben Farbwelten | ![Die Seite Einstellungen mit Design, Tacho, Layout, Sprache, Schriftgröße, weniger Bewegung, hohem Kontrast, Berechtigungen, Farben und Erweitert.](docs/screenshots/settings.png)<br>Einstellungen |
+| ![Die Seite Farben mit sieben Farbwelten.](docs/screenshots/colours.png)<br>Sieben Farbwelten | ![Die Seite Einstellungen mit Design, Tacho, Layout, Sprache, Schriftgröße, weniger Bewegung, hohem Kontrast, Berechtigungen, Farben und Erweitert.](docs/screenshots/settings.png)<br>Einstellungen |
 
 Bilder aus einem Android-10-Emulator, ohne Kartendaten.
 
@@ -39,23 +39,23 @@ Bei geparktem Auto prüfen, ob alles noch funktioniert: Rückfahrkamera, Telefon
 
 ## Datenschutz und Rückgängigmachen
 
-- Nach der Freigabe des Standorts bekommt das Wetter die Position. Ein eigener Schalter dafür gibt es nicht.
-- Eine Kartenquelle im Internet bekommt die Position ebenfalls, wenn eine eingestellt ist.
+- Nach der Freigabe des Standorts geht die Position an den Wetterdienst. Einen eigenen Schalter dafür gibt es nicht.
+- Auch eine Kartenquelle im Internet bekommt die Position, wenn eine eingestellt ist.
 - **Vor der Deinstallation von Broady zum Launcher des Herstellers zurückwechseln.**
 - Was gesendet wird und wie alles rückgängig gemacht wird: [Datenschutz](docs/PRIVACY.md) (Englisch) und [Rückgängigmachen](docs/UNDO.md) (Englisch).
 
-## Dokumente
+## Dokumente (Englisch)
 
-- [Was auf dem Startbildschirm ist](docs/HOME_SCREEN.md) (Englisch)
-- [Sprachen und Barrierefreiheit](docs/LANGUAGES.md) (Englisch)
-- [Auf welchen Autoradios es getestet wurde](docs/UNITS.md) (Englisch)
-- [Berechtigungen und warum sie nötig sind](docs/PERMISSIONS.md) (Englisch)
-- [Was das Gerät verlässt](docs/PRIVACY.md) (Englisch)
-- [Was Broady ändert und wie es rückgängig gemacht wird](docs/UNDO.md) (Englisch)
-- [Eine eigene Kachel erstellen](docs/CUSTOM_CARDS.md) (Englisch)
-- [Eigene Farben und Schriften](docs/THEMING.md) (Englisch)
-- [Ein eigenes Layout](docs/LAYOUTS.md) (Englisch)
-- [Alle Dokumente](README.md#documentation) (Englisch)
+- [Was auf dem Startbildschirm ist](docs/HOME_SCREEN.md)
+- [Sprachen und Barrierefreiheit](docs/LANGUAGES.md)
+- [Auf welchen Autoradios Broady ausprobiert wurde](docs/UNITS.md)
+- [Berechtigungen und warum sie nötig sind](docs/PERMISSIONS.md)
+- [Welche Daten das Gerät verlassen](docs/PRIVACY.md)
+- [Was Broady am Gerät ändert und wie sich alles rückgängig machen lässt](docs/UNDO.md)
+- [Eine eigene Kachel erstellen](docs/CUSTOM_CARDS.md)
+- [Eigene Farben und Schriften](docs/THEMING.md)
+- [Ein eigenes Layout](docs/LAYOUTS.md)
+- [Alle Dokumente](README.md#documentation)
 
 ## Mehr
 
