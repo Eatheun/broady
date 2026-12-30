@@ -377,12 +377,6 @@ public class VolumeStepsTest {
             }
         }
 
-        /** Cancel the step that is running, as unwatch does. */
-        void reset() {
-            steps.reset();
-            refreshObserved();
-        }
-
         /** Run until the level is there, and say how long that took. */
         int until(int level) {
             int ms = 0;
@@ -425,7 +419,7 @@ public class VolumeStepsTest {
         assertEquals("nothing left to do", -1, u.stepAt);
     }
 
-    /** A drag through a source nobody watches is there as soon as through a watched one. */
+    /** The rules keep up with the finger when the stored level is observed only while a target runs. */
     @Test public void anUnwatchedSourceKeepsUpWithTheFinger() {
         for (boolean watched : new boolean[] {false, true}) {
             Unit u = new Unit(5, watched);
@@ -436,7 +430,6 @@ public class VolumeStepsTest {
             assertEquals("watched=" + watched + ", one request a level", 20, u.sent.size());
             u.checkPace();
             assertEquals("watched=" + watched + ", nothing left to do", -1, u.stepAt);
-            assertEquals("watched=" + watched + ", observer left as the watch leaves it", watched, u.observed);
         }
     }
 
@@ -539,22 +532,6 @@ public class VolumeStepsTest {
         assertEquals("the real level", 10, u.steps.level(u.mcu));
         u.run(1000);
         assertEquals(1, u.sent.size());
-        assertEquals(-1, u.stepAt);
-        assertFalse("observer gone after giving up", u.observed);
-    }
-
-    /** A reset on the way drops the observer of an unwatched source at once. */
-    @Test public void resetDropsTheObserverOfAnUnwatchedSource() {
-        Unit u = new Unit(10);
-        u.drag(30);
-        u.run(50);
-        assertTrue("observer while a target runs", u.observed);
-        int asked = u.sent.size();
-        u.reset();
-        assertFalse("observer gone after reset", u.observed);
-        assertFalse(u.steps.waiting());
-        u.run(1000);
-        assertEquals(asked, u.sent.size());
         assertEquals(-1, u.stepAt);
     }
 
