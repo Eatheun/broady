@@ -1,5 +1,7 @@
 # Languages and accessibility
 
+## Languages
+
 English is in the app. Eleven more languages can be downloaded: Bahasa Indonesia, Deutsch, Español, Français, Italiano,
 Português (Brasil), Tiếng Việt, Русский, தமிழ், 日本語 and 简体中文. The Language row in Settings opens a page with all of
 them by their own names. Download gets one, and Broady changes to it as soon as it is there; from then on it needs no
@@ -8,11 +10,15 @@ once there is a network or another date. A downloaded language can be taken off 
 Broady has better texts for is updated. The page can also follow the unit's own language: then Broady is in it once it is
 downloaded, and in English until then. A language the unit has no letters for is not offered.
 
+## Dates, units and direction
+
 Dates and app sorting follow the chosen language. The time format, 12 or 24 hours, follows the unit. The speed unit starts from the
 region set on the unit itself - mph in the United States, the United Kingdom, Liberia and Myanmar,
 km/h everywhere else - and a choice in Settings always wins. A right-to-left language mirrors the
 layout. A shell on the start edge stays on the side chosen in Settings, and the map, the speedometer
 and the player controls keep their direction.
+
+## Accessibility
 
 Settings also holds the accessibility choices: text size (normal or larger), a high-contrast
 theme for bright sunlight, and reduced motion. Every control that has no readable text carries a

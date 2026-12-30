@@ -20,7 +20,7 @@ and its history are kept; this project is a clean-out and a fresh direction, not
 
 ## What it does
 
-- A map fills the screen, with the clock, the weather and volume and brightness buttons along the top, and cards floating over it.
+- A map fills the screen, with the clock, the weather and volume and brightness buttons along the top, and cards floating over it. Broady ships no map tiles: without a tile source you choose, the map is a plain backdrop.
 - A player card for any app that publishes a media session.
 - Turn-by-turn instructions from the navigation app.
 - A GPS speedometer, in km/h or mph as chosen in Settings.
@@ -36,7 +36,7 @@ This is version 0.4.0. The home screen works, and one head unit family has unit-
 Unit tests cover the pure rule classes listed in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#what-is-tested); the screens themselves are checked with
 screenshots taken on an Android 10 emulator in CI. The interface is in English, with eleven more languages to
-download; see [Languages and accessibility](docs/LANGUAGES.md) below.
+download; see [Languages and accessibility](docs/LANGUAGES.md).
 Released versions, each with an APK to install, are on the [release page](https://github.com/Eatheun/broady/releases).
 While none is listed there, [build the APK from source](#build).
 
@@ -80,7 +80,7 @@ If a message mentions port 5555 (common on Android 11 and later), the unit has n
 apps. From a computer that already reaches the unit over ADB, by USB cable or wireless debugging, run
 `adb tcpip 5555` once and tap the button again, or run `./build.sh install` instead. If the message
 appears when you switch back to the stock launcher, run `adb tcpip 5555` the same way, or use the
-commands in [the undo section](#what-broady-changes-on-the-unit-and-how-to-undo-it).
+commands in [the undo section](docs/UNDO.md).
 
 Once is enough; the choice is stored. The same button, now shown as active, goes back to the stock
 launcher.
@@ -94,7 +94,7 @@ adb connect <your-head-unit-ip>:5555
 
 To update Broady, install the new APK over the old one. Settings, shortcuts and the theme are kept. Android refuses an
 APK signed with another key, such as a released version over a build of your own: then
-[go back to the stock launcher](#what-broady-changes-on-the-unit-and-how-to-undo-it), uninstall Broady and install the new
+[go back to the stock launcher](docs/UNDO.md), uninstall Broady and install the new
 one. That loses the settings.
 
 The application ID is `io.github.eatheun.broady`. It stays the same for good, so a new Broady APK
@@ -117,11 +117,13 @@ Use this at your own risk. The software is provided "as it is", without any warr
 
 ## What Broady changes on the unit, and how to undo it
 
-Broady does not remove, disable or change other apps.
+Broady does not remove, disable or change other apps. A custom card you allow to set the volume or
+brightness, or to run system commands, can change more (see
+[docs/CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md#permissions)).
 
 **Switch back to the stock launcher before you uninstall Broady**, and before you revoke the ADB key. On NWD firmware the property otherwise keeps naming an app that is no longer there.
 
-The full list is in [docs/UNDO.md](docs/UNDO.md).
+The full list, with the way back for each and the commands for a computer, is in [docs/UNDO.md](docs/UNDO.md).
 
 ## Privacy
 
@@ -129,7 +131,7 @@ The full list is in [docs/UNDO.md](docs/UNDO.md).
 - The weather gets your position once you allow location, and there is no separate switch for it.
 - A map tile source on the internet, if you set one, gets your position once you allow location, and there is no separate switch for it.
 
-The full list is in [docs/PRIVACY.md](docs/PRIVACY.md).
+Looking up the city name, downloading a language and custom cards you add can use the internet too. [docs/PRIVACY.md](docs/PRIVACY.md) says exactly what is sent, where and when.
 
 ## Build
 
@@ -145,22 +147,22 @@ See [docs/BUILDING.md](docs/BUILDING.md) for what you need, signing and checks.
 
 | Document | What it is for |
 |---|---|
-| [ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) | Adding a head unit |
-| [ARCADE.md](docs/ARCADE.md) | The arcade games |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code is put together |
-| [BUILDING.md](docs/BUILDING.md) | Building, signing and checks |
-| [CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md) | Custom cards and scripts |
 | [HOME_SCREEN.md](docs/HOME_SCREEN.md) | What is on the home screen |
 | [LANGUAGES.md](docs/LANGUAGES.md) | Languages and accessibility |
-| [LAYOUTS.md](docs/LAYOUTS.md) | Home layouts: the blueprint |
+| [UNITS.md](docs/UNITS.md) | Which head units it was tried on |
 | [PERMISSIONS.md](docs/PERMISSIONS.md) | Permissions, and why each is needed |
-| [PRIVACY.md](docs/PRIVACY.md) | Privacy |
-| [RELEASING.md](docs/RELEASING.md) | Making a release |
-| [THEMING.md](docs/THEMING.md) | Theming Broady |
+| [PRIVACY.md](docs/PRIVACY.md) | What leaves the unit, where to and when |
 | [UNDO.md](docs/UNDO.md) | What Broady changes on the unit, and how to undo it |
-| [UNITS.md](docs/UNITS.md) | What works on which unit |
-| [VISION.md](docs/VISION.md) | Broady vision |
+| [THEMING.md](docs/THEMING.md) | Colours, fonts, CSS and scripts of your own |
+| [LAYOUTS.md](docs/LAYOUTS.md) | Writing a layout of your own for Home |
+| [CUSTOM_CARDS.md](docs/CUSTOM_CARDS.md) | Making a custom card, and what it can reach |
+| [ARCADE.md](docs/ARCADE.md) | The arcade games |
+| [BUILDING.md](docs/BUILDING.md) | Building, signing and checks |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contributing to Broady |
+| [ADDING_A_UNIT.md](docs/ADDING_A_UNIT.md) | Adding a head unit |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code is put together, and what is tested |
+| [RELEASING.md](docs/RELEASING.md) | Making a release |
+| [VISION.md](docs/VISION.md) | The vision, the principles and the scope |
 
 ## Credits
 
