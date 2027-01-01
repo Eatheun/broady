@@ -92,7 +92,7 @@ public final class HomeActivity extends Activity implements Shell.Nav, Dialogs.O
      * Each is opened through {@link Prefs#get}, so none of them is looked up on disk again.
      */
     private static final String[] START_PREFS = {CustomCards.PREFS, "ui", "fix", "apps", "shortcuts", "weather", "media",
-        "volume", "firstrun", Scores.PREFS};
+        "volume", "firstrun", "gps", Scores.PREFS};
 
     private FrameLayout root, stage;
     private Shell sideShell;

@@ -51,8 +51,9 @@ runs one to switch the home screen, and a custom card can run one under the cond
 [ARCHITECTURE.md](ARCHITECTURE.md#units). No other app can start one.
 
 `Repair` is the interface for a fix offered in Settings, such as a GPS repair.
-Both units return an empty list today, and Settings does not read `repairs()` yet: the first repair must
-also add its row in Settings, which shows nothing while the list is empty.
+Settings (Advanced) shows one row for each of `repairs()`: a switch for the start-up run and a button to run it
+by hand. `GenericUnit` returns an empty list, so nothing shows; `NwdUnit` returns the GPS repair only where its
+detection finds the driver and property, off by default.
 
 ## Detection
 

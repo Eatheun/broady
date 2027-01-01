@@ -14,6 +14,10 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 
+import java.io.File;
+import java.util.Collections;
+import java.util.List;
+
 import io.github.eatheun.broady.HomeActivity;
 import io.github.eatheun.broady.R;
 import io.github.eatheun.broady.cards.SliderCard;
@@ -58,7 +62,10 @@ public final class NwdUnit extends GenericUnit {
                 () -> HomeSwitch.prop(NWD_PROP));
         int mcu = Settings.System.getInt(c.getContentResolver(), MCU_VOLUME, -1);
         boolean is = UnitChoice.isNwd(byProperty, mcu);
-        if (is) whyRes = byProperty ? R.string.report_why_property : R.string.report_why_mcu;
+        if (is) {
+            whyRes = byProperty ? R.string.report_why_property : R.string.report_why_mcu;
+            gpsDetect();
+        }
         return is;
     }
 
@@ -251,6 +258,60 @@ public final class NwdUnit extends GenericUnit {
             done.run();
             if (r != LocalAdb.DONE) HomeSwitch.fail(a, HomeSwitch.failure(a, r));
         })));
+    }
+
+    /** Whether the GPS repair is offered here, found once on a background thread; false until it is in. */
+    private volatile Boolean gpsOffered;
+    private volatile boolean gpsChecking;
+
+    private synchronized void gpsDetect() {
+        if (gpsOffered != null || gpsChecking) return;
+        gpsChecking = true;
+        new Thread(() -> {
+            if (GpsRepair.offered(new GpsShell(), path -> new File(path).isFile())) gpsOffered = true;
+            gpsChecking = false;
+        }, "gps-offer").start();
+    }
+
+    @Override public List<Repair> repairs() {
+        gpsDetect();
+        if (gpsOffered == null || !gpsOffered) return Collections.emptyList();
+        return Collections.singletonList(new Gps());
+    }
+
+    /** The GPS chip repair: by hand once, or at start-up when turned on. */
+    private static final class Gps implements Repair {
+        @Override public String title(Context c) {
+            return c.getString(R.string.repair_gps_title);
+        }
+
+        @Override public String desc(Context c) {
+            return c.getString(R.string.repair_gps_desc);
+        }
+
+        @Override public boolean enabled(Context c) {
+            return GpsService.enabled(c);
+        }
+
+        @Override public void setEnabled(Context c, boolean on) {
+            GpsService.setEnabled(c, on);
+        }
+
+        @Override public void run(Context c, Runnable done) {
+            Context app = c.getApplicationContext();
+            if (!GpsService.claim()) {
+                new Handler(Looper.getMainLooper()).post(done);
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    GpsRepair.check(new GpsShell(), GpsShell.SLEEP, s -> GpsService.note(app, s), false);
+                } finally {
+                    GpsService.release();
+                    new Handler(Looper.getMainLooper()).post(done);
+                }
+            }, "gps-fix-manual").start();
+        }
     }
 
     private static SharedPreferences prefs(Context c) {

@@ -73,6 +73,7 @@ public class TextRoomTest {
                 + "card_approve_needs card_approve_internet card_approve_data_warning card_sys_warn_* card_perm_* "
                 + "card_broken card_broken_hidden card_too_big card_too_big_hidden card_stopped lang_remove_ask");
         ELSEWHERE.put("in the unit report, which is copied and not shown", "report_* value_*");
+        ELSEWHERE.put("in a foreground notification, which breaks onto more lines", "gpsfix_notification_title gpsfix_notification_text");
         ELSEWHERE.put("arcade_carry stands in for one that is too long", "arcade_carry_score arcade_carry_pours");
         ELSEWHERE.put("the same in every language", "app_name");
     }
@@ -273,6 +274,7 @@ public class TextRoomTest {
         row(w, plain("action_open"), "settings_usb_title", "settings_usb_desc");
         row(w, plain("toggle_on"), "settings_usb_title", "settings_usb_warning");
         row(w, plain("action_copy"), "settings_report_title", "settings_report_desc");
+        row(w, plain("repair_run") + SWITCH, "repair_gps_title", "repair_gps_desc");
         choices(w, "settings_menu_pos_title", LayoutCode.of("LayoutPage").args("row(R.string.settings_menu_pos_title).end(choice("));
 
         languages(card(w, LayoutCode.of("LanguagePage")));

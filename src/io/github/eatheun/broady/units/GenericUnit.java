@@ -191,7 +191,7 @@ public class GenericUnit implements Unit {
         LocalAdb.run(c, cmd, onAsk, done);
     }
 
-    /** No repair is offered yet. */
+    /** No repair is offered on a generic unit. */
     @Override public List<Repair> repairs() {
         return Collections.emptyList();
     }

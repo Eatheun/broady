@@ -151,6 +151,11 @@
     <string name="settings_android_desc">Open the head unit system settings.</string>
     <string name="settings_report_title">Unit report</string>
     <string name="settings_report_desc">A plain-text summary of this unit on the clipboard. Nothing is sent.</string>
+    <string name="repair_gps_title">GPS chip repair</string>
+    <string name="repair_gps_desc">Records the right GPS chip and restarts the GPS service when it is wrong, at start-up when turned on.</string>
+    <string name="repair_run">Run</string>
+    <string name="gpsfix_notification_title">GPS Fix</string>
+    <string name="gpsfix_notification_text">Checking the GPS chip</string>
     <string name="action_copy">Copy</string>
     <string name="toast_report_copied">Unit report copied</string>
 
