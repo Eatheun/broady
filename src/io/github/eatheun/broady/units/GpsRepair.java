@@ -11,9 +11,9 @@ import java.util.function.Predicate;
  * and restarts the GPS service, then watches for 3 minutes because the firmware's check can finish late. It does
  * nothing while the chip is recorded correctly.
  *
- * <p>Pure: the shell and the wait are supplied, so the rules can be tested without a device. Nothing calls this yet:
- * {@link NwdUnit#repairs()} still returns an empty list, and there is no UI, settings toggle or boot hook. Those
- * come after this class is read and the shell question in the piece-1 report is answered.
+ * <p>Pure: the shell and the wait are supplied, so the rules can be tested without a device. The real shell is
+ * {@link GpsShell}; {@link NwdUnit#repairs()} offers the repair only where {@link #offered} holds, and
+ * {@link GpsBoot} runs it at start-up when the user has turned it on (off by default).
  */
 public final class GpsRepair {
     /** The property that stores the GPS chip name. */

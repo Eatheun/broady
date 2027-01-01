@@ -50,6 +50,6 @@ public interface Unit {
      */
     void systemCommand(Context c, String cmd, Runnable onAsk, LocalAdb.Result done);
 
-    /** What this unit can repair, or an empty list. Settings does not read it yet; see {@link Repair}. */
+    /** What this unit can repair, or an empty list. Settings shows one row for each; see {@link Repair}. */
     List<Repair> repairs();
 }

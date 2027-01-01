@@ -14,9 +14,12 @@ import io.github.eatheun.broady.core.Choices;
 import io.github.eatheun.broady.core.Env;
 import io.github.eatheun.broady.core.Messages;
 import io.github.eatheun.broady.units.LocalAdb;
+import io.github.eatheun.broady.units.Repair;
 import io.github.eatheun.broady.units.UnitInfo;
+import io.github.eatheun.broady.units.Units;
 import io.github.eatheun.kit.Button;
 import io.github.eatheun.kit.Row;
+import io.github.eatheun.kit.Switch;
 
 /**
  * The Advanced page, with its switch beside the title. While that is off its rows are there to read but cannot be used,
@@ -56,6 +59,16 @@ final class AdvancedPage extends SettingsPage {
             for (Row r : new Row[] {arcade, developer, report}) r.setEnabled(false);
         }
         card(cards, arcade, developer, usb, report);
+        for (Repair repair : Units.get(act).repairs()) {
+            Row r = row(repair.title(act), repair.desc(act));
+            Switch sw = new Switch(act, style, repair.title(act));
+            sw.setChecked(repair.enabled(act));
+            sw.onChange(on -> repair.setEnabled(act, on));
+            r.end(sw);
+            r.end(button(Button.Kind.PLAIN, R.string.repair_run, () -> repair.run(act, act::refreshSettings)));
+            if (!Choices.advanced(act)) r.setEnabled(false);
+            card(r);
+        }
     }
 
     /** Off is recovery mode: no custom file is read until it is on again. */
