@@ -60,6 +60,9 @@ public final class GpsService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+    }
+
+    private void goForeground() {
         // The foreground notification is what keeps the run alive at start-up (see the class note).
         Notification.Builder builder;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -78,8 +81,12 @@ public final class GpsService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         boolean boot = intent != null && intent.getBooleanExtra(EXTRA_BOOT, false);
-        if (!claim()) return START_REDELIVER_INTENT;
+        if (!claim()) {
+            if (!claimed) stopSelf(startId);
+            return START_REDELIVER_INTENT;
+        }
         claimed = true;
+        goForeground();
         worker = new Thread(() -> {
             try {
                 GpsRepair.check(new GpsShell(), GpsShell.SLEEP, s -> note(this, s), boot);

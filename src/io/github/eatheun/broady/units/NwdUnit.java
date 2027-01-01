@@ -262,13 +262,13 @@ public final class NwdUnit extends GenericUnit {
 
     /** Whether the GPS repair is offered here, found once on a background thread; false until it is in. */
     private volatile Boolean gpsOffered;
-    private boolean gpsChecking;
+    private volatile boolean gpsChecking;
 
     private synchronized void gpsDetect() {
         if (gpsOffered != null || gpsChecking) return;
         gpsChecking = true;
         new Thread(() -> {
-            gpsOffered = GpsRepair.offered(new GpsShell(), path -> new File(path).isFile());
+            if (GpsRepair.offered(new GpsShell(), path -> new File(path).isFile())) gpsOffered = true;
             gpsChecking = false;
         }, "gps-offer").start();
     }
