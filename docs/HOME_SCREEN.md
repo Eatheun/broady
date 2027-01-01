@@ -42,7 +42,9 @@ grant it or take it back. On a 1280x720 screen each page fits without scrolling.
 
 The Advanced switch, on the last page of them, is off by default. The page has a Custom cards row, whose long press
 turns every custom file off, an Arcade row, a Developer mode row that skips card approvals until the next restart, a
-USB debugging row that warns while USB debugging is on, and the unit report. While the switch is off the rows can be read
+USB debugging row that warns while USB debugging is on, and the unit report. On a unit that offers a repair
+(such as the GPS chip repair on the NWD K2401, where its driver and chip property exist), the page also has a
+row for each repair: a switch for the run at start-up, off by default, and a Run button to run it by hand. While the switch is off the rows can be read
 but not used, except for USB debugging while it is on, so that you can always turn that off. While it is off, too, no
 [custom card](CUSTOM_CARDS.md) is loaded, and its files and approval are kept. A unit that
 already had an approved card or a card folder before the switch existed starts with it on.

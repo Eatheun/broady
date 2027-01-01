@@ -605,7 +605,7 @@ app was opened and the last 18 apps opened), `media` (the app that played last),
 NWD volume request has worked), `weather` (the last result), `fix` (the last position, which `Loc`
 saves for the next start), `cards` (custom-card approvals, recent crashes and recovery mode;
 developer mode is never saved), `firstrun` (whether the first-run card was closed with Done, and the
-grants Broady had then and since), and `arcade` (the record in each game, and the game left half way). Each is opened through the application context (`Prefs.get`), and
+grants Broady had then and since), `gps` (whether the GPS chip repair runs at start-up), and `arcade` (the record in each game, and the game left half way). Each is opened through the application context (`Prefs.get`), and
 `HomeActivity` loads them on its start thread before it builds Home, so the main thread never waits for
 one to be read from disk.
 
@@ -632,7 +632,9 @@ in a debug build only too; a release build gets a class of that name that does n
   firmware names or 40, and a change made elsewhere or a request that gets no answer ends the target.
   The next step comes as soon as the stored level arrives, for a built-in slider and a custom card alike:
   `NwdUnit` observes that level while a slider watches the source or a target runs. The class comment of
-  `VolumeSteps` has the pace.
+  `VolumeSteps` has the pace. It also offers the GPS chip repair (`GpsRepair`, run by hand from Settings,
+  Advanced or at start-up by `GpsBoot`/`GpsService` in the foreground) only where the
+  `persist.sys.nwd.gps-hw.version` property and the `gps.zkwAT6558R.so` driver exist, off by default.
 - `UnitChoice` holds the detection rules as pure code with no Android imports, so unit selection is
   tested without a device.
 - `LocalAdb` runs a shell command through the unit's own ADB on 127.0.0.1:5555, so it needs no
@@ -708,6 +710,9 @@ break and needs no device:
   each pattern follow a change of the locale or the 24-hour setting, and that two date patterns shown
   together each keep their own formatter.
 - `UnitChoice` - which unit a head unit is, from its properties and its MCU volume value.
+- `GpsRepair` - whether the GPS chip repair is offered (the chip property and the driver library), the repair
+  command, and the start-up checks (6, 30 s apart, at most 3 repairs) against a stand-in shell.
+- `GpsShell` - what a shell command answers: its trimmed output on success, `error <code> <output>` otherwise.
 - `UnitReport` - the unit report text, the addresses it masks and the build user it leaves out.
 - `Weather` - WMO weather codes to icon shapes and to the keys of the translated texts, the age a result
   may have, when the next request may start, how long a server that refuses is left alone, what a request changes when it ends, and the time a reply
