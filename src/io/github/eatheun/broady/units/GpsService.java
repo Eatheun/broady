@@ -1,9 +1,12 @@
 package io.github.eatheun.broady.units;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
@@ -35,9 +38,14 @@ public final class GpsService extends Service {
         Prefs.get(c, PREFS).edit().putBoolean(KEY_ENABLED, on).apply();
     }
 
+    /** The channel the foreground notification posts to on Android 8+, where a notification without one is dropped. */
+    private static final String CHANNEL_ID = "gpsfix";
+
     /** One run at a time: a start-up run and a manual run must not repair over each other. */
     private static boolean running;
     private Thread worker;
+    /** Whether this service instance holds the one run; only its worker may release it. */
+    private boolean claimed;
 
     /** Claim the one run, or false when one is already going. */
     static synchronized boolean claim() {
@@ -53,7 +61,16 @@ public final class GpsService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         // The foreground notification is what keeps the run alive at start-up (see the class note).
-        startForeground(1, new Notification.Builder(this)
+        Notification.Builder builder;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
+                    getString(R.string.gpsfix_notification_title), NotificationManager.IMPORTANCE_LOW));
+            builder = new Notification.Builder(this, CHANNEL_ID);
+        } else {
+            builder = new Notification.Builder(this);
+        }
+        startForeground(1, builder
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .setContentTitle(getString(R.string.gpsfix_notification_title))
                 .setContentText(getString(R.string.gpsfix_notification_text)).build());
@@ -61,22 +78,29 @@ public final class GpsService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         boolean boot = intent != null && intent.getBooleanExtra(EXTRA_BOOT, false);
-        if (!claim()) return START_STICKY;
+        if (!claim()) return START_REDELIVER_INTENT;
+        claimed = true;
         worker = new Thread(() -> {
             try {
                 GpsRepair.check(new GpsShell(), GpsShell.SLEEP, s -> note(this, s), boot);
             } finally {
-                release();
-                stopSelf();
+                if (claimed) {
+                    claimed = false;
+                    release();
+                }
+                stopSelf(startId);
             }
         }, "gps-fix");
         worker.start();
-        return START_STICKY;
+        // Redeliver, as the GPS Fix app's setIntentRedelivery did: a restart after being killed must get
+        // this intent back, boot extra included, or the start-up run would check only once.
+        return START_REDELIVER_INTENT;
     }
 
     @Override public void onDestroy() {
+        // Interrupt the worker and let its finally release the claim: releasing here would free a claim
+        // held by a manual run, or by a start this instance never claimed.
         if (worker != null) worker.interrupt();
-        release();
         super.onDestroy();
     }
 
